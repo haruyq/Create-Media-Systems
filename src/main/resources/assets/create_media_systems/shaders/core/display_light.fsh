@@ -22,8 +22,9 @@
 //   space to its unit cube, three rows; a body's end before its PartEnds). Bodies: each's bounds, its least corner,
 //   then its greatest, BodyCount of them. Unlike a block's, a body's shadow is not the whole screen's: that one is a
 //   smear at the feet with no outline, a screen being wider than what stands before it. It is the shadow the picture
-//   would cast were it BODY_SOURCE blocks across about the screen's middle, as a shader pack narrows the sun to
-//   choose how soft its shadows are: the body's outline on the floor, soft at its edges, of the picture's colours.
+//   would cast were it BODY_SOURCE blocks across, about where the screen's light on the body comes from (Sources,
+//   a point of the screen for each body), as a shader pack narrows the sun to choose how soft its shadows are: the
+//   body's outline on the floor, soft at its edges, of the picture's colours.
 // material: roughness, F0 (above 0.5, a metal), display_shadow.vsh's, and 1 for a block's face or 0 for water.
 // No ternaries inside expressions: Veil (with Sable) reprints this shader and drops their parentheses.
 
@@ -45,6 +46,7 @@ uniform vec3 Bodies[16];
 uniform int BodyCount;
 uniform vec4 Parts[192];
 uniform int PartEnds[8];
+uniform vec2 Sources[8];
 
 in vec2 texCoord0;
 in vec4 material;
@@ -329,15 +331,16 @@ vec4 off(vec3 p, vec3 n) {
     return vec4(from, 0.0);
 }
 
-// How much of its size the picture that casts bodies' shadows is, about the screen's middle.
+// How much of its size the picture that casts a body's shadow is.
 float narrowed() {
     return min(1.0, BODY_SOURCE / max(PictureSize.x, PictureSize.y));
 }
 
 // Each body's shadow on the screen's plane, cast from the pixel: about its bounds' corners'. Those of them that fall
-// on what casts bodies' shadows, and which of Parts each is made of.
+// on the picture that casts its shadow (narrowed, about middles), and which of Parts each is made of.
 vec2 least[8];
 vec2 most[8];
+vec2 middles[8];
 int begins[8];
 int ends[8];
 int bodies;
@@ -363,7 +366,10 @@ void shadows(vec3 P) {
             from = min(from, on);
             to = max(to, on);
         }
-        if (any(greaterThan(from, PictureSize * 0.5 + reach)) || any(lessThan(to, PictureSize * 0.5 - reach))) continue;
+        // All of the narrowed picture on the screen.
+        vec2 middle = clamp(Sources[b], reach, PictureSize - reach);
+        if (any(greaterThan(from, middle + reach)) || any(lessThan(to, middle - reach))) continue;
+        middles[bodies] = middle;
         least[bodies] = from;
         most[bodies] = to;
         begins[bodies] = begin;
@@ -394,7 +400,8 @@ bool hides(int b, vec3 P, vec3 d) {
 // The screen's light on P, on a face turned N, of what it would be were the screen white and nothing in its way: its
 // colour (rgb), the picture's at each of the screen's points P sees past what stands between, and how much of it
 // comes (a). If no point is in front of the face, `average`, all of it. After shadows(). A point stands for the screen
-// `around` it. Bodies take of each colour the share they stop of the narrowed picture's (narrowed()).
+// `around` it. Bodies take of each colour the share they stop of the narrowed picture's (narrowed(), middles): each
+// of its points alike, the picture being small beside its distance.
 vec4 shines(vec3 P, vec3 N, vec3 average, float around) {
     // ToScreen's rows are the screen's right, up and out: turned back, the screen's space to the display's blocks'.
     mat3 toBlock = transpose(mat3(ToScreen));
@@ -416,21 +423,14 @@ vec4 shines(vec3 P, vec3 N, vec3 average, float around) {
         int row = ((i & 1) << 4) | ((i & 2) << 2) | (i & 4) | ((i & 8) >> 2) | ((i & 16) >> 4);
         vec3 spot = vec3((vec2(i, row) + 0.5) / float(SPOTS) * PictureSize, 0.05);
         vec3 picture = video(spot.xy, lod);
-        if (bodies > 0) {
-            // The same point of the narrowed picture, and what it sends P.
-            vec3 d = vec3(mix(PictureSize * 0.5, spot.xy, narrow), 0.05) - P;
-            float facing = dot(N, d);
-            if (facing > 0.0) {
-                float r2 = dot(d, d) + share * narrow * narrow;
-                vec3 light = picture * (facing / (r2 * r2));
-                sent += light;
-                for (int b = 0; b < bodies; b++) {
-                    if (any(lessThan(d.xy + P.xy, least[b])) || any(greaterThan(d.xy + P.xy, most[b]))) continue;
-                    if (hides(b, P, d)) {
-                        stopped += light;
-                        break;
-                    }
-                }
+        sent += picture;
+        for (int b = 0; b < bodies; b++) {
+            // The same point of the body's narrowed picture.
+            vec2 on = middles[b] + (spot.xy - PictureSize * 0.5) * narrow;
+            if (any(lessThan(on, least[b])) || any(greaterThan(on, most[b]))) continue;
+            if (hides(b, P, vec3(on, 0.05) - P)) {
+                stopped += picture;
+                break;
             }
         }
         vec3 d = spot - P;
