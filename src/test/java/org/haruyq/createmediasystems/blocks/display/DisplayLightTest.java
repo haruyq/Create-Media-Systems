@@ -8,6 +8,20 @@ import net.minecraft.core.BlockPos;
 
 class DisplayLightTest {
     @Test
+    void aBodysLightComesFromThePartOfTheScreenItStandsBefore() {
+        // Two bodies 2 blocks before a 16 by 9 screen: one before its middle, one before its left end.
+        float[] bodies = {7.7f, -1, 1.9f, 8.3f, 0.8f, 2.1f, 0.2f, -1, 1.9f, 0.8f, 0.8f, 2.1f};
+        float[] sources = new float[4];
+        DisplayLight.source(bodies, 0, 16, 9, sources);
+        DisplayLight.source(bodies, 1, 16, 9, sources);
+        assertEquals(8, sources[0], 0.01);
+        // By the whole screen's shadow, computed apart: it lies 40 degrees off straight back, so from 2.2 along.
+        assertEquals(2.2, sources[2], 0.5);
+        assertEquals(4.5, sources[1]);
+        assertEquals(4.5, sources[3]);
+    }
+
+    @Test
     void unchangedRoomsDoNotRescanAsTimeOrVideoFramesAdvance() {
         var refresh = new DisplayLight.Refresh();
         assertTrue(refresh.begin(0));

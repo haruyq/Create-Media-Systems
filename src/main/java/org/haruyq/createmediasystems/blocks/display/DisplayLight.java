@@ -237,6 +237,8 @@ public final class DisplayLight {
         final float[] parts = new float[PARTS * 12];
         /** Each body's boxes end before this one of parts. */
         final int[] partEnds = new int[BODIES];
+        /** Where on the screen each body's light comes from, taken together: what its shadow lies away from. */
+        final float[] sources = new float[BODIES * 2];
         int bodyCount;
         boolean specular;
         ResourceLocation video;
@@ -342,6 +344,7 @@ public final class DisplayLight {
             GL20.glUniform3fv(GL20.glGetUniformLocation(shader.getId(), "Bodies"), bodies);
             GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Parts"), parts);
             GL20.glUniform1iv(GL20.glGetUniformLocation(shader.getId(), "PartEnds"), partEnds);
+            GL20.glUniform2fv(GL20.glGetUniformLocation(shader.getId(), "Sources"), sources);
             current.buffers[part].draw();
             shader.clear();
             VertexBuffer.unbind();
@@ -542,6 +545,9 @@ public final class DisplayLight {
         lit.range = range;
         lit.strength = strength;
         lit.bodyCount = bodies(level, lit.toScreen, matrix, range, lit.bodies, lit.parts, lit.partEnds);
+        for (int i = 0; i < lit.bodyCount; i++) {
+            source(lit.bodies, i, width, height, lit.sources);
+        }
         // Under a shader pack, its reflections are the pack's to draw.
         lit.specular = !IrisCompat.shaderPackInUse();
         lit.video = video;
@@ -613,6 +619,35 @@ public final class DisplayLight {
             ends[i] = used;
         }
         return count;
+    }
+
+    /**
+     * Where on a {@code width} by {@code height} screen the light on body {@code i} of {@code bodies} comes from, taken
+     * together, into {@code out}. Along the screen, the mean of its points, each weighing as it lights the body's
+     * middle (over its distance to the fourth power: squared for the distance, and for the two angles): a body before
+     * the screen's left has it left of the screen's middle, and its shadow lies as the whole screen's would. In
+     * height, the screen's middle: the mean is about as high as a body that stands near the screen, whose shadow
+     * would then have no end, and every face behind it would be in it.
+     */
+    static void source(float[] bodies, int i, float width, float height, float[] out) {
+        float x = (bodies[6 * i] + bodies[6 * i + 3]) / 2;
+        float y = (bodies[6 * i + 1] + bodies[6 * i + 4]) / 2;
+        // No nearer than a body is thick: one against the screen is lit by more than the point behind it.
+        float z = Math.max((bodies[6 * i + 2] + bodies[6 * i + 5]) / 2, 0.25f);
+        float sumX = 0;
+        float sum = 0;
+        for (int u = 0; u < 16; u++) {
+            for (int v = 0; v < 16; v++) {
+                float px = (u + 0.5f) / 16 * width;
+                float py = (v + 0.5f) / 16 * height;
+                float r2 = (px - x) * (px - x) + (py - y) * (py - y) + z * z;
+                float weight = 1 / (r2 * r2);
+                sumX += weight * px;
+                sum += weight;
+            }
+        }
+        out[2 * i] = sumX / sum;
+        out[2 * i + 1] = height / 2;
     }
 
     /**
