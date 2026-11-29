@@ -41,7 +41,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -241,7 +240,7 @@ public final class KeyboardAudio {
      * Where a keyboard is heard from: the block it comes from, the point (in that block's space), which way it faces
      * if any, which side of the stereo sound, how loud and how far.
      */
-    private record Heard(BlockPos pos, Vec3 origin, Optional<Direction> facing, Streams.Channel side, float volume,
+    private record Heard(BlockPos pos, Vec3 origin, Optional<Vec3> aim, Streams.Channel side, float volume,
                          double reach) {
         double distance(Level level, Vec3 ear) {
             return SableCompat.toBlockSpace(level, pos, ear).distanceTo(origin);
@@ -250,7 +249,7 @@ public final class KeyboardAudio {
         float gain(Level level, Vec3 ear) {
             Vec3 listener = SableCompat.toBlockSpace(level, pos, ear);
             return (float) (volume * Math.clamp(1 - listener.distanceTo(origin) / reach, 0, 1)
-                    * new Streams.Sound(origin, facing, side, pos).directivity(listener));
+                    * new Streams.Sound(origin, aim, side, pos).directivity(listener));
         }
     }
 
@@ -262,7 +261,7 @@ public final class KeyboardAudio {
                 ? Stream.of(new Heard(pos, Vec3.atLowerCornerOf(pos).add(MidiKeyboardBlock.place(keyboard.facing(),
                         Layout.WIDTH / 2, Layout.HEIGHT, Layout.DEPTH / 2)), Optional.empty(), Streams.Channel.MIX, 1,
                         MidiKeyboardBlock.Entity.RANGE))
-                : outputs.stream().map(output -> new Heard(output.pos(), output.origin(), output.facing(),
+                : outputs.stream().map(output -> new Heard(output.pos(), output.origin(), output.aim(),
                         output.channel(), output.volume(), EmitterRange.DEFAULT_RANGE));
         return from.filter(heard -> heard.distance(keyboard.getLevel(), ear) <= heard.reach + margin);
     }

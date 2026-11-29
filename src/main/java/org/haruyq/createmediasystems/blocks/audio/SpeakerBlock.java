@@ -46,6 +46,16 @@ public class SpeakerBlock extends DirectionalBlock implements EntityBlock, IWren
         return pos.getCenter().add(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.5));
     }
 
+    /** Where the speaker {@code state} at {@code pos} sounds from: the middle of its front. */
+    public Vec3 mouth(BlockPos pos, BlockState state) {
+        return mouth(pos, state.getValue(FACING));
+    }
+
+    /** The way the speaker {@code state} is loudest towards, a unit vector. */
+    public Vec3 aim(BlockState state) {
+        return Streams.Sound.toward(state.getValue(FACING));
+    }
+
     @Override
     protected MapCodec<? extends SpeakerBlock> codec() {
         return CODEC;
@@ -136,8 +146,10 @@ public class SpeakerBlock extends DirectionalBlock implements EntityBlock, IWren
         @Override
         public void relay(ServerLevel level) {
             followSource(level);
-            Direction facing = getBlockState().getValue(FACING);
-            Streams.relay(level, this, source(), mouth(worldPosition, facing), Optional.of(facing), channel, volume);
+            BlockState state = getBlockState();
+            SpeakerBlock speaker = (SpeakerBlock) state.getBlock();
+            Streams.relay(level, this, source(), speaker.mouth(worldPosition, state), Optional.of(speaker.aim(state)),
+                    channel, volume);
         }
 
         @Override

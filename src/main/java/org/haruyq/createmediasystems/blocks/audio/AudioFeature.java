@@ -80,7 +80,20 @@ public final class AudioFeature implements Feature {
             () -> new SpeakerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK)));
     public static final DeferredItem<?> SPEAKER_ITEM = ITEMS.registerSimpleBlockItem("speaker", SPEAKER);
     public static final Supplier<BlockEntityType<SpeakerBlock.Entity>> SPEAKER_ENTITY = BLOCK_ENTITIES.register(
-            "speaker", () -> BlockEntityType.Builder.of(SpeakerBlock.Entity::new, SPEAKER.get()).build(null));
+            "speaker", () -> BlockEntityType.Builder.of(SpeakerBlock.Entity::new, SPEAKER.get(),
+                    AudioFeature.SPEAKER_LAYER.get(), AudioFeature.SPEAKER_HALF_LAYER.get(),
+                    AudioFeature.SPEAKER_SLOPE.get()).build(null));
+    /** Speakers of other shapes, to build a speaker of any outline from; each block of them is one speaker. */
+    public static final DeferredBlock<SpeakerLayerBlock> SPEAKER_LAYER = BLOCKS.register("speaker_layer",
+            () -> new SpeakerLayerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));
+    public static final DeferredItem<?> SPEAKER_LAYER_ITEM = ITEMS.registerSimpleBlockItem("speaker_layer", SPEAKER_LAYER);
+    public static final DeferredBlock<SpeakerHalfLayerBlock> SPEAKER_HALF_LAYER = BLOCKS.register("speaker_half_layer",
+            () -> new SpeakerHalfLayerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));
+    public static final DeferredItem<?> SPEAKER_HALF_LAYER_ITEM =
+            ITEMS.registerSimpleBlockItem("speaker_half_layer", SPEAKER_HALF_LAYER);
+    public static final DeferredBlock<SpeakerSlopeBlock> SPEAKER_SLOPE = BLOCKS.register("speaker_slope",
+            () -> new SpeakerSlopeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));
+    public static final DeferredItem<?> SPEAKER_SLOPE_ITEM = ITEMS.registerSimpleBlockItem("speaker_slope", SPEAKER_SLOPE);
 
     public static final DeferredBlock<LineMixerBlock> LINE_MIXER = BLOCKS.register("line_mixer",
             () -> new LineMixerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(1.5f).noOcclusion()));

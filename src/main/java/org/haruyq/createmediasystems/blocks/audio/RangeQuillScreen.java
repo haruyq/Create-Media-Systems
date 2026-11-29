@@ -82,7 +82,7 @@ final class RangeQuillScreen extends AbstractSimiScreen {
         List<Component> channels = Arrays.stream(Streams.Channel.values()).map(Streams.Channel::label).toList();
         var level = Minecraft.getInstance().level;
         var block = level == null ? AudioFeature.SPEAKER.get() : level.getBlockState(info.speaker()).getBlock();
-        var icon = block instanceof BroadcastTowerBlock
+        var icon = block instanceof BroadcastTowerBlock || block instanceof SpeakerShapeBlock
                 ? new ItemStack(block) : new ItemStack(AudioFeature.SPEAKER_ITEM.get());
         return new RangeQuillScreen(Component.translatable("create_media_systems.speaker.title"), icon,
                 info.volume(), channels, info.channel().ordinal(), status, Component.translatable("create_media_systems.speaker.disconnect"),

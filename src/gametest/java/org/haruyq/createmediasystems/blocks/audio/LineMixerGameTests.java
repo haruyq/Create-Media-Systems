@@ -37,7 +37,7 @@ public class LineMixerGameTests {
     }
 
     /** A Blu-ray player at {@code pos} playing a disc of its own; what it plays. */
-    private static String playing(ServerLevel level, BlockPos pos) {
+    static String playing(ServerLevel level, BlockPos pos) {
         level.setBlockAndUpdate(pos, VideoFeature.VIDEO_PLAYER.get().defaultBlockState());
         String url = "cms-disc://" + UUID.randomUUID() + "/" + UUID.randomUUID();
         ItemStack disc = new ItemStack(DiscFeature.BLU_RAY.get());

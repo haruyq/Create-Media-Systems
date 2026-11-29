@@ -265,11 +265,11 @@ public final class Streams {
     }
 
     /**
-     * How an emitter sounds: from {@code origin} (in its block space, see SableCompat), loudest towards
-     * {@code facing} if it has one, playing {@code channel} of the track of the source at {@code source}. Clients
-     * play every emitter of one source as one playback.
+     * How an emitter sounds: from {@code origin} (in its block space, see SableCompat), loudest towards {@code aim}
+     * (a unit vector in that space, any way: a speaker slope's is diagonal) if it has one, playing {@code channel}
+     * of the track of the source at {@code source}. Clients play every emitter of one source as one playback.
      */
-    public record Sound(Vec3 origin, Optional<Direction> facing, Channel channel, BlockPos source, BroadcastProfile profile) {
+    public record Sound(Vec3 origin, Optional<Vec3> aim, Channel channel, BlockPos source, BroadcastProfile profile) {
         /** Share of the volume heard straight behind a directional emitter; sides get about half. A tuning knob. */
         static final double BEHIND_GAIN = 0.15;
 
@@ -277,24 +277,29 @@ public final class Streams {
                 ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
         public static final StreamCodec<ByteBuf, Sound> CODEC = StreamCodec.composite(
                 VEC3, Sound::origin,
-                ByteBufCodecs.optional(Direction.STREAM_CODEC), Sound::facing,
+                ByteBufCodecs.optional(VEC3), Sound::aim,
                 Channel.CODEC, Sound::channel,
                 BlockPos.STREAM_CODEC, Sound::source,
                 BroadcastProfile.CODEC, Sound::profile,
                 Sound::new);
 
-        public Sound(Vec3 origin, Optional<Direction> facing, Channel channel, BlockPos source) {
-            this(origin, facing, channel, source, BroadcastProfile.STANDARD);
+        public Sound(Vec3 origin, Optional<Vec3> aim, Channel channel, BlockPos source) {
+            this(origin, aim, channel, source, BroadcastProfile.STANDARD);
+        }
+
+        /** The aim of an emitter that faces {@code facing}. */
+        public static Vec3 toward(Direction facing) {
+            return Vec3.atLowerCornerOf(facing.getNormal());
         }
 
         /** Volume multiplier for a listener at {@code listener}: 1 straight ahead, {@link #BEHIND_GAIN} straight behind. */
         public double directivity(Vec3 listener) {
             Vec3 toListener = listener.subtract(origin);
             if (profile.outdoor()) return profile.gain(toListener);
-            if (facing.isEmpty() || toListener.lengthSqr() < 1e-6) {
+            if (aim.isEmpty() || toListener.lengthSqr() < 1e-6) {
                 return 1;
             }
-            double cos = toListener.normalize().dot(Vec3.atLowerCornerOf(facing.get().getNormal()));
+            double cos = toListener.normalize().dot(aim.get());
             return BEHIND_GAIN + (1 - BEHIND_GAIN) * Mth.clamp((1 + cos) / 2, 0, 1);
         }
     }
@@ -689,13 +694,13 @@ public final class Streams {
      * unlinked one points at its own place, where no source plays.
      */
     public static <E extends BlockEntity & Emitter> void relay(ServerLevel level, E emitter, Optional<BlockPos> link,
-                                                               Vec3 origin, Optional<Direction> facing, Channel channel,
+                                                               Vec3 origin, Optional<Vec3> aim, Channel channel,
                                                                float volume) {
-        relay(level, emitter, link, origin, facing, channel, volume, BroadcastProfile.STANDARD);
+        relay(level, emitter, link, origin, aim, channel, volume, BroadcastProfile.STANDARD);
     }
 
     public static <E extends BlockEntity & Emitter> void relay(ServerLevel level, E emitter, Optional<BlockPos> link,
-            Vec3 origin, Optional<Direction> facing, Channel channel, float volume, BroadcastProfile profile) {
+            Vec3 origin, Optional<Vec3> aim, Channel channel, float volume, BroadcastProfile profile) {
         BlockPos linkedTo = link.orElse(emitter.getBlockPos());
         // Linked to a mixer, it plays each source the mixer feeds, at that feed's gain on top of its own.
         List<MixBus.Feed> feeds = level.isLoaded(linkedTo) && level.getBlockEntity(linkedTo) instanceof MixBus bus
@@ -707,13 +712,13 @@ public final class Streams {
             BlockEntity linked = level.isLoaded(source) ? level.getBlockEntity(source) : null;
             if (linked instanceof LiveSource live) {
                 // It has no track: the relay below only stops what the emitter played before it was linked here.
-                live.heardThrough(level, emitter.getBlockPos(), origin, facing, channel, heard);
+                live.heardThrough(level, emitter.getBlockPos(), origin, aim, channel, heard);
             }
             float sourceGain = linked instanceof MediaSource media ? media.gain() : 1;
             boolean givenWay = emitter.givesWay() && relaying().anyMatch(other -> other.emitter() != emitter
                     && relays(other, level, source)
                     && !(other.emitter() instanceof Emitter speaker && (speaker.givesWay() || speaker.apart())));
-            relayed.add(relayOne(level, emitter, new Sound(origin, facing, channel, source, profile),
+            relayed.add(relayOne(level, emitter, new Sound(origin, aim, channel, source, profile),
                     new EmitterRange(Optional.empty(), givenWay ? 0 : heard * sourceGain, profile.reach)));
         }
         only(emitter, relayed);
