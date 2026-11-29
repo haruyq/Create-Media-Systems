@@ -77,26 +77,23 @@ public final class CreateMediaSystemsMod {
     }
 
     /**
-     * The tab's sections in order, each a system's devices followed by its tools. The client shows each under a banner,
-     * the sprite tab_section/<name>, titled itemGroup.create_media_systems.<name> (see TabSections).
+     * The tab's sections in order. The client shows each under a banner, the sprite tab_section/<name>, titled
+     * itemGroup.create_media_systems.<name> (see TabSections). An item of no section is listed after the last one.
      */
     public static Map<String, List<Supplier<? extends Item>>> sections() {
         List<Supplier<? extends Item>> audio = new ArrayList<>(List.of(
-                AudioFeature.DISC_READER_ITEM, AudioFeature.SPEAKER_ITEM, AudioFeature.LINE_MIXER_ITEM,
-                AudioFeature.RANGE_QUILL));
+                AudioFeature.DISC_READER_ITEM, AudioFeature.SPEAKER_ITEM, AudioFeature.LINE_MIXER_ITEM));
         audio.addAll(HifiFeature.hifiUnits());
-        audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, HifiFeature.HIFI_CABLE,
+        audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, DjFeature.ITEM, TurntableFeature.ITEM));
+        List<Supplier<? extends Item>> instruments = new ArrayList<>(List.of(
                 KeyboardFeature.KEYBOARD_ITEM, PxS1100Feature.ITEM, PxS1100Feature.ADAPTER_ITEM, PianoFeature.PIANO_ITEM,
-                SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM, DjFeature.ITEM,
-                TurntableFeature.ITEM));
-        audio.addAll(InstrumentFeature.PEDALS);
-        audio.addAll(List.of(SoundproofFeature.DOOR_ITEM, SoundproofFeature.GLASS_DOOR_ITEM, SoundproofFeature.SLIDING_DOOR_ITEM,
-                SoundproofFeature.DOUBLE_DOOR_ITEM, SoundproofFeature.PANEL_ITEM, SoundproofFeature.SHEET));
+                SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM,
+                WearableInstruments.KEYTAR, WearableInstruments.MELODICA));
+        instruments.addAll(InstrumentFeature.ITEMS);
+        instruments.addAll(InstrumentFeature.PEDALS);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
-                WearableInstruments.KEYTAR, WearableInstruments.MELODICA, PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY,
-                MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
+                PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
                 LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));
-        portable.addAll(InstrumentFeature.ITEMS);
         portable.addAll(LoudmanFeature.all());
         portable.addAll(LauncherFeature.DISC_CELLS);
 
@@ -104,18 +101,24 @@ public final class CreateMediaSystemsMod {
         sections.put("media", List.of(
                 AudioFeature.CUSTOM_DISC, DiscFeature.CD, DiscFeature.CASSETTE, DiscFeature.DVD, DiscFeature.BLU_RAY));
         sections.put("audio", audio);
+        sections.put("instruments", instruments);
+        sections.put("soundproof", List.of(
+                SoundproofFeature.DOOR_ITEM, SoundproofFeature.GLASS_DOOR_ITEM, SoundproofFeature.SLIDING_DOOR_ITEM,
+                SoundproofFeature.DOUBLE_DOOR_ITEM, SoundproofFeature.PANEL_ITEM, SoundproofFeature.SHEET));
         sections.put("video", List.of(
                 VideoFeature.VIDEO_PLAYER_ITEM, DiscFeature.DRIVE_EMULATOR_ITEM, ScreenFeature.SERVER_ITEM, ScreenFeature.MONITOR_ITEM, VideoFeature.EQUALIZER_ITEM,
-                DisplayFeature.DISPLAY_ITEM, DisplayFeature.IMAGE_VIEWER_ITEM, VideoFeature.REMOTE));
+                DisplayFeature.DISPLAY_ITEM, DisplayFeature.IMAGE_VIEWER_ITEM));
         sections.put("lighting", List.of(
                 LightingFeature.STAGE_LIGHT_ITEM, LightingFeature.STRIP_LIGHT_ITEM, LightingFeature.LASER_PROJECTOR_ITEM,
-                LightingFeature.LIGHTING_CONSOLE_ITEM, LightingFeature.LIGHTING_MONITOR_ITEM, LightingFeature.LIGHTING_LINK));
+                LightingFeature.LIGHTING_CONSOLE_ITEM, LightingFeature.LIGHTING_MONITOR_ITEM));
         sections.put("broadcast", List.of(
                 BroadcastFeature.BASE_ITEM, BroadcastFeature.MAST_ITEM, BroadcastFeature.HORN_ITEM,
                 BroadcastFeature.DIGITAL_HORN_ITEM, BroadcastFeature.ARRAY_ITEM,
                 RadioFeature.TRANSMITTER_ITEM, RadioFeature.MAST_ITEM, RadioFeature.ANTENNA_ITEM, BoomboxFeature.ITEM,
                 TrainFeature.TRAIN_DISC_READER_ITEM, TrainFeature.TRAIN_SPEAKER_ITEM, TrainFeature.TRAIN_DETECTOR_ITEM,
                 TrainFeature.TRAIN_SIGNAL_RECEIVER_ITEM, TrainFeature.ANNOUNCEMENT_SCHEDULE));
+        sections.put("tools", List.of(
+                AudioFeature.RANGE_QUILL, HifiFeature.HIFI_CABLE, LightingFeature.LIGHTING_LINK, VideoFeature.REMOTE));
         sections.put("portable", portable);
         return sections;
     }
