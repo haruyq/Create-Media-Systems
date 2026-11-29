@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.audio;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.UnaryOperator;
 
 import org.haruyq.createmediasystems.stream.Link;
@@ -30,7 +32,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /**
  * A speaker that fills part of its block, to build a speaker of any outline from: layers, half layers and slopes.
  * However much of a block is filled, it is one speaker: one link, one volume, heard once. Placed against a linked
- * speaker, it plays what that one plays, as loud, so that a stack is linked once.
+ * speaker, or against the cabinet behind one, it plays what that one plays, as loud, so that a stack is linked once.
  */
 public abstract class SpeakerShapeBlock extends SpeakerBlock implements TransformableBlock {
     protected SpeakerShapeBlock(Properties properties) {
@@ -91,11 +93,23 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock implements Transfor
                 || speaker.source().isPresent()) {
             return;
         }
+        // The blocks next to it, then those next to a cabinet next to it: a cabinet is the body of the speaker before it.
+        List<BlockPos> near = new ArrayList<>();
         for (Direction side : Direction.values()) {
+            near.add(pos.relative(side));
+        }
+        for (BlockPos beside : List.copyOf(near)) {
+            if (level.getBlockState(beside).getBlock() instanceof SpeakerCabinetBlock) {
+                for (Direction side : Direction.values()) {
+                    near.add(beside.relative(side));
+                }
+            }
+        }
+        for (BlockPos other : near) {
             // A plain speaker or a shape; not a hi-fi speaker, which a cable links, nor a broadcast tower.
-            if (level.getBlockEntity(pos.relative(side)) instanceof Entity beside && beside.getType() == speaker.getType()
-                    && beside.source().filter(source -> Link.inReach(level, source, pos)).isPresent()) {
-                speaker.configure(server, beside.source().get(), beside.volume(), beside.channel());
+            if (level.getBlockEntity(other) instanceof Entity linked && linked.getType() == speaker.getType()
+                    && linked.source().filter(source -> Link.inReach(level, source, pos)).isPresent()) {
+                speaker.configure(server, linked.source().get(), linked.volume(), linked.channel());
                 return;
             }
         }

@@ -502,6 +502,7 @@ public class SpeakerShapeGameTests {
         level.setBlockAndUpdate(at, AudioFeature.SPEAKER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.EAST));
         SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ServerPlayer clicker = VideoPlayerGameTests.listener(level, at.above(), new ArrayList<>());
         BlockHitResult hit = new BlockHitResult(at.getCenter(), Direction.EAST, at, false);
         try {
             speaker.configure(level, source, 0.5f, Streams.Channel.RIGHT);
@@ -521,8 +522,44 @@ public class SpeakerShapeGameTests {
                     && speaker.volume() == 0.5f && speaker.channel() == Streams.Channel.RIGHT, "The grille changed the speaker");
             helper.assertTrue(level.getBlockState(at).rotate(Rotation.CLOCKWISE_90).getValue(CubeSpeakerBlock.GRILLE),
                     "A turn took the grille off");
+
+            // As the game takes a right-click: sneaking, it comes to the block only with both hands empty.
+            clicker.setShiftKeyDown(true);
+            clicker.gameMode.useItemOn(clicker, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE),
+                    "A sneaking right-click with empty hands left the grille on");
+            clicker.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Blocks.STONE));
+            clicker.gameMode.useItemOn(clicker, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE),
+                    "A sneaking right-click with stone in the other hand put a grille on");
         } finally {
             Streams.stop(speaker);
+            level.removePlayerImmediately(clicker, Entity.RemovalReason.DISCARDED);
+        }
+        helper.succeed();
+    }
+
+    /** A layer put against the cabinet behind a linked speaker plays what that speaker plays. */
+    @GameTest(template = "empty")
+    public static void aLayerAgainstACabinetIsLinkedAsItsSpeaker(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(FLOOR).above(), source = helper.absolutePos(new BlockPos(0, 2, 0));
+        LineMixerGameTests.playing(level, source);
+        level.setBlockAndUpdate(at.north(), AudioFeature.SPEAKER_LAYER.get().defaultBlockState());
+        level.setBlockAndUpdate(at, cabinet(Direction.NORTH, Direction.Axis.Z));
+        SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at.north());
+        Player player = holding(helper, GameType.CREATIVE, AudioFeature.SPEAKER_LAYER_ITEM.get());
+        try {
+            speaker.configure(level, source, 0.5f, Streams.Channel.LEFT);
+            player.getMainHandItem().useOn(click(player, at, Direction.SOUTH, .5, .5, 1));
+            helper.assertTrue(level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed
+                    && placed.source().filter(source::equals).isPresent() && placed.volume() == 0.5f
+                    && placed.channel() == Streams.Channel.LEFT, "Put against a cabinet: " + level.getBlockState(at.south()));
+        } finally {
+            Streams.stop(speaker);
+            if (level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed) {
+                Streams.stop(placed);
+            }
         }
         helper.succeed();
     }
