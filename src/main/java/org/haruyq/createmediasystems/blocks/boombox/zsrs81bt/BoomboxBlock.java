@@ -334,7 +334,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
                 signal = received;
                 changed();
             }
-            Streams.relay(level, this, link, mouth, Optional.of(facing), Streams.Channel.MIX, heard);
+            Streams.relay(level, this, link, mouth, Optional.of(Streams.Sound.toward(facing)), Streams.Channel.MIX, heard);
         }
 
         /** {@code player} pressed {@code key}. Its lid works by hand; the rest only while it is switched on. */

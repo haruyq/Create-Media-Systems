@@ -3,7 +3,6 @@ package org.haruyq.createmediasystems.stream;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,8 +19,8 @@ public interface LiveSource extends MediaSource {
 
     /**
      * The emitter at {@code emitter} is linked to it, sounding from {@code origin} (in its block space), loudest
-     * towards {@code facing} if it has one, playing {@code channel} at {@code volume} (0..1).
+     * towards {@code aim} (a unit vector in that space) if it has one, playing {@code channel} at {@code volume} (0..1).
      */
-    void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Direction> facing,
+    void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Vec3> aim,
                       Streams.Channel channel, float volume);
 }

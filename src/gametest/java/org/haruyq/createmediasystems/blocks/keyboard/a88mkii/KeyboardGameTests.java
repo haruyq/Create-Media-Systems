@@ -112,7 +112,7 @@ public class KeyboardGameTests {
         helper.assertTrue(keyboard.outputs().size() == 1, "a speaker linked to it is where it sounds from");
         MidiKeyboardBlock.Output output = keyboard.outputs().get(0);
         helper.assertTrue(output.pos().equals(speaker.getBlockPos()) && output.channel() == Streams.Channel.LEFT
-                && output.volume() == 0.5f && output.facing().filter(Direction.EAST::equals).isPresent(), "as the speaker is set: " + output);
+                && output.volume() == 0.5f && output.aim().filter(Streams.Sound.toward(Direction.EAST)::equals).isPresent(), "as the speaker is set: " + output);
         helper.runAfterDelay(3 * Streams.RELAY_TICKS, () -> {
             helper.assertTrue(keyboard.outputs().size() == 1, "for as long as it is linked");
             speaker.configure(helper.getLevel(), null, 0.5f, Streams.Channel.LEFT);

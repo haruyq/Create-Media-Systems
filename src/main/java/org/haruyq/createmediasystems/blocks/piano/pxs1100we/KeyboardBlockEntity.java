@@ -3,7 +3,6 @@ package org.haruyq.createmediasystems.blocks.piano.pxs1100we;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -54,9 +53,9 @@ public final class KeyboardBlockEntity extends BlockEntity implements KeyboardRu
     }
 
     @Override
-    public void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Direction> facing,
+    public void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Vec3> aim,
             Streams.Channel channel, float volume) {
-        var sound = new Streams.Sound(origin, facing, channel, worldPosition);
+        var sound = new Streams.Sound(origin, aim, channel, worldPosition);
         runtime().heardThrough(new KeyboardPackets.Output(emitter.immutable(), sound, volume), level.getGameTime());
     }
 

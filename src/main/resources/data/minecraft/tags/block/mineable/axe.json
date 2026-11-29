@@ -2,6 +2,10 @@
   "values": [
     "create_media_systems:train_disc_reader",
     "create_media_systems:speaker",
+    "create_media_systems:speaker_cabinet",
+    "create_media_systems:speaker_layer",
+    "create_media_systems:speaker_half_layer",
+    "create_media_systems:speaker_slope",
     "create_media_systems:train_speaker",
     "create_media_systems:disc_reader",
     "create_media_systems:grand_piano",

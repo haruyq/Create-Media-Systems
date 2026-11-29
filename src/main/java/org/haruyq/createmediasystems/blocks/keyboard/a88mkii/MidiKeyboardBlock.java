@@ -160,7 +160,7 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     /** A speaker linked to a keyboard: where it sounds from (in its block space), which way, which side, how loud. */
-    public record Output(BlockPos pos, Vec3 origin, Optional<Direction> facing, Streams.Channel channel, float volume) {
+    public record Output(BlockPos pos, Vec3 origin, Optional<Vec3> aim, Streams.Channel channel, float volume) {
     }
 
     public static class Entity extends BlockEntity implements LiveSource {
@@ -317,9 +317,9 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
         }
 
         @Override
-        public void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Direction> facing,
+        public void heardThrough(ServerLevel level, BlockPos emitter, Vec3 origin, Optional<Vec3> aim,
                                  Streams.Channel channel, float volume) {
-            Output output = new Output(emitter.immutable(), origin, facing, channel, volume);
+            Output output = new Output(emitter.immutable(), origin, aim, channel, volume);
             heardAt.put(output.pos(), level.getGameTime());
             if (!output.equals(outputs.put(output.pos(), output))) {
                 sync();
@@ -381,7 +381,11 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
                 speaker.putDouble("X", output.origin().x);
                 speaker.putDouble("Y", output.origin().y);
                 speaker.putDouble("Z", output.origin().z);
-                output.facing().ifPresent(facing -> speaker.putInt("Facing", facing.get3DDataValue()));
+                output.aim().ifPresent(aim -> {
+                    speaker.putDouble("AimX", aim.x);
+                    speaker.putDouble("AimY", aim.y);
+                    speaker.putDouble("AimZ", aim.z);
+                });
                 speaker.putInt("Channel", output.channel().ordinal());
                 speaker.putFloat("Volume", output.volume());
                 heard.add(speaker);
@@ -430,7 +434,8 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
                     CompoundTag speaker = (CompoundTag) entry;
                     Output output = new Output(BlockPos.of(speaker.getLong("Pos")),
                             new Vec3(speaker.getDouble("X"), speaker.getDouble("Y"), speaker.getDouble("Z")),
-                            speaker.contains("Facing") ? Optional.of(Direction.from3DDataValue(speaker.getInt("Facing"))) : Optional.empty(),
+                            speaker.contains("AimX") ? Optional.of(new Vec3(speaker.getDouble("AimX"), speaker.getDouble("AimY"),
+                                    speaker.getDouble("AimZ"))) : Optional.empty(),
                             Streams.Channel.byId(speaker.getInt("Channel")), speaker.getFloat("Volume"));
                     outputs.put(output.pos(), output);
                 }

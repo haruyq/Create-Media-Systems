@@ -176,7 +176,7 @@ public final class RangeQuillHandler {
                 return true;
             }
         }
-        if (firstPos == null && hovered != null && (hovered.is(AudioFeature.SPEAKER.get())
+        if (firstPos == null && hovered != null && (AudioFeature.SPEAKER_ENTITY.get().isValid(hovered)
                 || hovered.getBlock() instanceof BroadcastTowerBlock)) {
             pendingSpeaker = hoveredBlock;
             PacketDistributor.sendToServer(new RangeQuill.QueryBlockSettings(hoveredBlock));

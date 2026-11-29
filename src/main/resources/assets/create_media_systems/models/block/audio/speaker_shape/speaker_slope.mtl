@@ -1,0 +1,11 @@
+newmtl side
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/audio/speaker_side
+
+newmtl triangle
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/audio/speaker_slope_side
+
+newmtl front
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/audio/speaker_slope_front

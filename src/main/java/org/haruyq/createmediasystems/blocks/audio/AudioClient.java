@@ -30,6 +30,7 @@ public final class AudioClient implements ClientFeature {
     @Override
     public void register(IEventBus modBus) {
         RangeQuillHandler.register();
+        SpeakerSeams.register();
         LineMixerClient.register(modBus);
     }
 
@@ -39,8 +40,81 @@ public final class AudioClient implements ClientFeature {
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::jukebox);
         helper.forComponents(AudioFeature.SPEAKER.getId(), AudioFeature.DISC_READER.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakers);
+        helper.forComponents(AudioFeature.SPEAKER_LAYER.getId(), AudioFeature.SPEAKER_HALF_LAYER.getId(),
+                        AudioFeature.SPEAKER_SLOPE.getId(), AudioFeature.SPEAKER_CABINET.getId())
+                .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakerShapes);
         helper.forComponents(AudioFeature.LINE_MIXER.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::lineMixer);
+    }
+
+    private static void speakerShapes(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = plate(builder, "speaker_shapes", "Shaping Speakers");
+        ItemStack layerItem = new ItemStack(AudioFeature.SPEAKER_LAYER_ITEM.get());
+        ItemStack halfItem = new ItemStack(AudioFeature.SPEAKER_HALF_LAYER_ITEM.get());
+
+        // Every front to the camera.
+        BlockPos layerPos = util.grid().at(3, 1, 2);
+        BlockState layer = AudioFeature.SPEAKER_LAYER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.NORTH);
+        scene.world().setBlock(layerPos, layer, false);
+        scene.world().showSection(util.select().position(layerPos), Direction.DOWN);
+        scene.idle(15);
+        say(scene, 80, util.vector().centerOf(layerPos).add(0, 0, 0.375), "A Speaker Layer is a thin speaker. It is linked as a Speaker is, and sounds from its front.");
+
+        scene.overlay().showControls(util.vector().centerOf(layerPos), Pointing.RIGHT, 40).rightClick().withItem(layerItem);
+        for (int layers = 2; layers <= 6; layers++) {
+            scene.idle(7);
+            scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, layers), false);
+        }
+        say(scene, 100, util.vector().centerOf(layerPos), "Right-click its front with more layers to make it deeper, up to a full block. However deep, one block is one speaker.");
+
+        // The foot of an array: its upper half deeper than its lower.
+        BlockPos halfPos = util.grid().at(1, 1, 2);
+        BlockState half = AudioFeature.SPEAKER_HALF_LAYER.get().defaultBlockState()
+                .setValue(SpeakerBlock.FACING, Direction.NORTH).setValue(SpeakerHalfLayerBlock.NEGATIVE, 3);
+        scene.world().setBlock(halfPos, half.setValue(SpeakerHalfLayerBlock.POSITIVE, 3), false);
+        scene.world().showSection(util.select().position(halfPos), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().centerOf(halfPos).add(0, 0.25, 0), Pointing.RIGHT, 30).rightClick()
+                .withItem(halfItem);
+        for (int layers = 4; layers <= 5; layers++) {
+            scene.idle(7);
+            scene.world().setBlock(halfPos, half.setValue(SpeakerHalfLayerBlock.POSITIVE, layers), false);
+        }
+        say(scene, 90, util.vector().centerOf(halfPos), "A Speaker Half Layer grows on the half that is clicked, so the two halves of its block can differ in depth.");
+
+        scene.world().setBlock(halfPos.above(), half.setValue(SpeakerHalfLayerBlock.NEGATIVE, 7)
+                .setValue(SpeakerHalfLayerBlock.POSITIVE, 8), false);
+        scene.world().showSection(util.select().position(halfPos.above()), Direction.DOWN);
+        scene.idle(10);
+        say(scene, 90, util.vector().centerOf(halfPos.above()), "Stacked, their steps make a speaker of any outline, such as the curve of a hung array.");
+
+        BlockState cabinet = AudioFeature.SPEAKER_CABINET.get().defaultBlockState()
+                .setValue(SpeakerBlock.FACING, Direction.NORTH).setValue(SpeakerCabinetBlock.SPLIT, Direction.Axis.Y);
+        scene.world().setBlock(halfPos.south(), cabinet, false);
+        scene.world().setBlock(halfPos.south().above(), cabinet, false);
+        scene.world().showSection(util.select().fromTo(halfPos.south(), halfPos.south().above()), Direction.NORTH);
+        scene.idle(15);
+        say(scene, 100, util.vector().blockSurface(halfPos.south().above(), Direction.WEST), "A Speaker Cabinet behind them is their body. It makes no sound, and their rows run on along its sides.");
+
+        scene.overlay().showControls(util.vector().topOf(halfPos.above()), Pointing.DOWN, 30).rightClick()
+                .withItem(new ItemStack(AudioFeature.RANGE_QUILL.get()));
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, halfPos,
+                new AABB(halfPos).expandTowards(0, 1, 0), 100);
+        say(scene, 100, util.vector().centerOf(halfPos.above()), PonderPalette.GREEN, "A shape placed against a linked speaker plays what that speaker plays, so a stack is linked once.");
+
+        BlockPos slopePos = util.grid().at(3, 1, 0);
+        BlockState slope = AudioFeature.SPEAKER_SLOPE.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.NORTH);
+        scene.world().setBlock(slopePos, slope, false);
+        scene.world().showSection(util.select().position(slopePos), Direction.DOWN);
+        scene.idle(15);
+        notes(scene, util.vector().centerOf(slopePos).add(0, 0.25, -0.25), 80);
+        say(scene, 100, util.vector().centerOf(slopePos), "A Speaker Slope sounds the way it slopes: up from a floor, or down from under a ceiling.");
+
+        scene.overlay().showControls(util.vector().centerOf(layerPos), Pointing.RIGHT, 40).rightClick().whileSneaking()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(10);
+        scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, 5), false);
+        say(scene, 80, util.vector().centerOf(layerPos), "Sneak and right-click with a Wrench to take a layer back.");
     }
 
     /** Where the point (x, z) of the panel of the mixer at {@code mixer}, its front to the north, is in a scene. */
@@ -192,6 +266,11 @@ public final class AudioClient implements ClientFeature {
         scene.idle(10);
         scene.world().setBlock(right, facingCamera.setValue(SpeakerBlock.FACING, Direction.WEST), false);
         say(scene, 90, util.vector().centerOf(right), "Turn a speaker with a Wrench. It is loudest in front and quiet behind.");
+
+        scene.overlay().showControls(util.vector().topOf(left), Pointing.DOWN, 40).rightClick().whileSneaking();
+        scene.idle(10);
+        scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, true), false);
+        say(scene, 90, leftMouth, "Sneak and right-click a Speaker with an empty hand to put a grille cloth over its front, or to take it off.");
         say(scene, 90, util.vector().topOf(reader), "Through Engineer's Goggles the reader shows whether it plays, its disc, and how far into the track it is.");
     }
 }
