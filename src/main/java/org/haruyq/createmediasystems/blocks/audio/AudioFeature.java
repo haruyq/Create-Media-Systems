@@ -77,7 +77,7 @@ public final class AudioFeature implements Feature {
     public static final Supplier<BlockEntityType<DiscReaderBlock.Entity>> DISC_READER_ENTITY = BLOCK_ENTITIES.register(
             "disc_reader", () -> BlockEntityType.Builder.of(DiscReaderBlock.Entity::new, DISC_READER.get()).build(null));
     public static final DeferredBlock<SpeakerBlock> SPEAKER = BLOCKS.register("speaker",
-            () -> new SpeakerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK)));
+            () -> new CubeSpeakerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK)));
     public static final DeferredItem<?> SPEAKER_ITEM = ITEMS.registerSimpleBlockItem("speaker", SPEAKER);
     public static final Supplier<BlockEntityType<SpeakerBlock.Entity>> SPEAKER_ENTITY = BLOCK_ENTITIES.register(
             "speaker", () -> BlockEntityType.Builder.of(SpeakerBlock.Entity::new, SPEAKER.get(),
@@ -94,6 +94,11 @@ public final class AudioFeature implements Feature {
     public static final DeferredBlock<SpeakerSlopeBlock> SPEAKER_SLOPE = BLOCKS.register("speaker_slope",
             () -> new SpeakerSlopeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));
     public static final DeferredItem<?> SPEAKER_SLOPE_ITEM = ITEMS.registerSimpleBlockItem("speaker_slope", SPEAKER_SLOPE);
+    /** No speaker: the body behind the layers of a speaker built of them. */
+    public static final DeferredBlock<SpeakerCabinetBlock> SPEAKER_CABINET = BLOCKS.register("speaker_cabinet",
+            () -> new SpeakerCabinetBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK)));
+    public static final DeferredItem<?> SPEAKER_CABINET_ITEM =
+            ITEMS.registerSimpleBlockItem("speaker_cabinet", SPEAKER_CABINET);
 
     public static final DeferredBlock<LineMixerBlock> LINE_MIXER = BLOCKS.register("line_mixer",
             () -> new LineMixerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(1.5f).noOcclusion()));

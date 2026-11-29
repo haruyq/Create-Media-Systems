@@ -30,6 +30,7 @@ public final class AudioClient implements ClientFeature {
     @Override
     public void register(IEventBus modBus) {
         RangeQuillHandler.register();
+        SpeakerSeams.register();
         LineMixerClient.register(modBus);
     }
 
@@ -40,7 +41,7 @@ public final class AudioClient implements ClientFeature {
         helper.forComponents(AudioFeature.SPEAKER.getId(), AudioFeature.DISC_READER.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakers);
         helper.forComponents(AudioFeature.SPEAKER_LAYER.getId(), AudioFeature.SPEAKER_HALF_LAYER.getId(),
-                        AudioFeature.SPEAKER_SLOPE.getId())
+                        AudioFeature.SPEAKER_SLOPE.getId(), AudioFeature.SPEAKER_CABINET.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakerShapes);
         helper.forComponents(AudioFeature.LINE_MIXER.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::lineMixer);
@@ -86,6 +87,14 @@ public final class AudioClient implements ClientFeature {
         scene.world().showSection(util.select().position(halfPos.above()), Direction.DOWN);
         scene.idle(10);
         say(scene, 90, util.vector().centerOf(halfPos.above()), "Stacked, their steps make a speaker of any outline, such as the curve of a hung array.");
+
+        BlockState cabinet = AudioFeature.SPEAKER_CABINET.get().defaultBlockState()
+                .setValue(SpeakerBlock.FACING, Direction.NORTH).setValue(SpeakerCabinetBlock.SPLIT, Direction.Axis.Y);
+        scene.world().setBlock(halfPos.south(), cabinet, false);
+        scene.world().setBlock(halfPos.south().above(), cabinet, false);
+        scene.world().showSection(util.select().fromTo(halfPos.south(), halfPos.south().above()), Direction.NORTH);
+        scene.idle(15);
+        say(scene, 100, util.vector().blockSurface(halfPos.south().above(), Direction.WEST), "A Speaker Cabinet behind them is their body. It makes no sound, and their rows run on along its sides.");
 
         scene.overlay().showControls(util.vector().topOf(halfPos.above()), Pointing.DOWN, 30).rightClick()
                 .withItem(new ItemStack(AudioFeature.RANGE_QUILL.get()));
@@ -257,6 +266,11 @@ public final class AudioClient implements ClientFeature {
         scene.idle(10);
         scene.world().setBlock(right, facingCamera.setValue(SpeakerBlock.FACING, Direction.WEST), false);
         say(scene, 90, util.vector().centerOf(right), "Turn a speaker with a Wrench. It is loudest in front and quiet behind.");
+
+        scene.overlay().showControls(util.vector().topOf(left), Pointing.DOWN, 40).rightClick().whileSneaking();
+        scene.idle(10);
+        scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, true), false);
+        say(scene, 90, leftMouth, "Sneak and right-click a Speaker with an empty hand to put a grille cloth over its front, or to take it off.");
         say(scene, 90, util.vector().topOf(reader), "Through Engineer's Goggles the reader shows whether it plays, its disc, and how far into the track it is.");
     }
 }

@@ -87,7 +87,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1_b"
       }
     },
     {
@@ -97,7 +97,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2_b"
       }
     },
     {
@@ -107,7 +107,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3_b"
       }
     },
     {
@@ -117,7 +117,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4_b"
       }
     },
     {
@@ -127,7 +127,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5_b"
       }
     },
     {
@@ -137,7 +137,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6_b"
       }
     },
     {
@@ -147,7 +147,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7_b"
       }
     },
     {
@@ -157,7 +157,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8"
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8_b"
       }
     },
     {
@@ -247,7 +247,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1_b"
       }
     },
     {
@@ -257,7 +257,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2_b"
       }
     },
     {
@@ -267,7 +267,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3_b"
       }
     },
     {
@@ -277,7 +277,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4_b"
       }
     },
     {
@@ -287,7 +287,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5_b"
       }
     },
     {
@@ -297,7 +297,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6_b"
       }
     },
     {
@@ -307,7 +307,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7_b"
       }
     },
     {
@@ -317,7 +317,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8"
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8_b"
       }
     },
     {
@@ -415,7 +415,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1_b",
         "x": 180
       }
     },
@@ -426,7 +426,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2_b",
         "x": 180
       }
     },
@@ -437,7 +437,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3_b",
         "x": 180
       }
     },
@@ -448,7 +448,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4_b",
         "x": 180
       }
     },
@@ -459,7 +459,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5_b",
         "x": 180
       }
     },
@@ -470,7 +470,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6_b",
         "x": 180
       }
     },
@@ -481,7 +481,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7_b",
         "x": 180
       }
     },
@@ -492,7 +492,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8_b",
         "x": 180
       }
     },
@@ -591,7 +591,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_1_b",
         "x": 180
       }
     },
@@ -602,7 +602,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_2_b",
         "x": 180
       }
     },
@@ -613,7 +613,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_3_b",
         "x": 180
       }
     },
@@ -624,7 +624,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_4_b",
         "x": 180
       }
     },
@@ -635,7 +635,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_5_b",
         "x": 180
       }
     },
@@ -646,7 +646,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_6_b",
         "x": 180
       }
     },
@@ -657,7 +657,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_7_b",
         "x": 180
       }
     },
@@ -668,7 +668,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_low_8_b",
         "x": 180
       }
     },
@@ -767,7 +767,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1_b",
         "x": 90
       }
     },
@@ -778,7 +778,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2_b",
         "x": 90
       }
     },
@@ -789,7 +789,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3_b",
         "x": 90
       }
     },
@@ -800,7 +800,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4_b",
         "x": 90
       }
     },
@@ -811,7 +811,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5_b",
         "x": 90
       }
     },
@@ -822,7 +822,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6_b",
         "x": 90
       }
     },
@@ -833,7 +833,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7_b",
         "x": 90
       }
     },
@@ -844,7 +844,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8_b",
         "x": 90
       }
     },
@@ -943,7 +943,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1_b",
         "x": 90
       }
     },
@@ -954,7 +954,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2_b",
         "x": 90
       }
     },
@@ -965,7 +965,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3_b",
         "x": 90
       }
     },
@@ -976,7 +976,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4_b",
         "x": 90
       }
     },
@@ -987,7 +987,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5_b",
         "x": 90
       }
     },
@@ -998,7 +998,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6_b",
         "x": 90
       }
     },
@@ -1009,7 +1009,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7_b",
         "x": 90
       }
     },
@@ -1020,7 +1020,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8_b",
         "x": 90
       }
     },
@@ -1127,7 +1127,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1_b",
         "x": 90,
         "y": 90
       }
@@ -1139,7 +1139,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2_b",
         "x": 90,
         "y": 90
       }
@@ -1151,7 +1151,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3_b",
         "x": 90,
         "y": 90
       }
@@ -1163,7 +1163,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4_b",
         "x": 90,
         "y": 90
       }
@@ -1175,7 +1175,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5_b",
         "x": 90,
         "y": 90
       }
@@ -1187,7 +1187,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6_b",
         "x": 90,
         "y": 90
       }
@@ -1199,7 +1199,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7_b",
         "x": 90,
         "y": 90
       }
@@ -1211,7 +1211,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8_b",
         "x": 90,
         "y": 90
       }
@@ -1319,7 +1319,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_1_b",
         "x": 90,
         "y": 90
       }
@@ -1331,7 +1331,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_2_b",
         "x": 90,
         "y": 90
       }
@@ -1343,7 +1343,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_3_b",
         "x": 90,
         "y": 90
       }
@@ -1355,7 +1355,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_4_b",
         "x": 90,
         "y": 90
       }
@@ -1367,7 +1367,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_5_b",
         "x": 90,
         "y": 90
       }
@@ -1379,7 +1379,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_6_b",
         "x": 90,
         "y": 90
       }
@@ -1391,7 +1391,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_7_b",
         "x": 90,
         "y": 90
       }
@@ -1403,7 +1403,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_high_8_b",
         "x": 90,
         "y": 90
       }
@@ -1511,7 +1511,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_1_b",
         "x": 90,
         "y": 180
       }
@@ -1523,7 +1523,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_2_b",
         "x": 90,
         "y": 180
       }
@@ -1535,7 +1535,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_3_b",
         "x": 90,
         "y": 180
       }
@@ -1547,7 +1547,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_4_b",
         "x": 90,
         "y": 180
       }
@@ -1559,7 +1559,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_5_b",
         "x": 90,
         "y": 180
       }
@@ -1571,7 +1571,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_6_b",
         "x": 90,
         "y": 180
       }
@@ -1583,7 +1583,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_7_b",
         "x": 90,
         "y": 180
       }
@@ -1595,7 +1595,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_8_b",
         "x": 90,
         "y": 180
       }
@@ -1703,7 +1703,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1_b",
         "x": 90,
         "y": 180
       }
@@ -1715,7 +1715,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2_b",
         "x": 90,
         "y": 180
       }
@@ -1727,7 +1727,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3_b",
         "x": 90,
         "y": 180
       }
@@ -1739,7 +1739,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4_b",
         "x": 90,
         "y": 180
       }
@@ -1751,7 +1751,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5_b",
         "x": 90,
         "y": 180
       }
@@ -1763,7 +1763,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6_b",
         "x": 90,
         "y": 180
       }
@@ -1775,7 +1775,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7_b",
         "x": 90,
         "y": 180
       }
@@ -1787,7 +1787,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8_b",
         "x": 90,
         "y": 180
       }
@@ -1895,7 +1895,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_1_b",
         "x": 90,
         "y": 270
       }
@@ -1907,7 +1907,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_2_b",
         "x": 90,
         "y": 270
       }
@@ -1919,7 +1919,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_3_b",
         "x": 90,
         "y": 270
       }
@@ -1931,7 +1931,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_4_b",
         "x": 90,
         "y": 270
       }
@@ -1943,7 +1943,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_5_b",
         "x": 90,
         "y": 270
       }
@@ -1955,7 +1955,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_6_b",
         "x": 90,
         "y": 270
       }
@@ -1967,7 +1967,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_7_b",
         "x": 90,
         "y": 270
       }
@@ -1979,7 +1979,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_z_high_8_b",
         "x": 90,
         "y": 270
       }
@@ -2087,7 +2087,7 @@
         "positive_layers": "1"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_1",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_1_b",
         "x": 90,
         "y": 270
       }
@@ -2099,7 +2099,7 @@
         "positive_layers": "2"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_2",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_2_b",
         "x": 90,
         "y": 270
       }
@@ -2111,7 +2111,7 @@
         "positive_layers": "3"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_3",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_3_b",
         "x": 90,
         "y": 270
       }
@@ -2123,7 +2123,7 @@
         "positive_layers": "4"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_4",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_4_b",
         "x": 90,
         "y": 270
       }
@@ -2135,7 +2135,7 @@
         "positive_layers": "5"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_5",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_5_b",
         "x": 90,
         "y": 270
       }
@@ -2147,7 +2147,7 @@
         "positive_layers": "6"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_6",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_6_b",
         "x": 90,
         "y": 270
       }
@@ -2159,7 +2159,7 @@
         "positive_layers": "7"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_7",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_7_b",
         "x": 90,
         "y": 270
       }
@@ -2171,7 +2171,7 @@
         "positive_layers": "8"
       },
       "apply": {
-        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_8",
+        "model": "create_media_systems:block/audio/speaker_shape/half_x_low_8_b",
         "x": 90,
         "y": 270
       }

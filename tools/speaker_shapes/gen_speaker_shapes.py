@@ -1,10 +1,17 @@
-"""Writes the resources of the speaker shapes: speaker layers, speaker half layers and speaker slopes.
+"""Writes the resources of the speaker shapes: speaker layers, speaker half layers, speaker slopes and speaker cabinets.
 
 Their textures are drawn from the speaker's own (speaker_side.png), so they keep its frame and weave: a grille with
 a badge for a whole front, a lower one for a half layer's stack, a longer one for a slope's front, and a triangle of
 the side for a slope's sides. Their models are one box a stack and a wedge (an OBJ) a slope, their blockstates turn those the
-way SpeakerLayerBlock, SpeakerHalfLayerBlock and SpeakerSlopeBlock shape each state (SpeakerShapesTest holds the two
+way SpeakerLayerBlock, SpeakerHalfLayerBlock and SpeakerSlopeBlock shape each state (SpeakerShapeGameTests holds the two
 together), and their loot tables drop an item a layer.
+
+A stack's sides show the speaker's side from its front (the texture's top) to its back. Where a stack or a cabinet
+reaches the next one's, the line across that end is left out (SpeakerSeams, with Create's connected textures): the
+sides are of sprites of their own, speaker_row_a and speaker_row_b, each with a sheet of four by four tiles of what
+it shows instead. A tile's column says how the low stack (or the only one) ends, its row how the high stack does:
+0 as the texture is, 1 its front joined, 2 its back joined, 3 both. Sheet a changes by the column, sheet b by the
+row, so the two stacks of one block can differ.
 
 Run from the repository root: python tools/speaker_shapes/gen_speaker_shapes.py
 """
@@ -48,8 +55,33 @@ def panel(side, width, height):
     return image
 
 
+def joined(side, front, back):
+    """The speaker's side with its weave in place of the frame across its top if front, across its bottom if back."""
+    image = side.copy()
+    # The weave repeats every four rows: row 12 goes on as row 8 does, and the next block's row 0 as row 4.
+    for target, source in ((0, 4), (1, 5), (2, 6)) if front else ():
+        image.paste(side.crop((0, source, 16, source + 1)), (0, target))
+    for target, source in ((12, 8), (13, 9), (14, 10), (15, 11)) if back else ():
+        image.paste(side.crop((0, source, 16, source + 1)), (0, target))
+    return image
+
+
 def textures():
     side = Image.open(TEXTURES + "/speaker_side.png").convert("RGBA")
+    for row in "ab":
+        side.save(TEXTURES + "/speaker_row_%s.png" % row)
+        sheet = Image.new("RGBA", (64, 64))
+        for tile in range(16):
+            ends = tile % 4 if row == "a" else tile // 4
+            sheet.paste(joined(side, ends & 1, ends & 2), (16 * (tile % 4), 16 * (tile // 4)))
+        sheet.save(TEXTURES + "/speaker_row_%s_connected.png" % row)
+
+    # The end of a half stack: the speaker's side squeezed to half its height, its frame kept, twice.
+    end = Image.new("RGBA", (16, 16))
+    for y in (0, 8):
+        end.paste(side.crop((0, 0, 16, 4)), (0, y))
+        end.paste(side.crop((0, 12, 16, 16)), (0, y + 4))
+    end.save(TEXTURES + "/speaker_end_half.png")
     front = Image.open(TEXTURES + "/speaker_front.png").convert("RGBA")
 
     grille = panel(side, 16, 16)
@@ -101,12 +133,26 @@ STACKS = {
 LIES = {"half_x_low": (-1, 0, 0), "half_x_high": (1, 0, 0), "half_z_low": (0, 0, -1), "half_z_high": (0, 0, 1)}
 
 
+ROW_A, ROW_B = NS + ":block/audio/speaker_row_a", NS + ":block/audio/speaker_row_b"
+# The texture of a stack's back, by whether it is a whole layer's.
+END = {True: "speaker_side", False: "speaker_end_half"}
+
+
+def high(name):
+    """The stack model {@code name} for a block's high stack: its sides of the other sprite."""
+    return model(name.rsplit("/", 1)[1] + "_b", {"parent": name, "textures": {"side": ROW_B}})
+
+
+def cabinet_model(kind, stack):
+    """A cabinet's whole or half: the eight layer stack {@code stack} with a back for a front."""
+    return model("cabinet_" + kind, {"parent": stack, "textures": {"front": NS + ":block/audio/" + END[kind == "layer"]}})
+
+
 def stack_model(kind, layers):
     x0, z0, x1, z1 = STACKS[kind]
     height = 2 * layers
     side = "#side"
     faces = {
-        "down": {"uv": [0, 0, x1 - x0, z1 - z0], "texture": side, "cullface": "down"},
         "north": {"uv": [0, 0, x1 - x0, height], "texture": side},
         "south": {"uv": [0, 0, x1 - x0, height], "texture": side},
         "west": {"uv": [0, 0, z1 - z0, height], "texture": side},
@@ -122,6 +168,7 @@ def stack_model(kind, layers):
         faces["up"] = {"uv": [0, 0, 16, 8], "texture": "#front", "rotation": 180}
     else:
         faces["up"] = {"uv": [0, 0, 16, 8], "texture": "#front", "rotation": 90}
+    faces["down"] = dict(faces["up"], texture="#back", cullface="down")
     if layers == 8:
         faces["up"]["cullface"] = "up"
     front = "speaker_grille" if kind == "layer" else "speaker_grille_half"
@@ -129,7 +176,8 @@ def stack_model(kind, layers):
         "parent": "minecraft:block/block",
         "textures": {
             "particle": NS + ":block/audio/speaker_side",
-            "side": NS + ":block/audio/speaker_side",
+            "side": ROW_A,
+            "back": NS + ":block/audio/" + END[kind == "layer"],
             "front": NS + ":block/audio/" + front,
         },
         "elements": [{"from": [x0, 0, z0], "to": [x1, height, z1], "faces": faces}],
@@ -217,17 +265,29 @@ def blockstates():
         for facing, (x, y) in FACINGS.items() for n in range(1, 9)}})
 
     parts = []
+    highs = {key: high(name) for key, name in halves.items()}
+    cabinet = cabinet_model("layer", layers[8])
+    cabinets = {kind: cabinet_model(kind, halves[(kind, 8)]) for kind in LIES}
+    cabinet_highs = {kind: high(name) for kind, name in cabinets.items()}
+    cabinet_parts = []
     for facing, (x, y) in FACINGS.items():
         for split, axis in AXES.items():
             if VECTORS[facing][("x", "y", "z").index(split)] != 0:
+                # A cabinet split along the way it faces is one row.
+                cabinet_parts.append({"when": {"facing": facing, "split": split}, "apply": variant(cabinet, x, y)})
                 continue
-            for sign, stack in ((-1, "negative_layers"), (1, "positive_layers")):
+            for sign, stack, models, cabinet_models in ((-1, "negative_layers", halves, cabinets),
+                                                        (1, "positive_layers", highs, cabinet_highs)):
                 lies = tuple(sign * c for c in axis)
                 kind = next(k for k, v in LIES.items() if turn(v, x, y) == lies)
+                cabinet_parts.append({"when": {"facing": facing, "split": split},
+                                      "apply": variant(cabinet_models[kind], x, y)})
                 for n in range(1, 9):
                     parts.append({"when": {"facing": facing, "split": split, stack: str(n)},
-                                  "apply": variant(halves[(kind, n)], x, y)})
+                                  "apply": variant(models[(kind, n)], x, y)})
     write(ASSETS + "/blockstates/speaker_half_layer.json", {"multipart": parts})
+    write(ASSETS + "/blockstates/speaker_cabinet.json", {"multipart": cabinet_parts})
+    write(ASSETS + "/models/item/speaker_cabinet.json", {"parent": cabinet})
 
     turns = {"north": 0, "east": 90, "south": 180, "west": 270, "up": 0, "down": 0}
     write(ASSETS + "/blockstates/speaker_slope.json", {"variants": {
@@ -267,13 +327,15 @@ def data():
     write(DATA + "/loot_table/blocks/speaker_layer.json", counted("speaker_layer", ["layers"]))
     write(DATA + "/loot_table/blocks/speaker_half_layer.json",
           counted("speaker_half_layer", ["negative_layers", "positive_layers"]))
-    write(DATA + "/loot_table/blocks/speaker_slope.json", {"type": "minecraft:block", "pools": [{
-        "rolls": 1,
-        "entries": [{"type": "minecraft:item", "name": NS + ":speaker_slope"}],
-        "conditions": [{"condition": "minecraft:survives_explosion"}],
-    }]})
+    for block in ("speaker_slope", "speaker_cabinet"):
+        write(DATA + "/loot_table/blocks/" + block + ".json", {"type": "minecraft:block", "pools": [{
+            "rolls": 1,
+            "entries": [{"type": "minecraft:item", "name": NS + ":" + block}],
+            "conditions": [{"condition": "minecraft:survives_explosion"}],
+        }]})
     # A speaker cuts into eight layers; a layer or a slope into two of the next smaller.
     for name, source, result, count in (
+            ("speaker_cabinet", "speaker", "speaker_cabinet", 1),
             ("speaker_layer", "speaker", "speaker_layer", 8),
             ("speaker_half_layer", "speaker", "speaker_half_layer", 16),
             ("speaker_half_layer_from_layer", "speaker_layer", "speaker_half_layer", 2),

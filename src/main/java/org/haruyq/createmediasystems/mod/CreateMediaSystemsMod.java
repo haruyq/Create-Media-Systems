@@ -83,7 +83,8 @@ public final class CreateMediaSystemsMod {
     public static Map<String, List<Supplier<? extends Item>>> sections() {
         List<Supplier<? extends Item>> audio = new ArrayList<>(List.of(
                 AudioFeature.DISC_READER_ITEM, AudioFeature.SPEAKER_ITEM, AudioFeature.SPEAKER_LAYER_ITEM,
-                AudioFeature.SPEAKER_HALF_LAYER_ITEM, AudioFeature.SPEAKER_SLOPE_ITEM, AudioFeature.LINE_MIXER_ITEM));
+                AudioFeature.SPEAKER_HALF_LAYER_ITEM, AudioFeature.SPEAKER_SLOPE_ITEM, AudioFeature.SPEAKER_CABINET_ITEM,
+                AudioFeature.LINE_MIXER_ITEM));
         audio.addAll(HifiFeature.hifiUnits());
         audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, DjFeature.ITEM, TurntableFeature.ITEM));
         List<Supplier<? extends Item>> instruments = new ArrayList<>(List.of(

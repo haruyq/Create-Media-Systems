@@ -86,6 +86,7 @@ class BlockResourcesTest {
             Map.entry("soundproof_glass_door", new Row(Tool.PICKAXE, false, true)),
             Map.entry("soundproof_sliding_door", new Row(Tool.PICKAXE, false, true)),
             Map.entry("speaker", new Row(Tool.AXE, false, true)),
+            Map.entry("speaker_cabinet", new Row(Tool.AXE, false, true)),
             Map.entry("speaker_half_layer", new Row(Tool.AXE, false, true)),
             Map.entry("speaker_layer", new Row(Tool.AXE, false, true)),
             Map.entry("speaker_slope", new Row(Tool.AXE, false, true)),

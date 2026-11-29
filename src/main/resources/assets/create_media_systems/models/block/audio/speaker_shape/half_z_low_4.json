@@ -2,7 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "create_media_systems:block/audio/speaker_side",
-    "side": "create_media_systems:block/audio/speaker_side",
+    "side": "create_media_systems:block/audio/speaker_row_a",
+    "back": "create_media_systems:block/audio/speaker_end_half",
     "front": "create_media_systems:block/audio/speaker_grille_half"
   },
   "elements": [
@@ -18,16 +19,6 @@
         8
       ],
       "faces": {
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            8
-          ],
-          "texture": "#side",
-          "cullface": "down"
-        },
         "north": {
           "uv": [
             0,
@@ -76,6 +67,17 @@
           ],
           "texture": "#front",
           "rotation": 180
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ],
+          "texture": "#back",
+          "rotation": 180,
+          "cullface": "down"
         }
       }
     }

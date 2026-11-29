@@ -15,6 +15,7 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -51,7 +52,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The speakers that fill part of a block: layers, half layers and slopes. */
+/**
+ * The speakers that fill part of a block: layers, half layers and slopes. With them the cabinet behind their layers,
+ * and the grille of the speaker itself.
+ */
 @GameTestHolder(CreateMediaSystems.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class SpeakerShapeGameTests {
@@ -98,6 +102,12 @@ public class SpeakerShapeGameTests {
         return property != null && value(state, property).equals(value);
     }
 
+    /** The models a blockstate names may take their boxes from the model they are made from. */
+    private static JsonArray elements(String model) throws IOException {
+        JsonObject json = json("models/" + model.substring(model.indexOf(':') + 1) + ".json");
+        return json.has("elements") ? json.getAsJsonArray("elements") : elements(json.get("parent").getAsString());
+    }
+
     /** What the blockstate file {@code blockstate} draws {@code state} with: models, each turned. */
     private static List<JsonObject> drawnWith(JsonObject blockstate, BlockState state) {
         List<JsonObject> models = new ArrayList<>();
@@ -122,10 +132,14 @@ public class SpeakerShapeGameTests {
         return models;
     }
 
-    /** A layer and a half layer are drawn where they are solid, whichever way they face and however deep they are. */
+    /**
+     * A layer, a half layer and a cabinet are drawn where they are solid, whichever way they face and however deep
+     * they are.
+     */
     @GameTest(template = "empty")
     public static void aStackIsDrawnWhereItIsSolid(GameTestHelper helper) throws IOException {
-        for (Block block : List.of(AudioFeature.SPEAKER_LAYER.get(), AudioFeature.SPEAKER_HALF_LAYER.get())) {
+        for (Block block : List.of(AudioFeature.SPEAKER_LAYER.get(), AudioFeature.SPEAKER_HALF_LAYER.get(),
+                AudioFeature.SPEAKER_CABINET.get())) {
             JsonObject blockstate = json("blockstates/" + BuiltInRegistries.BLOCK.getKey(block).getPath() + ".json");
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                 VoxelShape drawn = Shapes.empty();
@@ -134,9 +148,7 @@ public class SpeakerShapeGameTests {
                     Quaternionf turn = new Quaternionf().rotateYXZ(
                             (float) Math.toRadians(variant.has("y") ? -variant.get("y").getAsInt() : 0),
                             (float) Math.toRadians(variant.has("x") ? -variant.get("x").getAsInt() : 0), 0);
-                    String model = variant.get("model").getAsString();
-                    for (JsonElement element : json("models/" + model.substring(model.indexOf(':') + 1) + ".json")
-                            .getAsJsonArray("elements")) {
+                    for (JsonElement element : elements(variant.get("model").getAsString())) {
                         Vector3f[] corners = new Vector3f[2];
                         for (int i = 0; i < 2; i++) {
                             var corner = element.getAsJsonObject().getAsJsonArray(i == 0 ? "from" : "to");
@@ -336,6 +348,181 @@ public class SpeakerShapeGameTests {
         } finally {
             Streams.stop(speaker);
             level.removePlayerImmediately(listener, Entity.RemovalReason.DISCARDED);
+        }
+        helper.succeed();
+    }
+
+    private static BlockState cabinet(Direction facing, Direction.Axis split) {
+        return AudioFeature.SPEAKER_CABINET.get().defaultBlockState().setValue(SpeakerBlock.FACING, facing)
+                .setValue(SpeakerCabinetBlock.SPLIT, split);
+    }
+
+    /**
+     * Which ends of the rows of the block at {@code pos} run on: its low row's front and back, then its high row's.
+     * A block of one row answers for that row twice.
+     */
+    private static String joined(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        StringBuilder ends = new StringBuilder();
+        for (boolean high : new boolean[] {false, true}) {
+            for (boolean front : new boolean[] {true, false}) {
+                ends.append(SpeakerCabinetBlock.joins(level, pos, state, high, front) ? '1' : '0');
+            }
+        }
+        return ends.toString();
+    }
+
+    /**
+     * A row runs on into the block before or behind it where both reach the side between them, face the same way
+     * and are split the same way; each half of a block by itself. A cabinet is drawn over all of its block.
+     */
+    @GameTest(template = "empty")
+    public static void rowsRunOnWhereTheyTouch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Their fronts to the north: front is the block a cabinet stands behind, back the one behind that.
+        BlockPos front = helper.absolutePos(new BlockPos(2, 2, 1)), middle = front.south(), back = middle.south();
+        BlockState half = AudioFeature.SPEAKER_HALF_LAYER.get().defaultBlockState()
+                .setValue(SpeakerBlock.FACING, Direction.NORTH).setValue(SpeakerHalfLayerBlock.SPLIT, Direction.Axis.Y);
+        BlockState layer = AudioFeature.SPEAKER_LAYER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.NORTH);
+        BlockState split = cabinet(Direction.NORTH, Direction.Axis.Y), whole = cabinet(Direction.NORTH, Direction.Axis.Z);
+
+        level.setBlockAndUpdate(front, half.setValue(SpeakerHalfLayerBlock.NEGATIVE, 3).setValue(SpeakerHalfLayerBlock.POSITIVE, 0));
+        level.setBlockAndUpdate(middle, split);
+        level.setBlockAndUpdate(back, split);
+        helper.assertTrue(joined(level, front).equals("0100"), "A low stack of three before a cabinet: " + joined(level, front));
+        helper.assertTrue(joined(level, middle).equals("1101"), "A cabinet behind it, before another: " + joined(level, middle));
+        helper.assertTrue(joined(level, back).equals("1010"), "The last cabinet: " + joined(level, back));
+
+        level.setBlockAndUpdate(middle, half.setValue(SpeakerHalfLayerBlock.NEGATIVE, 8).setValue(SpeakerHalfLayerBlock.POSITIVE, 7));
+        helper.assertTrue(joined(level, middle).equals("1101"), "A stack of eight and one of seven between: " + joined(level, middle));
+        helper.assertTrue(joined(level, front).equals("0100"), "A low stack of three before them: " + joined(level, front));
+
+        for (BlockState other : List.of(whole, cabinet(Direction.SOUTH, Direction.Axis.Y), cabinet(Direction.NORTH, Direction.Axis.X),
+                cabinet(Direction.EAST, Direction.Axis.Y), layer.setValue(SpeakerLayerBlock.LAYERS, 8))) {
+            level.setBlockAndUpdate(middle, other);
+            helper.assertTrue(joined(level, front).equals("0000") && joined(level, back).equals("0000"),
+                    "Before and behind " + other + ": " + joined(level, front) + ", " + joined(level, back));
+        }
+
+        level.setBlockAndUpdate(front, layer.setValue(SpeakerLayerBlock.LAYERS, 5));
+        level.setBlockAndUpdate(middle, layer.setValue(SpeakerLayerBlock.LAYERS, 8));
+        level.setBlockAndUpdate(back, whole);
+        helper.assertTrue(joined(level, front).equals("0101") && joined(level, middle).equals("1111")
+                        && joined(level, back).equals("1010"),
+                "Layers before a one row cabinet: " + joined(level, front) + ", " + joined(level, middle) + ", " + joined(level, back));
+        level.setBlockAndUpdate(middle, layer.setValue(SpeakerLayerBlock.LAYERS, 7));
+        helper.assertTrue(joined(level, front).equals("0000") && joined(level, middle).equals("0101"),
+                "Seven layers reach no front: " + joined(level, front) + ", " + joined(level, middle));
+        helper.succeed();
+    }
+
+    /**
+     * A cabinet is placed as the layers it is put against, or next to, face and are split, and with none is one
+     * row. It turns with them, in a contraption too, and a wrench on its front splits it another way.
+     */
+    @GameTest(template = "empty")
+    public static void aCabinetIsPlacedAndTurnedAsItsLayers(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.setBlock(FLOOR, Blocks.STONE);
+        BlockPos floor = helper.absolutePos(FLOOR), at = floor.above();
+        SpeakerCabinetBlock block = AudioFeature.SPEAKER_CABINET.get();
+        Player player = holding(helper, GameType.CREATIVE, AudioFeature.SPEAKER_CABINET_ITEM.get());
+
+        player.getMainHandItem().useOn(click(player, floor, Direction.UP, .5, 1, .5));
+        helper.assertTrue(level.getBlockState(at) == cabinet(Direction.UP, Direction.Axis.Y),
+                "Put on a floor looking down: " + level.getBlockState(at));
+        helper.assertTrue(level.getBlockEntity(at) == null && dropped(level, at) == 1, "A cabinet is no speaker and drops itself");
+
+        BlockState half = AudioFeature.SPEAKER_HALF_LAYER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.WEST)
+                .setValue(SpeakerHalfLayerBlock.SPLIT, Direction.Axis.Y).setValue(SpeakerHalfLayerBlock.NEGATIVE, 2);
+        level.setBlockAndUpdate(at, half);
+        player.getMainHandItem().useOn(click(player, at, Direction.EAST, 1, .5, .5));
+        helper.assertTrue(level.getBlockState(at.east()) == cabinet(Direction.WEST, Direction.Axis.Y),
+                "Put against the back of a half layer: " + level.getBlockState(at.east()));
+        // Against the floor, beside that cabinet: as the cabinet, not as the stone.
+        helper.setBlock(FLOOR.east().south(), Blocks.STONE);
+        player.getMainHandItem().useOn(click(player, floor.east().south(), Direction.UP, .5, 1, .5));
+        helper.assertTrue(level.getBlockState(at.east().south()) == cabinet(Direction.WEST, Direction.Axis.Y),
+                "Put on a floor beside a cabinet: " + level.getBlockState(at.east().south()));
+        level.setBlockAndUpdate(at, AudioFeature.SPEAKER_LAYER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.SOUTH));
+        player.getMainHandItem().useOn(click(player, at, Direction.NORTH, .5, .5, 0));
+        helper.assertTrue(level.getBlockState(at.north()) == cabinet(Direction.SOUTH, Direction.Axis.Z),
+                "Put against the back of a layer: " + level.getBlockState(at.north()));
+
+        for (Direction facing : Direction.values()) {
+            for (Direction.Axis split : Direction.Axis.values()) {
+                BlockState state = cabinet(facing, split);
+                BlockState layers = split == facing.getAxis() ? null : half.setValue(SpeakerBlock.FACING, facing)
+                        .setValue(SpeakerHalfLayerBlock.SPLIT, split);
+                for (Direction.Axis axis : Direction.Axis.values()) {
+                    for (Rotation rotation : Rotation.values()) {
+                        for (Mirror mirror : Mirror.values()) {
+                            StructureTransform transform = new StructureTransform(BlockPos.ZERO, axis, rotation, mirror);
+                            BlockState turned = transform.apply(state);
+                            String what = state + " turned " + rotation + " about " + axis + ", mirrored " + mirror + ": " + turned;
+                            if (layers == null) {
+                                helper.assertTrue(turned.getValue(SpeakerCabinetBlock.SPLIT)
+                                        == turned.getValue(SpeakerBlock.FACING).getAxis(), what);
+                            } else {
+                                BlockState beside = transform.apply(layers);
+                                helper.assertTrue(turned.getValue(SpeakerBlock.FACING) == beside.getValue(SpeakerBlock.FACING)
+                                        && turned.getValue(SpeakerCabinetBlock.SPLIT) == beside.getValue(SpeakerHalfLayerBlock.SPLIT),
+                                        what + " beside " + beside);
+                            }
+                            if (axis == Direction.Axis.Y && mirror == Mirror.NONE) {
+                                helper.assertTrue(state.rotate(rotation) == turned, what + " is not as the game turns it");
+                            }
+                            if (rotation == Rotation.NONE) {
+                                helper.assertTrue(state.mirror(mirror) == turned, what + " is not as the game mirrors it");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        BlockState state = cabinet(Direction.NORTH, Direction.Axis.Z);
+        helper.assertTrue(block.getRotatedBlockState(state, Direction.SOUTH).getValue(SpeakerCabinetBlock.SPLIT) != Direction.Axis.Z
+                        && block.getRotatedBlockState(state, Direction.SOUTH).getValue(SpeakerBlock.FACING) == Direction.NORTH,
+                "A wrench on its back: " + block.getRotatedBlockState(state, Direction.SOUTH));
+        helper.assertTrue(block.getRotatedBlockState(state, Direction.UP) == cabinet(Direction.EAST, Direction.Axis.X),
+                "A wrench on its top: " + block.getRotatedBlockState(state, Direction.UP));
+        helper.succeed();
+    }
+
+    /**
+     * A sneaking empty hand puts a grille over a speaker's front and takes it off; the speaker stays the one it was,
+     * linked and as loud. A hand that is not sneaking, or holds something, leaves it.
+     */
+    @GameTest(template = "empty")
+    public static void aGrilleLeavesTheSpeakerAsItWas(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(FLOOR), source = helper.absolutePos(new BlockPos(0, 2, 0));
+        LineMixerGameTests.playing(level, source);
+        level.setBlockAndUpdate(at, AudioFeature.SPEAKER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.EAST));
+        SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockHitResult hit = new BlockHitResult(at.getCenter(), Direction.EAST, at, false);
+        try {
+            speaker.configure(level, source, 0.5f, Streams.Channel.RIGHT);
+            level.getBlockState(at).useWithoutItem(level, player, hit);
+            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE), "A hand that is not sneaking put a grille on");
+            player.setShiftKeyDown(true);
+            for (boolean grille : new boolean[] {true, false, true}) {
+                level.getBlockState(at).useWithoutItem(level, player, hit);
+                BlockState state = level.getBlockState(at);
+                helper.assertTrue(state.getValue(CubeSpeakerBlock.GRILLE) == grille
+                        && state.getValue(SpeakerBlock.FACING) == Direction.EAST, "A sneaking empty hand: " + state);
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.STONE));
+            level.getBlockState(at).useWithoutItem(level, player, hit);
+            helper.assertTrue(level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE), "A hand holding stone took the grille off");
+            helper.assertTrue(level.getBlockEntity(at) == speaker && speaker.source().filter(source::equals).isPresent()
+                    && speaker.volume() == 0.5f && speaker.channel() == Streams.Channel.RIGHT, "The grille changed the speaker");
+            helper.assertTrue(level.getBlockState(at).rotate(Rotation.CLOCKWISE_90).getValue(CubeSpeakerBlock.GRILLE),
+                    "A turn took the grille off");
+        } finally {
+            Streams.stop(speaker);
         }
         helper.succeed();
     }
