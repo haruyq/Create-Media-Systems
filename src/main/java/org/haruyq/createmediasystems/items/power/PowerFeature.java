@@ -2,7 +2,10 @@ package org.haruyq.createmediasystems.items.power;
 
 import static org.haruyq.createmediasystems.CreateMediaSystems.COMPONENTS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.ITEMS;
+import static org.haruyq.createmediasystems.CreateMediaSystems.id;
+import static org.haruyq.createmediasystems.CreateMediaSystems.legacyId;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.Feature;
@@ -22,11 +25,17 @@ public final class PowerFeature implements Feature {
     /** The FE a {@link ChargeableItem} holds. */
     public static final Supplier<DataComponentType<Integer>> ENERGY = COMPONENTS.registerComponentType(
             "cell_energy", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
-    public static final DeferredItem<BatteryItem> BATTERY = ITEMS.register("partybox_battery",
+    public static final DeferredItem<BatteryItem> BATTERY = ITEMS.register("battery",
             () -> new BatteryItem(new Item.Properties()));
 
     @Override
     public void register(IEventBus modBus) {
+        // The battery was the PartyBox battery, and it replaced the disc launcher's cells: worlds keep theirs as batteries.
+        for (String old : List.of("partybox_battery", "copper_disc_cell", "brass_disc_cell", "diamond_disc_cell",
+                "netherite_disc_cell", "resonant_disc_cell", "chemi_disc_cell")) {
+            ITEMS.addAlias(id(old), BATTERY.getId());
+            ITEMS.addAlias(legacyId(old), id(old));
+        }
         modBus.addListener(PowerFeature::registerCapabilities);
     }
 

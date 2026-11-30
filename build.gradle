@@ -18,8 +18,6 @@ def flag = { String name -> providers.gradleProperty(name).isPresent() }
 def sableTests = flag('sableTests')
 
 repositories {
-    // JEI, for the unit test against its real crafting display predicate; never a runtime dependency.
-    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
     maven { url = 'https://maven.createmod.net' }
     maven { url = 'https://maven.ithundxr.dev/snapshots' }
     maven {
@@ -124,13 +122,11 @@ dependencies {
     testImplementation(platform('org.junit:junit-bom:5.11.4'))
     testImplementation('org.junit.jupiter:junit-jupiter')
     testRuntimeOnly('org.junit.platform:junit-platform-launcher')
-    testImplementation('mezz.jei:jei-1.21.1-neoforge:19.27.0.346@jar')
 }
 
 // Game tests: src/gametest, compiled against main and part of the mod only in runGameTestServer, so ordinary runs, the
 // unit tests and the jar never see it; it shares main's packages. They run on the NeoForge CMS ships, without Sable.
-// -PsableTests adds Sable and its own tests (src/gametest/sable, on the NeoForge Sable needs); -PcellPlantTest adds the
-// Plant fixture mod (src/gametest/plant).
+// -PsableTests adds Sable and its own tests (src/gametest/sable, on the NeoForge Sable needs).
 def gametest = sourceSets.create('gametest')
 if (sableTests) {
     gametest.java.srcDir('src/gametest/sable/java')
@@ -144,9 +140,8 @@ def gametestMod = neoForge.mods.create("${mod_id}_gametest") {
     sourceSet(sourceSets.main)
     sourceSet(gametest)
 }
-def cellPlantTest = flag('cellPlantTest')
 neoForge.runs.gameTestServer {
-    gameDirectory = file(cellPlantTest ? 'build/gametest-plant' : sableTests ? 'build/sable-gametest' : 'build/gametest')
+    gameDirectory = file(sableTests ? 'build/sable-gametest' : 'build/gametest')
     jvmArgument '-Xmx2G'
     loadedMods = [gametestMod]
     sourceSet = gametest
@@ -160,27 +155,6 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         def text = config.exists() ? config.text : ''
         config.parentFile.mkdirs()
         config.text = text =~ /(?m)^apiUrl = / ? text.replaceAll(/(?m)^apiUrl = .*$/, line) : line + '\n' + text
-    }
-}
-
-// A tiny registry fixture verifies both branches of the optional Plant recipe without making Plant a dependency.
-if (cellPlantTest) {
-    def fixture = sourceSets.create('plantCompatFixture') {
-        java.srcDir('src/gametest/plant/java')
-        resources.srcDir('src/gametest/plant/resources')
-        compileClasspath = sourceSets.main.compileClasspath
-    }
-    def fixtureJar = tasks.register('plantCellCompatJar', Jar) {
-        from fixture.output
-        archiveFileName = 'cms-plant-material-fixture.jar'
-        destinationDirectory = layout.buildDirectory.dir('plant-compat-fixture')
-    }
-    neoForge.runs.gameTestServer.systemProperty 'cms.cellPlantTest', 'true'
-    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-        dependsOn fixtureJar
-        doFirst {
-            copy { from fixtureJar.flatMap { it.archiveFile }; into neoForge.runs.gameTestServer.gameDirectory.get().dir('mods').asFile }
-        }
     }
 }
 

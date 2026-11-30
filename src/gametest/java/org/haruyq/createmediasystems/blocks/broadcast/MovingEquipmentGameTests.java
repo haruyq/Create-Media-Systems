@@ -29,7 +29,6 @@ import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.disc.DiscFeature;
 import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
 import org.haruyq.createmediasystems.items.launcher.DiscCellChargerBlock;
-import org.haruyq.createmediasystems.items.launcher.DiscCellTier;
 import org.haruyq.createmediasystems.items.launcher.DiscProjectile;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
@@ -75,7 +74,7 @@ public final class MovingEquipmentGameTests {
         int initialPower = base.port().getEnergyStored();
         var port = level.getCapability(Capabilities.EnergyStorage.BLOCK, chargerPos, Direction.WEST);
         h.assertTrue(port != null && port.receiveEnergy(2048, false) == 2048, "A mounted charger can be precharged through FE");
-        var cell = new ItemStack(LauncherFeature.cell(DiscCellTier.COPPER));
+        var cell = new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get());
         charger.insert(cell);
         level.addFreshEntity(new SuperGlueEntity(level, new AABB(chargerPos).minmax(new AABB(headPos.east()))));
         level.setBlockAndUpdate(basePos.below(2), AllBlocks.CREATIVE_MOTOR.getDefaultState()

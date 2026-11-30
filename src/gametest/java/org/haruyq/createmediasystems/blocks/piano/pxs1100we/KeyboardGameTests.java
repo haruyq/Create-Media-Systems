@@ -144,7 +144,7 @@ public final class KeyboardGameTests {
         var recipe = CraftingInput.of(3, 3, List.of(
                 new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ),
                 AllItems.BRASS_SHEET.asStack(), new ItemStack(Items.NOTE_BLOCK), AllItems.BRASS_SHEET.asStack(),
-                AllItems.ANDESITE_ALLOY.asStack(), AllItems.PRECISION_MECHANISM.asStack(), AllItems.ANDESITE_ALLOY.asStack()));
+                new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get()), AllItems.PRECISION_MECHANISM.asStack(), AllItems.ANDESITE_ALLOY.asStack()));
         var item = PxS1100Feature.ITEM.get();
         test.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, recipe, level)
                 .filter(match -> match.id().equals(CreateMediaSystems.id("px_s1100"))

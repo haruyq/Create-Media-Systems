@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.items.launcher;
 
 import java.util.List;
 
+import org.haruyq.createmediasystems.stream.DiscKind;
 import org.haruyq.createmediasystems.stream.MediaItem;
 
 import net.minecraft.ChatFormatting;
@@ -20,11 +21,26 @@ import net.minecraft.world.phys.Vec3;
 
 public final class DiscLauncherItem extends Item {
     public static final int FIRE_INTERVAL_TICKS = 4;
+    /** The colour its energy glows in: the loaded magazine, the bar, a launched disc's ring. */
+    public static final int ENERGY_COLOR = 0x5CE4D7;
 
     public DiscLauncherItem(Properties properties) { super(properties); }
 
     public static boolean hasAimModule(ItemStack launcher) {
         return launcher.getOrDefault(LauncherFeature.LAUNCHER_AIM_MODULE.get(), false);
+    }
+
+    /**
+     * The disc a shot plays, found the way a bow finds its arrow: the off hand, then the hotbar, then the rest of the
+     * inventory. A shot never uses it up. EMPTY if {@code player} carries none.
+     */
+    public static ItemStack disc(Player player) {
+        var inventory = player.getInventory();
+        for (int n = 0; n <= 36; n++) {
+            ItemStack candidate = inventory.getItem(n == 0 ? 40 : n - 1);
+            if (MediaItem.fits(candidate, DiscKind.Slot.PORTABLE) && !MediaItem.silent(candidate)) return candidate;
+        }
+        return ItemStack.EMPTY;
     }
 
     static boolean aiming(Player player, ItemStack stack) {
@@ -73,33 +89,27 @@ public final class DiscLauncherItem extends Item {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         LauncherFeature.DISC_LATCH_SOUND.get(), SoundSource.PLAYERS, .6f, 1.2f);
             } else if (!LauncherMagazine.reloading(stack) && now%20==0) player.displayClientMessage(
-                    Component.translatable("cell.create_media_systems.need_cell"), true);
+                    Component.translatable("create_media_systems.launcher.need_battery"), true);
             return false;
         }
-        ItemStack before = LauncherMagazine.cell(stack).copy();
-        if (!DiscCellItem.hasMaster(before)) {
-            player.displayClientMessage(Component.translatable("cell.create_media_systems.empty"), true);
+        ItemStack master = disc(player);
+        if (master.isEmpty()) {
+            if (now % 20 == 0) player.displayClientMessage(Component.translatable("create_media_systems.launcher.no_disc"), true);
             return false;
         }
-        ItemStack master = DiscCellItem.master(before);
         if (!MediaItem.allowed(master)) {
             player.displayClientMessage(Component.translatable("create_media_systems.url.rejected"), true);
             return false;
         }
-        int startSeconds = DiscCellItem.startSeconds(before);
-        if (!DiscPlayback.canStartAt(level, master, startSeconds)) {
-            player.displayClientMessage(Component.translatable("cell.create_media_systems.start_past_end"), true);
-            return false;
-        }
-        DiscCellTier tier = LauncherMagazine.tier(stack);
-        ItemStack disc = LauncherMagazine.pop(stack);
-        if (disc.isEmpty()) return false;
+        var before = LauncherMagazine.batteries(stack);
+        if (!LauncherMagazine.spend(stack)) return false;
+        // A projection of the disc, never the disc itself.
+        ItemStack disc = master.copyWithCount(1);
+        disc.remove(LauncherFeature.DISC_PLAYBACK.get());
         boolean aimed = aiming(player, stack);
-        DiscProjectile projectile = DiscProjectile.forShot(player, disc, startSeconds,
-                Vec3.directionFromRotation(pitch, yaw), aimed);
-        projectile.setCellTier(tier);
+        DiscProjectile projectile = DiscProjectile.forShot(player, disc, Vec3.directionFromRotation(pitch, yaw), aimed);
         if (!level.addFreshEntity(projectile)) {
-            LauncherMagazine.setCell(stack, before);
+            LauncherMagazine.setBatteries(stack, before);
             return false;
         }
         stack.set(LauncherFeature.LAUNCHER_SHOT_AT.get(), now);
@@ -116,7 +126,7 @@ public final class DiscLauncherItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (level.isClientSide || !(entity instanceof Player player)) return;
-        // The one place a carried launcher passes through: a pre-cell launcher refunds its discs on its first tick.
+        // The one place a carried launcher passes through: an older launcher gives back its discs on its first tick.
         LauncherMagazine.migrateLegacy(player, stack);
         Long started = stack.get(LauncherFeature.LAUNCHER_RELOAD_START.get());
         if (started == null) return;
@@ -136,20 +146,14 @@ public final class DiscLauncherItem extends Item {
     @Override
     public boolean isBarVisible(ItemStack stack) { return true; }
     @Override
-    public int getBarWidth(ItemStack stack) {
-        ItemStack cell = LauncherMagazine.cell(stack);
-        return cell.getItem() instanceof DiscCellItem item ? item.getBarWidth(cell) : 0;
-    }
+    public int getBarWidth(ItemStack stack) { return Math.round(13 * LauncherMagazine.charge(LauncherMagazine.batteries(stack))); }
     @Override
-    public int getBarColor(ItemStack stack) { return LauncherMagazine.reloading(stack) ? 0xE7AF43 : LauncherMagazine.tier(stack).color; }
+    public int getBarColor(ItemStack stack) {
+        return LauncherMagazine.reloading(stack) ? 0xE7AF43 : LauncherMagazine.count(stack) == 0 ? 0xDE5A54 : ENERGY_COLOR;
+    }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        DiscCellTier tier = LauncherMagazine.tier(stack);
-        if (!LauncherMagazine.cell(stack).isEmpty()) {
-            tooltip.add(Component.translatable("cell.create_media_systems.stats", tier.level, LauncherMagazine.count(stack),
-                    tier.shots, (int) tier.damage).withStyle(ChatFormatting.GOLD));
-        }
         if (LauncherMagazine.reloading(stack)) {
             tooltip.add(Component.translatable("create_media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
         }

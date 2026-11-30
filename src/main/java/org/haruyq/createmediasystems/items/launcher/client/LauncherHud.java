@@ -4,6 +4,9 @@ import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.launcher.*;
 import org.haruyq.createmediasystems.items.launcher.mixin.GameRendererAccessor;
+import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
+import org.haruyq.createmediasystems.items.power.BatteryItem;
+import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -25,7 +28,7 @@ public final class LauncherHud {
     private static final Style FONT=Style.EMPTY.withFont(CreateMediaSystems.id("hud"));
     private static final int WHITE=0xFFF4F5EB,MUTED=0xFFB7BEAE,AMBER=0xFFFFC66B,RED=0xFFFF6157;
     private static final int WIDTH=318,HEIGHT=88;
-    private static int spareCells,cachedTick=Integer.MIN_VALUE;
+    private static int spareBatteries,cachedTick=Integer.MIN_VALUE;
     private static Object cachedPlayer;
     private LauncherHud() {}
     public static void register(IEventBus bus) {
@@ -41,10 +44,10 @@ public final class LauncherHud {
     }
     private static void render(GuiGraphics g,DeltaTracker delta) {
         var mc=Minecraft.getInstance();if(!visible(mc))return;
-        var gun=mc.player.getMainHandItem();var r=LauncherReadout.of(gun);var tier=r.tier();
-        boolean reload=LauncherMagazine.reloading(gun),eject=LauncherMagazine.ejecting(gun),low=r.shots()<=Math.max(3,r.capacity()/5);
-        int accent=r.hasCell()?0xFF000000|tier.color:MUTED;
-        int status=reload?AMBER:!r.hasOriginal()||r.shots()==0||low?RED:accent;
+        var gun=mc.player.getMainHandItem();var r=LauncherReadout.of(mc.player,gun);
+        boolean reload=LauncherMagazine.reloading(gun),eject=LauncherMagazine.ejecting(gun),low=r.shots()<=Math.max(3,LauncherMagazine.MAX_SHOTS/20);
+        int accent=r.hasBattery()?0xFF000000|DiscLauncherItem.ENERGY_COLOR:MUTED;
+        int status=reload?AMBER:!r.hasDisc()||r.shots()==0||low?RED:accent;
         float partial=delta.getGameTimeDeltaPartialTick(true),aim=LauncherClient.aim(partial);
         float age=reload?LauncherTimeline.reloadAge(gun,mc.level,partial):0;
         float progress=Math.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
@@ -60,31 +63,28 @@ public final class LauncherHud {
         line(g,WIDTH-20,67,WIDTH,22,1,0xB6D5DCCB);
         gunIcon(g,20,10,0xFFE5E9DF);
         socket(g,14,48,24,aim>.85?accent:0xFF78837A,"ADS");
-        socket(g,41,48,20,r.hasOriginal()?0xFFD5CB86:RED,"CD");
-        socket(g,64,48,20,accent,r.hasCell()?"L"+tier.level:"--");
+        socket(g,41,48,20,r.hasDisc()?0xFFD5CB86:RED,"CD");
+        socket(g,64,48,20,accent,r.hasBattery()?"x"+r.batteries():"--");
         socket(g,87,48,37,r.shots()>0?accent:RED,Math.round(r.charge()*100)+"%");
-        String rounds=r.hasCell()?Integer.toString(r.shots()):"--";
-        right(g,Component.literal(rounds),238,0,3.45f,!r.hasCell()?MUTED:low?RED:WHITE);
-        label(g,"/ "+r.capacity(),211,39,1.2f,MUTED);
+        String rounds=r.hasBattery()?Integer.toString(r.shots()):"--";
+        right(g,Component.literal(rounds),238,0,3.45f,!r.hasBattery()?MUTED:low?RED:WHITE);
+        label(g,"/ "+LauncherMagazine.MAX_SHOTS,211,39,1.2f,MUTED);
         polygon(g,0xA53C443A,262,6,WIDTH-8,6,WIDTH-5,22,WIDTH-23,60,265,60,250,23);
         polygon(g,accent,266,10,WIDTH-11,10,WIDTH-10,22,WIDTH-26,56,268,56,255,23);
         polygon(g,0xDB172019,269,14,WIDTH-15,14,WIDTH-14,23,WIDTH-29,51,271,51,260,23);
-        right(g,Component.literal(r.hasCell()?Integer.toString(tier.level):"-"),292,14,2.6f,WHITE);
-        label(g,"LV",272,42,.65f,accent);
+        right(g,Component.literal(Integer.toString(r.batteries())),292,14,2.6f,WHITE);
+        label(g,"BAT",272,42,.65f,accent);
         for(int n=0;n<3;n++)polygon(g,0xFFD0D6BE,151+n*5,44,154+n*5,41,154+n*5,49,151+n*5,47);
-        label(g,Integer.toString(spareCells),174,39,1.4f,WHITE);label(g,"CELLS",174,54,.58f,MUTED);
+        label(g,Integer.toString(spareBatteries),174,39,1.4f,WHITE);label(g,"SPARE",174,54,.58f,MUTED);
         polygon(g,0xBA0C1114,9,71,WIDTH-20,71,WIDTH-29,HEIGHT,16,HEIGHT,4,77);
         polygon(g,accent,151,71,WIDTH-20,71,WIDTH-29,HEIGHT,142,HEIGHT);
         label(g,"DISC LAUNCHER",16,72,.93f,WHITE);
-        String cellName=r.hasCell()?tier.id.toUpperCase(java.util.Locale.ROOT):"NO CELL";
-        right(g,Component.literal(cellName),WIDTH-39,74,.77f,0xFF10191A);
+        right(g,Component.literal(discName(r.disc())),WIDTH-39,74,.77f,0xFF10191A);
         if(reload) {
-            var incoming=LauncherMagazine.pending(gun);
-            String next=incoming.getItem() instanceof DiscCellItem cell && !eject?" > LV "+cell.tier.level:"";
-            label(g,(eject?"EJECT":"RELOAD")+String.format(java.util.Locale.ROOT,"  %.1fs",Math.max(0,(LauncherTimeline.RELOAD_TICKS-age)/20))+next,18,-17,.9f,AMBER);
+            label(g,(eject?"EJECT":"RELOAD")+String.format(java.util.Locale.ROOT,"  %.1fs",Math.max(0,(LauncherTimeline.RELOAD_TICKS-age)/20)),18,-17,.9f,AMBER);
             rect(g,17,64,WIDTH-24,66,0x5C8B9488);rect(g,17,64,17+(WIDTH-41)*progress,66,AMBER);
-        } else if(!r.hasCell()||!r.hasOriginal()||r.shots()==0||low) {
-            label(g,tr(!r.hasCell()?"no_cell":!r.hasOriginal()?"no_original":r.shots()==0?"depleted":"low"),18,-17,.80f,status);
+        } else if(!r.hasBattery()||!r.hasDisc()||r.shots()==0||low) {
+            label(g,tr(!r.hasBattery()?"no_battery":!r.hasDisc()?"no_disc":r.shots()==0?"depleted":"low"),18,-17,.80f,status);
         }
         g.pose().popPose();
         if(mc.options.getCameraType().isFirstPerson() && !mc.getDebugOverlay().showDebugScreen()) {
@@ -111,11 +111,20 @@ public final class LauncherHud {
     }
     private static void refreshReserves(Minecraft mc) {
         if(cachedPlayer==mc.player && cachedTick==mc.player.tickCount)return;
-        cachedPlayer=mc.player;cachedTick=mc.player.tickCount;spareCells=0;
+        cachedPlayer=mc.player;cachedTick=mc.player.tickCount;spareBatteries=0;
         for(int i=0;i<mc.player.getInventory().getContainerSize();i++) {
-            ItemStack cell=mc.player.getInventory().getItem(i);
-            if(cell.getItem() instanceof DiscCellItem && DiscCellItem.hasMaster(cell) && DiscCellItem.shots(cell)>0)spareCells+=cell.getCount();
+            ItemStack battery=mc.player.getInventory().getItem(i);
+            if(BatteryItem.fits(battery) && ChargeableItem.energy(battery)>0)spareBatteries+=battery.getCount();
         }
+    }
+    /** The disc a shot would play, short enough for the name plate. */
+    private static String discName(ItemStack disc) {
+        if(disc.isEmpty())return "NO DISC";
+        String title=disc.getOrDefault(AudioFeature.TITLE.get(),disc.getHoverName().getString()).toUpperCase(java.util.Locale.ROOT);
+        var font=Minecraft.getInstance().font;
+        if(font.width(Component.literal(title).withStyle(FONT))<=150)return title;
+        while(!title.isEmpty() && font.width(Component.literal(title+"…").withStyle(FONT))>150)title=title.substring(0,title.length()-1);
+        return title+"…";
     }
     private static final int LOCK_COLOR = 0xFFC1ACFF;
 

@@ -38,7 +38,6 @@ import org.haruyq.createmediasystems.blocks.broadcast.BroadcastBaseBlock;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastTowerBlock;
 import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
-import org.haruyq.createmediasystems.items.launcher.DiscCellTier;
 import org.haruyq.createmediasystems.items.launcher.DiscProjectile;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxEntity;
@@ -67,7 +66,7 @@ public final class MovingEquipmentSableGameTests {
         tower.configure(level, start.east(), 1, Streams.Channel.MIX);
         ((BroadcastBaseBlock.Base) level.getBlockEntity(start)).port().receiveEnergy(500, false);
         var charger = (DiscCellCharger) level.getBlockEntity(start.west());
-        var cell = new ItemStack(LauncherFeature.cell(DiscCellTier.BRASS));
+        var cell = new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get());
         ChargeableItem.setEnergy(cell, 75);
         charger.insert(cell);
         List<BlockPos> blocks = List.of(start, start.above(), start.above(2), start.east(), start.west());
@@ -174,7 +173,7 @@ public final class MovingEquipmentSableGameTests {
         var plot = ship.getPlot().getCenterBlock();
         var base = (BroadcastBaseBlock.Base) level.getBlockEntity(plot);
         var charger = (DiscCellCharger) level.getBlockEntity(plot.west());
-        charger.insert(new ItemStack(LauncherFeature.cell(DiscCellTier.COPPER)));
+        charger.insert(new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get()));
         h.runAfterDelay(8, () -> {
             h.assertTrue(Math.abs(base.getSpeed()) >= BroadcastBaseBlock.Base.MIN_RPM && base.port().getEnergyStored() == 0,
                     "The tower gets RPM through its bottom shaft on the ship without drawing reserve FE");

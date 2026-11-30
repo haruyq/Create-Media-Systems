@@ -24,10 +24,14 @@ public final class DiscAttachmentGameTests {
     private static DiscProjectile disc(GameTestHelper h,net.minecraft.world.entity.player.Player owner) {
         var d=new DiscProjectile(h.getLevel(),owner,new ItemStack(Items.MUSIC_DISC_CAT));d.setDeltaMovement(1,0,0);return d;
     }
+    /** Lets a target outlive the hit: one 25-damage disc kills an unarmoured player or zombie. */
+    private static <T extends net.minecraft.world.entity.LivingEntity> T sturdy(T target) {
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);target.setHealth(100);return target;
+    }
     private static Vec3 base(GameTestHelper h){return Vec3.atLowerCornerOf(h.absolutePos(new BlockPos(1,1,1))).add(.5,0,.5);}
     @GameTest(batch = "launcher", template="empty")
     public static void aPlayerCarriesTheSameBladeWhileMovingTurningAndCrouching(GameTestHelper h) {
-        var p=h.makeMockPlayer(GameType.SURVIVAL);p.setPos(base(h));
+        var p=sturdy(h.makeMockPlayer(GameType.SURVIVAL));p.setPos(base(h));
         var d=disc(h,h.makeMockPlayer(GameType.CREATIVE));var uuid=d.getUUID();
         d.onHitEntity(new EntityHitResult(p,p.position().add(-.36,1,0)));
         h.assertTrue(d.attached() && d.attachmentTargetUUID().orElseThrow().equals(p.getUUID()),"The player owns the attachment, not the old world contact point");
@@ -50,7 +54,7 @@ public final class DiscAttachmentGameTests {
     }
     @GameTest(batch = "launcher", template="empty",timeoutTicks=30)
     public static void saveAndReloadKeepUuidClockAndAttachmentWhileTheTargetIsTemporarilyUnloaded(GameTestHelper h) {
-        var owner=h.makeMockPlayer(GameType.CREATIVE);var target=EntityType.ZOMBIE.create(h.getLevel());target.setNoAi(true);target.setPos(base(h));h.getLevel().addFreshEntity(target);
+        var owner=h.makeMockPlayer(GameType.CREATIVE);var target=sturdy(EntityType.ZOMBIE.create(h.getLevel()));target.setNoAi(true);target.setPos(base(h));h.getLevel().addFreshEntity(target);
         var d=disc(h,owner);d.onHitEntity(new EntityHitResult(target,target.position().add(-.36,1,0)));
         d.musicStartedAgo(200);CompoundTag tag=new CompoundTag();d.save(tag);
         var copy=new DiscProjectile(LauncherFeature.DISC_PROJECTILE.get(),h.getLevel());copy.load(tag);copy.tick();
@@ -64,11 +68,26 @@ public final class DiscAttachmentGameTests {
         });
     }
     @GameTest(batch = "launcher", template="empty")
+    public static void aDiscStuckInACreatureGoesAfterTenSecondsButOneInABlockStays(GameTestHelper h) {
+        var target=sturdy(EntityType.ZOMBIE.create(h.getLevel()));target.setNoAi(true);target.setPos(base(h));h.getLevel().addFreshEntity(target);
+        var d=disc(h,h.makeMockPlayer(GameType.CREATIVE));d.onHitEntity(new EntityHitResult(target,target.position().add(-.36,1,0)));
+        d.embeddedAgo(199);d.tick();
+        h.assertTrue(d.attached() && !d.isRemoved(),"A disc stays on the creature for just under ten seconds");
+        d.embeddedAgo(200);CompoundTag tag=new CompoundTag();d.save(tag);
+        var loaded=new DiscProjectile(LauncherFeature.DISC_PROJECTILE.get(),h.getLevel());loaded.load(tag);
+        h.assertTrue(loaded.attachmentExpired(),"The ten seconds count across a save");
+        d.tick();
+        h.assertTrue(d.isRemoved(),"After ten seconds the disc disappears from the creature");
+        var wall=disc(h,h.makeMockPlayer(GameType.CREATIVE));wall.stuckHere();wall.embeddedAgo(200);
+        h.assertTrue(wall.embedded() && !wall.attachmentExpired(),"A disc in a block keeps its one-minute limit");
+        target.discard();h.succeed();
+    }
+    @GameTest(batch = "launcher", template="empty")
     public static void deathAndTrackEndRemoveAttachedProjectionsWithoutReturningItems(GameTestHelper h) {
         var p=h.makeMockPlayer(GameType.SURVIVAL);p.setPos(base(h));var d=disc(h,h.makeMockPlayer(GameType.CREATIVE));
         d.onHitEntity(new EntityHitResult(p,p.position().add(-.36,1,0)));p.setHealth(0);d.tick();
         h.assertTrue(d.isRemoved(),"The blade cannot transfer from a dead player to their respawn");
-        var living=h.makeMockPlayer(GameType.CREATIVE);living.setPos(base(h));var expired=disc(h,living);
+        var living=sturdy(h.makeMockPlayer(GameType.CREATIVE));living.setPos(base(h));var expired=disc(h,living);
         expired.onHitEntity(new EntityHitResult(living,living.position().add(-.36,1,0)));expired.learnLength(1);
         expired.musicStartedAgo(21);var tag=new CompoundTag();expired.save(tag);
         var loaded=new DiscProjectile(LauncherFeature.DISC_PROJECTILE.get(),h.getLevel());loaded.load(tag);loaded.tick();

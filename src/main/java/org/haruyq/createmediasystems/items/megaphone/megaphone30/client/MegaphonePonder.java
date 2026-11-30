@@ -52,7 +52,7 @@ public final class MegaphonePonder {
         say(scene, 130, horn, "Its DISC / URL slot takes a music disc, a Custom Disc, a CD, a DVD or a Blu-ray. It plays the disc's tracks in order and stops after the last.");
 
         scene.overlay().showControls(horn, Pointing.DOWN, 60).withItem(new ItemStack(PowerFeature.BATTERY.get()));
-        say(scene, 130, horn, "Its BATTERY slot takes a PartyBox 68 Wh replaceable battery, charged by rotation or FE in a Disc Cell Energy Injector. It plays only while the battery has charge, and a higher output drains it faster.");
+        say(scene, 130, horn, "Its BATTERY slot takes a Battery Pack, charged by rotation or FE in a Battery Charger. It plays only while the battery has charge, and a higher output drains it faster.");
 
         hold(scene, player, new ItemStack(MegaphoneFeature.MEGAPHONE_BLACK.get()));
         say(scene, 130, horn, "The screen has play/pause, previous and next track, a seek bar with -10s and +10s, the OUTPUT from 0 to 32, and the HORN setting: STANDARD, LOUD or OVERLOAD, each more distorted than the last.");

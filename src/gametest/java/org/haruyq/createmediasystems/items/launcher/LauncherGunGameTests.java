@@ -31,20 +31,19 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class LauncherGunGameTests {
     private static ItemStack gun() {
-        var cell=new ItemStack(LauncherFeature.cell(DiscCellTier.COPPER));
-        DiscCellItem.setMaster(cell,new ItemStack(Items.MUSIC_DISC_CAT));ChargeableItem.setEnergy(cell,24000);
-        var gun=new ItemStack(LauncherFeature.DISC_LAUNCHER.get());LauncherMagazine.setCell(gun,cell);return gun;
+        var gun=new ItemStack(LauncherFeature.DISC_LAUNCHER.get());
+        LauncherMagazine.setBatteries(gun,java.util.List.of(LauncherBatteryGameTests.battery(24*LauncherMagazine.ENERGY_PER_SHOT)));return gun;
     }
     private static DiscProjectile shot(GameTestHelper h,net.minecraft.world.entity.player.Player player) {
         return new DiscProjectile(h.getLevel(),player,new ItemStack(Items.MUSIC_DISC_CAT));
     }
     @GameTest(batch = "launcher", template="empty")
     public static void rightClickOnlyAimsAndTheShotFollowsTheExactEyeLine(GameTestHelper h) {
-        var p=h.makeMockPlayer(GameType.SURVIVAL);var gun=gun();p.getInventory().setItem(0,gun);
+        var p=h.makeMockPlayer(GameType.SURVIVAL);var gun=gun();p.getInventory().setItem(0,gun);p.getInventory().setItem(40,new ItemStack(Items.MUSIC_DISC_CAT));
         var point=h.absolutePos(new BlockPos(1,2,1));p.setPos(point.getX()+.5,point.getY(),point.getZ()+.5);
         p.setDeltaMovement(.3,0,.2);
         gun.getItem().use(h.getLevel(),p,InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isUsingItem() && LauncherMagazine.count(gun)==24 && !LauncherMagazine.reloading(gun),"RMB only enters ADS without spending energy or swapping cells");
+        h.assertTrue(p.isUsingItem() && LauncherMagazine.count(gun)==24 && !LauncherMagazine.reloading(gun),"RMB only enters ADS without spending energy or swapping batteries");
         h.assertTrue(DiscLauncherItem.fire(p,0,0),"Server accepts the first trigger shot");
         var rounds=h.getLevel().getEntitiesOfClass(DiscProjectile.class,p.getBoundingBox().inflate(2));
         h.assertTrue(rounds.size()==1,"One projectile is spawned");var d=rounds.getFirst();
@@ -77,6 +76,7 @@ public final class LauncherGunGameTests {
 
         var launcher = gun();
         player.getInventory().setItem(0, launcher);
+        player.getInventory().setItem(40, new ItemStack(Items.MUSIC_DISC_CAT));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         h.assertTrue(LauncherAimLock.tick(player).equals(LauncherFeedback.Lock.NONE),
                 "A bare launcher cannot acquire a lock");
@@ -103,7 +103,7 @@ public final class LauncherGunGameTests {
         h.assertTrue(headLock.target() == target.getId() && headLock.point().distanceTo(headCenter) < 1e-7,
                 "Aiming at the head locks onto the head hitbox");
         var disc = new ItemStack(Items.MUSIC_DISC_CAT);
-        var hipfire = DiscProjectile.forShot(player, disc, 0, forward, false);
+        var hipfire = DiscProjectile.forShot(player, disc, forward, false);
         Vec3 hipfireEnd = eye.add(hipfire.getDeltaMovement().normalize().scale(32));
         h.assertTrue(DiscBallistics.trace(hipfire, eye, hipfireEnd, e -> e == target).getType() == HitResult.Type.MISS,
                 "Hip fire leaves the near miss uncorrected");
@@ -155,7 +155,7 @@ public final class LauncherGunGameTests {
     }
 
     @GameTest(batch = "launcher", template="empty")
-    public static void aimModuleCraftsAndSmithingKeepsTheLoadedCell(GameTestHelper h) {
+    public static void aimModuleCraftsAndSmithingKeepsTheLoadedBatteries(GameTestHelper h) {
         var level = h.getLevel();
         var mechanical = level.getRecipeManager().byKey(CreateMediaSystems.id("launcher_aim_module")).orElseThrow().value();
         h.assertTrue(mechanical instanceof MechanicalCraftingRecipe recipe
@@ -169,15 +169,15 @@ public final class LauncherGunGameTests {
         var menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, table));
         var launcher = gun();
         launcher.set(DataComponents.CUSTOM_NAME, Component.literal("Loaded launcher"));
-        var loaded = LauncherMagazine.cell(launcher);
+        var loaded = LauncherMagazine.batteries(launcher);
         menu.getSlot(0).set(new ItemStack(LauncherFeature.LAUNCHER_AIM_MODULE_ITEM.get()));
         menu.getSlot(1).set(launcher);
         menu.getSlot(2).set(AllItems.STURDY_SHEET.asStack());
         menu.clicked(3, 0, ClickType.PICKUP, player);
         ItemStack installed = menu.getCarried();
         h.assertTrue(DiscLauncherItem.hasAimModule(installed) && installed.getHoverName().getString().equals("Loaded launcher")
-                        && ItemStack.matches(loaded, LauncherMagazine.cell(installed)),
-                "Taking the smithing result mounts the module while preserving the renamed launcher and its loaded cell");
+                        && ItemStack.listMatches(loaded, LauncherMagazine.batteries(installed)),
+                "Taking the smithing result mounts the module while preserving the renamed launcher and its loaded batteries");
         h.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty()
                         && menu.getSlot(2).getItem().isEmpty(), "Smithing consumes the three inputs");
         var restored = ItemStack.parse(level.registryAccess(), installed.save(level.registryAccess())).orElseThrow();
@@ -194,7 +194,7 @@ public final class LauncherGunGameTests {
         var p=h.makeMockPlayer(GameType.SURVIVAL);var target=new IronGolem(EntityType.IRON_GOLEM,h.getLevel());
         target.setPos(h.absolutePos(new BlockPos(1,1,1)).getCenter());
         for(int n=0;n<3;n++)shot(h,p).onHitEntity(new EntityHitResult(target,target.position().add(0,1,0)));
-        h.assertTrue(Math.abs(target.getHealth()-64)<.001,"Three consecutive 12-damage disc hits must all apply, even inside normal hurt immunity");
+        h.assertTrue(Math.abs(target.getHealth()-25)<.001,"Three consecutive 25-damage disc hits must all apply, even inside normal hurt immunity");
         h.assertTrue(target.getDeltaMovement().lengthSqr()<1e-8,"Disc rounds do not knock a target away between rapid hits");
         h.assertTrue(!target.hurt(h.getLevel().damageSources().thrown(shot(h,p),p),12),"Normal thrown weapons still obey vanilla cooldown");
         h.succeed();
@@ -203,11 +203,8 @@ public final class LauncherGunGameTests {
     public static void absorptionAndHealthAreDamagedInOrderDuringARapidBurst(GameTestHelper h) {
         var p=h.makeMockPlayer(GameType.SURVIVAL);var target=new IronGolem(EntityType.IRON_GOLEM,h.getLevel());
         target.setPos(h.absolutePos(new BlockPos(1,1,1)).getCenter());target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION).setBaseValue(60);target.setAbsorptionAmount(60);
-        for(int n=0;n<2;n++) {
-            var d=shot(h,p);d.setCellTier(DiscCellTier.NETHERITE);
-            d.onHitEntity(new EntityHitResult(target,target.position().add(0,1,0)));
-        }
-        h.assertTrue(target.getAbsorptionAmount()==0 && Math.abs(target.getHealth()-80)<.001,"Two 40-damage rounds remove 60 absorption and 20 real HP");
+        for(int n=0;n<3;n++)shot(h,p).onHitEntity(new EntityHitResult(target,target.position().add(0,1,0)));
+        h.assertTrue(target.getAbsorptionAmount()==0 && Math.abs(target.getHealth()-85)<.001,"Three 25-damage rounds remove 60 absorption and 15 real HP");
         h.succeed();
     }
     @GameTest(batch = "launcher", template="empty")
@@ -216,7 +213,7 @@ public final class LauncherGunGameTests {
         target.setPos(h.absolutePos(new BlockPos(1,1,1)).getCenter());
         shot(h,p).onHitEntity(new EntityHitResult(target,target.position().add(0,1,0)));
         shot(h,p).onHitEntity(new EntityHitResult(target,target.getEyePosition()));
-        h.assertTrue(Math.abs(target.getHealth()-64)<.001,"Body 12 plus head 24 both apply independently");
+        h.assertTrue(Math.abs(target.getHealth()-25)<.001,"Body 25 plus head 50 both apply independently");
         p.setPose(Pose.CROUCHING);p.refreshDimensions();
         h.assertTrue(DiscHitZones.headshot(p,p.getEyePosition()),"Crouching moves the real head volume");
         h.assertTrue(!DiscHitZones.headshot(p,p.position().add(0,.5,0)),"Legs are not a headshot");
@@ -248,7 +245,7 @@ public final class LauncherGunGameTests {
         var hit=DiscBallistics.trace(d,start,end,e->e==target);
         h.assertTrue(hit instanceof EntityHitResult && DiscHitZones.headshot(target,hit.getLocation()),"The chest must not replace a golem head contact with its wider front face");
         d.onHitEntity((EntityHitResult)hit);
-        h.assertTrue(Math.abs(target.getHealth()-76)<.001,"The real inset-head ray applies double damage");
+        h.assertTrue(Math.abs(target.getHealth()-50)<.001,"The real inset-head ray applies double damage");
         Vec3 side=start.add(.6,0,0);d.setPos(side);
         h.assertTrue(DiscBallistics.trace(d,side,side.add(0,0,5.2),e->e==target).getType()==HitResult.Type.MISS,
                 "Empty space beside the narrow head must not become a headshot against the oversized body AABB");
@@ -257,7 +254,7 @@ public final class LauncherGunGameTests {
     @GameTest(batch = "launcher", template="empty",timeoutTicks=40)
     public static void heldTriggerUsesServerCadenceAndReleaseStopsAutomaticFire(GameTestHelper h) {
         var p=new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"GunTriggerTest"));
-        var gun=gun();p.getInventory().setItem(0,gun);p.setPos(h.absolutePos(new BlockPos(1,2,1)).getCenter());
+        var gun=gun();p.getInventory().setItem(0,gun);p.getInventory().setItem(40,new ItemStack(Items.MUSIC_DISC_CAT));p.setPos(h.absolutePos(new BlockPos(1,2,1)).getCenter());
         DiscLauncherTrigger.input(p,new DiscLauncherTrigger.Input(true,0,0));
         DiscLauncherTrigger.input(p,new DiscLauncherTrigger.Input(true,0,0));
         h.assertTrue(LauncherMagazine.count(gun)==23,"Repeated trigger updates cannot double-fire a tick");

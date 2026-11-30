@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.items.launcher.client;
 
 import org.haruyq.createmediasystems.client.mesh.Tint;
 import org.haruyq.createmediasystems.client.mesh.Mesh;
+import org.haruyq.createmediasystems.items.launcher.DiscLauncherItem;
 import org.haruyq.createmediasystems.items.launcher.DiscProjectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -46,7 +47,7 @@ public final class DiscProjectileRenderer extends EntityRenderer<DiscProjectile>
         LauncherRenderer.disc(pose, buffers.getBuffer(Mesh.solid()),
                 0,0,0,3.6f,packedLight,OverlayTexture.NO_OVERLAY);
         LauncherRenderer.discGlowRing(pose, new Tint(buffers.getBuffer(Mesh.emissive()),
-                entity.cellTier().color, 90), 0xF000F0, OverlayTexture.NO_OVERLAY);
+                DiscLauncherItem.ENERGY_COLOR, 90), 0xF000F0, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         super.render(entity,yaw,partial,pose,buffers,packedLight);
     }

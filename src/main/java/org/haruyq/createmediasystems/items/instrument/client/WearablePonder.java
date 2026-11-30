@@ -83,7 +83,7 @@ public final class WearablePonder {
         scene.world().modifyBlockEntity(charger, DiscCellCharger.class, entity -> entity.inventory.setStackInSlot(0, keytar.copy()));
         scene.world().setKineticSpeed(util.select().fromTo(shaft, charger), 32);
         scene.world().modifyBlock(charger, state -> state.setValue(DiscCellChargerBlock.CHARGING, true), false);
-        say(scene, 130, top, "Right-click a Disc Cell Energy Injector with it to charge it there, from a shaft turning at 16 RPM or more beneath, or from FE. Right-click with an empty hand to take it back.");
+        say(scene, 130, top, "Right-click a Battery Charger with it to charge it there, from a shaft turning at 16 RPM or more beneath, or from FE. Right-click with an empty hand to take it back.");
 
         Vec3 tableTop = util.vector().topOf(table);
         ItemStack painted = keytar.copy();
