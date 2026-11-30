@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.haruyq.createmediasystems.playback.NativeAudio;
 import org.haruyq.createmediasystems.client.PlaybackSeekBar;
-import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxEntity;
 import org.haruyq.createmediasystems.stream.Remotable;
 import org.haruyq.createmediasystems.stream.Streams;
 
@@ -31,7 +30,6 @@ final class RemoteScreen extends Screen {
     private final InteractionHand hand;
     private EditBox number;
     private PlaybackSeekBar seek;
-    @Nullable private PartyBoxEntity box;
 
     static void open(GlobalPos target, InteractionHand hand) {
         Minecraft.getInstance().setScreen(new RemoteScreen(target, hand));
@@ -47,28 +45,11 @@ final class RemoteScreen extends Screen {
         return minecraft == null || minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getItemInHand(hand);
     }
 
-    private void findBox() {
-        var id = remote().get(VideoFeature.REMOTE_ENTITY.get());
-        if (id == null || minecraft.level == null || minecraft.level.dimension() != target.dimension()) {
-            box = null;
-            return;
-        }
-        if (box != null && !box.isRemoved() && box.getUUID().equals(id)) return;
-        box = null;
-        for (var entity : minecraft.level.entitiesForRendering()) {
-            if (entity instanceof PartyBoxEntity found && found.getUUID().equals(id)) {
-                box = found;
-                break;
-            }
-        }
-    }
-
     @Nullable
     private Remotable videoPlayer() {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         ItemStack remote = remote();
-        if (remote.has(VideoFeature.REMOTE_ENTITY.get())) return null;
         GlobalPos current = remote.getOrDefault(VideoFeature.REMOTE_TARGET.get(), target);
         return level != null && level.dimension() == current.dimension() && level.isLoaded(current.pos())
                 && level.getBlockEntity(current.pos()) instanceof Remotable found ? found : null;
@@ -76,7 +57,6 @@ final class RemoteScreen extends Screen {
 
     @Override
     protected void init() {
-        findBox();
         int left = width / 2 - 100;
         int top = height / 2 - 40;
         button(left, top, "⏮", Remotable.Action.PREVIOUS);
@@ -95,7 +75,7 @@ final class RemoteScreen extends Screen {
         }).bounds(left + 104, top + 28, 96, 20).build());
         Remotable videoPlayer = videoPlayer();
         addRenderableWidget(new AbstractSliderButton(left, top + 56, 200, 20, Component.empty(),
-                box != null ? box.volume() / 32.0 : videoPlayer == null ? 1 : videoPlayer.volume()) {
+                videoPlayer == null ? 1 : videoPlayer.volume()) {
             {
                 updateMessage();
             }
@@ -134,7 +114,6 @@ final class RemoteScreen extends Screen {
     @Override
     public void tick() {
         if (!remote().is(VideoFeature.REMOTE.get())) onClose();
-        else findBox();
     }
 
     @Override
@@ -157,13 +136,7 @@ final class RemoteScreen extends Screen {
         Remotable videoPlayer = videoPlayer();
         Component status;
         String url = null;
-        if (box != null) {
-            status = Component.translatable(box.playing() ? "portable.playing" : "portable.paused");
-            if (box.trackCount() > 0) {
-                status = Component.translatable("portable.track", box.track() + 1, box.trackCount()).append("   ").append(status);
-            }
-            url = box.currentUrl();
-        } else if (videoPlayer == null) {
+        if (videoPlayer == null) {
             status = Component.translatable("create_media_systems.remote.out_of_sight");
         } else {
             List<String> playlist = videoPlayer.playlist();
@@ -177,10 +150,9 @@ final class RemoteScreen extends Screen {
         NativeAudio.Playback playback = url == null || videoPlayer == null ? null : NativeAudio.playback(
                 remote().getOrDefault(VideoFeature.REMOTE_TARGET.get(), target).pos(), url);
         var progress = playback == null ? null : playback.progress();
-        if (box != null) seek.show(box.seconds(), box.duration());
-        else seek.show(progress == null ? 0 : progress.seconds(), progress == null || progress.loading() ? -1 : progress.length());
+        seek.show(progress == null ? 0 : progress.seconds(), progress == null || progress.loading() ? -1 : progress.length());
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, box == null ? title : box.getName(), width / 2, top - 36, 0xFFFFFF);
+        graphics.drawCenteredString(font, title, width / 2, top - 36, 0xFFFFFF);
         graphics.drawCenteredString(font, status, width / 2, top - 22, 0xF0C040);
         if (url != null) {
             Component shown = Streams.title(url);
