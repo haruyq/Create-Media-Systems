@@ -279,6 +279,7 @@
   "create_media_systems.ponder.speaker_shapes.text_6": "A shape placed against a linked speaker plays what that speaker plays, so a stack is linked once.",
   "create_media_systems.ponder.speaker_shapes.text_7": "A Speaker Slope sounds the way it slopes: up from a floor, or down from under a ceiling.",
   "create_media_systems.ponder.speaker_shapes.text_8": "Sneak and right-click with a Wrench to take a layer back.",
+  "create_media_systems.ponder.speaker_shapes.text_9": "A Wrench on a layer's front or back changes its grille to a cloth panel, and back.",
   "create_media_systems.ponder.line_mixer.header": "Mixing Sources with the Line Mixer",
   "create_media_systems.ponder.line_mixer.text_1": "A Line Mixer, two blocks wide, mixes several sources into one line for the speakers linked to it.",
   "create_media_systems.ponder.line_mixer.text_2": "With the Range Quill, pick a source, then right-click a channel of the mixer to plug it in. Its lamp lights. Doing the same again unplugs it.",

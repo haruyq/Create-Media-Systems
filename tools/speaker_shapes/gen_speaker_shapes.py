@@ -92,13 +92,11 @@ def textures():
                 grille.putpixel((x, y), rgb(FAINT))
     grille.save(TEXTURES + "/speaker_grille.png")
 
-    # The cloth of the panel that stands before a speaker's front: no frame, a small badge low in its middle.
+    # The cloth of the panel that stands before a speaker's front: no frame and no badge.
     cloth = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
             cloth.putpixel((x, y), rgb(DARK if (x + y) % 2 == 0 else CLOTH))
-    for x, y, color in ((7, 13, BADGE), (8, 13, SHINE), (7, 14, SHINE), (8, 14, BADGE)):
-        cloth.putpixel((x, y), rgb(color))
     cloth.save(TEXTURES + "/speaker_grille_panel.png")
 
     half = Image.new("RGBA", (16, 16))
@@ -157,6 +155,23 @@ def cabinet_model(kind, stack):
     return model("cabinet_" + kind, {"parent": stack, "textures": {"front": NS + ":block/audio/" + END[kind == "layer"]}})
 
 
+def panel_elements(height):
+    """
+    A cloth panel a sixteenth thick before the front of a stack {@code height} high, a sixteenth in from two sides.
+    Its front and sides go the block's whole length, so that panels one on another meet; its two ends are a hair short
+    of it, so that they are not in one plane with the faces of a block before the speaker. Before a whole block it is
+    out of the block, and goes with a block that hides the front.
+    """
+    def face(uv):
+        return dict({"uv": uv, "texture": "#panel"}, **({"cullface": "up"} if height == 16 else {}))
+    return [
+        {"from": [1, height, 0], "to": [15, height + 1, 16],
+         "faces": {"up": face([1, 0, 15, 16]), "west": face([0, 0, 16, 1]), "east": face([0, 0, 16, 1])}},
+        {"from": [1, height, 0.02], "to": [15, height + 1, 15.98],
+         "faces": {"north": face([1, 0, 15, 1]), "south": face([1, 0, 15, 1])}},
+    ]
+
+
 def stack_model(kind, layers):
     x0, z0, x1, z1 = STACKS[kind]
     height = 2 * layers
@@ -181,7 +196,7 @@ def stack_model(kind, layers):
     if layers == 8:
         faces["up"]["cullface"] = "up"
     front = "speaker_grille" if kind == "layer" else "speaker_grille_half"
-    return model(kind + "_" + str(layers), {
+    value = {
         "parent": "minecraft:block/block",
         "textures": {
             "particle": NS + ":block/audio/speaker_side",
@@ -190,7 +205,13 @@ def stack_model(kind, layers):
             "front": NS + ":block/audio/" + front,
         },
         "elements": [{"from": [x0, 0, z0], "to": [x1, height, z1], "faces": faces}],
-    })
+    }
+    if kind == "layer":
+        # The same with the cloth panel before it; the speaker's own panel is the eight layer one.
+        model("layer_%d_panel" % layers, dict(
+            value, textures=dict(value["textures"], panel=NS + ":block/audio/speaker_grille_panel"),
+            elements=value["elements"] + panel_elements(height)))
+    return model(kind + "_" + str(layers), value)
 
 
 def slope_model(name, badge_low):
@@ -270,8 +291,9 @@ def blockstates():
         assert turn(VECTORS["up"], x, y) == VECTORS[facing], facing
 
     write(ASSETS + "/blockstates/speaker_layer.json", {"variants": {
-        "facing=%s,layers=%d" % (facing, n): variant(layers[n], x, y)
-        for facing, (x, y) in FACINGS.items() for n in range(1, 9)}})
+        "facing=%s,grille=%s,layers=%d" % (facing, grille, n): variant(layers[n] + suffix, x, y)
+        for facing, (x, y) in FACINGS.items() for grille, suffix in (("framed", ""), ("panel", "_panel"))
+        for n in range(1, 9)}})
 
     parts = []
     highs = {key: high(name) for key, name in halves.items()}

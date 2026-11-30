@@ -279,6 +279,7 @@
   "create_media_systems.ponder.speaker_shapes.text_6": "接続済みのスピーカーに隣接して置いた形は、そのスピーカーと同じ音源を再生します。積み重ねたスピーカーの接続は1回で済みます。",
   "create_media_systems.ponder.speaker_shapes.text_7": "スピーカースロープは、斜面の向きに音を出します。床に置くと斜め上、天井の下に置くと斜め下に向きます。",
   "create_media_systems.ponder.speaker_shapes.text_8": "スニークしながらレンチで右クリックすると、レイヤーを1枚回収できます。",
+  "create_media_systems.ponder.speaker_shapes.text_9": "レイヤーの正面か背面をレンチで右クリックすると、サランネットが枠付きとパネルで切り替わります。",
   "create_media_systems.ponder.line_mixer.header": "ラインミキサーで音源をミックスする",
   "create_media_systems.ponder.line_mixer.text_1": "ラインミキサーは2ブロック幅で、複数の音源を1本のラインにまとめ、接続したスピーカーに送ります。",
   "create_media_systems.ponder.line_mixer.text_2": "範囲の羽ペンで音源を選んでから、ミキサーのチャンネルを右クリックすると接続され、ランプが点きます。同じ操作をもう一度すると外れます。",

@@ -115,6 +115,13 @@ public final class AudioClient implements ClientFeature {
         scene.idle(10);
         scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, 5), false);
         say(scene, 80, util.vector().centerOf(layerPos), "Sneak and right-click with a Wrench to take a layer back.");
+
+        scene.overlay().showControls(util.vector().topOf(layerPos), Pointing.DOWN, 40).rightClick()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(10);
+        scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, 5)
+                .setValue(SpeakerLayerBlock.GRILLE, CubeSpeakerBlock.Grille.PANEL), false);
+        say(scene, 90, util.vector().topOf(layerPos), "A Wrench on a layer's front or back changes its grille to a cloth panel, and back.");
     }
 
     /** Where the point (x, z) of the panel of the mixer at {@code mixer}, its front to the north, is in a scene. */
