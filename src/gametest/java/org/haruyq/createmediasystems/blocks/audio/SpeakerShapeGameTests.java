@@ -149,6 +149,11 @@ public class SpeakerShapeGameTests {
                             (float) Math.toRadians(variant.has("y") ? -variant.get("y").getAsInt() : 0),
                             (float) Math.toRadians(variant.has("x") ? -variant.get("x").getAsInt() : 0), 0);
                     for (JsonElement element : elements(variant.get("model").getAsString())) {
+                        // A cloth panel stands before the front and is not solid.
+                        if (element.getAsJsonObject().getAsJsonObject("faces").entrySet().stream().allMatch(face ->
+                                face.getValue().getAsJsonObject().get("texture").getAsString().equals("#panel"))) {
+                            continue;
+                        }
                         Vector3f[] corners = new Vector3f[2];
                         for (int i = 0; i < 2; i++) {
                             var corner = element.getAsJsonObject().getAsJsonArray(i == 0 ? "from" : "to");
@@ -232,7 +237,8 @@ public class SpeakerShapeGameTests {
     /**
      * Layers put on a layer's front fill the same block: one speaker still, linked and as loud as it was, that drops
      * every layer. On a full block the next is a block of its own, which plays what the one it was put against plays.
-     * A sneaking wrench takes one layer back.
+     * A sneaking wrench takes one layer back. A wrench on its front or back changes its grille, which a layer more or
+     * less and a turn leave.
      */
     @GameTest(template = "empty")
     public static void layersPutOnALayerAreOneSpeaker(GameTestHelper helper) {
@@ -248,6 +254,14 @@ public class SpeakerShapeGameTests {
         SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at);
         try {
             speaker.configure(level, source, 0.5f, Streams.Channel.LEFT);
+            for (Direction side : new Direction[] {Direction.UP, Direction.DOWN, Direction.UP}) {
+                BlockState before = level.getBlockState(at);
+                AudioFeature.SPEAKER_LAYER.get().onWrenched(before, click(player, at, side, .5, .5, .5));
+                helper.assertTrue(level.getBlockState(at) == before.cycle(SpeakerLayerBlock.GRILLE)
+                        && level.getBlockEntity(at) == speaker, "A wrench on its " + side + ": " + level.getBlockState(at));
+            }
+            helper.assertTrue(level.getBlockState(at).getValue(SpeakerLayerBlock.GRILLE) == CubeSpeakerBlock.Grille.PANEL,
+                    "Three wrenches from the framed cloth: " + level.getBlockState(at));
             for (int layers = 2; layers <= 8; layers++) {
                 player.getMainHandItem().useOn(click(player, at, Direction.UP, .5, (layers - 1) / 8.0, .5));
                 helper.assertTrue(level.getBlockState(at).getValue(SpeakerLayerBlock.LAYERS) == layers,
@@ -270,6 +284,13 @@ public class SpeakerShapeGameTests {
             helper.assertTrue(level.getBlockState(at).getValue(SpeakerLayerBlock.LAYERS) == 7
                     && wrencher.getInventory().countItem(AudioFeature.SPEAKER_LAYER_ITEM.get()) == 1
                     && level.getBlockEntity(at) == speaker, "A wrench took: " + level.getBlockState(at));
+            AudioFeature.SPEAKER_LAYER.get().onWrenched(level.getBlockState(at), click(wrencher, at, Direction.NORTH, .5, .5, 0));
+            BlockState turned = level.getBlockState(at);
+            helper.assertTrue(turned.getValue(SpeakerBlock.FACING) != Direction.UP
+                    && turned.getValue(SpeakerLayerBlock.LAYERS) == 7
+                    && turned.getValue(SpeakerLayerBlock.GRILLE) == CubeSpeakerBlock.Grille.PANEL
+                    && level.getBlockState(at.above()).getValue(SpeakerLayerBlock.GRILLE) == CubeSpeakerBlock.Grille.FRAMED,
+                    "Layers, a wrench on its side and a ninth layer: " + turned + ", " + level.getBlockState(at.above()));
         } finally {
             Streams.stop(speaker);
             if (level.getBlockEntity(at.above()) instanceof SpeakerBlock.Entity next) {
@@ -491,8 +512,8 @@ public class SpeakerShapeGameTests {
     }
 
     /**
-     * A sneaking empty hand puts a grille over a speaker's front and takes it off; the speaker stays the one it was,
-     * linked and as loud. A hand that is not sneaking, or holds something, leaves it.
+     * A wrench on a speaker's front or back changes its grille, through all three; the speaker stays the one it was,
+     * linked and as loud. A wrench on another side turns the speaker and leaves its grille.
      */
     @GameTest(template = "empty")
     public static void aGrilleLeavesTheSpeakerAsItWas(GameTestHelper helper) {
@@ -502,39 +523,27 @@ public class SpeakerShapeGameTests {
         level.setBlockAndUpdate(at, AudioFeature.SPEAKER.get().defaultBlockState().setValue(SpeakerBlock.FACING, Direction.EAST));
         SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        ServerPlayer clicker = VideoPlayerGameTests.listener(level, at.above(), new ArrayList<>());
-        BlockHitResult hit = new BlockHitResult(at.getCenter(), Direction.EAST, at, false);
         try {
             speaker.configure(level, source, 0.5f, Streams.Channel.RIGHT);
-            level.getBlockState(at).useWithoutItem(level, player, hit);
-            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE), "A hand that is not sneaking put a grille on");
-            player.setShiftKeyDown(true);
-            for (boolean grille : new boolean[] {true, false, true}) {
-                level.getBlockState(at).useWithoutItem(level, player, hit);
+            for (CubeSpeakerBlock.Grille grille : new CubeSpeakerBlock.Grille[] {CubeSpeakerBlock.Grille.FRAMED,
+                    CubeSpeakerBlock.Grille.PANEL, CubeSpeakerBlock.Grille.NONE, CubeSpeakerBlock.Grille.FRAMED}) {
+                // Its front, and once its back.
+                Direction side = grille == CubeSpeakerBlock.Grille.PANEL ? Direction.WEST : Direction.EAST;
+                AudioFeature.SPEAKER.get().onWrenched(level.getBlockState(at), click(player, at, side, .5, .5, .5));
                 BlockState state = level.getBlockState(at);
                 helper.assertTrue(state.getValue(CubeSpeakerBlock.GRILLE) == grille
-                        && state.getValue(SpeakerBlock.FACING) == Direction.EAST, "A sneaking empty hand: " + state);
+                        && state.getValue(SpeakerBlock.FACING) == Direction.EAST, "A wrench on its " + side + ": " + state);
             }
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.STONE));
-            level.getBlockState(at).useWithoutItem(level, player, hit);
-            helper.assertTrue(level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE), "A hand holding stone took the grille off");
+            AudioFeature.SPEAKER.get().onWrenched(level.getBlockState(at), click(player, at, Direction.UP, .5, .5, .5));
+            BlockState turned = level.getBlockState(at);
+            helper.assertTrue(turned.getValue(SpeakerBlock.FACING).getAxis() == Direction.Axis.Z
+                    && turned.getValue(CubeSpeakerBlock.GRILLE) == CubeSpeakerBlock.Grille.FRAMED, "A wrench on its top: " + turned);
             helper.assertTrue(level.getBlockEntity(at) == speaker && speaker.source().filter(source::equals).isPresent()
-                    && speaker.volume() == 0.5f && speaker.channel() == Streams.Channel.RIGHT, "The grille changed the speaker");
-            helper.assertTrue(level.getBlockState(at).rotate(Rotation.CLOCKWISE_90).getValue(CubeSpeakerBlock.GRILLE),
-                    "A turn took the grille off");
-
-            // As the game takes a right-click: sneaking, it comes to the block only with both hands empty.
-            clicker.setShiftKeyDown(true);
-            clicker.gameMode.useItemOn(clicker, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE),
-                    "A sneaking right-click with empty hands left the grille on");
-            clicker.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Blocks.STONE));
-            clicker.gameMode.useItemOn(clicker, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(!level.getBlockState(at).getValue(CubeSpeakerBlock.GRILLE),
-                    "A sneaking right-click with stone in the other hand put a grille on");
+                    && speaker.volume() == 0.5f && speaker.channel() == Streams.Channel.RIGHT, "The wrench changed the speaker");
+            helper.assertTrue(turned.rotate(Rotation.CLOCKWISE_90).getValue(CubeSpeakerBlock.GRILLE) == CubeSpeakerBlock.Grille.FRAMED,
+                    "A turn changed the grille");
         } finally {
             Streams.stop(speaker);
-            level.removePlayerImmediately(clicker, Entity.RemovalReason.DISCARDED);
         }
         helper.succeed();
     }

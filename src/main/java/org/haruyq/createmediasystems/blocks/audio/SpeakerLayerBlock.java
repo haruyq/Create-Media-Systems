@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -22,16 +23,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One to eight layers of speaker, each two sixteenths thick, against the side of the block behind its front. Its item
- * used on its front adds a layer; a sneaking wrench takes one.
+ * used on its front adds a layer; a sneaking wrench takes one. A wrench on its front or back changes its grille: the
+ * cloth in the speaker's frame, or the cloth panel of {@link CubeSpeakerBlock}. A layer has no cone to go without one.
  */
 public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;
+    public static final EnumProperty<CubeSpeakerBlock.Grille> GRILLE = EnumProperty.create("grille",
+            CubeSpeakerBlock.Grille.class, CubeSpeakerBlock.Grille.FRAMED, CubeSpeakerBlock.Grille.PANEL);
     private static final MapCodec<SpeakerLayerBlock> CODEC = simpleCodec(SpeakerLayerBlock::new);
     private final Map<BlockState, VoxelShape> shapes;
 
     public SpeakerLayerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(LAYERS, 1));
+        registerDefaultState(defaultBlockState().setValue(LAYERS, 1).setValue(GRILLE, CubeSpeakerBlock.Grille.FRAMED));
         shapes = getShapeForEachState(state -> against(state.getValue(FACING), 2 * state.getValue(LAYERS), null, 0, 16));
     }
 
@@ -43,7 +47,7 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(LAYERS);
+        builder.add(LAYERS, GRILLE);
     }
 
     @Override
@@ -73,6 +77,12 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     @Override
     protected BlockState turned(BlockState state, UnaryOperator<Direction> turn) {
         return state.setValue(FACING, turn.apply(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState getRotatedBlockState(BlockState state, Direction side) {
+        return side.getAxis() == state.getValue(FACING).getAxis() ? state.cycle(GRILLE)
+                : super.getRotatedBlockState(state, side);
     }
 
     @Override
