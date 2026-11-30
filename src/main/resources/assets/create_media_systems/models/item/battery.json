@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:builtin/entity",
-  "gui_light": "side",
+  "gui_light": "front",
   "textures": {
     "particle": "create_media_systems:item/launcher/disc_launcher_icon"
   },
@@ -29,13 +29,6 @@
         0.7
       ]
     },
-    "fixed": {
-      "rotation": [
-        0,
-        180,
-        0
-      ]
-    },
     "thirdperson_righthand": {
       "rotation": [
         0,
@@ -46,6 +39,40 @@
         0.6,
         0.6,
         0.6
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        200,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        160,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
       ]
     }
   }

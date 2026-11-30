@@ -19,7 +19,7 @@
       "item": "minecraft:note_block"
     },
     "R": {
-      "item": "minecraft:redstone"
+      "item": "create_media_systems:battery"
     },
     "L": {
       "item": "minecraft:leather"

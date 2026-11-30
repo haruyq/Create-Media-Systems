@@ -41,11 +41,8 @@ public final class DiscDragonGameTests {
         level.getChunkAt(head.blockPosition());
 
         var original = new ItemStack(Items.MUSIC_DISC_CAT);
-        var cell = new ItemStack(LauncherFeature.cell(DiscCellTier.COPPER));
-        DiscCellItem.setMaster(cell, original);
-        ChargeableItem.setEnergy(cell, 2000);
-        var launcher = new ItemStack(LauncherFeature.DISC_LAUNCHER.get());
-        LauncherMagazine.setCell(launcher, cell);
+        var launcher = LauncherBatteryGameTests.launcher(1);
+        player.getInventory().setItem(40, original);
         launcher.set(LauncherFeature.LAUNCHER_AIM_MODULE.get(), true);
         player.getInventory().setItem(0, launcher);
         player.startUsingItem(InteractionHand.MAIN_HAND);
@@ -56,6 +53,7 @@ public final class DiscDragonGameTests {
         var unsteered = h.makeMockPlayer(GameType.SURVIVAL);
         unsteered.setPos(player.position());
         unsteered.getInventory().setItem(0, launcher.copy());
+        unsteered.getInventory().setItem(40, original.copy());
         unsteered.startUsingItem(InteractionHand.MAIN_HAND);
         h.assertTrue(LauncherAimLock.tick(unsteered).target() == dragon.getId(), "The comparison launcher also has a lock");
         h.assertTrue(DiscLauncherItem.fire(unsteered, 0, 0), "The trigger fires from the current view angle");
@@ -73,7 +71,7 @@ public final class DiscDragonGameTests {
             assisted.tick();
         }
         h.assertTrue(!manual.embedded(), "An uncorrected shot misses the dragon head after it crosses the eye line");
-        h.assertTrue(assisted.attachmentTarget() == dragon && assisted.attachedToHead() && dragon.getHealth() == 176,
+        h.assertTrue(assisted.attachmentTarget() == dragon && assisted.attachedToHead() && dragon.getHealth() == 150,
                 "The leading shot reaches the actual head eight flight ticks later and deals head damage");
         manual.discard();
         assisted.discard();
@@ -86,7 +84,7 @@ public final class DiscDragonGameTests {
         var hit=DiscBallistics.trace(shot,start,start.add(4,0,0),e->e.canBeHitByProjectile() && (e==dragon || e instanceof net.minecraft.world.entity.boss.EnderDragonPart p && p.parentMob==dragon));
         h.assertTrue(hit instanceof EntityHitResult e && e.getEntity()==part,"The actual multipart head must win the swept contact; hit="+hit.getType()+", contact="+(hit instanceof EntityHitResult e?e.getEntity():hit.getLocation()));
         shot.onHitEntity((EntityHitResult)hit);h.assertTrue(shot.attached() && shot.attachmentPart()==0 && shot.attachmentTargetUUID().orElseThrow().equals(dragon.getUUID()),"The parent UUID and head index must be saved");
-        h.assertTrue(dragon.getHealth()==176,"Head damage must use the real dragon part and real parent HP");
+        h.assertTrue(dragon.getHealth()==150,"Head damage must use the real dragon part and real parent HP");
         var before=shot.position();dragon.setPos(dragon.position().add(4,3,7));dragon.flapTime+=.25f;shot.tick();
         h.assertTrue(shot.position().distanceTo(before)>5 && shot.position().distanceTo(shot.attachmentPosition(1))<1e-6,"An independently moving head cannot leave the blade floating at its old contact");dragon.discard();h.succeed();
     }

@@ -2,15 +2,12 @@ package org.haruyq.createmediasystems.items.launcher.client;
 
 import org.haruyq.createmediasystems.client.ArmPoses;
 import org.haruyq.createmediasystems.client.PointLights;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.client.mesh.CellLight;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.client.ClientConfig;
-import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.launcher.LauncherTimeline;
 import org.haruyq.createmediasystems.items.launcher.DiscLauncherReloadPacket;
-import org.haruyq.createmediasystems.items.launcher.DiscCellItem;
 import org.haruyq.createmediasystems.items.launcher.LauncherMagazine;
 import org.haruyq.createmediasystems.items.launcher.LauncherMechanics;
 import org.haruyq.createmediasystems.items.launcher.CellLighting;
@@ -40,7 +37,6 @@ import org.haruyq.createmediasystems.items.launcher.DiscLauncherItem;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -128,7 +124,6 @@ public final class LauncherClient {
         modBus.addListener(LauncherClient::registerExtensions);
         modBus.addListener(LauncherClient::registerRenderers);
         modBus.addListener(LauncherClient::registerKeys);
-        modBus.addListener((RegisterMenuScreensEvent event) -> event.register(LauncherFeature.DISC_CELL_MENU.get(), DiscCellScreen::new));
         NeoForge.EVENT_BUS.addListener(LauncherClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(LauncherClient::supportHand);
         NeoForge.EVENT_BUS.addListener(LauncherClient::input);
@@ -209,21 +204,30 @@ public final class LauncherClient {
                 && (event.isAttack() || event.isUseItem())) {event.setCanceled(true);event.setSwingHand(false);}
     }
 
-    public record CellVisual(ItemStack stack, LauncherTimeline.Frame motion, LauncherMechanics.CellPose pose, int color, float strength) {}
+    /** The battery magazine as drawn: whether it is there, where the reload has moved it, and its glow. */
+    public record CellVisual(boolean present, float charge, LauncherTimeline.Frame motion, LauncherMechanics.CellPose pose,
+                             int color, float strength) {}
 
     public static CellVisual cellVisual(ItemStack gun, Level level, float partial) {
         float age = LauncherTimeline.reloadAge(gun, level, partial);
         var motion = LauncherTimeline.sample(age, LauncherTimeline.shotAge(gun, level, partial));
         var path = LauncherMechanics.cellPose(age, motion);
-        ItemStack cell = path.incoming() ? LauncherMagazine.ejecting(gun) ? ItemStack.EMPTY : LauncherMagazine.pending(gun)
-                : LauncherMagazine.cell(gun);
-        if (!(cell.getItem() instanceof DiscCellItem item)) return new CellVisual(cell, motion, path, 0x82949E, 0);
-        return new CellVisual(cell, motion, path, item.tier.color, CellLighting.strength(ChargeableItem.charge(cell)));
+        // The magazine that comes back in holds the batteries the reload leaves installed.
+        var batteries = LauncherMagazine.batteries(gun);
+        if (path.incoming()) {
+            var incoming = LauncherMagazine.pending(gun);
+            for (int i = 0; i < batteries.size(); i++) {
+                if (LauncherMagazine.ejecting(gun)) batteries.set(i, ItemStack.EMPTY);
+                else if (!incoming.get(i).isEmpty()) batteries.set(i, incoming.get(i));
+            }
+        }
+        boolean present = batteries.stream().anyMatch(b -> !b.isEmpty());
+        float charge = LauncherMagazine.charge(batteries);
+        return new CellVisual(present, charge, motion, path, present ? DiscLauncherItem.ENERGY_COLOR : 0x82949E,
+                present ? CellLighting.strength(charge) : 0);
     }
 
     private static void registerExtensions(RegisterClientExtensionsEvent event) {
-        ItemRenderers.register(event, DiscCellRenderer::new,
-                LauncherFeature.DISC_CELLS.stream().map(entry -> entry.get()).toArray(DiscCellItem[]::new));
         event.registerItem(new IClientItemExtensions() {
             private LauncherRenderer renderer;
 
@@ -287,7 +291,7 @@ public final class LauncherClient {
                 || LauncherMagazine.ejecting(launcher) && age >= LauncherTimeline.INCOMING_AT) return;
         float hand = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         var visual = cellVisual(launcher, player.level(), event.getPartialTick());
-        if (visual.stack().isEmpty()) return;
+        if (!visual.present()) return;
         var motion = visual.motion();
         var pose = event.getPoseStack();
         var buffers = event.getMultiBufferSource();

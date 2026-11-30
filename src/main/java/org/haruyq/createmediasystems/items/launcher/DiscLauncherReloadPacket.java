@@ -28,8 +28,8 @@ public record DiscLauncherReloadPacket() implements CustomPacketPayload {
         if (started) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     LauncherFeature.DISC_LATCH_SOUND.get(), SoundSource.PLAYERS, .6f, 1.2f);
-        } else if (!LauncherMagazine.reloading(stack)) player.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable("cell.create_media_systems.need_cell"), true);
+        } else if (!LauncherMagazine.reloading(stack) && LauncherMagazine.count(stack) == 0) player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable("create_media_systems.launcher.need_battery"), true);
     }
 
     public static void registerPayloads(PayloadRegistrar registrar) {

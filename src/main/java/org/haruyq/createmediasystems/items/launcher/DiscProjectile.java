@@ -37,19 +37,21 @@ import org.joml.Vector3f;
 /**
  * The DISC is the emitter, not the launcher or shooter. A hit embeds the disc and
  * leaves that SAME entity/audio source in the world until expiry. Projections
- * cannot be picked up; the original, including its media components, stays in the cell.
+ * cannot be picked up; the original, including its media components, stays with its shooter.
  */
 public final class DiscProjectile extends ThrowableItemProjectile implements Portable {
     static final float LAUNCH_SPEED = 5.2f;
     private static final int UNKNOWN_LIFETIME_TICKS = 20 * 180;
     private static final int MAX_FLIGHT_TICKS = 20 * 5;
+    /** The damage a hit does, before a headshot doubles it. */
+    static final float DAMAGE = 25;
     private static final int BLOCK_ATTACHMENT_TICKS = 20 * 60;
+    /** A disc stuck in a player or mob goes sooner than one in a block, so targets don't carry a pile of them. */
+    private static final int ENTITY_ATTACHMENT_TICKS = 20 * 10;
     private static final EntityDataAccessor<Boolean> EMBEDDED =
             SynchedEntityData.defineId(DiscProjectile.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> MUSIC_START_TICK =
             SynchedEntityData.defineId(DiscProjectile.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Integer> CELL_TIER =
-            SynchedEntityData.defineId(DiscProjectile.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Optional<UUID>> ATTACHED_TO =
             SynchedEntityData.defineId(DiscProjectile.class,EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> ATTACHED_ID =
@@ -92,9 +94,9 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         entityData.set(MUSIC_START_TICK, spawnedAtTick - playback.positionTicks());
     }
 
-    static DiscProjectile forShot(Player shooter, ItemStack disc, int startSeconds, Vec3 direction, boolean aimed) {
+    static DiscProjectile forShot(Player shooter, ItemStack disc, Vec3 direction, boolean aimed) {
         Level level = shooter.level();
-        DiscPlayback playback = DiscPlayback.prepare(level, disc).at(startSeconds * 20L);
+        DiscPlayback playback = DiscPlayback.prepare(level, disc).at(0);
         DiscProjectile projectile = new DiscProjectile(level, shooter, disc, playback);
         projectile.setPos(SableCompat.eye(shooter, 1));
         projectile.shoot(direction.x, direction.y, direction.z, LAUNCH_SPEED, aimed ? 0f : .15f);
@@ -106,7 +108,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         super.defineSynchedData(builder);
         builder.define(EMBEDDED, false);
         builder.define(MUSIC_START_TICK, Long.MIN_VALUE);
-        builder.define(CELL_TIER, 1);
         builder.define(ATTACHED_TO,Optional.empty());builder.define(ATTACHED_ID,-1);
         builder.define(ATTACH_POINT,new Vector3f());builder.define(ATTACH_FORWARD,new Vector3f(0,0,1));
         builder.define(ATTACH_HEAD,false);
@@ -141,8 +142,8 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         return entityData.get(EMBEDDED);
     }
 
-    boolean blockAttachmentExpired() {
-        return embedded() && !attached() && embeddedAtTick <= level().getGameTime() - BLOCK_ATTACHMENT_TICKS;
+    boolean attachmentExpired() {
+        return embedded() && embeddedAtTick <= level().getGameTime() - (attached() ? ENTITY_ATTACHMENT_TICKS : BLOCK_ATTACHMENT_TICKS);
     }
 
     public boolean attached(){return entityData.get(ATTACHED_TO).isPresent();}
@@ -224,7 +225,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
             if (tickPlayback()) followAttachment();
         } else if (checkPlayback || movingSurface != null) {
             tickPlayback();
-        } else if (blockAttachmentExpired()) {
+        } else if (attachmentExpired()) {
             discard();
         }
     }
@@ -233,9 +234,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     /** Its clock never changes once launched: always its first revision. */
     @Override public int revision() { return clock().revision(); }
 
-    public DiscCellTier cellTier() { return DiscCellTier.at(entityData.get(CELL_TIER)); }
-    public void setCellTier(DiscCellTier tier) { entityData.set(CELL_TIER, tier.level); }
-    public float damage() { return cellTier().damage; }
+    public float damage() { return DAMAGE; }
     @Override public ItemStack getPickResult() { return ItemStack.EMPTY; }
     @Override public boolean takesLengthFrom(ServerPlayer player) { return getOwner() == player; }
     @Override public void learnLength(double seconds) {
@@ -270,7 +269,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     boolean tickPlayback() {
         if (isRemoved()) return false;
         if (!level().isClientSide) {
-            if (blockAttachmentExpired()) {
+            if (attachmentExpired()) {
                 discard();
                 return false;
             }
@@ -298,7 +297,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
             }
             boolean ended = clock().ended(level().getGameTime());
             if (ended || length <= 0 && level().getGameTime() - spawnedAtTick >= UNKNOWN_LIFETIME_TICKS) {
-                // Projections are never obtainable items: the original stays in its cell. Its music sees it go and stops.
+                // Projections are never obtainable items: the original stays with its shooter. Its music sees it go and stops.
                 discard();
                 return false;
             }
@@ -409,7 +408,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         if (embedded()) tag.putLong("CmsDiscEmbeddedAt", embeddedAtTick);
         tag.putLong("CmsDiscSpawnedAt", spawnedAtTick);
         tag.putDouble("CmsDiscDuration", length);
-        tag.putInt("CmsDiscCellTier", cellTier().level);
         if (blockAnchor != null) tag.putLong("CmsDiscBlockAnchor",blockAnchor.asLong());
         if (movingSurface != null) tag.put("CmsDiscMovingSurface", movingSurface.save());
         attachmentTargetUUID().ifPresent(id->tag.putUUID("CmsDiscAttachedTo",id));
@@ -428,7 +426,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         length = tag.contains("CmsDiscDuration") ? tag.getDouble("CmsDiscDuration") : -1;
         blockAnchor = tag.contains("CmsDiscBlockAnchor") ? BlockPos.of(tag.getLong("CmsDiscBlockAnchor")) : null;
         movingSurface = DiscSurfaceAnchor.read(tag.getCompound("CmsDiscMovingSurface"));
-        setCellTier(DiscCellTier.at(tag.contains("CmsDiscCellTier") ? tag.getInt("CmsDiscCellTier") : 1));
         entityData.set(ATTACHED_TO,tag.hasUUID("CmsDiscAttachedTo")?Optional.of(tag.getUUID("CmsDiscAttachedTo")):Optional.empty());
         entityData.set(ATTACHED_ID,-1);attachedTarget=null;
         var anchor=AttachmentAnchor.read(tag);keep(anchor);

@@ -1,6 +1,5 @@
 package org.haruyq.createmediasystems.items.launcher.client;
 
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import static org.haruyq.createmediasystems.client.mesh.Mesh.FULL_BRIGHT;
 import static org.haruyq.createmediasystems.client.mesh.Mesh.box;
 import static org.haruyq.createmediasystems.client.mesh.Mesh.quad;
@@ -12,7 +11,6 @@ import org.haruyq.createmediasystems.client.mesh.Mesh;
 import org.haruyq.createmediasystems.client.mesh.Tint;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.launcher.LauncherTimeline;
-import org.haruyq.createmediasystems.items.launcher.DiscCellItem;
 import org.haruyq.createmediasystems.items.launcher.DiscLauncherItem;
 import org.haruyq.createmediasystems.items.launcher.LauncherMechanics;
 
@@ -107,9 +105,9 @@ public final class LauncherRenderer extends BlockEntityWithoutLevelRenderer {
             box(pose, glow, left + .25f, -.72f, -2.3f, right - .25f, -.64f, 2.3f, METAL, FULL_BRIGHT, overlay);
             pose.popPose();
         }
-        if (visual.stack().getItem() instanceof DiscCellItem item)
-            cell(pose, mesh, luminous, visual.pose().x(), visual.pose().y(), visual.pose().z(), item.tier.color,
-                    ChargeableItem.charge(visual.stack()), light, overlay);
+        if (visual.present())
+            cell(pose, mesh, luminous, visual.pose().x(), visual.pose().y(), visual.pose().z(), visual.color(),
+                    visual.charge(), light, overlay);
 
         box(pose, glow, 7.2f, 11.3f, 16.1f, 8.8f, 12, 16.25f, METAL, FULL_BRIGHT, overlay);
         float shotAge=LauncherTimeline.shotAge(stack,level,partial);

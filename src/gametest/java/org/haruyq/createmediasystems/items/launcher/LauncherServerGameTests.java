@@ -46,19 +46,16 @@ public final class LauncherServerGameTests {
         helper.assertTrue(first.playbackPositionTicks() == 400 && second.playbackPositionTicks() == 60,
                 "The server holds a separate playback clock for each CD of the same song");
         ItemStack returned = first.playbackItem();
-        var cell = new ItemStack(LauncherFeature.cell(DiscCellTier.COPPER));
-        DiscCellItem.setMaster(cell, returned);
-        ChargeableItem.setEnergy(cell, DiscCellTier.COPPER.capacity());
-        var launcher = new ItemStack(LauncherFeature.DISC_LAUNCHER.get());
-        LauncherMagazine.setCell(launcher, cell);
-        var round = LauncherMagazine.pop(launcher);
+        ItemStack before = returned.copy();
+        var round = returned.copyWithCount(1);
+        round.remove(LauncherFeature.DISC_PLAYBACK.get());
         var owner = new ArmorStand(EntityType.ARMOR_STAND, helper.getLevel());
         var firedAgain = new DiscProjectile(helper.getLevel(), owner, round);
         helper.assertTrue(firedAgain.playbackPositionTicks() == 0, "A new projected CD has its own new playback");
         helper.assertTrue(second.playbackPositionTicks() == 60, "A later shot does not change the other CD's position");
         helper.assertTrue(first.playbackPositionTicks() == 400
-                && ItemStack.matches(returned, DiscCellItem.master(LauncherMagazine.cell(launcher))),
-                "Projection does not change an existing CD or the master inside the cell");
+                && ItemStack.matches(returned, before),
+                "Projection does not change an existing CD or the disc it was fired from");
         CompoundTag tag = new CompoundTag();
         first.save(tag);
         Entity restored = EntityType.loadEntityRecursive(tag, helper.getLevel(), e -> e);

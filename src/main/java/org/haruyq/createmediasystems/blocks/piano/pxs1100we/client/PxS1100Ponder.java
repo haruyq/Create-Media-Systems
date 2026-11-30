@@ -97,7 +97,7 @@ final class PxS1100Ponder {
         scene.rotateCameraY(180);
         scene.idle(20);
         scene.overlay().showControls(dcIn, Pointing.DOWN, 50).rightClick().withItem(new ItemStack(PowerFeature.BATTERY.get()));
-        say(scene, 100, dcIn, "It needs power: feed Forge Energy into the back of its bass side, or right-click it with a charged Battery.");
+        say(scene, 100, dcIn, "It needs power: feed Forge Energy into the back of its bass side, or right-click it with a charged Battery Pack.");
 
         BlockPos adapter = KeyboardBlock.Part.BASS.at(root, STATE).relative(STATE.getValue(KeyboardBlock.FACING).getOpposite());
         scene.world().setBlock(adapter, PxS1100Feature.ADAPTER.get().defaultBlockState()

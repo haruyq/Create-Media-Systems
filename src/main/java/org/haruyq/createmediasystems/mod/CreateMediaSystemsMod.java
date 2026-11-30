@@ -97,7 +97,6 @@ public final class CreateMediaSystemsMod {
                 PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
                 LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));
         portable.addAll(LoudmanFeature.all());
-        portable.addAll(LauncherFeature.DISC_CELLS);
 
         Map<String, List<Supplier<? extends Item>>> sections = new LinkedHashMap<>();
         sections.put("media", List.of(

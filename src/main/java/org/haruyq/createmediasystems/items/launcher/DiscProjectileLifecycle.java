@@ -20,7 +20,7 @@ public final class DiscProjectileLifecycle {
     @SubscribeEvent
     public static void joined(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide || !(event.getEntity() instanceof DiscProjectile disc)) return;
-        if (disc.blockAttachmentExpired()) event.setCanceled(true);
+        if (disc.attachmentExpired()) event.setCanceled(true);
         else LOADED.add(disc);
     }
 

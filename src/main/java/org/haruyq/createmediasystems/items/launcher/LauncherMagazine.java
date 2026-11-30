@@ -2,89 +2,138 @@ package org.haruyq.createmediasystems.items.launcher;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.haruyq.createmediasystems.items.power.BatteryItem;
+import org.haruyq.createmediasystems.items.power.ChargeableItem;
+
+import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 
-/** Installed and pending cells are owned by the launcher, including during an interrupted reload. */
+/**
+ * The launcher's battery slots. Installed and incoming batteries belong to the launcher, including during an
+ * interrupted reload. A shot draws its energy from the slots in order, so only the last battery it touched is part-used.
+ */
 public final class LauncherMagazine {
+    public static final int SLOTS = 4, ENERGY_PER_SHOT = 5000;
+    /** The most shots full batteries in every slot hold. */
+    public static final int MAX_SHOTS = SLOTS * BatteryItem.CAPACITY / ENERGY_PER_SHOT;
+
     private LauncherMagazine() {}
-    public static ItemStack cell(ItemStack launcher) {
-        return launcher.getOrDefault(LauncherFeature.LAUNCHER_CELL.get(), ItemContainerContents.EMPTY).copyOne();
+
+    public static NonNullList<ItemStack> batteries(ItemStack launcher) { return slots(launcher, LauncherFeature.LAUNCHER_BATTERIES.get()); }
+    public static NonNullList<ItemStack> pending(ItemStack launcher) { return slots(launcher, LauncherFeature.LAUNCHER_PENDING.get()); }
+
+    private static NonNullList<ItemStack> slots(ItemStack launcher, net.minecraft.core.component.DataComponentType<ItemContainerContents> type) {
+        NonNullList<ItemStack> slots = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+        launcher.getOrDefault(type, ItemContainerContents.EMPTY).copyInto(slots);
+        return slots;
     }
-    public static ItemStack pending(ItemStack launcher) {
-        return launcher.getOrDefault(LauncherFeature.LAUNCHER_PENDING_CELL.get(), ItemContainerContents.EMPTY).copyOne();
+
+    private static void set(ItemStack launcher, net.minecraft.core.component.DataComponentType<ItemContainerContents> type, List<ItemStack> slots) {
+        if (slots.stream().allMatch(ItemStack::isEmpty)) launcher.remove(type);
+        else launcher.set(type, ItemContainerContents.fromItems(slots));
     }
-    public static void setCell(ItemStack launcher, ItemStack cell) {
-        if (cell.isEmpty()) launcher.remove(LauncherFeature.LAUNCHER_CELL.get());
-        else launcher.set(LauncherFeature.LAUNCHER_CELL.get(), ItemContainerContents.fromItems(List.of(cell.copyWithCount(1))));
-    }
+
+    public static void setBatteries(ItemStack launcher, List<ItemStack> batteries) { set(launcher, LauncherFeature.LAUNCHER_BATTERIES.get(), batteries); }
+
     public static boolean reloading(ItemStack launcher) { return launcher.has(LauncherFeature.LAUNCHER_RELOAD_START.get()); }
     public static boolean ejecting(ItemStack launcher) { return launcher.getOrDefault(LauncherFeature.LAUNCHER_EJECT_ONLY.get(), false); }
-    public static int count(ItemStack launcher) { return DiscCellItem.shots(cell(launcher)); }
-    public static DiscCellTier tier(ItemStack launcher) {
-        return cell(launcher).getItem() instanceof DiscCellItem item ? item.tier : DiscCellTier.COPPER;
-    }
+    public static int installed(ItemStack launcher) { return (int) batteries(launcher).stream().filter(b -> !b.isEmpty()).count(); }
+    public static int energy(List<ItemStack> batteries) { return batteries.stream().mapToInt(ChargeableItem::energy).sum(); }
+    public static int count(ItemStack launcher) { return energy(batteries(launcher)) / ENERGY_PER_SHOT; }
+    /** How full {@code batteries} are, 0..1, against full batteries in every slot. */
+    public static float charge(List<ItemStack> batteries) { return (float) energy(batteries) / (SLOTS * BatteryItem.CAPACITY); }
+    private static boolean spent(ItemStack battery) { return battery.isEmpty() || ChargeableItem.energy(battery) == 0; }
+
     public static boolean reserve(Player player, ItemStack launcher, long gameTick) {
         return reserve(player,launcher,gameTick,false);
     }
+
+    /** Starts a reload that puts charged batteries you carry into every empty slot and every flat battery's slot. */
     public static boolean reserve(Player player,ItemStack launcher,long gameTick,boolean automatic) {
         if (reloading(launcher)) return false;
         if (automatic && count(launcher)>0) return false;
-        // A charged cell first; a manual reload takes an empty one if there is no other, an automatic one never.
-        int chosen = -1;
-        for (int pass = 0; pass < (automatic ? 1 : 2) && chosen < 0; pass++) {
-            for (int n = 0; n < player.getInventory().getContainerSize(); n++) {
-                int slot = n == 0 ? 40 : n <= 40 ? n - 1 : n;
-                ItemStack candidate = player.getInventory().getItem(slot);
-                if (candidate.getItem() instanceof DiscCellItem && DiscCellItem.hasMaster(candidate)
-                        && (pass == 1 || DiscCellItem.shots(candidate) > 0)) { chosen = slot; break; }
-            }
+        NonNullList<ItemStack> installed = batteries(launcher), incoming = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+        int slot = 0;
+        // Off hand first, then the hotbar and the rest of the inventory.
+        for (int n = 0; n < player.getInventory().getContainerSize(); n++) {
+            int at = n == 0 ? 40 : n <= 40 ? n - 1 : n;
+            ItemStack candidate = player.getInventory().getItem(at);
+            if (!BatteryItem.fits(candidate) || spent(candidate)) continue;
+            while (slot < SLOTS && !spent(installed.get(slot))) slot++;
+            if (slot == SLOTS) break;
+            incoming.set(slot++, player.getInventory().removeItem(at, 1));
         }
-        if (chosen < 0) return false;
-        ItemStack escrow = player.getInventory().removeItem(chosen, 1);
-        if (escrow.isEmpty()) return false;
-        launcher.set(LauncherFeature.LAUNCHER_PENDING_CELL.get(), ItemContainerContents.fromItems(List.of(escrow)));
+        if (incoming.stream().allMatch(ItemStack::isEmpty)) return false;
+        set(launcher, LauncherFeature.LAUNCHER_PENDING.get(), incoming);
         launcher.remove(LauncherFeature.LAUNCHER_EJECT_ONLY.get());
         launcher.set(LauncherFeature.LAUNCHER_RELOAD_START.get(), gameTick);
         player.stopUsingItem();
         player.getInventory().setChanged();
         return true;
     }
+
+    /** Starts a reload that takes every battery out. */
     public static boolean eject(Player player, ItemStack launcher, long gameTick) {
-        if (reloading(launcher) || cell(launcher).isEmpty()) return false;
+        if (reloading(launcher) || installed(launcher) == 0) return false;
         launcher.set(LauncherFeature.LAUNCHER_EJECT_ONLY.get(), true);
         launcher.set(LauncherFeature.LAUNCHER_RELOAD_START.get(), gameTick);
         player.stopUsingItem();
         return true;
     }
+
     public static boolean finish(Player player, ItemStack launcher) {
         if (!reloading(launcher)) return false;
-        ItemStack previous = cell(launcher).copy();
-        ItemStack next = ejecting(launcher) ? ItemStack.EMPTY : pending(launcher).copy();
-        launcher.remove(LauncherFeature.LAUNCHER_PENDING_CELL.get());
+        NonNullList<ItemStack> installed = batteries(launcher), incoming = pending(launcher);
+        boolean eject = ejecting(launcher);
+        launcher.remove(LauncherFeature.LAUNCHER_PENDING.get());
         launcher.remove(LauncherFeature.LAUNCHER_RELOAD_START.get());
         launcher.remove(LauncherFeature.LAUNCHER_EJECT_ONLY.get());
-        setCell(launcher, next);
-        if (!previous.isEmpty()) player.getInventory().placeItemBackInInventory(previous);
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < SLOTS; i++) {
+            if (!eject && incoming.get(i).isEmpty()) continue;
+            out.add(installed.get(i));
+            installed.set(i, eject ? ItemStack.EMPTY : incoming.get(i));
+        }
+        setBatteries(launcher, installed);
+        out.stream().filter(b -> !b.isEmpty()).forEach(b -> player.getInventory().placeItemBackInInventory(b));
         player.getInventory().setChanged();
         return true;
     }
-    public static ItemStack pop(ItemStack launcher) {
-        if (reloading(launcher)) return ItemStack.EMPTY;
-        ItemStack next = cell(launcher).copy();
-        ItemStack projection = DiscCellItem.project(next);
-        if (!projection.isEmpty()) setCell(launcher, next);
-        return projection;
+
+    /** Spends one shot's energy from the batteries in slot order; false, and nothing spent, if they hold less. */
+    public static boolean spend(ItemStack launcher) {
+        if (reloading(launcher) || count(launcher) == 0) return false;
+        NonNullList<ItemStack> installed = batteries(launcher);
+        int owed = ENERGY_PER_SHOT;
+        for (ItemStack battery : installed) {
+            int taken = Math.min(owed, ChargeableItem.energy(battery));
+            ChargeableItem.setEnergy(battery, ChargeableItem.energy(battery) - taken);
+            owed -= taken;
+        }
+        setBatteries(launcher, installed);
+        return true;
     }
-    /** Refund pre-cell ammunition once, without losing any original disc components. */
+
+    /**
+     * Settles what older launchers hold: discs loaded before cells existed go back to {@code player}, and a cell that
+     * held a disc leaves its slot and goes back as that disc.
+     */
     public static void migrateLegacy(Player player, ItemStack launcher) {
+        for (var type : List.of(LauncherFeature.LAUNCHER_BATTERIES.get(), LauncherFeature.LAUNCHER_PENDING.get())) {
+            NonNullList<ItemStack> slots = slots(launcher, type);
+            if (slots.stream().noneMatch(b -> b.has(LauncherFeature.CELL_MASTER.get()) || b.has(LauncherFeature.CELL_START_SECONDS.get()))) continue;
+            slots.forEach(b -> BatteryItem.settleLegacy(player, b));
+            set(launcher, type, slots);
+        }
         if (!launcher.has(LauncherFeature.LAUNCHER_LOADED.get()) && !launcher.has(LauncherFeature.LAUNCHER_RESERVED.get())) return;
         List<ItemStack> originals = new ArrayList<>(launcher.getOrDefault(LauncherFeature.LAUNCHER_LOADED.get(), List.of()));
         originals.addAll(launcher.getOrDefault(LauncherFeature.LAUNCHER_RESERVED.get(), List.of()));
         launcher.remove(LauncherFeature.LAUNCHER_LOADED.get());
         launcher.remove(LauncherFeature.LAUNCHER_RESERVED.get());
-        if (pending(launcher).isEmpty() && !ejecting(launcher)) launcher.remove(LauncherFeature.LAUNCHER_RELOAD_START.get());
+        if (!launcher.has(LauncherFeature.LAUNCHER_PENDING.get()) && !ejecting(launcher)) launcher.remove(LauncherFeature.LAUNCHER_RELOAD_START.get());
         originals.forEach(item -> player.getInventory().placeItemBackInInventory(item.copy()));
     }
 }

@@ -62,7 +62,7 @@ public final class DiscAirCleanupGameTests {
         disc.tick();
         h.assertTrue(disc.embedded() && disc.position().distanceTo(contact) < 1e-7,
                 "The flying disc embeds at the surface of the wall");
-        h.assertTrue(!disc.blockAttachmentExpired(), "The attachment clock starts at impact");
+        h.assertTrue(!disc.attachmentExpired(), "The attachment clock starts at impact");
         disc.embeddedAgo(1199);
         disc.musicStartedAgo(1800);
         var saved = new CompoundTag();
