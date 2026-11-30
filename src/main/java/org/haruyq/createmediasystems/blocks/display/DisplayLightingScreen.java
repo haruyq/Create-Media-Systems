@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A display's lighting panel, opened by Ctrl+right-clicking it with the Tuning Wrench, on the panel the range quill
- * uses: how brightly it lights the room in front of it (cinematic) and glows on the wall around it (ambient). Each
+ * uses: how brightly it glows on the wall around it (cinematic) and lights the room in front of it (ambient). Each
  * change is sent as it is made, so the room shows it; the bin puts back what it was.
  */
 final class DisplayLightingScreen extends AbstractSimiScreen {

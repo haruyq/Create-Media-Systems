@@ -453,7 +453,7 @@
   "create_media_systems.ponder.display.text_2": "Hold a Tuning Wrench, right-click a Blu-ray Player to pick it, then right-click displays to link them; Shift+right-click a display to unlink it. Any number of displays can show one player.",
   "create_media_systems.ponder.display.text_3": "Looking at a display with the wrench, scroll makes it a block wider or narrower (a sixteenth with Shift). It grows right and up, and its height follows its ratio.",
   "create_media_systems.ponder.display.text_4": "Ctrl+scroll steps through the ratios: free, 16:9, 4:3, 21:9, 1:1, and the video's own. Alt+scroll sets the height alone.",
-  "create_media_systems.ponder.display.text_5": "Ctrl+right-click it for its lighting: Cinematic lights the room in front of it in the video's colours, Ambient glows on the wall around it.",
+  "create_media_systems.ponder.display.text_5": "Ctrl+right-click it for its lighting: Cinematic glows on the wall around it, Ambient lights the room in front of it in the video's colours.",
   "create_media_systems.ponder.display.text_6": "Its sound comes from the middle of the picture, at the player's volume. While a speaker plays that Blu-ray Player, only the speakers are heard.",
   "block.create_media_systems.image_viewer": "Image Viewer",
   "create_media_systems.screen.image": "Image URL (PNG / JPEG / GIF / BMP, server-allowed links)",
