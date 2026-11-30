@@ -114,6 +114,9 @@ public final class PartyBoxPonder {
         say(scene, 90, body, "Right-click it with a Wrench to take its battery out.");
 
         hold(scene, player, ItemStack.EMPTY);
+        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().whileSneaking();
+        say(scene, 110, body, "Sneak-right-click it with an empty hand to take its handle and pull it along behind you. Do it again to let go.");
+
         scene.overlay().showControls(body, Pointing.DOWN, 30).leftClick();
         scene.idle(10);
         scene.world().modifyEntity(link, Entity::discard);

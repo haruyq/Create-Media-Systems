@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -24,6 +25,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateMediaSystems.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class PartyBoxGameTests {
+    private static net.neoforged.neoforge.common.util.FakePlayer player(GameTestHelper h) {
+        var p=new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"PartyBoxTest"));
+        h.getLevel().addFreshEntity(p); return p;
+    }
     private static PartyBoxEntity box(GameTestHelper h,int energy) {
         var box=new PartyBoxEntity(PartyBoxFeature.PARTYBOX_ENTITY.get(),h.getLevel());
         var p=h.absolutePos(new BlockPos(1,1,1));box.setPos(p.getX()+.5,p.getY(),p.getZ()+.5);
@@ -111,6 +116,39 @@ public final class PartyBoxGameTests {
                 && p.getInventory().countItem(AllItems.WRENCH.get())==1,"A wrench takes the battery out, with its charge");
         h.assertTrue(box.interact(p,InteractionHand.MAIN_HAND)==InteractionResult.PASS,"A wrench on a box without a battery does nothing");
         box.discard();h.succeed();
+    }
+    @GameTest(batch = "launcher", template="empty") public static void sneakingWithAnEmptyHandTakesAndLetsGoOfTheHandle(GameTestHelper h) {
+        var box=box(h,10000);h.getLevel().addFreshEntity(box);var p=player(h);p.setPos(box.getX(),box.getY(),box.getZ()+1);
+        p.setShiftKeyDown(true);
+        h.assertTrue(box.interact(p,InteractionHand.MAIN_HAND).consumesAction() && box.puller().filter(p.getUUID()::equals).isPresent()
+                && box.disc().is(Items.MUSIC_DISC_CAT),"Sneaking with an empty hand takes the handle and leaves the disc in");
+        box.interact(p,InteractionHand.MAIN_HAND);
+        h.assertTrue(box.puller().isEmpty(),"Doing it again lets go");
+        p.setShiftKeyDown(false);box.interact(p,InteractionHand.MAIN_HAND);
+        h.assertTrue(box.puller().isEmpty() && box.disc().isEmpty(),"Without sneaking an empty hand still takes the disc out");
+        box.discard();p.discard();h.succeed();
+    }
+    @GameTest(batch = "launcher", template="empty",timeoutTicks=70) public static void trolleyUsesCollisionInsteadOfTeleportingThroughWalls(GameTestHelper h) {
+        var box=box(h,10000);h.getLevel().addFreshEntity(box);var player=player(h);
+        double start=box.getZ();player.setPos(box.getX(),box.getY(),start+1.8);player.setYRot(0);
+        for(int x=0;x<=3;x++) for(int z=0;z<=4;z++) h.setBlock(x,0,z,Blocks.STONE);
+        for(int x=0;x<=3;x++) for(int y=1;y<=3;y++) h.setBlock(x,y,2,Blocks.STONE);
+        box.togglePull(player);
+        h.runAfterDelay(35,()->{
+            h.assertTrue(box.getZ()<start+.5,"Trolley does not cross the solid wall");
+            h.assertTrue(box.seconds()>0 && box.inventory.getItem(0).is(Items.MUSIC_DISC_CAT),"A blocked trolley still plays the same CD");h.succeed();
+        });
+    }
+    @GameTest(batch = "launcher", template="empty",timeoutTicks=40) public static void walkingKeepsTheHandleWithinReachInsteadOfAccumulatingSpringLag(GameTestHelper h) {
+        var box=box(h,10000);h.getLevel().addFreshEntity(box);var p=player(h);
+        double z=box.getZ()+.85;p.setPos(box.getX(),box.getY(),z);p.setYRot(0);
+        for(int x=0;x<=3;x++)for(int zz=0;zz<=5;zz++)h.setBlock(x,0,zz,Blocks.STONE);
+        box.togglePull(p);
+        for(int i=1;i<=16;i++){int step=i;h.runAfterDelay(i,()->p.setPos(p.getX(),p.getY(),z+step*.12));}
+        h.runAfterDelay(15,()->{
+            h.assertTrue(box.distanceToSqr(p)<1.18*1.18,"Moving handle stays within reach while walking, not just after stopping");
+            h.assertTrue(box.playing() && box.getZ()>z+.2,"The same playing speaker follows the walking player");h.succeed();
+        });
     }
     @GameTest(batch = "launcher", template="empty") public static void hittingDropsExactlyOneSpeakerHoldingItsDiscAndBattery(GameTestHelper h) {
         var box=box(h,12345);h.getLevel().addFreshEntity(box);

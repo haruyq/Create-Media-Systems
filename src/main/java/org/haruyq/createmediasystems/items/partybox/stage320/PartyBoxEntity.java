@@ -1,11 +1,14 @@
 package org.haruyq.createmediasystems.items.partybox.stage320;
 
+import org.haruyq.createmediasystems.ContraptionSurface;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
 import org.haruyq.createmediasystems.stream.Portable;
 import org.haruyq.createmediasystems.stream.PortablePlaylist;
 import org.haruyq.createmediasystems.stream.Remotable;
+import java.util.Optional;
+import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.AllItems;
@@ -28,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The placed speaker, with a server-owned disc, battery and playback clock. A disc or battery goes in with a right-click,
- * the disc comes out with an empty hand and the battery with a wrench. It plays whenever it has both.
+ * the disc comes out with an empty hand and the battery with a wrench. It plays whenever it has both. Sneaking with an
+ * empty hand takes its handle, and it rolls along behind that player.
  */
 public final class PartyBoxEntity extends Entity implements Portable {
     /** Its fixed volume, out of 32. */
@@ -44,6 +48,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
     private static final EntityDataAccessor<Long> OFFSET = SynchedEntityData.defineId(PartyBoxEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> TRACK = SynchedEntityData.defineId(PartyBoxEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> LENGTH = SynchedEntityData.defineId(PartyBoxEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Optional<UUID>> PULLER = SynchedEntityData.defineId(PartyBoxEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     public final SimpleContainer inventory = new SimpleContainer(2) {
         @Override public void setItem(int slot,ItemStack item) { settlePower();super.setItem(slot,item); }
         @Override public ItemStack removeItem(int slot,int count) { settlePower();return super.removeItem(slot,count); }
@@ -56,7 +61,8 @@ public final class PartyBoxEntity extends Entity implements Portable {
     private int lerpSteps;
     private double targetX, targetY, targetZ;
     private float targetYaw;
-    public float wheelTravel, previousWheelTravel;
+    private Vec3 previousPullerPosition;
+    public float wheelTravel, previousWheelTravel, lean, previousLean;
 
     public PartyBoxEntity(EntityType<? extends PartyBoxEntity> type, Level level) {
         super(type, level);
@@ -65,6 +71,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(DISC, ItemStack.EMPTY); b.define(BATTERY, ItemStack.EMPTY); b.define(ENERGY, 0); b.define(REVISION, 0);
         b.define(PLAYING, false); b.define(START, 0L); b.define(OFFSET, 0L); b.define(TRACK, 0); b.define(LENGTH, -1f);
+        b.define(PULLER, Optional.empty());
     }
     public ItemStack disc() { return entityData.get(DISC); }
     public ItemStack battery() { return entityData.get(BATTERY); }
@@ -76,6 +83,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
     public double duration() { return level().isClientSide ? entityData.get(LENGTH) : length; }
     @Nullable
     public String currentUrl() { return PortablePlaylist.url(disc(), track()); }
+    public Optional<UUID> puller() { return entityData.get(PULLER); }
     private PlaybackClock clock() {
         return PlaybackClock.of(entityData.get(OFFSET), entityData.get(START), playing(), revision(), duration());
     }
@@ -124,9 +132,21 @@ public final class PartyBoxEntity extends Entity implements Portable {
     @Override public void learnLength(double seconds) {
         PlaybackClock clock = clock(); clock.learn(seconds); keep(clock);
     }
+    public void togglePull(Player player) {
+        if (puller().filter(player.getUUID()::equals).isPresent()) { entityData.set(PULLER, Optional.empty()); previousPullerPosition=null; return; }
+        if (puller().isPresent() || player.isSpectator() || player.distanceToSqr(this) > 9) return;
+        for (PartyBoxEntity other : level().getEntitiesOfClass(PartyBoxEntity.class, player.getBoundingBox().inflate(8)))
+            if (other.puller().filter(player.getUUID()::equals).isPresent()) other.entityData.set(PULLER, Optional.empty());
+        entityData.set(PULLER, Optional.of(player.getUUID()));
+        previousPullerPosition=player.position();
+    }
     @Override public InteractionResult interact(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
+        if (held.isEmpty() && player.isShiftKeyDown()) {
+            if (!level().isClientSide) togglePull(player);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         int slot = held.is(AllItems.WRENCH.get()) ? 1 : BatteryItem.fits(held) ? 1 : PortablePlaylist.fits(held) || held.isEmpty() ? 0 : -1;
         if (slot < 0 || (held.isEmpty() || held.is(AllItems.WRENCH.get())) && inventory.getItem(slot).isEmpty()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -160,19 +180,44 @@ public final class PartyBoxEntity extends Entity implements Portable {
         targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=Math.clamp(steps,1,2);
     }
     @Override public void tick() {
-        super.tick(); previousWheelTravel=wheelTravel;
+        super.tick(); previousWheelTravel=wheelTravel; previousLean=lean;
         if (level().isClientSide) {
             double ox=getX(), oz=getZ();
             if (lerpSteps > 0) lerpPositionAndRotationStep(lerpSteps--, targetX, targetY, targetZ, targetYaw, 0);
             wheelTravel += (float) Math.hypot(getX()-ox, getZ()-oz);
+            lean += ((puller().isPresent() ? 19 : 0) - lean) * .25f;
             return;
         }
         tickPower();
+        Player player = puller().map(id -> level().getPlayerByUUID(id)).orElse(null);
         Vec3 horizontal = getDeltaMovement().multiply(.7, 0, .7);
+        if (player != null && player.isAlive() && !player.isSpectator() && player.distanceToSqr(this) < 25 && Math.abs(player.getY()-getY()) < 1.8) {
+            Vec3 facing = Vec3.directionFromRotation(0, player.getYRot());
+            float side=player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
+            Vec3 right=Vec3.directionFromRotation(0,player.getYRot()+90);
+            Vec3 target = player.position().subtract(facing.scale(.85)).add(right.scale(side*.26));
+            Vec3 delta = target.subtract(position()).multiply(1, 0, 1);
+            double distance = delta.length();
+            Vec3 walking = previousPullerPosition == null ? Vec3.ZERO
+                    : player.position().subtract(previousPullerPosition).subtract(ContraptionSurface.sharedStep(this, player)).multiply(1, 0, 1);
+            previousPullerPosition=player.position();
+            if(walking.horizontalDistanceSqr()>.45*.45)walking=Vec3.ZERO;
+            // Feed forward the puller's real step. A spring alone trails by v/k and leaves the handle behind the hand.
+            Vec3 correction=distance<.04?Vec3.ZERO:delta.scale(PartyBoxSpecs.desiredSpeed(distance)/distance);
+            horizontal=walking.add(correction);
+            if(horizontal.horizontalDistance()>.4)horizontal=horizontal.scale(.4/horizontal.horizontalDistance());
+            Vec3 pull=player.position().subtract(position());
+            if(pull.horizontalDistanceSqr()>.01)setYRot((float)Math.toDegrees(Math.atan2(-pull.x,pull.z)));
+        } else {
+            if(puller().isPresent()){entityData.set(PULLER,Optional.empty());horizontal=Vec3.ZERO;}
+            previousPullerPosition=null;
+        }
         Vec3 movement = horizontal.add(0, Math.max(-.8, getDeltaMovement().y - .08), 0);
         setDeltaMovement(movement); move(MoverType.SELF, movement);
         if (verticalCollision) setDeltaMovement(horizontal.x, 0, horizontal.z);
         if (horizontalCollision) setDeltaMovement(0, getDeltaMovement().y, 0);
+        // A blocked trolley releases instead of teleporting through a wall or stretching the player's arm.
+        if (player != null && player.distanceToSqr(this) > 6.25) entityData.set(PULLER, Optional.empty());
     }
     private void tickPower() {
         PlaybackClock clock = clock();
@@ -222,6 +267,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
         keep(PlaybackClock.of(saved.offset(), world ? saved.start() : now,
                 world && saved.running() && !disc().isEmpty() && energy() > 0, revision() + 1, saved.length()));
         drain = world ? PlaybackClock.Drain.read(tag, "PowerFraction", now) : new PlaybackClock.Drain(now, tag.getDouble("PowerFraction"));
+        entityData.set(PULLER, Optional.empty());
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { writeContents(tag); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) { readContents(tag, true); }

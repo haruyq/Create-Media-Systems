@@ -27,7 +27,7 @@ public final class PartyBoxRenderer extends EntityRenderer<PartyBoxEntity> {
     @Override public ResourceLocation getTextureLocation(PartyBoxEntity box) { return Mesh.ATLAS; }
     @Override public void render(PartyBoxEntity box,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
         pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial,box.yRotO,box.getYRot())));
-        PartyBoxMesh.draw(pose,buffers,light,0,
+        PartyBoxMesh.draw(pose,buffers,light,Mth.lerp(partial,box.previousLean,box.lean)/19,
                 Mth.lerp(partial,box.previousWheelTravel,box.wheelTravel),
                 (box.level().getGameTime()+(double)partial)/20.0,PartyBoxEntity.LIGHTS,PartyBoxClient.beat(box),box.playing()&&box.energy()>0);
         pose.popPose();super.render(box,yaw,partial,pose,buffers,light);
