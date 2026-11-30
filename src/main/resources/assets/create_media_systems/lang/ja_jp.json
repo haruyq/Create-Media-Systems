@@ -453,7 +453,7 @@
   "create_media_systems.ponder.display.text_2": "調整用スパナを持ってBlu-rayプレーヤーを右クリックで選び、ディスプレイを右クリックするとつながります。ディスプレイをShift+右クリックすると外れます。1台のプレーヤーの映像を、何台のディスプレイにでも映せます。",
   "create_media_systems.ponder.display.text_3": "スパナを持ってディスプレイを見ながらスクロールすると、1ブロックずつ大きく・小さくなります（Shift も押すと1/16ブロックずつ）。画面は右と上へ広がり、高さは比率に合わせて決まります。",
   "create_media_systems.ponder.display.text_4": "Ctrl+スクロールで、自由・16:9・4:3・21:9・1:1・元の比率の順に比率を切り替えます。Alt+スクロールで高さだけを変えます。",
-  "create_media_systems.ponder.display.text_5": "Ctrl+右クリックで照明を設定します。シネマティックライティングは画面の前の部屋を映像の色で照らし、周囲のライティングは画面の周りの壁を光らせます。",
+  "create_media_systems.ponder.display.text_5": "Ctrl+右クリックで照明を設定します。シネマティックライティングは画面の周りの壁を光らせ、周囲のライティングは画面の前の部屋を映像の色で照らします。",
   "create_media_systems.ponder.display.text_6": "音は画面の中央から、プレーヤーの音量で聞こえます。そのBlu-rayプレーヤーをスピーカーが再生している間は、スピーカーからだけ聞こえます。",
   "block.create_media_systems.image_viewer": "画像ビューワー",
   "create_media_systems.screen.image": "画像のURL（PNG / JPEG / GIF / BMP、サーバーで許可されたリンク）",

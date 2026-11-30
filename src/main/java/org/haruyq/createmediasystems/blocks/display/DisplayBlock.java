@@ -325,9 +325,9 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
     /** A display: the Blu-ray player it is linked to, whose video it shows and whose sound it plays. */
     public static class Entity extends ScreenEntity implements Emitter {
         private Link source = Link.NONE;
-        /** How brightly it lights the room in front of it (DisplayLight), in percent; the same for everyone. */
+        /** How brightly it glows on the wall around it (DisplayRenderer's glow), in percent; the same for everyone. */
         private int cinematic = 100;
-        /** How brightly it glows on the wall around it (DisplayRenderer's glow), in percent. */
+        /** How brightly it lights the room in front of it (DisplayLight), in percent. */
         private int ambient = 100;
         /** Its source's still picture (see VideoSource#image), kept here so every client has it; empty for none. */
         private String image = "";
@@ -340,12 +340,12 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
             return Optional.ofNullable(source.pos());
         }
 
-        /** How brightly it lights the room in front of it as it plays, 0..1. */
+        /** How brightly it glows on the wall around it as it plays, 0..1. */
         public float cinematic() {
             return cinematic / 100f;
         }
 
-        /** How brightly it glows on the wall around it as it plays, 0..1. */
+        /** How brightly it lights the room in front of it as it plays, 0..1. */
         public float ambient() {
             return ambient / 100f;
         }

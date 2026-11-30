@@ -81,7 +81,7 @@ public final class DisplayClient implements ClientFeature {
         say(scene, 110, picture, "Ctrl+scroll steps through the ratios: free, 16:9, 4:3, 21:9, 1:1, and the video's own. Alt+scroll sets the height alone.");
 
         scene.overlay().showControls(picture, Pointing.DOWN, 40).rightClick().whileCTRL().withItem(wrench);
-        say(scene, 110, picture, "Ctrl+right-click it for its lighting: Cinematic lights the room in front of it in the video's colours, Ambient glows on the wall around it.");
+        say(scene, 110, picture, "Ctrl+right-click it for its lighting: Cinematic glows on the wall around it, Ambient lights the room in front of it in the video's colours.");
 
         say(scene, 110, picture, PonderPalette.GREEN, "Its sound comes from the middle of the picture, at the player's volume. While a speaker plays that Blu-ray Player, only the speakers are heard.");
     }
