@@ -267,10 +267,13 @@ public final class AudioClient implements ClientFeature {
         scene.world().setBlock(right, facingCamera.setValue(SpeakerBlock.FACING, Direction.WEST), false);
         say(scene, 90, util.vector().centerOf(right), "Turn a speaker with a Wrench. It is loudest in front and quiet behind.");
 
-        scene.overlay().showControls(util.vector().topOf(left), Pointing.DOWN, 40).rightClick().whileSneaking();
+        scene.overlay().showControls(util.vector().topOf(left), Pointing.DOWN, 70).rightClick()
+                .withItem(AllItems.WRENCH.asStack());
         scene.idle(10);
-        scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, true), false);
-        say(scene, 90, leftMouth, "Sneak and right-click a Speaker with an empty hand to put a grille cloth over its front, or to take it off.");
+        scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, CubeSpeakerBlock.Grille.FRAMED), false);
+        scene.idle(30);
+        scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, CubeSpeakerBlock.Grille.PANEL), false);
+        say(scene, 90, leftMouth, "A Wrench on a Speaker's front or back changes its grille: a framed cloth, a cloth panel, or none.");
         say(scene, 90, util.vector().topOf(reader), "Through Engineer's Goggles the reader shows whether it plays, its disc, and how far into the track it is.");
     }
 }

@@ -268,7 +268,7 @@
   "create_media_systems.ponder.speakers.text_5": "Right",
   "create_media_systems.ponder.speakers.text_6": "Set one to Left and one to Right for stereo, or leave them on Mix.",
   "create_media_systems.ponder.speakers.text_7": "Turn a speaker with a Wrench. It is loudest in front and quiet behind.",
-  "create_media_systems.ponder.speakers.text_8": "Sneak and right-click a Speaker with an empty hand to put a grille cloth over its front, or to take it off.",
+  "create_media_systems.ponder.speakers.text_8": "A Wrench on a Speaker's front or back changes its grille: a framed cloth, a cloth panel, or none.",
   "create_media_systems.ponder.speakers.text_9": "Through Engineer's Goggles the reader shows whether it plays, its disc, and how far into the track it is.",
   "create_media_systems.ponder.speaker_shapes.header": "Shaping Speakers",
   "create_media_systems.ponder.speaker_shapes.text_1": "A Speaker Layer is a thin speaker. It is linked as a Speaker is, and sounds from its front.",

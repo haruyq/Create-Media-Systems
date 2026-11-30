@@ -268,7 +268,7 @@
   "create_media_systems.ponder.speakers.text_5": "右",
   "create_media_systems.ponder.speakers.text_6": "片方を「左」、もう片方を「右」にするとステレオになります。「ミックス」のままでもかまいません。",
   "create_media_systems.ponder.speakers.text_7": "スピーカーはレンチで向きを変えられます。正面が一番大きく、後ろは小さく聞こえます。",
-  "create_media_systems.ponder.speakers.text_8": "スニークしながら素手でスピーカーを右クリックすると、正面にサランネットを付けたり外したりできます。",
+  "create_media_systems.ponder.speakers.text_8": "スピーカーの正面か背面をレンチで右クリックすると、サランネットが枠付き、パネル、なしの順に切り替わります。",
   "create_media_systems.ponder.speakers.text_9": "エンジニアのゴーグルで見ると、ディスクリーダーが再生中かどうか、ディスク、曲の再生位置が分かります。",
   "create_media_systems.ponder.speaker_shapes.header": "スピーカーの形を作る",
   "create_media_systems.ponder.speaker_shapes.text_1": "スピーカーレイヤーは薄いスピーカーです。スピーカーと同じように接続でき、正面から音を出します。",

@@ -92,6 +92,15 @@ def textures():
                 grille.putpixel((x, y), rgb(FAINT))
     grille.save(TEXTURES + "/speaker_grille.png")
 
+    # The cloth of the panel that stands before a speaker's front: no frame, a small badge low in its middle.
+    cloth = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            cloth.putpixel((x, y), rgb(DARK if (x + y) % 2 == 0 else CLOTH))
+    for x, y, color in ((7, 13, BADGE), (8, 13, SHINE), (7, 14, SHINE), (8, 14, BADGE)):
+        cloth.putpixel((x, y), rgb(color))
+    cloth.save(TEXTURES + "/speaker_grille_panel.png")
+
     half = Image.new("RGBA", (16, 16))
     half.paste(panel(side, 16, 8), (0, 0))
     half.paste(panel(side, 16, 8), (0, 8))
