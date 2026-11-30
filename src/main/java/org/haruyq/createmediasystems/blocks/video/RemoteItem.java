@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.SableCompat;
-import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxEntity;
 import org.haruyq.createmediasystems.stream.Remotable;
 import org.haruyq.createmediasystems.stream.Link;
 
@@ -54,18 +53,11 @@ public class RemoteItem extends Item {
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
-    public static void pair(PartyBoxEntity box, Player player, ItemStack remote) {
-        remote.set(VideoFeature.REMOTE_TARGET.get(), GlobalPos.of(box.level().dimension(), box.blockPosition()));
-        remote.set(VideoFeature.REMOTE_ENTITY.get(), box.getUUID());
-        remote.remove(VideoFeature.REMOTE_SOURCE.get());
-        player.displayClientMessage(Component.translatable("create_media_systems.remote.paired_partybox"), true);
-    }
-
     /** Where the player {@code stack} is paired with is now (the stack follows it); null if unpaired or it is gone. */
     @Nullable
     public static GlobalPos target(Level level, ItemStack stack) {
         GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
-        if (target == null || level.isClientSide || stack.has(VideoFeature.REMOTE_ENTITY.get())) {
+        if (target == null || level.isClientSide) {
             return target;
         }
         Level targetLevel = level.getServer().getLevel(target.dimension());
@@ -76,6 +68,11 @@ public class RemoteItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide && stack.has(VideoFeature.REMOTE_ENTITY.get())) {
+            // Paired with a PartyBox, which no longer takes a remote: the remote is unpaired.
+            stack.remove(VideoFeature.REMOTE_ENTITY.get());
+            stack.remove(VideoFeature.REMOTE_TARGET.get());
+        }
         if (!level.isClientSide && level.getGameTime() % 10 == 0) {
             target(level, stack);
         }
@@ -98,9 +95,7 @@ public class RemoteItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
-        if (stack.has(VideoFeature.REMOTE_ENTITY.get())) {
-            tooltip.add(Component.translatable("create_media_systems.remote.partybox").withStyle(ChatFormatting.GRAY));
-        } else if (target != null) {
+        if (target != null) {
             tooltip.add(Component.translatable("create_media_systems.remote.target", target.pos().getX(), target.pos().getY(),
                     target.pos().getZ()).withStyle(ChatFormatting.GRAY));
         }
@@ -135,20 +130,6 @@ public class RemoteItem extends Item {
         }
         if (target.dimension() != player.level().dimension()) {
             tooFar(player);
-            return;
-        }
-        var entityId = remote.get(VideoFeature.REMOTE_ENTITY.get());
-        if (entityId != null) {
-            if (!(player.serverLevel().getEntity(entityId) instanceof PartyBoxEntity box) || box.isRemoved()) {
-                player.displayClientMessage(Component.translatable("create_media_systems.remote.missing"), true);
-                return;
-            }
-            double range = VideoFeature.REMOTE_RANGE.get();
-            if (player.distanceToSqr(box) > range * range) {
-                tooFar(player);
-                return;
-            }
-            box.control(payload.action(), payload.value());
             return;
         }
         BlockPos pos = target.pos();

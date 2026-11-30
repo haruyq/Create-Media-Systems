@@ -31,6 +31,7 @@ public final class VideoFeature implements Feature {
             "remote_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
     public static final Supplier<DataComponentType<UUID>> REMOTE_SOURCE = COMPONENTS.registerComponentType(
             "remote_source", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    /** What a remote paired with a PartyBox held; kept so old remotes load, then cleared. */
     public static final Supplier<DataComponentType<UUID>> REMOTE_ENTITY = COMPONENTS.registerComponentType(
             "remote_entity", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
 

@@ -16,9 +16,9 @@ public final class PartyBoxRenderer extends EntityRenderer<PartyBoxEntity> {
     static final PointLights.Source LIGHTS = (view, lights) -> {
         double time = (view.level().getGameTime() + (double) view.partial()) / 20.0;
         for (var entity : view.entities()) {
-            if (entity instanceof PartyBoxEntity box && box.playing() && box.energy() > 0 && box.lights() != 0) {
+            if (entity instanceof PartyBoxEntity box && box.playing() && box.energy() > 0) {
                 lights.accept(new PointLights.Light(box.soundPosition().add(Vec3.directionFromRotation(0, box.getYRot() + 180).scale(.25)),
-                        PartyBoxMesh.lightColor(time, box.lights()), .6f));
+                        PartyBoxMesh.lightColor(time, PartyBoxEntity.LIGHTS), .6f));
             }
         }
     };
@@ -27,9 +27,9 @@ public final class PartyBoxRenderer extends EntityRenderer<PartyBoxEntity> {
     @Override public ResourceLocation getTextureLocation(PartyBoxEntity box) { return Mesh.ATLAS; }
     @Override public void render(PartyBoxEntity box,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
         pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial,box.yRotO,box.getYRot())));
-        PartyBoxMesh.draw(pose,buffers,light,Mth.lerp(partial,box.previousLean,box.lean)/19,
+        PartyBoxMesh.draw(pose,buffers,light,0,
                 Mth.lerp(partial,box.previousWheelTravel,box.wheelTravel),
-                (box.level().getGameTime()+(double)partial)/20.0,box.lights(),PartyBoxClient.beat(box),box.playing()&&box.energy()>0);
+                (box.level().getGameTime()+(double)partial)/20.0,PartyBoxEntity.LIGHTS,PartyBoxClient.beat(box),box.playing()&&box.energy()>0);
         pose.popPose();super.render(box,yaw,partial,pose,buffers,light);
     }
 }

@@ -47,8 +47,8 @@ public final class PartyBoxClient {
         @Override public Vec3 velocity(){return box.tickCount<2?null:DopplerMath.step(box);}
         @Override public double seconds(){return box.seconds();}
         @Override public double range(){return PartyBoxSpecs.HEAR_RANGE;}
-        @Override public double gain(Entity ear){return box.volume()/32.0*.95*MusicEmitter.falloff(SableCompat.eye(ear,1).distanceTo(position()),18);}
-        @Override public List<UnaryOperator<AudioStream>> decorators(){return List.of(pcm->new BassAudioStream(pcm,box::bass,meter::sample));}
+        @Override public double gain(Entity ear){return PartyBoxEntity.VOLUME/32.0*.95*MusicEmitter.falloff(SableCompat.eye(ear,1).distanceTo(position()),18);}
+        @Override public List<UnaryOperator<AudioStream>> decorators(){return List.of(pcm->new BassAudioStream(pcm,()->0,meter::sample));}
     }
 
     private PartyBoxClient() {}
@@ -56,22 +56,10 @@ public final class PartyBoxClient {
         if(!(EmitterAudioManager.playing(box.getUUID()) instanceof Speaker speaker))return 0;
         var meter=speaker.meter;return (float)(meter.value*Math.exp(-Math.max(0,System.nanoTime()-meter.at)/250000000.0));
     }
-    private static boolean pulling(net.minecraft.world.entity.player.Player player) {
-        return player.level().getEntitiesOfClass(PartyBoxEntity.class,player.getBoundingBox().inflate(4))
-                .stream().anyMatch(box->box.puller().filter(player.getUUID()::equals).isPresent());
-    }
-    /** The main arm reaching back to the party box this player pulls. */
-    private static void poseArms(net.minecraft.client.model.HumanoidModel<?> model,net.minecraft.world.entity.player.Player player,float yaw,float pitch) {
-        if(!pulling(player))return;
-        boolean right=player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT;
-        var arm=right?model.rightArm:model.leftArm;
-        arm.xRot=.78f;arm.yRot=right?-.22f:.22f;arm.zRot=right?-.28f:.28f;
-    }
     public static void register(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PartyBoxClient::placeOnContraption);
-        org.haruyq.createmediasystems.client.ArmPoses.add(PartyBoxClient::poseArms);
         bus.addListener((EntityRenderersEvent.RegisterRenderers event)->event.registerEntityRenderer(PartyBoxFeature.PARTYBOX_ENTITY.get(),PartyBoxRenderer::new));
-        bus.addListener((RegisterMenuScreensEvent event)->event.register(PartyBoxFeature.PARTYBOX_MENU.get(),PartyBoxScreen::new));
+        bus.addListener((RegisterGuiLayersEvent event)->event.registerAboveAll(org.haruyq.createmediasystems.CreateMediaSystems.id("partybox_goggles"),PartyBoxGoggles::render));
         bus.addListener((RegisterClientExtensionsEvent event)->ItemRenderers.register(event, PartyBoxItemRenderer::new, PartyBoxFeature.PARTYBOX.get()));
         EmitterAudioManager.add(Speaker::near);
         org.haruyq.createmediasystems.client.PointLights.add(PartyBoxRenderer.LIGHTS);

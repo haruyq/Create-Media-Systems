@@ -6,7 +6,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
-import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
 import org.haruyq.createmediasystems.items.launcher.DiscCellChargerBlock;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
@@ -17,6 +16,7 @@ import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllItems;
 import com.simibubi.create.Create;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
@@ -73,18 +73,8 @@ public final class PartyBoxPonder {
         tag.put("Disc", new ItemStack(Items.MUSIC_DISC_CAT).save(box.level().registryAccess()));
         tag.put("Battery", cell(BatteryItem.CAPACITY).save(box.level().registryAccess()));
         tag.putInt("Energy", BatteryItem.CAPACITY);
-        tag.putInt("Volume", 18);
-        tag.putInt("Lights", 1);
         box.loadPortable(tag);
         box.play();
-    }
-
-    private static void lights(CreateSceneBuilder scene, ElementLink<EntityElement> link, int mode) {
-        scene.world().modifyEntity(link, entity -> {
-            if (entity instanceof PartyBoxEntity box) {
-                box.setLights(mode);
-            }
-        });
     }
 
     private static void partybox(SceneBuilder builder, SceneBuildingUtil util) {
@@ -106,7 +96,7 @@ public final class PartyBoxPonder {
 
         hold(scene, player, new ItemStack(Items.MUSIC_DISC_CAT));
         scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick();
-        say(scene, 130, body, "Right-click it with a disc to load it. It takes a music disc, a Custom Disc, a CD, a DVD or a Blu-ray, and plays the disc's tracks in order.");
+        say(scene, 140, body, "Right-click it with a disc to put it in. It takes a music disc, a Custom Disc, a CD, a DVD or a Blu-ray, and plays the disc's tracks in order. Right-click it with an empty hand to take the disc back out.");
 
         hold(scene, player, cell(BatteryItem.CAPACITY));
         scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick();
@@ -114,33 +104,21 @@ public final class PartyBoxPonder {
         hold(scene, player, ItemStack.EMPTY);
         scene.world().modifyEntity(link, PartyBoxPonder::load);
         notes(scene, speakers, 140);
-        say(scene, 130, speakers, PonderPalette.GREEN, "Right-click it with a charged Battery Pack to power it, and it plays until the last track ends or the battery runs flat. Putting in another disc or battery hands back the old one.");
+        say(scene, 140, speakers, PonderPalette.GREEN, "Right-click it with a charged Battery Pack to power it. With a disc and a charged battery in, it plays until the last track ends or the battery runs flat. Putting in another disc or battery hands back the old one.");
 
-        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick();
-        say(scene, 110, body, "Right-click it with an empty hand to take its handle and pull it along behind you. Right-click it again to let go.");
+        scene.overlay().showControls(body, Pointing.DOWN, 40).withItem(AllItems.GOGGLES.asStack());
+        say(scene, 100, body, "Look at it while wearing Engineer's Goggles to see how much charge its battery has left.");
 
-        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().whileSneaking();
-        say(scene, 130, body, "Sneak-right-click it to open its controls: play and pause, previous and next track, a seek bar with -10s and +10s, the volume from 0 to 32, the bass and the lights.");
-
-        notes(scene, speakers, 140);
-        scene.overlay().showText(130).attachKeyFrame().pointAt(speakers).placeNearTarget()
-                .text("The bass can be OFF, DEEP or PUNCHY, and the lights FLOW, PULSE, STARS or OFF. A higher volume, more bass and lights all drain the battery faster.");
-        for (int mode : new int[] {2, 3, 0, 1}) {
-            scene.idle(35);
-            lights(scene, link, mode);
-        }
-        scene.idle(15);
-
-        hold(scene, player, new ItemStack(VideoFeature.REMOTE.get()));
-        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().whileSneaking();
-        say(scene, 100, body, "Sneak-right-click it while holding a Remote to pair the Remote with it.");
+        hold(scene, player, AllItems.WRENCH.asStack());
+        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().withItem(AllItems.WRENCH.asStack());
+        say(scene, 90, body, "Right-click it with a Wrench to take its battery out.");
 
         hold(scene, player, ItemStack.EMPTY);
         scene.overlay().showControls(body, Pointing.DOWN, 30).leftClick();
         scene.idle(10);
         scene.world().modifyEntity(link, Entity::discard);
         scene.world().createItemEntity(body, new Vec3(0, .2, 0), new ItemStack(PartyBoxFeature.PARTYBOX.get()));
-        say(scene, 130, body, "PACK UP in its controls puts it into your inventory as an item that keeps its disc, battery and settings. Hitting it drops it as that item instead. It can't be packed up while someone pulls it.");
+        say(scene, 100, body, "Hitting it drops it as an item that keeps its disc and battery.");
     }
 
     private static void battery(SceneBuilder builder, SceneBuildingUtil util) {
