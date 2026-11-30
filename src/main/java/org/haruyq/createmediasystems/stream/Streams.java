@@ -20,6 +20,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
@@ -334,6 +335,21 @@ public final class Streams {
         source.setChanged();
         Source playing = source instanceof MediaSource media ? media.nowPlaying() : null;
         loading(key(source), by, MediaKind.barrierTicks(playing == null ? null : playing.url()), clock, now);
+        if (playing != null && UrlPolicy.isAllowed(playing.url()) && source.getLevel() instanceof ServerLevel level) {
+            STARTED.forEach(started -> started.started(level, source.getBlockPos(), playing.url(), by));
+        }
+    }
+
+    /** Told each time a source block's listeners are to load its track: as it starts one, or takes one up (a seek). */
+    @FunctionalInterface
+    public interface Started {
+        void started(ServerLevel level, BlockPos source, String url, @Nullable Player by);
+    }
+
+    private static final List<Started> STARTED = new CopyOnWriteArrayList<>();
+
+    public static void onStarted(Started started) {
+        STARTED.add(started);
     }
 
     /** {@link #loading} for a source that is no block: it plays from when the first listener has it. */

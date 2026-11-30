@@ -41,6 +41,11 @@ public record Link(@Nullable BlockPos pos, @Nullable UUID id) {
         return SableCompat.distance(level, a, b) <= MAX_DISTANCE;
     }
 
+    /** Whether a loaded {@code kind} of block stands at {@code source}, near enough {@code emitter} to link to it. */
+    public static boolean linkable(Level level, BlockPos source, BlockPos emitter, Class<?> kind) {
+        return level.isLoaded(source) && kind.isInstance(level.getBlockEntity(source)) && inReach(level, source, emitter);
+    }
+
     /**
      * Whether {@code player} may link the speaker or display at {@code emitter} to the {@code kind} of source at
      * {@code source}; tells them if it is too far.

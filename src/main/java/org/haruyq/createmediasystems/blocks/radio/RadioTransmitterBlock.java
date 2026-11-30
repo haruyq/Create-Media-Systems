@@ -94,8 +94,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
         if (transmitter == null || !player.mayBuild() || !SableCompat.mayInteract(player.level(), player, payload.transmitter())) {
             return;
         }
-        transmitter.frequency = RadioFeature.clampFrequency(payload.frequency());
-        transmitter.changed(player.serverLevel());
+        transmitter.tune(player.serverLevel(), payload.frequency());
         player.displayClientMessage(Component.translatable("create_media_systems.radio.frequency_set",
                 RadioFeature.mhz(transmitter.frequency)), true);
     }
@@ -140,8 +139,14 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
             return masts;
         }
 
+        /** Sends on {@code frequency} (tenths of a MHz), kept to the band, from now on. */
+        public void tune(ServerLevel level, int frequency) {
+            this.frequency = RadioFeature.clampFrequency(frequency);
+            changed(level);
+        }
+
         /** Sends from the tower {@code part} is a block of from now on; whether that tower has an antenna. */
-        boolean linkTower(ServerLevel level, BlockPos part) {
+        public boolean linkTower(ServerLevel level, BlockPos part) {
             tower = part.immutable();
             survey(level);
             changed(level);

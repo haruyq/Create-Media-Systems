@@ -71,8 +71,13 @@ public final class RadioStations extends SavedData {
         }
     }
 
+    /** Every station on air in {@code level}, by its transmitter. */
+    public static Map<BlockPos, Station> stations(ServerLevel level) {
+        return Map.copyOf(get(level).stations);
+    }
+
     /** Who hears the transmitter at {@code transmitter} now, and how strong. */
-    static Map<ServerPlayer, Float> audience(ServerLevel level, BlockPos transmitter) {
+    public static Map<ServerPlayer, Float> audience(ServerLevel level, BlockPos transmitter) {
         return get(level).audiences.getOrDefault(transmitter, Map.of());
     }
 

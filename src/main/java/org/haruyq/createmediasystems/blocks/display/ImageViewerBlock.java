@@ -99,7 +99,7 @@ public class ImageViewerBlock extends DisplayBlock {
             return image;
         }
 
-        void setImage(String image) {
+        public void setImage(String image) {
             this.image = image;
             changed();
         }
