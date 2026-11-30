@@ -147,6 +147,10 @@ public class DisplayGameTests {
             LightingLinkItem.link(player, anchor);
             test.assertTrue(display.source().isEmpty(), "Shift+right-click unlinks it");
             player.setShiftKeyDown(false);
+            player.setPos(Vec3.atCenterOf(anchor.north(19)));
+            LightingLinkItem.link(player, anchor);
+            test.assertTrue(display.source().isEmpty(), "19 blocks away, past the wrench's reach, a click links nothing");
+            player.setPos(Vec3.atCenterOf(anchor.north(2)));
 
             DisplayWrench.lightDisplay(player, new DisplayWrench.LightDisplay(anchor, 30, 150));
             test.assertTrue(display.cinematic() == 0.3f && display.ambient() == 1,

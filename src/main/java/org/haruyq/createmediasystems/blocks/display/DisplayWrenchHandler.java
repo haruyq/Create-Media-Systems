@@ -1,5 +1,6 @@
 package org.haruyq.createmediasystems.blocks.display;
 
+import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.client.Quill;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
@@ -112,7 +113,7 @@ public final class DisplayWrenchHandler {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt();
+        BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt(Reach.WRENCH);
         hovered = trace == null ? null : DisplayBlock.anchor(mc.level, trace.getBlockPos());
         BlockPos picked = DisplayWrench.picked(mc.player.getMainHandItem(), mc.level);
         ScreenEntity display = screen(hovered);

@@ -103,7 +103,7 @@ public final class DisplayWrench {
             return null;
         }
         BlockPos anchor = DisplayBlock.anchor(level, pos);
-        ScreenEntity screen = ScreenEntity.near(player, anchor, Reach.QUILL, ScreenEntity.class);
+        ScreenEntity screen = ScreenEntity.near(player, anchor, Reach.WRENCH_ALLOWED, ScreenEntity.class);
         if (screen instanceof ImageViewerBlock.Entity) {
             return new Action(Kind.FRAME, anchor, null);
         }
@@ -118,7 +118,7 @@ public final class DisplayWrench {
             boolean others = wrench.has(LightingFeature.LIGHTING_TARGET.get()) || wrench.has(RadioFeature.RADIO_TARGET.get());
             return new Action(others ? Kind.PUT_DOWN : Kind.PICK_FIRST, anchor, null);
         }
-        boolean near = player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) <= Reach.QUILL * Reach.QUILL;
+        boolean near = player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) <= Reach.WRENCH_ALLOWED * Reach.WRENCH_ALLOWED;
         return near && level.getBlockEntity(pos) instanceof VideoSource && LightingLinkItem.selected(player) == null
                 ? new Action(Kind.PICK, pos, picked) : null;
     }
@@ -195,7 +195,7 @@ public final class DisplayWrench {
     static <T extends ScreenEntity> T withWrench(ServerPlayer player, BlockPos pos, Class<T> kind) {
         return player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()) && player.mayBuild()
                 && player.level().isLoaded(pos) && SableCompat.mayInteract(player.level(), player, pos)
-                ? ScreenEntity.near(player, pos, Reach.QUILL, kind) : null;
+                ? ScreenEntity.near(player, pos, Reach.WRENCH_ALLOWED, kind) : null;
     }
 
     static void resizeDisplay(ServerPlayer player, ResizeDisplay payload) {

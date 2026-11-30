@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.lighting;
 
 import java.util.List;
 
+import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.display.DisplayBlock;
 import org.haruyq.createmediasystems.blocks.display.DisplayWrench;
@@ -64,7 +65,7 @@ final class LightingLinkHandler {
         }
         Minecraft mc = Minecraft.getInstance();
         LightingConsoleBlock.Entity picked = LightingLinkItem.selected(mc.player);
-        BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt();
+        BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt(Reach.WRENCH);
         BlockPos pos = trace == null ? null : trace.getBlockPos();
         Component radio = pos == null ? null : RadioLink.hint(mc.player, pos);
         Component screen = pos == null || radio != null ? null : DisplayWrench.hint(mc.player, pos);
