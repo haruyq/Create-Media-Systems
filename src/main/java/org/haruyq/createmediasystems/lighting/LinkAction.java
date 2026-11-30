@@ -58,7 +58,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
         LightingConsoleBlock.Entity picked = LightingLinkItem.selected(player);
         if (!player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()) || !player.mayBuild()
                 || !level.isLoaded(pos) || !SableCompat.mayInteract(level, player, pos)
-                || player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) > Reach.QUILL * Reach.QUILL) {
+                || player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) > Reach.WRENCH_ALLOWED * Reach.WRENCH_ALLOWED) {
             return nothing(picked);
         }
         Block block = level.getBlockState(pos).getBlock();

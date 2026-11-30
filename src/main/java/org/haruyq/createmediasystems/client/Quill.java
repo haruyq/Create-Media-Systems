@@ -54,8 +54,13 @@ public final class Quill {
 
     @Nullable
     public static BlockHitResult pointedAt() {
+        return pointedAt(Reach.QUILL);
+    }
+
+    @Nullable
+    public static BlockHitResult pointedAt(double reach) {
         Minecraft mc = Minecraft.getInstance();
-        BlockHitResult trace = RaycastHelper.rayTraceRange(mc.level, mc.player, Reach.QUILL);
+        BlockHitResult trace = RaycastHelper.rayTraceRange(mc.level, mc.player, reach);
         return trace != null && trace.getType() == HitResult.Type.BLOCK ? trace : null;
     }
 

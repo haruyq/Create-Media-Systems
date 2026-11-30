@@ -10,6 +10,13 @@ import net.minecraft.world.item.Item;
 public final class Reach {
     public static final double HAND = 8;
     public static final double QUILL = 75;
+    /** How far the Tuning Wrench aims at the blocks it links, picks and sizes. */
+    public static final double WRENCH = 16;
+    /**
+     * How far the server lets the Tuning Wrench work: a block beyond {@link #WRENCH}, since it measures from the feet
+     * to a block's centre while the client aims from the eyes at its face.
+     */
+    public static final double WRENCH_ALLOWED = WRENCH + 1;
 
     private Reach() {
     }

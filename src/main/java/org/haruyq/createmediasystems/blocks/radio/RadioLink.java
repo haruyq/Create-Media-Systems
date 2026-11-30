@@ -51,7 +51,7 @@ public final class RadioLink {
         ItemStack wrench = player.getMainHandItem();
         if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !player.mayBuild() || !level.isLoaded(pos)
                 || !SableCompat.mayInteract(level, player, pos)
-                || player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) > Reach.QUILL * Reach.QUILL) {
+                || player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) > Reach.WRENCH_ALLOWED * Reach.WRENCH_ALLOWED) {
             return null;
         }
         BlockState state = level.getBlockState(pos);
