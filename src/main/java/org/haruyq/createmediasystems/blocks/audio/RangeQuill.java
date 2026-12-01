@@ -203,7 +203,7 @@ public final class RangeQuill {
     }
 
     /** Whether a side of {@code box} is over MAX_SIZE: counted in long, as BoundingBox's own spans overflow. */
-    static boolean tooBig(BoundingBox box) {
+    public static boolean tooBig(BoundingBox box) {
         return (long) box.maxX() - box.minX() >= MAX_SIZE || (long) box.maxY() - box.minY() >= MAX_SIZE
                 || (long) box.maxZ() - box.minZ() >= MAX_SIZE;
     }

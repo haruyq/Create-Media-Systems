@@ -106,7 +106,14 @@ org/haruyq/createmediasystems/api/lighting/ConsoleView abstract video (J)Lorg/ha
 org/haruyq/createmediasystems/api/lighting/ConsoleView abstract videoSource ()Lnet/minecraft/core/BlockPos;
 org/haruyq/createmediasystems/api/lighting/ConsoleView class 512
 org/haruyq/createmediasystems/api/lighting/Consoles class 16
+org/haruyq/createmediasystems/api/lighting/Consoles static MAX_FIXTURES I
+org/haruyq/createmediasystems/api/lighting/Consoles static at (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/lighting/ConsoleView;
+org/haruyq/createmediasystems/api/lighting/Consoles static family (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/lang/String;
+org/haruyq/createmediasystems/api/lighting/Consoles static link (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;I)Z
+org/haruyq/createmediasystems/api/lighting/Consoles static ofFixture (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/lighting/ConsoleView;
 org/haruyq/createmediasystems/api/lighting/Consoles static onTick (Ljava/util/function/Consumer;)V
+org/haruyq/createmediasystems/api/lighting/Consoles static setSources (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/lighting/Consoles static unlink (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
 org/haruyq/createmediasystems/api/lighting/GroupView abstract audio ()Z
 org/haruyq/createmediasystems/api/lighting/GroupView abstract audioBand ()Lorg/haruyq/createmediasystems/api/lighting/GroupView$Band;
 org/haruyq/createmediasystems/api/lighting/GroupView abstract brightness ()F
@@ -219,8 +226,50 @@ org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract block (
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract normal ()Lnet/minecraft/world/phys/Vec3;
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract point ()Lnet/minecraft/world/phys/Vec3;
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit class 512
+org/haruyq/createmediasystems/api/media/Displays class 16
+org/haruyq/createmediasystems/api/media/Displays static MAX_SIZE I
+org/haruyq/createmediasystems/api/media/Displays static image (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/lang/String;
+org/haruyq/createmediasystems/api/media/Displays static lighting (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/media/Displays$Lighting;
+org/haruyq/createmediasystems/api/media/Displays static link (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/Displays static resize (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;DD)Z
+org/haruyq/createmediasystems/api/media/Displays static screen (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/media/MediaSources$Screen;
+org/haruyq/createmediasystems/api/media/Displays static setImage (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Ljava/lang/String;)Z
+org/haruyq/createmediasystems/api/media/Displays static setLighting (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;FF)Z
+org/haruyq/createmediasystems/api/media/Displays static source (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/media/Displays$Lighting <init> (FF)V
+org/haruyq/createmediasystems/api/media/Displays$Lighting class 16
+org/haruyq/createmediasystems/api/media/Displays$Lighting equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/media/Displays$Lighting glow ()F
+org/haruyq/createmediasystems/api/media/Displays$Lighting hashCode ()I
+org/haruyq/createmediasystems/api/media/Displays$Lighting light ()F
+org/haruyq/createmediasystems/api/media/Displays$Lighting toString ()Ljava/lang/String;
 org/haruyq/createmediasystems/api/media/MediaBlock abstract media ()Lorg/haruyq/createmediasystems/api/media/MediaPlayer;
 org/haruyq/createmediasystems/api/media/MediaBlock class 512
+org/haruyq/createmediasystems/api/media/MediaDiscs class 16
+org/haruyq/createmediasystems/api/media/MediaDiscs static create (Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;Ljava/util/List;)Lnet/minecraft/world/item/ItemStack;
+org/haruyq/createmediasystems/api/media/MediaDiscs static kind (Lnet/minecraft/world/item/ItemStack;)Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs static links (Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind class 16400
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind entries ()I
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static BLU_RAY Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static CASSETTE Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static CD Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static CUSTOM_DISC Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static DVD Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static valueOf (Ljava/lang/String;)Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind static values ()[Lorg/haruyq/createmediasystems/api/media/MediaDiscs$Kind;
+org/haruyq/createmediasystems/api/media/MediaDiscs$Kind videoHeight ()I
+org/haruyq/createmediasystems/api/media/MediaLinks class 16
+org/haruyq/createmediasystems/api/media/MediaLinks static MAX_LENGTH I
+org/haruyq/createmediasystems/api/media/MediaLinks static allowed (Ljava/lang/String;)Z
+org/haruyq/createmediasystems/api/media/MediaLinks static info (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+org/haruyq/createmediasystems/api/media/MediaLinks$Info <init> (Ljava/lang/Double;Ljava/lang/String;)V
+org/haruyq/createmediasystems/api/media/MediaLinks$Info class 16
+org/haruyq/createmediasystems/api/media/MediaLinks$Info equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/media/MediaLinks$Info hashCode ()I
+org/haruyq/createmediasystems/api/media/MediaLinks$Info seconds ()Ljava/lang/Double;
+org/haruyq/createmediasystems/api/media/MediaLinks$Info title ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/media/MediaLinks$Info toString ()Ljava/lang/String;
 org/haruyq/createmediasystems/api/media/MediaPlayer abstract load (Lnet/minecraft/nbt/CompoundTag;)V
 org/haruyq/createmediasystems/api/media/MediaPlayer abstract play (Ljava/lang/String;ILnet/minecraft/world/entity/player/Player;)Z
 org/haruyq/createmediasystems/api/media/MediaPlayer abstract playing ()Z
@@ -231,10 +280,27 @@ org/haruyq/createmediasystems/api/media/MediaPlayer abstract tick ()V
 org/haruyq/createmediasystems/api/media/MediaPlayer class 512
 org/haruyq/createmediasystems/api/media/MediaPlayer static of (Lnet/minecraft/world/level/block/entity/BlockEntity;)Lorg/haruyq/createmediasystems/api/media/MediaPlayer;
 org/haruyq/createmediasystems/api/media/MediaSources class 16
+org/haruyq/createmediasystems/api/media/MediaSources static disc (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/item/ItemStack;
+org/haruyq/createmediasystems/api/media/MediaSources static entry (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I
 org/haruyq/createmediasystems/api/media/MediaSources static hold (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Z
+org/haruyq/createmediasystems/api/media/MediaSources static insert (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;
+org/haruyq/createmediasystems/api/media/MediaSources static isPlaying (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Z
+org/haruyq/createmediasystems/api/media/MediaSources static isSource (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/MediaSources static listeners (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/Set;
+org/haruyq/createmediasystems/api/media/MediaSources static next (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/MediaSources static onStarted (Lorg/haruyq/createmediasystems/api/media/MediaSources$Started;)V
+org/haruyq/createmediasystems/api/media/MediaSources static play (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
 org/haruyq/createmediasystems/api/media/MediaSources static playing (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/media/MediaSources$Track;
+org/haruyq/createmediasystems/api/media/MediaSources static playlist (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;
+org/haruyq/createmediasystems/api/media/MediaSources static previous (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/MediaSources static remotable (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
 org/haruyq/createmediasystems/api/media/MediaSources static rewind (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
 org/haruyq/createmediasystems/api/media/MediaSources static screens (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;
+org/haruyq/createmediasystems/api/media/MediaSources static seek (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Z
+org/haruyq/createmediasystems/api/media/MediaSources static select (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Z
+org/haruyq/createmediasystems/api/media/MediaSources static setVolume (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Z
+org/haruyq/createmediasystems/api/media/MediaSources static stop (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/MediaSources static volume (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)F
 org/haruyq/createmediasystems/api/media/MediaSources$Screen <init> (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/core/Direction;DD)V
 org/haruyq/createmediasystems/api/media/MediaSources$Screen class 16
 org/haruyq/createmediasystems/api/media/MediaSources$Screen equals (Ljava/lang/Object;)Z
@@ -244,6 +310,8 @@ org/haruyq/createmediasystems/api/media/MediaSources$Screen height ()D
 org/haruyq/createmediasystems/api/media/MediaSources$Screen middle ()Lnet/minecraft/world/phys/Vec3;
 org/haruyq/createmediasystems/api/media/MediaSources$Screen toString ()Ljava/lang/String;
 org/haruyq/createmediasystems/api/media/MediaSources$Screen width ()D
+org/haruyq/createmediasystems/api/media/MediaSources$Started abstract started (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Ljava/lang/String;Lnet/minecraft/world/entity/player/Player;)V
+org/haruyq/createmediasystems/api/media/MediaSources$Started class 512
 org/haruyq/createmediasystems/api/media/MediaSources$Track <init> (Ljava/lang/String;JIJ)V
 org/haruyq/createmediasystems/api/media/MediaSources$Track class 16
 org/haruyq/createmediasystems/api/media/MediaSources$Track equals (Ljava/lang/Object;)Z
@@ -257,6 +325,41 @@ org/haruyq/createmediasystems/api/media/RawAudio class 16
 org/haruyq/createmediasystems/api/media/RawAudio static MAX_CLIP_BYTES I
 org/haruyq/createmediasystems/api/media/RawAudio static clip ([B)Ljava/lang/String;
 org/haruyq/createmediasystems/api/media/RawAudio static feed (Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/String;
+org/haruyq/createmediasystems/api/media/SoundDesks class 16
+org/haruyq/createmediasystems/api/media/SoundDesks static EQUALIZER_FADERS I
+org/haruyq/createmediasystems/api/media/SoundDesks static MASTER I
+org/haruyq/createmediasystems/api/media/SoundDesks static MAX_GAIN F
+org/haruyq/createmediasystems/api/media/SoundDesks static channels (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I
+org/haruyq/createmediasystems/api/media/SoundDesks static equalizerGain (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)F
+org/haruyq/createmediasystems/api/media/SoundDesks static fader (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)F
+org/haruyq/createmediasystems/api/media/SoundDesks static input (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/media/SoundDesks static plug (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/SoundDesks static setEqualizerGain (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;IF)Z
+org/haruyq/createmediasystems/api/media/SoundDesks static setFader (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;IF)Z
+org/haruyq/createmediasystems/api/media/Soundproofing class 16
+org/haruyq/createmediasystems/api/media/Soundproofing static sheeted (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/media/Soundproofing static transmission (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)D
+org/haruyq/createmediasystems/api/media/Speakers class 16
+org/haruyq/createmediasystems/api/media/Speakers static MAX_AREA I
+org/haruyq/createmediasystems/api/media/Speakers static jukeboxArea (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
+org/haruyq/createmediasystems/api/media/Speakers static jukeboxVolume (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)F
+org/haruyq/createmediasystems/api/media/Speakers static link (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;FLorg/haruyq/createmediasystems/api/media/Speakers$Channel;)Z
+org/haruyq/createmediasystems/api/media/Speakers static setJukeboxRange (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;F)Z
+org/haruyq/createmediasystems/api/media/Speakers static speaker (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/media/Speakers$Speaker;
+org/haruyq/createmediasystems/api/media/Speakers$Channel class 16400
+org/haruyq/createmediasystems/api/media/Speakers$Channel static LEFT Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Channel static MIX Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Channel static RIGHT Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Channel static valueOf (Ljava/lang/String;)Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Channel static values ()[Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Speaker <init> (Lnet/minecraft/core/BlockPos;FLorg/haruyq/createmediasystems/api/media/Speakers$Channel;)V
+org/haruyq/createmediasystems/api/media/Speakers$Speaker channel ()Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/media/Speakers$Speaker class 16
+org/haruyq/createmediasystems/api/media/Speakers$Speaker equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/media/Speakers$Speaker hashCode ()I
+org/haruyq/createmediasystems/api/media/Speakers$Speaker source ()Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/media/Speakers$Speaker toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/media/Speakers$Speaker volume ()F
 org/haruyq/createmediasystems/api/media/client/LiveAudioFeeds class 16
 org/haruyq/createmediasystems/api/media/client/LiveAudioFeeds static RATE I
 org/haruyq/createmediasystems/api/media/client/LiveAudioFeeds static provide (Lnet/minecraft/resources/ResourceLocation;Lorg/haruyq/createmediasystems/api/media/client/LiveAudioFeeds$Opener;)V
@@ -281,6 +384,33 @@ org/haruyq/createmediasystems/api/media/client/MediaPlaybacks$Position hashCode 
 org/haruyq/createmediasystems/api/media/client/MediaPlaybacks$Position micros ()J
 org/haruyq/createmediasystems/api/media/client/MediaPlaybacks$Position millis ()J
 org/haruyq/createmediasystems/api/media/client/MediaPlaybacks$Position toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/radio/Radio class 16
+org/haruyq/createmediasystems/api/radio/Radio static MAX_FREQUENCY I
+org/haruyq/createmediasystems/api/radio/Radio static MIN_FREQUENCY I
+org/haruyq/createmediasystems/api/radio/Radio static frequency (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I
+org/haruyq/createmediasystems/api/radio/Radio static listeners (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)Ljava/util/Map;
+org/haruyq/createmediasystems/api/radio/Radio static receive (Lnet/minecraft/server/level/ServerLevel;ILnet/minecraft/world/phys/Vec3;)Lorg/haruyq/createmediasystems/api/radio/Radio$Reception;
+org/haruyq/createmediasystems/api/radio/Radio static setFrequency (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Z
+org/haruyq/createmediasystems/api/radio/Radio static setTower (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z
+org/haruyq/createmediasystems/api/radio/Radio static stations (Lnet/minecraft/server/level/ServerLevel;)Ljava/util/List;
+org/haruyq/createmediasystems/api/radio/Radio static tuned (Lnet/minecraft/world/entity/player/Player;)I
+org/haruyq/createmediasystems/api/radio/Radio$Reception <init> (Lorg/haruyq/createmediasystems/api/radio/Radio$Station;F)V
+org/haruyq/createmediasystems/api/radio/Radio$Reception class 16
+org/haruyq/createmediasystems/api/radio/Radio$Reception equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/radio/Radio$Reception hashCode ()I
+org/haruyq/createmediasystems/api/radio/Radio$Reception signal ()F
+org/haruyq/createmediasystems/api/radio/Radio$Reception station ()Lorg/haruyq/createmediasystems/api/radio/Radio$Station;
+org/haruyq/createmediasystems/api/radio/Radio$Reception toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/radio/Radio$Station <init> (Lnet/minecraft/core/BlockPos;ILnet/minecraft/core/BlockPos;ILnet/minecraft/core/BlockPos;)V
+org/haruyq/createmediasystems/api/radio/Radio$Station antenna ()Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/radio/Radio$Station class 16
+org/haruyq/createmediasystems/api/radio/Radio$Station equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/radio/Radio$Station frequency ()I
+org/haruyq/createmediasystems/api/radio/Radio$Station hashCode ()I
+org/haruyq/createmediasystems/api/radio/Radio$Station reach ()I
+org/haruyq/createmediasystems/api/radio/Radio$Station source ()Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/radio/Radio$Station toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/radio/Radio$Station transmitter ()Lnet/minecraft/core/BlockPos;
 org/haruyq/createmediasystems/api/sublevel/SubLevels class 16
 org/haruyq/createmediasystems/api/sublevel/SubLevels static distance (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)D
 org/haruyq/createmediasystems/api/sublevel/SubLevels static eye (Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/world/phys/Vec3;
