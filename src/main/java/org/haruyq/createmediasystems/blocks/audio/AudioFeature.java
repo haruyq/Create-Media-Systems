@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
 
@@ -82,7 +83,7 @@ public final class AudioFeature implements Feature {
     public static final Supplier<BlockEntityType<SpeakerBlock.Entity>> SPEAKER_ENTITY = BLOCK_ENTITIES.register(
             "speaker", () -> BlockEntityType.Builder.of(SpeakerBlock.Entity::new, SPEAKER.get(),
                     AudioFeature.SPEAKER_LAYER.get(), AudioFeature.SPEAKER_HALF_LAYER.get(),
-                    AudioFeature.SPEAKER_SLOPE.get()).build(null));
+                    AudioFeature.SPEAKER_SLOPE.get(), Speaker301vFeature.BLOCK.get()).build(null));
     /** Speakers of other shapes, to build a speaker of any outline from; each block of them is one speaker. */
     public static final DeferredBlock<SpeakerLayerBlock> SPEAKER_LAYER = BLOCKS.register("speaker_layer",
             () -> new SpeakerLayerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));

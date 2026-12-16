@@ -1,0 +1,7 @@
+newmtl front
+Kd 1.0 1.0 1.0
+map_Kd #front
+
+newmtl body
+Kd 1.0 1.0 1.0
+map_Kd #body
