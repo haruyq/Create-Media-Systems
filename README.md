@@ -1,6 +1,6 @@
 # Create: Media Systems
 
-様々なメディアをゲーム内で再生可能にするNeoforge向けMod
+様々なメディアをゲーム内で再生可能にするNeoForge向けMod
 
 ## 対応環境
 
