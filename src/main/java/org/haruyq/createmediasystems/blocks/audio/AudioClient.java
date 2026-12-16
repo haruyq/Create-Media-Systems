@@ -4,6 +4,7 @@ import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
+import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.client.ClientFeature;
 
 import com.simibubi.create.AllItems;
@@ -38,7 +39,8 @@ public final class AudioClient implements ClientFeature {
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(AudioFeature.CUSTOM_DISC.getId(), AudioFeature.RANGE_QUILL.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::jukebox);
-        helper.forComponents(AudioFeature.SPEAKER.getId(), AudioFeature.DISC_READER.getId())
+        helper.forComponents(AudioFeature.SPEAKER.getId(), AudioFeature.DISC_READER.getId(),
+                        Speaker301vFeature.BLOCK.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakers);
         helper.forComponents(AudioFeature.SPEAKER_LAYER.getId(), AudioFeature.SPEAKER_HALF_LAYER.getId(),
                         AudioFeature.SPEAKER_SLOPE.getId(), AudioFeature.SPEAKER_CABINET.getId())

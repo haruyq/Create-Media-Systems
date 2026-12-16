@@ -30,6 +30,7 @@ import org.haruyq.createmediasystems.screen.ScreenFeature;
 import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxFeature;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoFeature;
 import org.haruyq.createmediasystems.blocks.soundproof.SoundproofFeature;
+import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableFeature;
 import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomFeature;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanFeature;
@@ -56,7 +57,7 @@ public final class CreateMediaSystemsMod {
             new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new SteelpanFeature(),
             new StageCustomFeature(), new ScreenFeature(),
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
-            new TurntableFeature());
+            new TurntableFeature(), new Speaker301vFeature());
 
     public static final Supplier<CreativeModeTab> TAB = CreateMediaSystems.TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.create_media_systems"))
@@ -86,7 +87,8 @@ public final class CreateMediaSystemsMod {
                 AudioFeature.SPEAKER_HALF_LAYER_ITEM, AudioFeature.SPEAKER_SLOPE_ITEM, AudioFeature.SPEAKER_CABINET_ITEM,
                 AudioFeature.LINE_MIXER_ITEM));
         audio.addAll(HifiFeature.hifiUnits());
-        audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, DjFeature.ITEM, TurntableFeature.ITEM));
+        audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, Speaker301vFeature.ITEM, DjFeature.ITEM,
+                TurntableFeature.ITEM));
         List<Supplier<? extends Item>> instruments = new ArrayList<>(List.of(
                 KeyboardFeature.KEYBOARD_ITEM, PxS1100Feature.ITEM, PxS1100Feature.ADAPTER_ITEM, PianoFeature.PIANO_ITEM,
                 SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM,

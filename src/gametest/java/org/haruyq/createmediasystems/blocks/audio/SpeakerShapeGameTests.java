@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.VideoPlayerGameTests;
+import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.stream.StreamPackets;
 import org.haruyq.createmediasystems.stream.Streams;
 import org.joml.Quaternionf;
@@ -564,6 +565,30 @@ public class SpeakerShapeGameTests {
             helper.assertTrue(level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed
                     && placed.source().filter(source::equals).isPresent() && placed.volume() == 0.5f
                     && placed.channel() == Streams.Channel.LEFT, "Put against a cabinet: " + level.getBlockState(at.south()));
+        } finally {
+            Streams.stop(speaker);
+            if (level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed) {
+                Streams.stop(placed);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** A 301V is a speaker by itself, no part of a built one: a layer put against a linked one is not linked. */
+    @GameTest(template = "empty")
+    public static void aLayerAgainstA301vIsNotLinked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(FLOOR).above(), source = helper.absolutePos(new BlockPos(0, 2, 0));
+        LineMixerGameTests.playing(level, source);
+        level.setBlockAndUpdate(at, Speaker301vFeature.BLOCK.get().defaultBlockState());
+        SpeakerBlock.Entity speaker = (SpeakerBlock.Entity) level.getBlockEntity(at);
+        Player player = holding(helper, GameType.CREATIVE, AudioFeature.SPEAKER_LAYER_ITEM.get());
+        try {
+            speaker.configure(level, source, 0.5f, Streams.Channel.LEFT);
+            helper.assertTrue(speaker.source().filter(source::equals).isPresent(), "The 301V was not linked");
+            player.getMainHandItem().useOn(click(player, at, Direction.SOUTH, .5, .5, 1));
+            helper.assertTrue(level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed
+                    && placed.source().isEmpty(), "Put against a 301V: " + level.getBlockState(at.south()));
         } finally {
             Streams.stop(speaker);
             if (level.getBlockEntity(at.south()) instanceof SpeakerBlock.Entity placed) {
