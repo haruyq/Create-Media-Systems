@@ -74,7 +74,8 @@ class SceneLightsTest {
         String[] shaders = {
                 "scene_bake.vsh", "scene_bake.fsh",
                 "scene_surface.vsh", "scene_surface.fsh",
-                "scene_glossy.vsh", "scene_glossy.fsh"
+                "scene_glossy.vsh", "scene_glossy.fsh",
+                "scene_spot_shadow.vsh", "scene_spot_shadow.fsh"
         };
         for (String name : shaders) {
             String path = "/assets/create_media_systems/shaders/core/" + name;

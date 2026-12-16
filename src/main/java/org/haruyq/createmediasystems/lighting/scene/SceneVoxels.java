@@ -63,6 +63,7 @@ final class SceneVoxels {
     private static int shapesTex;
     private static BlockPos origin;
     private static long revision;
+    private static long worldRevision;
     private static CompletableFuture<Built> building;
     private static final LongOpenHashSet changed = new LongOpenHashSet();
     private static final ByteBuffer SECTION = MemoryUtil.memAlloc(16 * 16 * 16 * 2);
@@ -93,6 +94,19 @@ final class SceneVoxels {
 
     static long revision() {
         return revision;
+    }
+
+    /** Increments only on initial upload, block mends, or level reset (not on camera-only recenters). */
+    static long worldRevision() {
+        return worldRevision;
+    }
+
+    /** Whether world point {@code p} lies within the currently uploaded 128^3 voxel grid. */
+    static boolean containsPoint(double x, double y, double z) {
+        if (origin == null || voxelsTex == 0) return false;
+        return x >= origin.getX() && x < origin.getX() + SIZE
+                && y >= origin.getY() && y < origin.getY() + SIZE
+                && z >= origin.getZ() && z < origin.getZ() + SIZE;
     }
 
     /** Whether {@code section} lies inside the currently uploaded 128^3 voxel volume. */
@@ -292,8 +306,12 @@ final class SceneVoxels {
         GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
         MemoryUtil.memFree(built.cells);
         MemoryUtil.memFree(built.coarse);
+        boolean first = (origin == null);
         origin = built.origin;
         revision++;
+        if (first) {
+            worldRevision++;
+        }
     }
 
     private static void uploadPalette() {
@@ -340,6 +358,7 @@ final class SceneVoxels {
         GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
         revision++;
+        worldRevision++;
     }
 
     private static void unpackPlainly() {
@@ -364,6 +383,7 @@ final class SceneVoxels {
         }
         origin = null;
         revision++;
+        worldRevision++;
         changed.clear();
         BLOCK_SHAPES.clear();
         synchronized (SceneVoxels.class) {

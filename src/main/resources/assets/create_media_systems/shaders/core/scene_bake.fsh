@@ -419,48 +419,27 @@ void main() {
             }
             totalIrradiance += colStr * (0.70 * (direct + gi)) * reach;
         } else if (lKind == 1) {
-            // SPOT
+            // SPOT: direct circular cone + quarter-block PCF shadow are evaluated per-pixel in scene_surface.fsh
+            // for razor-sharp quality; bake ONLY smooth 1-bounce colored GI here.
+            if (!hasGi || giHitCount <= 0) continue;
             vec3 offset = P - lOrigin;
             float dist = length(offset);
             if (dist >= range * 1.15) continue;
-            float expo = spotExposure(offset, lDir, paramA, paramB, range);
-            float facing = 0.0;
-            if (dist > 1e-4) {
-                facing = max(0.0, dot(n, -offset / dist));
-            }
-            float direct = 0.0;
-            if (expo * facing > 1e-4) {
-                vec3 lt1;
-                vec3 lt2;
-                basisFromNormal(lDir, lt1, lt2);
-                vec3 baseSrc = lOrigin + lDir * 0.18;
-                float vis = 0.0;
-                for (int s = 0; s < 4; s++) {
-                    float ang = float(s) * 1.5707963 + 0.7853981;
-                    vec3 src = baseSrc + (lt1 * cos(ang) + lt2 * sin(ang)) * 0.12;
-                    if (!blocked(near.xyz, src)) {
-                        vis += 0.25;
-                    }
-                }
-                direct = 0.28 * expo * facing * vis;
-            }
             vec3 gi = vec3(0.0);
-            if (hasGi && giHitCount > 0) {
-                vec3 baseSrc = lOrigin + lDir * 0.18;
-                for (int h = 0; h < GI_RAYS; h++) {
-                    if (h >= giHitCount) break;
-                    vec3 hitOff = giPos[h] - lOrigin;
-                    float hitExpo = spotExposure(hitOff, lDir, paramA, paramB, range);
-                    if (hitExpo <= 0.02) continue;
-                    float cosAt = max(0.0, dot(giNorm[h], normalize(-hitOff)));
-                    if (cosAt <= 0.01) continue;
-                    if (!blocked(giPos[h], baseSrc)) {
-                        gi += giColor[h] * (hitExpo * cosAt);
-                    }
+            vec3 baseSrc = lOrigin + lDir * 0.18;
+            for (int h = 0; h < GI_RAYS; h++) {
+                if (h >= giHitCount) break;
+                vec3 hitOff = giPos[h] - lOrigin;
+                float hitExpo = spotExposure(hitOff, lDir, paramA, paramB, range);
+                if (hitExpo <= 0.02) continue;
+                float cosAt = max(0.0, dot(giNorm[h], normalize(-hitOff)));
+                if (cosAt <= 0.01) continue;
+                if (!blocked(giPos[h], baseSrc)) {
+                    gi += giColor[h] * (hitExpo * cosAt);
                 }
-                gi *= 0.22 / float(GI_RAYS);
             }
-            totalIrradiance += colStr * (direct + gi);
+            gi *= 0.24 / float(GI_RAYS);
+            totalIrradiance += colStr * gi;
         } else if (lKind == 2) {
             // POINT
             vec3 toLight = lOrigin - P;

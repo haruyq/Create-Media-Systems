@@ -33,6 +33,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -81,7 +82,9 @@ import net.neoforged.neoforge.common.Tags;
  */
 public final class SceneLightEngine {
     private static final int LIGHT_UNIT = 6;
+    private static final int LIGHT_TEX_WIDTH = 6;
     private static final int MAX_BATCH_LIGHTS = 64;
+    private static final int MAX_SECTION_SPOTS = 16;
     private static final int MAX_SPECULAR_LIGHTS = 8;
     private static final int MAX_DYNAMIC_LIGHTS = 16;
     private static final int MAX_BAKE_QUADS_PER_FRAME = 2048;
@@ -99,7 +102,7 @@ public final class SceneLightEngine {
     private static ShaderInstance surfaceShader;
     private static ShaderInstance glossyShader;
     private static int lightDataTex;
-    private static final FloatBuffer LIGHT_BUF = MemoryUtil.memAllocFloat(MAX_BATCH_LIGHTS * 5 * 4);
+    private static final FloatBuffer LIGHT_BUF = MemoryUtil.memAllocFloat(MAX_BATCH_LIGHTS * LIGHT_TEX_WIDTH * 4);
     private static final List<Runnable> WATER_PASS = new ArrayList<>();
     private static int inFlightMeshBuilds;
     private static long lastVoxelRevision = -1L;
@@ -183,6 +186,7 @@ public final class SceneLightEngine {
             if (removed) return;
             removed = true;
             LIGHTS.remove(id);
+            SceneSpotShadowAtlas.release(id);
             boolean wasBaked = spec.mobility() != SceneLights.Mobility.DYNAMIC;
             if (wasBaked) {
                 markEntrySectionsBakeDirty(this);
@@ -285,6 +289,9 @@ public final class SceneLightEngine {
                         CreateMediaSystems.id("scene_surface"), SurfaceLight.FORMAT), s -> surfaceShader = s);
                 event.registerShader(new ShaderInstance(event.getResourceProvider(),
                         CreateMediaSystems.id("scene_glossy"), SurfaceLight.FORMAT), s -> glossyShader = s);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        CreateMediaSystems.id("scene_spot_shadow"), DefaultVertexFormat.POSITION),
+                        SceneSpotShadowAtlas::setShader);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -681,10 +688,15 @@ public final class SceneLightEngine {
                     if (sectionEntries != null) {
                         for (int i = 0; i < sectionEntries.size(); i++) {
                             Entry e = sectionEntries.get(i);
-                            if (e.spec.enabled() && e.spec.strength() > 0f
-                                    && e.spec.mobility() != SceneLights.Mobility.DYNAMIC) {
-                                bakedLights.add(e);
+                            if (!e.spec.enabled() || e.spec.strength() <= 0f
+                                    || e.spec.mobility() == SceneLights.Mobility.DYNAMIC) {
+                                continue;
                             }
+                            // SPOT direct lighting is evaluated per-pixel in scene_surface; only include SPOT here for bounce GI.
+                            if (e.spec.kind() == SceneLights.Kind.SPOT && !e.spec.bounceGi()) {
+                                continue;
+                            }
+                            bakedLights.add(e);
                         }
                     }
                     if (bakedLights.isEmpty()) {
@@ -752,6 +764,24 @@ public final class SceneLightEngine {
         }
         if (visible.isEmpty()) return;
 
+        // Prepare cached 256x256 spotlight shadow tiles once (0 GPU cost on steady frames).
+        long frame = WorldEvents.frame();
+        LongOpenHashSet preparedSpots = null;
+        for (int i = 0; i < visible.size(); i++) {
+            List<Entry> entries = SECTION_LIGHTS.get(visible.get(i).key);
+            if (entries == null) continue;
+            for (int j = 0; j < entries.size(); j++) {
+                Entry e = entries.get(j);
+                if (e.spec.kind() == SceneLights.Kind.SPOT && e.spec.enabled() && e.spec.strength() > 0f
+                        && e.spec.mobility() != SceneLights.Mobility.DYNAMIC) {
+                    if (preparedSpots == null) preparedSpots = new LongOpenHashSet();
+                    if (preparedSpots.add(e.id)) {
+                        SceneSpotShadowAtlas.prepare(e.id, e.spec, frame);
+                    }
+                }
+            }
+        }
+
         Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).setFilter(false, true);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -764,25 +794,40 @@ public final class SceneLightEngine {
 
         Matrix4f mv = new Matrix4f();
         try {
-            // PASS 1: Single-pass GPU Surface Cache diffuse + soft shadows + 1-bounce GI (1 draw call per section!)
-            if (SceneLightmapAtlas.texture() != 0) {
-                RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
-                RenderSystem.setShaderTexture(1, SceneLightmapAtlas.texture());
-                surfaceShader.safeGetUniform("AtlasSize").set((float) SceneLightmapAtlas.ATLAS_SIZE);
-                surfaceShader.safeGetUniform("Exposure").set(EXPOSURE);
-                for (int i = 0; i < visible.size(); i++) {
-                    LitSection sec = visible.get(i);
-                    if (!sec.baked || !sec.hasBakedLight || sec.surfaceVbo == null || sec.tileRange == null) continue;
-                    mv.set(baseModelView).translate(
-                            (float) (sec.origin.getX() - cam.x),
-                            (float) (sec.origin.getY() - cam.y),
-                            (float) (sec.origin.getZ() - cam.z));
-                    surfaceShader.safeGetUniform("TileStart").set(sec.tileRange.start);
-                    sec.surfaceVbo.bind();
-                    sec.surfaceVbo.drawWithShader(mv, projection, surfaceShader);
+            // PASS 1: Single-pass GPU Surface Cache (AREA_RECT/POINT/STRIP/GI) + razor-sharp per-pixel analytic SPOTs!
+            RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
+            RenderSystem.setShaderTexture(1, SceneLightmapAtlas.texture());
+            SceneSpotShadowAtlas.bindAtlasTexture();
+            surfaceShader.safeGetUniform("AtlasSize").set((float) SceneLightmapAtlas.ATLAS_SIZE);
+            surfaceShader.safeGetUniform("Exposure").set(EXPOSURE);
+            surfaceShader.safeGetUniform("Lights").set(LIGHT_UNIT);
+            surfaceShader.safeGetUniform("SpotShadowAtlas").set(SceneSpotShadowAtlas.SHADOW_UNIT);
+
+            List<Entry> sectionSpots = new ArrayList<>();
+            for (int i = 0; i < visible.size(); i++) {
+                LitSection sec = visible.get(i);
+                if (sec.surfaceVbo == null || sec.surfaceQuads == 0) continue;
+                boolean hasBaked = SceneLightmapAtlas.texture() != 0
+                        && sec.baked && sec.hasBakedLight && sec.tileRange != null;
+                sectionSpots.clear();
+                collectSectionSpots(sec, sectionSpots);
+                if (!hasBaked && sectionSpots.isEmpty()) continue;
+
+                if (!sectionSpots.isEmpty()) {
+                    ensureLightDataTex();
+                    uploadSpotBatch(sectionSpots, sec.origin);
                 }
-                VertexBuffer.unbind();
+                mv.set(baseModelView).translate(
+                        (float) (sec.origin.getX() - cam.x),
+                        (float) (sec.origin.getY() - cam.y),
+                        (float) (sec.origin.getZ() - cam.z));
+                surfaceShader.safeGetUniform("HasBaked").set(hasBaked ? 1 : 0);
+                surfaceShader.safeGetUniform("TileStart").set(hasBaked ? sec.tileRange.start : 0);
+                surfaceShader.safeGetUniform("SpotCount").set(sectionSpots.size());
+                sec.surfaceVbo.bind();
+                sec.surfaceVbo.drawWithShader(mv, projection, surfaceShader);
             }
+            VertexBuffer.unbind();
 
             // PASS 2: View-dependent Fresnel glossy reflections (skipped under shader packs which draw their own)
             if (!packActive && SceneVoxels.ready()) {
@@ -917,6 +962,27 @@ public final class SceneLightEngine {
         }
     }
 
+    private static void collectSectionSpots(LitSection sec, List<Entry> out) {
+        List<Entry> entries = SECTION_LIGHTS.get(sec.key);
+        if (entries == null || entries.isEmpty()) return;
+        for (int i = 0; i < entries.size(); i++) {
+            Entry e = entries.get(i);
+            if (e.spec.kind() == SceneLights.Kind.SPOT && e.spec.enabled() && e.spec.strength() > 0f
+                    && e.spec.mobility() != SceneLights.Mobility.DYNAMIC) {
+                out.add(e);
+            }
+        }
+        if (out.size() > MAX_SECTION_SPOTS) {
+            Vec3 center = sec.aabb.getCenter();
+            out.sort((a, b) -> {
+                double sa = a.spec.strength() / (a.spec.origin().distanceToSqr(center) + 4.0);
+                double sb = b.spec.strength() / (b.spec.origin().distanceToSqr(center) + 4.0);
+                return Double.compare(sb, sa);
+            });
+            out.subList(MAX_SECTION_SPOTS, out.size()).clear();
+        }
+    }
+
     private static void collectSpecularLights(LitSection sec, List<Entry> out) {
         List<Entry> entries = SECTION_LIGHTS.get(sec.key);
         if (entries == null || entries.isEmpty()) return;
@@ -943,7 +1009,7 @@ public final class SceneLightEngine {
         return s.strength() * areaBoost / d2;
     }
 
-    // ==================== LIGHT DATA TEXTURE (5 x 64 RGBA32F) ====================
+    // ==================== LIGHT DATA TEXTURE (6 x 64 RGBA32F) ====================
 
     private static void ensureLightDataTex() {
         if (lightDataTex != 0) return;
@@ -954,9 +1020,62 @@ public final class SceneLightEngine {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, 5, MAX_BATCH_LIGHTS, 0,
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, LIGHT_TEX_WIDTH, MAX_BATCH_LIGHTS, 0,
                 GL11.GL_RGBA, GL11.GL_FLOAT, (FloatBuffer) null);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, prev2d);
+    }
+
+    private static void uploadSpotBatch(List<Entry> spots, BlockPos origin) {
+        int count = Math.min(spots.size(), MAX_SECTION_SPOTS);
+        LIGHT_BUF.clear();
+        double ox = origin.getX();
+        double oy = origin.getY();
+        double oz = origin.getZ();
+        for (int i = 0; i < count; i++) {
+            Entry e = spots.get(i);
+            SceneLights.Spec s = e.spec;
+            SceneSpotShadowAtlas.Slot slot = SceneSpotShadowAtlas.getReady(e.id);
+            // Texel 0: local origin + shadow tile U (-1 if unavailable)
+            LIGHT_BUF.put((float) (s.origin().x - ox))
+                    .put((float) (s.origin().y - oy))
+                    .put((float) (s.origin().z - oz))
+                    .put(slot != null ? slot.u0 : -1.0f);
+            // Texel 1: direction + range
+            LIGHT_BUF.put((float) s.direction().x)
+                    .put((float) s.direction().y)
+                    .put((float) s.direction().z)
+                    .put(s.range());
+            // Texel 2: shadow right + tanHalf
+            LIGHT_BUF.put(slot != null ? slot.right.x : 1.0f)
+                    .put(slot != null ? slot.right.y : 0.0f)
+                    .put(slot != null ? slot.right.z : 0.0f)
+                    .put(s.paramA());
+            // Texel 3: shadow up + softness
+            LIGHT_BUF.put(slot != null ? slot.up.x : 0.0f)
+                    .put(slot != null ? slot.up.y : 0.0f)
+                    .put(slot != null ? slot.up.z : 1.0f)
+                    .put(s.paramB());
+            // Texel 4: rgb * strength + frustumTan
+            float r = ((s.color() >> 16) & 255) / 255f * s.strength();
+            float g = ((s.color() >> 8) & 255) / 255f * s.strength();
+            float b = (s.color() & 255) / 255f * s.strength();
+            LIGHT_BUF.put(r).put(g).put(b).put(slot != null ? slot.frustumTan : 1.0f);
+            // Texel 5: shadow tile V + scale
+            LIGHT_BUF.put(slot != null ? slot.v0 : 0.0f)
+                    .put(slot != null ? slot.scale : 0.0f)
+                    .put(0.0f).put(0.0f);
+        }
+        LIGHT_BUF.flip();
+
+        int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0 + LIGHT_UNIT);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, lightDataTex);
+        GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, LIGHT_TEX_WIDTH, count, GL11.GL_RGBA, GL11.GL_FLOAT, LIGHT_BUF);
+        RenderSystem.activeTexture(prevActive);
     }
 
     private static void uploadLightBatch(List<Entry> list, int offset, int count, BlockPos origin) {
@@ -1152,5 +1271,6 @@ public final class SceneLightEngine {
             lightDataTex = 0;
         }
         SceneLightmapAtlas.close();
+        SceneSpotShadowAtlas.close();
     }
 }
