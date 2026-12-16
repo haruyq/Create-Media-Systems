@@ -1,0 +1,17 @@
+{
+    "vertex": "create_media_systems:spot_shadow",
+    "fragment": "create_media_systems:spot_shadow",
+    "samplers": [],
+    "uniforms": [
+        { "name": "Origin", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Direction", "type": "float", "count": 3, "values": [ 0.0, -1.0, 0.0 ] },
+        { "name": "ShadowRight", "type": "float", "count": 3, "values": [ 1.0, 0.0, 0.0 ] },
+        { "name": "ShadowUp", "type": "float", "count": 3, "values": [ 0.0, 0.0, 1.0 ] },
+        { "name": "FrustumTan", "type": "float", "count": 1, "values": [ 0.5 ] },
+        { "name": "Range", "type": "float", "count": 1, "values": [ 32.0 ] },
+        { "name": "Occupancy", "type": "int", "count": 1, "values": [ 7 ] },
+        { "name": "CoarseOccupancy", "type": "int", "count": 1, "values": [ 8 ] },
+        { "name": "GridOrigin", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "GridSize", "type": "int", "count": 1, "values": [ 128 ] }
+    ]
+}

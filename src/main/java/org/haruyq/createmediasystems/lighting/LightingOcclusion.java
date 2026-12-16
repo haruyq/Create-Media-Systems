@@ -44,25 +44,33 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class LightingOcclusion {
     /** Blocks a side; a multiple of 16. */
     static final int SIZE = 128;
+    /** Coarse empty-space-skipping brick size (4x4x4 blocks per coarse texel -> 32^3 = 32 KB). */
+    static final int COARSE_SHIFT = 2;
+    static final int COARSE_SIZE = SIZE >> COARSE_SHIFT;
     /** Blocks the camera may move from the grid's middle before it is built anew around it. */
     private static final int RECENTER = 24;
     /** Sections mended a frame at most (each a 16³ upload). */
     private static final int MENDS_PER_FRAME = 8;
-    /** The texture unit the grid is bound to while lights are drawn, clear of Minecraft's and Iris's 2D ones. */
+    /** The texture units the fine and coarse grids are bound to while lights are drawn. */
     static final int UNIT = 7;
+    static final int COARSE_UNIT = 8;
     /** Collision shapes as bits, by block state; shapes that depend on where the block is take their first one's. */
     // ponytail: a few hundred states at most; cleared with the level.
     private static final Map<BlockState, Byte> BITS = new ConcurrentHashMap<>();
 
     private static int texture;
+    private static int coarseTexture;
+    /** Incremented whenever the voxel grid uploads or mends so cached shadow maps know to refresh. */
+    private static long revision;
     /** The uploaded grid's lowest corner; null while there is none. */
     private static BlockPos origin;
     private static CompletableFuture<Built> building;
     /** Sections changed since the grid now shown, or the one being built, was read. */
     private static final LongOpenHashSet changed = new LongOpenHashSet();
     private static final ByteBuffer SECTION = MemoryUtil.memAlloc(16 * 16 * 16);
+    private static final ByteBuffer COARSE_SECTION = MemoryUtil.memAlloc(4 * 4 * 4);
 
-    private record Built(Level level, BlockPos origin, ByteBuffer data) {
+    private record Built(Level level, BlockPos origin, ByteBuffer data, ByteBuffer coarse) {
     }
 
     private LightingOcclusion() {
@@ -89,6 +97,7 @@ final class LightingOcclusion {
                 upload(built);
             } else if (built != null) {
                 MemoryUtil.memFree(built.data);
+                MemoryUtil.memFree(built.coarse);
             }
         }
         BlockPos camera = BlockPos.containing(minecraft.gameRenderer.getMainCamera().getPosition());
@@ -129,41 +138,47 @@ final class LightingOcclusion {
                 && bounds.maxY <= origin.getY() + SIZE - 1 && bounds.maxZ <= origin.getZ() + SIZE - 1;
     }
 
-    /** Binds the grid for {@code shader}'s Occupancy, with its corner as seen from the lamp at {@code lamp}. */
+    static long revision() {
+        return revision;
+    }
+
+    static BlockPos origin() {
+        return origin;
+    }
+
+    /** Binds the fine and coarse 3D occupancy grids for {@code shader}, relative to {@code lamp}. */
     static void bind(net.minecraft.client.renderer.ShaderInstance shader, BlockPos lamp) {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0 + UNIT);
         GL11.glBindTexture(GL12.GL_TEXTURE_3D, texture);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + COARSE_UNIT);
+        GL11.glBindTexture(GL12.GL_TEXTURE_3D, coarseTexture);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        shader.safeGetUniform("Occupancy").set(UNIT);
+        shader.safeGetUniform("CoarseOccupancy").set(COARSE_UNIT);
         shader.safeGetUniform("GridOrigin").set((float) (origin.getX() - lamp.getX()),
                 (float) (origin.getY() - lamp.getY()), (float) (origin.getZ() - lamp.getZ()));
         shader.safeGetUniform("GridSize").set(SIZE);
-        // A sampler Minecraft doesn't know of: its unit is set on the program itself, which keeps it.
-        int location = GlStateManager._glGetUniformLocation(shader.getId(), "Occupancy");
-        if (location >= 0) {
-            int bound = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-            GL20.glUseProgram(shader.getId());
-            GL20.glUniform1i(location, UNIT);
-            GL20.glUseProgram(bound);
-        }
     }
 
     private static Built build(Level level, BlockPos origin) {
         ByteBuffer data = MemoryUtil.memCalloc(SIZE * SIZE * SIZE);
+        ByteBuffer coarse = MemoryUtil.memCalloc(COARSE_SIZE * COARSE_SIZE * COARSE_SIZE);
         for (int sx = 0; sx < SIZE / 16; sx++) {
             for (int sz = 0; sz < SIZE / 16; sz++) {
                 for (int sy = 0; sy < SIZE / 16; sy++) {
-                    read(level, SectionPos.of(origin.offset(sx * 16, sy * 16, sz * 16)), data, origin, SIZE);
+                    read(level, SectionPos.of(origin.offset(sx * 16, sy * 16, sz * 16)), data, origin, SIZE, coarse, COARSE_SIZE);
                 }
             }
         }
-        return new Built(level, origin, data);
+        return new Built(level, origin, data, coarse);
     }
 
     /**
      * Section {@code at}'s blocks into {@code out}, a grid {@code size} blocks a side from {@code corner} (x fastest,
-     * then y, then z). Off the render thread it reads the live client level, as the light's face scans do.
+     * then y, then z), and marks occupied 4x4x4 bricks in {@code coarse}.
      */
-    private static void read(Level level, SectionPos at, ByteBuffer out, BlockPos corner, int size) {
+    private static void read(Level level, SectionPos at, ByteBuffer out, BlockPos corner, int size,
+                             ByteBuffer coarse, int coarseSize) {
         if (!(level.getChunkSource().getChunk(at.x(), at.z(), ChunkStatus.FULL, false) instanceof LevelChunk chunk)) {
             return;
         }
@@ -188,6 +203,8 @@ final class LightingOcclusion {
                     if (bits != 0) {
                         int gx = pos.getX() - corner.getX(), gy = pos.getY() - corner.getY(), gz = pos.getZ() - corner.getZ();
                         out.put(gx + (gy + gz * size) * size, bits);
+                        int cx = gx >> COARSE_SHIFT, cy = gy >> COARSE_SHIFT, cz = gz >> COARSE_SHIFT;
+                        coarse.put(cx + (cy + cz * coarseSize) * coarseSize, (byte) 1);
                     }
                 }
             }
@@ -229,16 +246,27 @@ final class LightingOcclusion {
             unpackPlainly();
             GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL30.GL_R8UI, SIZE, SIZE, SIZE, 0, GL30.GL_RED_INTEGER,
                     GL11.GL_UNSIGNED_BYTE, built.data);
+            coarseTexture = GL11.glGenTextures();
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, coarseTexture);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL30.GL_R8UI, COARSE_SIZE, COARSE_SIZE, COARSE_SIZE, 0,
+                    GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, built.coarse);
         } else {
             GL11.glBindTexture(GL12.GL_TEXTURE_3D, texture);
             unpackPlainly();
             GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, 0, 0, 0, SIZE, SIZE, SIZE, GL30.GL_RED_INTEGER,
                     GL11.GL_UNSIGNED_BYTE, built.data);
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, coarseTexture);
+            GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, 0, 0, 0, COARSE_SIZE, COARSE_SIZE, COARSE_SIZE,
+                    GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, built.coarse);
         }
         GL11.glBindTexture(GL12.GL_TEXTURE_3D, 0);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
         MemoryUtil.memFree(built.data);
+        MemoryUtil.memFree(built.coarse);
         origin = built.origin;
+        revision++;
     }
 
     private static void mend(Level level, long key) {
@@ -248,13 +276,18 @@ final class LightingOcclusion {
             return;
         }
         MemoryUtil.memSet(SECTION, 0);
-        read(level, at, SECTION, at.origin(), 16);
+        MemoryUtil.memSet(COARSE_SECTION, 0);
+        read(level, at, SECTION, at.origin(), 16, COARSE_SECTION, 4);
         GL11.glBindTexture(GL12.GL_TEXTURE_3D, texture);
         unpackPlainly();
         GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, gx, gy, gz, 16, 16, 16, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE,
                 SECTION);
+        GL11.glBindTexture(GL12.GL_TEXTURE_3D, coarseTexture);
+        GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, gx >> COARSE_SHIFT, gy >> COARSE_SHIFT, gz >> COARSE_SHIFT,
+                4, 4, 4, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, COARSE_SECTION);
         GL11.glBindTexture(GL12.GL_TEXTURE_3D, 0);
         GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+        revision++;
     }
 
     /** Tightly packed bytes from client memory, whatever an earlier upload left set. */
@@ -274,11 +307,13 @@ final class LightingOcclusion {
             building.thenAccept(built -> {
                 if (built != null) {
                     MemoryUtil.memFree(built.data);
+                    MemoryUtil.memFree(built.coarse);
                 }
             });
             building = null;
         }
         origin = null;
+        revision++;
         changed.clear();
         BITS.clear();
     }

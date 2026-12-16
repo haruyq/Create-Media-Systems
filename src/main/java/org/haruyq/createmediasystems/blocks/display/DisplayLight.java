@@ -80,6 +80,8 @@ public final class DisplayLight {
     private static final int BODIES = 8;
     /** The boxes those are made of, at most, between them (display_light.fsh's Parts). */
     private static final int PARTS = 64;
+    /** Largest model boxes kept per entity for soft area shadows (head, torso, limbs). */
+    private static final int MAX_PARTS_PER_BODY = 6;
     /** Lights found before, kept per display for when its blocks are again as they were: a door shut again. */
     // ponytail: four, two doors' worth of states; more if rooms with more that open and shut are slow to relight.
     private static final int KEPT = 4;
@@ -96,10 +98,13 @@ public final class DisplayLight {
      */
     private static ShaderInstance shader;
     private static int shaderVersion;
+    private static int uBodies = -1;
+    private static int uParts = -1;
+    private static int uPartEnds = -1;
+    private static int uSources = -1;
     private static final Map<DisplayBlock.Entity, Lit> LIT = new HashMap<>();
     /** Water surfaces lit this frame, drawn once the water itself is (see stage). */
     private static final List<Runnable> WATER = new ArrayList<>();
-    private static CompletableFuture<Void> scanning = CompletableFuture.completedFuture(null);
     private static final Map<Block, float[]> MATERIALS = new ConcurrentHashMap<>();
     private static final float[] MATTE_MATERIAL = {1, 0.04f};
     private static final Map<BlockState, Long> SHAPES = new ConcurrentHashMap<>();
@@ -249,7 +254,7 @@ public final class DisplayLight {
             RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
             RenderSystem.setShaderTexture(1, video);
             RenderSystem.setShaderTexture(2, current.shadows.texture());
-            current.shadows.bindVoxels(shader);
+            shader.safeGetUniform("BandHeight").set(current.shadows.bandHeight());
             shader.safeGetUniform("ToScreen").set(toScreen);
             shader.safeGetUniform("CameraPos").set(camera.x, camera.y, camera.z);
             shader.safeGetUniform("PictureSize").set(width, height);
@@ -341,10 +346,10 @@ public final class DisplayLight {
             // As VertexBuffer.drawWithShader, but for Bodies: an array, which a shader's JSON can't declare.
             shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
             shader.apply();
-            GL20.glUniform3fv(GL20.glGetUniformLocation(shader.getId(), "Bodies"), bodies);
-            GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Parts"), parts);
-            GL20.glUniform1iv(GL20.glGetUniformLocation(shader.getId(), "PartEnds"), partEnds);
-            GL20.glUniform2fv(GL20.glGetUniformLocation(shader.getId(), "Sources"), sources);
+            if (uBodies >= 0) GL20.glUniform3fv(uBodies, bodies);
+            if (uParts >= 0) GL20.glUniform4fv(uParts, parts);
+            if (uPartEnds >= 0) GL20.glUniform1iv(uPartEnds, partEnds);
+            if (uSources >= 0) GL20.glUniform2fv(uSources, sources);
             current.buffers[part].draw();
             shader.clear();
             VertexBuffer.unbind();
@@ -454,6 +459,15 @@ public final class DisplayLight {
     static void setShader(ShaderInstance loaded) {
         shader = loaded;
         shaderVersion++;
+        if (loaded != null) {
+            int id = loaded.getId();
+            uBodies = GL20.glGetUniformLocation(id, "Bodies");
+            uParts = GL20.glGetUniformLocation(id, "Parts");
+            uPartEnds = GL20.glGetUniformLocation(id, "PartEnds");
+            uSources = GL20.glGetUniformLocation(id, "Sources");
+        } else {
+            uBodies = uParts = uPartEnds = uSources = -1;
+        }
         MATERIALS.clear();
         for (Lit lit : LIT.values()) {
             lit.refresh.invalidate();
@@ -516,7 +530,7 @@ public final class DisplayLight {
         if (lit.refresh.begin(now)) {
             BlockPos at = display.getBlockPos();
             Bounds bounds = lit.bounds;
-            scanning = scanning.thenApplyAsync(ignored -> lit.closed ? null
+            CompletableFuture.supplyAsync(() -> lit.closed ? null
                             : faces(level, at, bounds, screen, width, height, range), Workers.LIGHT)
                     .handle((found, error) -> {
                         if (found != null) {
@@ -663,6 +677,10 @@ public final class DisplayLight {
             pose.translate(drawn.x, drawn.y, drawn.z);
             renderer.render(body, Mth.lerp(partial, body.yRotO, body.getYRot()), partial, pose,
                     type -> new Shape(parts), 0);
+            if (parts.size() > MAX_PARTS_PER_BODY) {
+                parts.sort((a, b) -> Float.compare(Math.abs(b.determinant3x3()), Math.abs(a.determinant3x3())));
+                parts.subList(MAX_PARTS_PER_BODY, parts.size()).clear();
+            }
         } catch (RuntimeException error) {
             parts.clear();
             if (!shapeWarned) {
@@ -714,81 +732,198 @@ public final class DisplayLight {
         RandomSource random = RandomSource.create();
         Lighting faces = new Lighting(screen, width, height, range);
         Lighting water = new Lighting(screen, width, height, range);
-        DisplayShadows.Grid grid = new DisplayShadows.Grid(bounds.min.subtract(at), bounds.max.subtract(at));
+        DisplayShadows.Grid grid = null;
         try {
-            return faces(level, at, bounds.min, bounds.max, random, faces, water, screen, width, height, grid);
-        } catch (Throwable failed) {
-            faces.bytes.close();
-            water.bytes.close();
-            grid.close();
-            throw failed;
-        }
-    }
+            int minX = bounds.min.getX(), maxX = bounds.max.getX();
+            int minY = Math.max(bounds.min.getY(), level.getMinBuildHeight());
+            int maxY = Math.min(bounds.max.getY(), level.getMaxBuildHeight() - 1);
+            int minZ = bounds.min.getZ(), maxZ = bounds.max.getZ();
+            int sx = maxX - minX + 1, sy = maxY - minY + 1, sz = maxZ - minZ + 1;
+            int volume = Math.multiplyExact(Math.multiplyExact(sx, sy), sz);
 
-    private static Found faces(Level level, BlockPos at, BlockPos min, BlockPos max, RandomSource random, Lighting faces, Lighting water, DisplayBlock.Screen screen,
-                                float width, float height, DisplayShadows.Grid grid) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int minY = Math.max(min.getY(), level.getMinBuildHeight());
-        int maxY = Math.min(max.getY(), level.getMaxBuildHeight() - 1);
-        for (int cx = SectionPos.blockToSectionCoord(min.getX()); cx <= SectionPos.blockToSectionCoord(max.getX()); cx++) {
-            for (int cz = SectionPos.blockToSectionCoord(min.getZ()); cz <= SectionPos.blockToSectionCoord(max.getZ()); cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, false);
-                if (chunk == null) {
-                    continue;
+            // 3D BFS flood-fill from blocks directly in front of the screen through non-full-solid blocks.
+            // visit: 0 = unreachable (sealed behind solid walls), 1 = reachable interior/passable, 2 = solid wall boundary.
+            byte[] visit = new byte[volume];
+            long[] cachedShapes = new long[volume];
+            int[] queue = new int[volume];
+            int head = 0, tail = 0;
+
+            int reachMinX = Integer.MAX_VALUE, reachMinY = Integer.MAX_VALUE, reachMinZ = Integer.MAX_VALUE;
+            int reachMaxX = Integer.MIN_VALUE, reachMaxY = Integer.MIN_VALUE, reachMaxZ = Integer.MIN_VALUE;
+
+            // Chunk lookup cache (small 2D array covering only chunks in [minX..maxX] x [minZ..maxZ])
+            int minCx = minX >> 4, maxCx = maxX >> 4;
+            int minCz = minZ >> 4, maxCz = maxZ >> 4;
+            int cStride = maxCx - minCx + 1;
+            LevelChunk[] chunks = new LevelChunk[cStride * (maxCz - minCz + 1)];
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                for (int cx = minCx; cx <= maxCx; cx++) {
+                    chunks[(cx - minCx) + (cz - minCz) * cStride] = level.getChunkSource().getChunk(cx, cz, false);
                 }
-                for (int cy = SectionPos.blockToSectionCoord(minY); cy <= SectionPos.blockToSectionCoord(maxY); cy++) {
-                    if (chunk.getSection(chunk.getSectionIndexFromSectionY(cy)).hasOnlyAir()) {
-                        continue;
+            }
+
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            int stepsU = Math.max(1, Mth.ceil(width));
+            int stepsV = Math.max(1, Mth.ceil(height));
+            float[] lifts = {0.05f, 0.55f, 1.05f};
+            for (int iu = 0; iu <= stepsU; iu++) {
+                float u = Math.min(iu, Math.max(0f, width - 0.01f));
+                for (int iv = 0; iv <= stepsV; iv++) {
+                    float v = Math.min(iv, Math.max(0f, height - 0.01f));
+                    for (float lift : lifts) {
+                        Vec3 p = screen.at(u, v, lift);
+                        int bx = at.getX() + Mth.floor(p.x);
+                        int by = at.getY() + Mth.floor(p.y);
+                        int bz = at.getZ() + Mth.floor(p.z);
+                        if (bx < minX || bx > maxX || by < minY || by > maxY || bz < minZ || bz > maxZ) continue;
+                        int idx = (bx - minX) + sx * ((by - minY) + sy * (bz - minZ));
+                        if (visit[idx] != 0) continue;
+                        LevelChunk chunk = chunks[((bx >> 4) - minCx) + ((bz >> 4) - minCz) * cStride];
+                        if (chunk == null) continue;
+                        pos.set(bx, by, bz);
+                        BlockState st = chunk.getBlockState(pos);
+                        long sh = shape(level, pos, st);
+                        cachedShapes[idx] = sh;
+                        if (sh == -1L) {
+                            visit[idx] = 2;
+                        } else {
+                            visit[idx] = 1;
+                            queue[tail++] = idx;
+                        }
+                        if (bx < reachMinX) reachMinX = bx;
+                        if (by < reachMinY) reachMinY = by;
+                        if (bz < reachMinZ) reachMinZ = bz;
+                        if (bx > reachMaxX) reachMaxX = bx;
+                        if (by > reachMaxY) reachMaxY = by;
+                        if (bz > reachMaxZ) reachMaxZ = bz;
                     }
-                    int x0 = Math.max(min.getX(), cx << 4), x1 = Math.min(max.getX(), (cx << 4) + 15);
-                    int y0 = Math.max(minY, cy << 4), y1 = Math.min(maxY, (cy << 4) + 15);
-                    int z0 = Math.max(min.getZ(), cz << 4), z1 = Math.min(max.getZ(), (cz << 4) + 15);
-                    for (int x = x0; x <= x1; x++) {
-                        for (int y = y0; y <= y1; y++) {
-                            for (int z = z0; z <= z1; z++) {
-                                pos.set(x, y, z);
-                                if (!pos.equals(at)) {
-                                    block(level, at, pos, random, faces, water, grid);
-                                }
-                            }
+                }
+            }
+
+            int[] ddx = {1, -1, 0, 0, 0, 0};
+            int[] ddy = {0, 0, 1, -1, 0, 0};
+            int[] ddz = {0, 0, 0, 0, 1, -1};
+            while (head < tail) {
+                int cur = queue[head++];
+                int lx = cur % sx;
+                int ly = (cur / sx) % sy;
+                int lz = cur / (sx * sy);
+                int bx = minX + lx, by = minY + ly, bz = minZ + lz;
+                for (int dir = 0; dir < 6; dir++) {
+                    int nx = lx + ddx[dir], ny = ly + ddy[dir], nz = lz + ddz[dir];
+                    if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz) continue;
+                    int nIdx = nx + sx * (ny + sy * nz);
+                    if (visit[nIdx] != 0) continue;
+                    int wbx = bx + ddx[dir], wby = by + ddy[dir], wbz = bz + ddz[dir];
+                    LevelChunk chunk = chunks[((wbx >> 4) - minCx) + ((wbz >> 4) - minCz) * cStride];
+                    if (chunk == null) continue;
+                    pos.set(wbx, wby, wbz);
+                    BlockState st = chunk.getBlockState(pos);
+                    long sh = shape(level, pos, st);
+                    cachedShapes[nIdx] = sh;
+                    if (sh == -1L) {
+                        visit[nIdx] = 2;
+                    } else {
+                        visit[nIdx] = 1;
+                        queue[tail++] = nIdx;
+                    }
+                    if (wbx < reachMinX) reachMinX = wbx;
+                    if (wby < reachMinY) reachMinY = wby;
+                    if (wbz < reachMinZ) reachMinZ = wbz;
+                    if (wbx > reachMaxX) reachMaxX = wbx;
+                    if (wby > reachMaxY) reachMaxY = wby;
+                    if (wbz > reachMaxZ) reachMaxZ = wbz;
+                }
+            }
+
+            if (reachMinX > reachMaxX) {
+                grid = new DisplayShadows.Grid(BlockPos.ZERO, BlockPos.ZERO);
+            } else {
+                // Ensure the screen anchor itself is inside Grid bounds.
+                reachMinX = Math.min(reachMinX, at.getX());
+                reachMinY = Math.min(reachMinY, at.getY());
+                reachMinZ = Math.min(reachMinZ, at.getZ());
+                reachMaxX = Math.max(reachMaxX, at.getX());
+                reachMaxY = Math.max(reachMaxY, at.getY());
+                reachMaxZ = Math.max(reachMaxZ, at.getZ());
+                grid = new DisplayShadows.Grid(
+                        new BlockPos(reachMinX - at.getX(), reachMinY - at.getY(), reachMinZ - at.getZ()),
+                        new BlockPos(reachMaxX - at.getX(), reachMaxY - at.getY(), reachMaxZ - at.getZ()));
+                for (int bz = reachMinZ; bz <= reachMaxZ; bz++) {
+                    int lz = bz - minZ;
+                    for (int by = reachMinY; by <= reachMaxY; by++) {
+                        int ly = by - minY;
+                        int rowBase = sx * (ly + sy * lz);
+                        for (int bx = reachMinX; bx <= reachMaxX; bx++) {
+                            int lx = bx - minX;
+                            int idx = lx + rowBase;
+                            byte v = visit[idx];
+                            if (v == 0) continue;
+                            pos.set(bx, by, bz);
+                            if (pos.equals(at)) continue;
+                            LevelChunk chunk = chunks[((bx >> 4) - minCx) + ((bz >> 4) - minCz) * cStride];
+                            if (chunk == null) continue;
+                            blockReachable(level, chunk, at, pos, random, faces, water, grid,
+                                    cachedShapes[idx], v, visit, lx, ly, lz, sx, sy, sz);
                         }
                     }
                 }
             }
-        }
-        Mesh found = faces.finish();
-        try {
-            Mesh wet = water.finish();
-            int hash = Objects.hash(found.hash, wet.hash, grid.cells, Arrays.hashCode(grid.shapes), screen, width,
-                    height);
-            return new Found(new Mesh[] {found, wet}, grid, screen, width, height, hash);
+            Mesh found = faces.finish();
+            try {
+                Mesh wet = water.finish();
+                int hash = Objects.hash(found.hash, wet.hash, grid.cells, Arrays.hashCode(grid.shapes), screen, width,
+                        height);
+                return new Found(new Mesh[] {found, wet}, grid, screen, width, height, hash);
+            } catch (Throwable failed) {
+                found.close();
+                throw failed;
+            }
         } catch (Throwable failed) {
-            found.close();
+            faces.bytes.close();
+            water.bytes.close();
+            if (grid != null) {
+                grid.close();
+            }
             throw failed;
         }
     }
 
-    private static void block(Level level, BlockPos at, BlockPos pos, RandomSource random, Lighting faces,
-                              Lighting water, DisplayShadows.Grid grid) {
+    private static void blockReachable(Level level, LevelChunk chunk, BlockPos at, BlockPos pos, RandomSource random,
+                                       Lighting faces, Lighting water, DisplayShadows.Grid grid, long shape, byte visitKind,
+                                       byte[] visit, int lx, int ly, int lz, int sx, int sy, int sz) {
         Vec3 offset = Vec3.atLowerCornerOf(pos.subtract(at));
-        FluidState fluid = level.getFluidState(pos);
-        if (fluid.is(FluidTags.WATER) && !level.getFluidState(pos.above()).is(FluidTags.WATER)) {
-            float top = fluid.getHeight(level, pos);
-            Vec3[] corners = {offset.add(0, top, 0), offset.add(0, top, 1), offset.add(1, top, 1), offset.add(1, top, 0)};
-            water.add(corners, new float[8], Direction.UP, 0, 0.04f, 0.02f);
+        if (visitKind == 1) {
+            FluidState fluid = chunk.getFluidState(pos);
+            if (fluid.is(FluidTags.WATER) && !level.getFluidState(pos.above()).is(FluidTags.WATER)) {
+                float top = fluid.getHeight(level, pos);
+                Vec3[] corners = {offset.add(0, top, 0), offset.add(0, top, 1), offset.add(1, top, 1), offset.add(1, top, 0)};
+                water.add(corners, new float[8], Direction.UP, 0, 0.04f, 0.02f);
+            }
         }
-        BlockState state = level.getBlockState(pos);
-        long shape = shape(level, pos, state);
+        BlockState state = chunk.getBlockState(pos);
         if (shape != 0) {
             grid.block(pos.getX() - at.getX(), pos.getY() - at.getY(), pos.getZ() - at.getZ(), shape,
                     state.getMapColor(level, pos).id);
         }
+        if (state.isAir()) {
+            return;
+        }
         float[] material = material(state);
         SurfaceLight.forEachQuad(level, pos, state, random, quad -> {
+            Direction dir = quad.getDirection();
+            if (visitKind == 2) {
+                // Solid enclosing wall: only keep faces pointing into a reachable interior cell.
+                int nx = lx + dir.getStepX(), ny = ly + dir.getStepY(), nz = lz + dir.getStepZ();
+                if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz
+                        || visit[nx + sx * (ny + sy * nz)] != 1) {
+                    return;
+                }
+            }
             Vec3[] corners = new Vec3[4];
             float[] uv = new float[8];
             SurfaceLight.read(quad, offset, corners, uv);
-            faces.add(corners, uv, quad.getDirection(), 1, material[0], material[1]);
+            faces.add(corners, uv, dir, 1, material[0], material[1]);
         });
     }
 
