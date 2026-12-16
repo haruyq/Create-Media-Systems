@@ -248,6 +248,7 @@
   "create_media_systems.url.checking": "リンクを確認しています…",
   "create_media_systems.url.not_found": "このリンクは再生できないため、ディスクに書き込みませんでした: %s",
   "create_media_systems.url.saved": "ディスクに書き込みました: %s",
+  "create_media_systems.url.saved_unchecked": "音声APIに接続できないため、リンクを確認せずにディスクに書き込みました: %s",
   "create_media_systems.stream.failed": "[CMS] 再生できませんでした（%s）",
   "create_media_systems.stream.interrupted": "[CMS] 再生中にエラーが発生し、停止しました（%s）",
   "create_media_systems.speaker.channel": "チャンネル",

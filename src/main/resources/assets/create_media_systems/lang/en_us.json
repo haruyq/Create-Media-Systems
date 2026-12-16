@@ -248,6 +248,7 @@
   "create_media_systems.url.checking": "Checking the link...",
   "create_media_systems.url.not_found": "This link can't be played, so the disc was not written: %s",
   "create_media_systems.url.saved": "Disc written: %s",
+  "create_media_systems.url.saved_unchecked": "The audio API is unavailable, so the disc was written without checking the link: %s",
   "create_media_systems.stream.failed": "[CMS] couldn't play (%s)",
   "create_media_systems.stream.interrupted": "[CMS] playback stopped because of an error (%s)",
   "create_media_systems.speaker.channel": "Channel",
