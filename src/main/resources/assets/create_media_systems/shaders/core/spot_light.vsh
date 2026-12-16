@@ -12,6 +12,8 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform sampler2D Sampler1;
 uniform int Masked;
+uniform int Shadowed;
+uniform vec3 Origin;
 
 out vec2 texCoord0;
 out vec4 tint;
@@ -19,6 +21,14 @@ out vec3 localPos;
 out vec3 localNormal;
 
 void main() {
+    if (Shadowed != 0 && dot(Normal, Origin - Position) <= -1e-4) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        texCoord0 = UV0;
+        tint = vec4(0.0);
+        localPos = Position;
+        localNormal = Normal;
+        return;
+    }
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     float light = 1.0;
     if (Masked != 0) {

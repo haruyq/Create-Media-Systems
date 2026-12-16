@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 import org.haruyq.createmediasystems.api.lighting.client.FixtureOptics;
+import org.haruyq.createmediasystems.lighting.scene.SceneLightEngine;
 import org.jetbrains.annotations.Nullable;
 import org.haruyq.createmediasystems.client.SurfaceLight;
 import org.haruyq.createmediasystems.SableCompat;
@@ -23,16 +24,24 @@ import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.ScreenLight;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
@@ -69,6 +78,15 @@ public final class LightingIllumination {
     private static final Map<StageLightBlock.Entity, Beam> BEAMS = new HashMap<>();
     private static final ArrayDeque<SurfaceScan> SCANS = new ArrayDeque<>();
     private static ShaderInstance shader;
+    private static ShaderInstance compositeShader;
+    /** Offscreen accumulation FBO for single-pass spot_light rendering (RGB = additive light, A = shade product). */
+    private static int accumFbo;
+    private static int accumColorTex;
+    private static int accumWidth;
+    private static int accumHeight;
+    private static int accumDepthTex;
+    private static boolean accumStencil;
+    private static boolean accumUsable = true;
     /** This frame's lit surfaces in the world, drawn with the beams (LightingRenderer.effects). */
     private static final List<Beam> SURFACES = new ArrayList<>();
     /** Under a shader pack, the frame whose beams packSurfaces holds; see surfaces. */
@@ -209,6 +227,7 @@ public final class LightingIllumination {
         float drawStrength;
         Matrix4f drawModelView;
         Matrix4f drawProjection;
+        SpotShadowAtlas.Slot shadowSlot;
         final RenderType type = SurfaceLight.type("create_media_systems_spot_light", () -> shader, this::setup);
 
         private void setup() {
@@ -219,6 +238,9 @@ public final class LightingIllumination {
             shader.safeGetUniform("Shadowed").set(gpu ? 1 : 0);
             if (gpu) {
                 LightingOcclusion.bind(shader, lampPos);
+                SpotShadowAtlas.bind(shader, shadowSlot);
+            } else {
+                SpotShadowAtlas.bind(shader, null);
             }
             shader.safeGetUniform("Origin").set(drawOrigin);
             shader.safeGetUniform("Direction").set(drawDirection);
@@ -343,15 +365,17 @@ public final class LightingIllumination {
             return false;
         }
 
-        /** Draws the lit faces, their vertices in the lamp's block space, with the lamp at {@code modelView}. */
-        /** One of its two passes (spot_light.fsh): with {@code shade}, the faces give way to it; without, it is added. */
-        void draw(boolean shade) {
+        /** One of its passes (spot_light.fsh): 2 = combined 1-pass accum, 1 = shade, 0 = add. */
+        void draw(int shadeMode) {
             if (buffer == null || (gpu ? !meshed : empty) || shader == null) {
                 return;
             }
             type.setupRenderState();
-            shader.safeGetUniform("Shade").set(shade ? 1 : 0);
-            if (shade) {
+            shader.safeGetUniform("Shade").set(shadeMode);
+            if (shadeMode == 2) {
+                RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            } else if (shadeMode == 1) {
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             }
             buffer.bind();
@@ -361,6 +385,8 @@ public final class LightingIllumination {
         }
 
         void close() {
+            SpotShadowAtlas.release(this);
+            shadowSlot = null;
             if (scanning != null) {
                 scanning.cancel(false);
             }
@@ -389,8 +415,10 @@ public final class LightingIllumination {
         final int tint;
         /** As the lamp sees it with nothing moving (see geometry). */
         final Geometry still;
-        /** Packed SurfaceLight.FORMAT vertices, reused when the next scan keeps this face. */
-        final byte[] mesh;
+        /** Packed SurfaceLight.FORMAT vertices for single-quad GPU mode (4 vertices/face). */
+        final byte[] quadMesh;
+        /** Packed SurfaceLight.FORMAT vertices for CPU 2x2 cell mode (16 vertices/face), built lazily. */
+        private byte[] mesh;
         /** As this frame saw it, with sub-levels where they are: still, unless the lamp and face are on different ones. */
         Geometry shown;
         /** Each point's sight (see Geometry): 0 not yet, 1 lit, -1 shaded; and the sight (Beam.sight) it was traced under. */
@@ -409,8 +437,15 @@ public final class LightingIllumination {
             this.winding = winding;
             this.tint = tint;
             this.still = geometry(null, null, offset);
-            this.mesh = vertices(still.samples, still.normal, uv, tint);
+            this.quadMesh = quadVertices(still.samples, still.normal, uv, tint);
             this.shown = still;
+        }
+
+        byte[] cellMesh() {
+            if (mesh == null) {
+                mesh = vertices(still.samples, still.normal, uv, tint);
+            }
+            return mesh;
         }
 
         /** With the face's and the lamp's sub-levels where they are now, and the lamp at {@code offset}. */
@@ -495,6 +530,24 @@ public final class LightingIllumination {
         return out.array();
     }
 
+    /** Single unsubdivided quad (4 vertices) for GPU per-pixel shadow mode where 2x2 visibility cells are unused. */
+    static byte[] quadVertices(Vec3[] samples, Vec3 normal, float[] uv, int tint) {
+        ByteBuffer out = ByteBuffer.allocate(SurfaceLight.FORMAT.getVertexSize() * 4).order(ByteOrder.nativeOrder());
+        byte nx = (byte) (Mth.clamp((float) normal.x, -1, 1) * 127);
+        byte ny = (byte) (Mth.clamp((float) normal.y, -1, 1) * 127);
+        byte nz = (byte) (Mth.clamp((float) normal.z, -1, 1) * 127);
+        byte r = (byte) (tint >> 16), g = (byte) (tint >> 8), b = (byte) tint, a = (byte) 255;
+        int[] cornerIdx = {0, 2, 8, 6};
+        for (int k = 0; k < 4; k++) {
+            Vec3 p = samples[cornerIdx[k]];
+            out.putFloat((float) p.x).putFloat((float) p.y).putFloat((float) p.z);
+            out.putFloat(uv[2 * k]).putFloat(uv[2 * k + 1]);
+            out.put(r).put(g).put(b).put(a);
+            out.put(nx).put(ny).put(nz).put((byte) 0);
+        }
+        return out.array();
+    }
+
     /**
      * A face as the lamp sees it: in the lamp's block space, the corners of a 3×3 grid over it (samples, 0..8, row
      * by row), its unit normal towards the light's side and its middle; and in the world, the same 9 points and the
@@ -547,11 +600,15 @@ public final class LightingIllumination {
     }
 
     public static int light(Entity entity, float partialTick, int original) {
-        if (LightTexture.block(original) == 15 || IrisCompat.shadowPass()) {
+        if ((BEAMS.isEmpty() && SceneLightEngine.activeCount() == 0)
+                || LightTexture.block(original) == 15 || IrisCompat.shadowPass()) {
             return original;
         }
+        float intensity = SceneLightEngine.entityIntensity(entity, partialTick);
+        if (BEAMS.isEmpty()) {
+            return intensity > 0f ? packedLight(original, intensity) : original;
+        }
         Vec3 target = SableCompat.bodyCenter(entity, partialTick);
-        float intensity = 0;
         long now = entity.level().getGameTime();
         for (var entry : BEAMS.entrySet()) {
             StageLightBlock.Entity lamp = entry.getKey();
@@ -560,6 +617,17 @@ public final class LightingIllumination {
             if (lamp.getLevel() != entity.level() || lamp.isRemoved() || beam.origin == null || now < beam.at
                     || now - beam.at > 2) {
                 continue;
+            }
+            // Fast bounding-sphere reject for stationary non-Sable lamps before SableCompat & raycast.
+            if (!beam.moving) {
+                BlockPos lp = lamp.getBlockPos();
+                double dx = target.x - (lp.getX() + beam.origin.x);
+                double dy = target.y - (lp.getY() + beam.origin.y);
+                double dz = target.z - (lp.getZ() + beam.origin.z);
+                double reach = beam.range + entity.getBbWidth() + 1.0;
+                if (dx * dx + dy * dy + dz * dz > reach * reach) {
+                    continue;
+                }
             }
             // A fixture lit without a console (another mod's, on redstone, say) is lit while it draws its beam.
             var console = lamp.controller();
@@ -848,19 +916,131 @@ public final class LightingIllumination {
         return packSurfaces != null ? packSurfaces : SURFACES;
     }
 
-    /** Both passes of {@code beams}: every one's shade before any's light, so lights that overlap still add up. */
+    /**
+     * Draws {@code beams} in a single accumulation pass (RGB = sum of light, A = product of (1 - 0.6*opacity)) and
+     * composites once onto the current target: mathematically identical to all shade passes before all light passes,
+     * with half the draw calls and half the per-pixel 3D DDA raymarches. Falls back to two-pass when unavailable.
+     */
     private static void draw(List<Beam> beams) {
+        if (beams.isEmpty()) {
+            return;
+        }
+        long frame = WorldEvents.frame();
         for (Beam beam : beams) {
-            beam.draw(true);
+            beam.shadowSlot = beam.gpu
+                    ? SpotShadowAtlas.prepare(beam, beam.lampPos, beam.drawOrigin, beam.drawDirection,
+                    beam.drawTangent, beam.drawRange, frame)
+                    : null;
+        }
+        if (compositeShader != null && accumUsable && ensureAccumFbo()) {
+            int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, accumFbo);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.clearColor(0f, 0f, 0f, 1f);
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+            for (Beam beam : beams) {
+                beam.draw(2);
+            }
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            compositeAccum();
+            return;
         }
         for (Beam beam : beams) {
-            beam.draw(false);
+            beam.draw(1);
         }
+        for (Beam beam : beams) {
+            beam.draw(0);
+        }
+    }
+
+    private static boolean ensureAccumFbo() {
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        int depthTex = main.getDepthTextureId();
+        if (depthTex <= 0 || main.width <= 0 || main.height <= 0) {
+            return false;
+        }
+        boolean stencil = main.isStencilEnabled();
+        if (accumFbo != 0 && accumWidth == main.width && accumHeight == main.height
+                && accumDepthTex == depthTex && accumStencil == stencil) {
+            return true;
+        }
+        closeAccumFbo();
+        int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            accumColorTex = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, accumColorTex);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, main.width, main.height, 0,
+                    GL11.GL_RGBA, GL30.GL_HALF_FLOAT, (ByteBuffer) null);
+            accumFbo = GL30.glGenFramebuffers();
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, accumFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                    GL11.GL_TEXTURE_2D, accumColorTex, 0);
+            GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER,
+                    stencil ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT,
+                    GL11.GL_TEXTURE_2D, depthTex, 0);
+            int status = GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER);
+            if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                accumUsable = false;
+                closeAccumFbo();
+                return false;
+            }
+            accumWidth = main.width;
+            accumHeight = main.height;
+            accumDepthTex = depthTex;
+            accumStencil = stencil;
+            return true;
+        } finally {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
+        }
+    }
+
+    private static void compositeAccum() {
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.SRC_ALPHA,
+                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(() -> compositeShader);
+        RenderSystem.setShaderTexture(0, accumColorTex);
+        BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        quad.addVertex(-1f, -1f, 0f);
+        quad.addVertex(1f, -1f, 0f);
+        quad.addVertex(1f, 1f, 0f);
+        quad.addVertex(-1f, 1f, 0f);
+        BufferUploader.drawWithShader(quad.buildOrThrow());
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+
+    private static void closeAccumFbo() {
+        if (accumFbo != 0) {
+            GL30.glDeleteFramebuffers(accumFbo);
+            accumFbo = 0;
+        }
+        if (accumColorTex != 0) {
+            GL11.glDeleteTextures(accumColorTex);
+            accumColorTex = 0;
+        }
+        accumWidth = 0;
+        accumHeight = 0;
+        accumDepthTex = 0;
     }
 
     /** The lit cells of the beam's faces into its vertex buffer, in the lamp's block space. */
     private static void upload(Beam beam) {
-        if (beam.resident && !beam.geometryDirty) {
+        if (beam.resident && !beam.geometryDirty && !beam.gpu) {
             visibility(beam);
             beam.dirty = false;
             beam.pending = false;
@@ -870,26 +1050,48 @@ public final class LightingIllumination {
         MeshData mesh;
         int cells = 0;
         if (beam.resident) {
-            beam.slots = new int[beam.faces.size()];
-            Arrays.fill(beam.slots, -1);
-            for (int i = 0; i < beam.faces.size(); i++) {
-                if (beam.faces.get(i) != null) {
-                    beam.slots[i] = cells;
-                    cells += 4;
-                }
-            }
-            mesh = null;
-            if (cells > 0) {
-                int count = cells * 4;
-                int bytes = count * SurfaceLight.FORMAT.getVertexSize();
-                ByteBuffer out = MemoryUtil.memByteBuffer(SCRATCH.reserve(bytes), bytes);
-                for (Face face : beam.faces) {
-                    if (face != null) {
-                        out.put(face.mesh);
+            if (beam.gpu) {
+                int quads = 0;
+                for (int i = 0; i < beam.faces.size(); i++) {
+                    if (beam.faces.get(i) != null) {
+                        quads++;
                     }
                 }
-                mesh = new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, cells * 6,
-                        VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count)));
+                mesh = null;
+                if (quads > 0) {
+                    int count = quads * 4;
+                    int bytes = count * SurfaceLight.FORMAT.getVertexSize();
+                    ByteBuffer out = MemoryUtil.memByteBuffer(SCRATCH.reserve(bytes), bytes);
+                    for (Face face : beam.faces) {
+                        if (face != null) {
+                            out.put(face.quadMesh);
+                        }
+                    }
+                    mesh = new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, quads * 6,
+                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count)));
+                }
+            } else {
+                beam.slots = new int[beam.faces.size()];
+                Arrays.fill(beam.slots, -1);
+                for (int i = 0; i < beam.faces.size(); i++) {
+                    if (beam.faces.get(i) != null) {
+                        beam.slots[i] = cells;
+                        cells += 4;
+                    }
+                }
+                mesh = null;
+                if (cells > 0) {
+                    int count = cells * 4;
+                    int bytes = count * SurfaceLight.FORMAT.getVertexSize();
+                    ByteBuffer out = MemoryUtil.memByteBuffer(SCRATCH.reserve(bytes), bytes);
+                    for (Face face : beam.faces) {
+                        if (face != null) {
+                            out.put(face.cellMesh());
+                        }
+                    }
+                    mesh = new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, cells * 6,
+                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count)));
+                }
             }
         } else {
             mesh = movingMesh(beam);
@@ -904,7 +1106,7 @@ public final class LightingIllumination {
             beam.buffer.upload(mesh);
             VertexBuffer.unbind();
         }
-        if (beam.resident) {
+        if (beam.resident && !beam.gpu) {
             int width = LightingGpu.VISIBILITY_WIDTH;
             int height = Math.max(1, (cells + width - 1) / width);
             if (beam.visibility == null || beam.visibility.getPixels().getHeight() != height) {
@@ -1044,11 +1246,17 @@ public final class LightingIllumination {
         shader = loaded;
     }
 
+    static void setCompositeShader(ShaderInstance loaded) {
+        compositeShader = loaded;
+    }
+
     private static void forgetAll() {
         BEAMS.values().forEach(Beam::close);
         BEAMS.clear();
         SCANS.clear();
         SURFACES.clear();
+        closeAccumFbo();
+        SpotShadowAtlas.close();
     }
 
     static Vec3 sample(Vec3[] points, float u, float v, Vec3 offset) {
@@ -1222,7 +1430,67 @@ public final class LightingIllumination {
             int x = axis == Direction.Axis.X ? 2 : radius;
             int y = axis == Direction.Axis.Y ? 2 : radius;
             int z = axis == Direction.Axis.Z ? 2 : radius;
-            positions = BlockPos.betweenClosed(center.offset(-x, -y, -z), center.offset(x, y, z)).iterator();
+            positions = (!sable && optics == null)
+                    ? reachablePositions(level, center, x, y, z).iterator()
+                    : BlockPos.betweenClosed(center.offset(-x, -y, -z), center.offset(x, y, z)).iterator();
+        }
+
+        /** 3D BFS through non-full-solid blocks around {@code center} so sealed rooms behind solid walls are skipped. */
+        private static List<BlockPos> reachablePositions(Level level, BlockPos center, int rx, int ry, int rz) {
+            int minX = center.getX() - rx, minY = center.getY() - ry, minZ = center.getZ() - rz;
+            int sx = rx * 2 + 1, sy = ry * 2 + 1, sz = rz * 2 + 1;
+            int volume = sx * sy * sz;
+            byte[] visited = new byte[volume];
+            int[] queue = new int[volume];
+            int head = 0, tail = 0;
+            List<BlockPos> out = new ArrayList<>();
+            BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+            // Seed the hit block itself and its 6 immediate neighbors so air next to the hit face begins the flood-fill.
+            int[][] seeds = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (int[] s : seeds) {
+                int lx = rx + s[0], ly = ry + s[1], lz = rz + s[2];
+                if (lx < 0 || ly < 0 || lz < 0 || lx >= sx || ly >= sy || lz >= sz) continue;
+                int idx = lx + sx * (ly + sy * lz);
+                if (visited[idx] != 0) continue;
+                probe.set(minX + lx, minY + ly, minZ + lz);
+                if (!level.isLoaded(probe)) continue;
+                BlockState st = level.getBlockState(probe);
+                if (st.isSolidRender(level, probe)) {
+                    visited[idx] = 2;
+                    out.add(probe.immutable());
+                } else {
+                    visited[idx] = 1;
+                    queue[tail++] = idx;
+                    if (!st.isAir()) out.add(probe.immutable());
+                }
+            }
+            int[] ddx = {1, -1, 0, 0, 0, 0};
+            int[] ddy = {0, 0, 1, -1, 0, 0};
+            int[] ddz = {0, 0, 0, 0, 1, -1};
+            while (head < tail) {
+                int cur = queue[head++];
+                int lx = cur % sx;
+                int ly = (cur / sx) % sy;
+                int lz = cur / (sx * sy);
+                for (int dir = 0; dir < 6; dir++) {
+                    int nx = lx + ddx[dir], ny = ly + ddy[dir], nz = lz + ddz[dir];
+                    if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz) continue;
+                    int nIdx = nx + sx * (ny + sy * nz);
+                    if (visited[nIdx] != 0) continue;
+                    probe.set(minX + nx, minY + ny, minZ + nz);
+                    if (!level.isLoaded(probe)) continue;
+                    BlockState st = level.getBlockState(probe);
+                    if (st.isSolidRender(level, probe)) {
+                        visited[nIdx] = 2;
+                        out.add(probe.immutable());
+                    } else {
+                        visited[nIdx] = 1;
+                        queue[tail++] = nIdx;
+                        if (!st.isAir()) out.add(probe.immutable());
+                    }
+                }
+            }
+            return out;
         }
 
         void advance(int budget) {

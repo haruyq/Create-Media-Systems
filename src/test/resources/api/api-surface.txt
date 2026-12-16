@@ -226,6 +226,54 @@ org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract block (
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract normal ()Lnet/minecraft/world/phys/Vec3;
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit abstract point ()Lnet/minecraft/world/phys/Vec3;
 org/haruyq/createmediasystems/api/lighting/client/LightRays$Hit class 512
+org/haruyq/createmediasystems/api/lighting/client/SceneLights class 16
+org/haruyq/createmediasystems/api/lighting/client/SceneLights static activeCount ()I
+org/haruyq/createmediasystems/api/lighting/client/SceneLights static add (Lnet/minecraft/world/level/Level;Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle abstract remove ()V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle abstract setColorAndStrength (IF)V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle abstract setEnabled (Z)V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle abstract spec ()Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle abstract update (Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;)V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle class 512
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Handle close ()V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind class 16400
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static AREA_RECT Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static POINT Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static SPOT Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static STRIP Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static valueOf (Ljava/lang/String;)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind static values ()[Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility class 16400
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility static DYNAMIC Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility static STATIC Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility static STATIONARY Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility static valueOf (Ljava/lang/String;)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility static values ()[Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec <init> (Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFFIFZZZ)V
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec bounceGi ()Z
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec class 16
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec color ()I
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec direction ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec enabled ()Z
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec hashCode ()I
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec kind ()Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Kind;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec mobility ()Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec origin ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec paramA ()F
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec paramB ()F
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec range ()F
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec right ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec specular ()Z
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec static areaRect (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFIFFLorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;ZZ)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec static point (Lnet/minecraft/world/phys/Vec3;FIFLorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;ZZ)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec static spot (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFFIFLorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;ZZ)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec static strip (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFIFLorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Mobility;ZZ)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec strength ()F
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec up ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec withColorAndStrength (IF)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
+org/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec withEnabled (Z)Lorg/haruyq/createmediasystems/api/lighting/client/SceneLights$Spec;
 org/haruyq/createmediasystems/api/media/Displays class 16
 org/haruyq/createmediasystems/api/media/Displays static MAX_SIZE I
 org/haruyq/createmediasystems/api/media/Displays static image (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/lang/String;

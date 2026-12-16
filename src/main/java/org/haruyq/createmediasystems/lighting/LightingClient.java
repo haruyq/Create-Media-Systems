@@ -6,6 +6,7 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.client.ClientFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
+import org.haruyq.createmediasystems.lighting.scene.SceneLightEngine;
 
 import com.simibubi.create.Create;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
@@ -36,6 +37,7 @@ public final class LightingClient implements ClientFeature {
         LightingIllumination.register();
         LightingOcclusion.register();
         LightingRaycast.register();
+        SceneLightEngine.register(modBus);
     }
 
     @Override

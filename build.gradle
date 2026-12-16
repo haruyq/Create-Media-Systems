@@ -61,6 +61,10 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
 
+        benchClient {
+            client()
+        }
+
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO
@@ -145,6 +149,26 @@ neoForge.runs.gameTestServer {
     jvmArgument '-Xmx2G'
     loadedMods = [gametestMod]
     sourceSet = gametest
+}
+
+def bench = sourceSets.create('bench')
+configurations.benchImplementation.extendsFrom(configurations.implementation)
+configurations.benchCompileOnly.extendsFrom(configurations.compileOnly)
+configurations.benchRuntimeOnly.extendsFrom(configurations.runtimeOnly, configurations.localRuntime)
+dependencies.benchImplementation(sourceSets.main.output)
+neoForge.addModdingDependenciesTo(bench)
+def benchMod = neoForge.mods.create("${mod_id}_bench") {
+    sourceSet(sourceSets.main)
+    sourceSet(bench)
+}
+neoForge.runs.benchClient {
+    gameDirectory = file('build/bench-client')
+    jvmArgument '-Xmx4G'
+    loadedMods = [benchMod]
+    sourceSet = bench
+    systemProperty 'cms.bench.label', providers.gradleProperty('benchLabel').getOrElse('baseline')
+    systemProperty 'cms.bench.out', providers.gradleProperty('benchOut').getOrElse(layout.buildDirectory.dir('bench-out').get().asFile.absolutePath)
+    systemProperty 'cms.bench.scenarios', providers.gradleProperty('benchScenarios').getOrElse('')
 }
 // Game tests never ask a CMS API that happens to run on this computer (one refuses their made-up tracks, which then end
 // at once): their server's apiUrl is one nothing listens on, so a track's length stays unknown, as with no API at all.

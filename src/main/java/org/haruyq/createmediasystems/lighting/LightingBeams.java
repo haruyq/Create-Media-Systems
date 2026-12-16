@@ -279,8 +279,11 @@ public final class LightingBeams {
                 }
                 GlStateManager._glBindVertexArray(computeArray);
                 GlStateManager._glBindBuffer(GL30.GL_TRANSFORM_FEEDBACK_BUFFER, vertices);
-                capacity = Math.max(capacity, Math.max(1, Integer.highestOneBit(drawn - 1) * 2));
-                GL15.glBufferData(GL30.GL_TRANSFORM_FEEDBACK_BUFFER, (long) capacity * VERTICES * 16, GL15.GL_STREAM_DRAW);
+                int needed = Math.max(1, Integer.highestOneBit(drawn - 1) * 2);
+                if (needed > capacity) {
+                    capacity = needed;
+                    GL15.glBufferData(GL30.GL_TRANSFORM_FEEDBACK_BUFFER, (long) capacity * VERTICES * 16, GL15.GL_STREAM_DRAW);
+                }
                 GL30.glBindBufferBase(GL30.GL_TRANSFORM_FEEDBACK_BUFFER, 0, vertices);
                 GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, texture);
                 GlStateManager._glUseProgram(LightingBeams.program);

@@ -109,6 +109,10 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             try {
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateMediaSystems.id("spot_light"),
                         SurfaceLight.FORMAT), LightingIllumination::setShader);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateMediaSystems.id("spot_shadow"),
+                        DefaultVertexFormat.POSITION), SpotShadowAtlas::setShader);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateMediaSystems.id("spot_composite"),
+                        DefaultVertexFormat.POSITION), LightingIllumination::setCompositeShader);
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateMediaSystems.id("stage_beam"),
                         LightingBeams.FORMAT), LightingBeams::setShader);
             } catch (IOException e) {
@@ -430,9 +434,14 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     }
 
     private static final class BeamFrame {
+        private static final Vec3 UNIT_X = new Vec3(1, 0, 0);
+        private static final Vec3 UNIT_Y = new Vec3(0, 1, 0);
+        private static final Vec3 UNIT_Z = new Vec3(0, 0, 1);
+
         final StageLightBlock.Entity lamp;
         final Vec3 anchor;
         final Vec3 origin;
+        final boolean onSubLevel;
         final Vec3 basisX;
         final Vec3 basisY;
         final Vec3 basisZ;
@@ -443,18 +452,27 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             this.anchor = Vec3.atLowerCornerOf(lamp.getBlockPos());
             this.origin = origin;
             this.rays = LightingRaycast.rendered(lamp.getLevel(), lamp.getBlockPos());
-            Vec3 zero = world(Vec3.ZERO);
-            basisX = world(new Vec3(1, 0, 0)).subtract(zero);
-            basisY = world(new Vec3(0, 1, 0)).subtract(zero);
-            basisZ = world(new Vec3(0, 0, 1)).subtract(zero);
+            this.onSubLevel = SableCompat.containing(lamp.getLevel(), lamp.getBlockPos()) != null;
+            if (onSubLevel) {
+                Vec3 zero = world(Vec3.ZERO);
+                basisX = world(UNIT_X).subtract(zero);
+                basisY = world(UNIT_Y).subtract(zero);
+                basisZ = world(UNIT_Z).subtract(zero);
+            } else {
+                basisX = UNIT_X;
+                basisY = UNIT_Y;
+                basisZ = UNIT_Z;
+            }
         }
 
         Vec3 world(Vec3 local) {
-            return SableCompat.toRenderWorld(lamp.getLevel(), lamp.getBlockPos(), local.add(anchor));
+            Vec3 moved = local.add(anchor);
+            return onSubLevel ? SableCompat.toRenderWorld(lamp.getLevel(), lamp.getBlockPos(), moved) : moved;
         }
 
         Vec3 local(Vec3 world) {
-            return SableCompat.toRenderBlockSpace(lamp.getLevel(), lamp.getBlockPos(), world).subtract(anchor);
+            return (onSubLevel ? SableCompat.toRenderBlockSpace(lamp.getLevel(), lamp.getBlockPos(), world) : world)
+                    .subtract(anchor);
         }
 
         LightingRaycast.Hit clip(Vec3 from, Vec3 to) {
@@ -478,6 +496,8 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         LightingBeams.Clip[] middle = new LightingBeams.Clip[0];
         /** The frame last traced, and from where: a light held still traces again only when a block changes. */
         long traced = -2;
+        Vec3 cachedCenter;
+        double cachedReach;
 
         /**
          * Whether the beam as last traced, from the lamp to where it ends (and the light it casts there, a few blocks
@@ -487,12 +507,29 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             if (ends.length == 0) {
                 return true;
             }
-            AABB bounds = new AABB(frame.world(frame.origin), frame.world(frame.origin));
-            for (Vec3 end : ends) {
-                bounds = bounds.minmax(new AABB(frame.world(end), frame.world(end)));
+            if (!frame.onSubLevel && cachedCenter != null) {
+                return LightingIllumination.inView(cachedCenter, cachedReach);
             }
-            return LightingIllumination.inView(bounds.getCenter(),
-                    Math.max(bounds.getXsize(), Math.max(bounds.getYsize(), bounds.getZsize())) / 2 + OFF_SCREEN_REACH);
+            double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+            double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+            Vec3 o = frame.world(frame.origin);
+            minX = maxX = o.x; minY = maxY = o.y; minZ = maxZ = o.z;
+            for (Vec3 end : ends) {
+                Vec3 p = frame.world(end);
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.z < minZ) minZ = p.z;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y > maxY) maxY = p.y;
+                if (p.z > maxZ) maxZ = p.z;
+            }
+            Vec3 center = new Vec3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+            double reach = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)) * 0.5 + OFF_SCREEN_REACH;
+            if (!frame.onSubLevel) {
+                cachedCenter = center;
+                cachedReach = reach;
+            }
+            return LightingIllumination.inView(center, reach);
         }
         Vec3 lastOrigin;
         Vec3 lastForward;
@@ -506,8 +543,9 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                     Pattern pattern, float range, float spread) {
             long now = WorldEvents.frame();
             Vec3 world = frame.world(frame.origin);
-            double scale = Math.max(frame.basisX.length(), Math.max(frame.basisY.length(), frame.basisZ.length()));
-            boolean moving = SableCompat.containing(frame.lamp.getLevel(), frame.lamp.getBlockPos()) != null
+            double scale = frame.onSubLevel
+                    ? Math.max(frame.basisX.length(), Math.max(frame.basisY.length(), frame.basisZ.length())) : 1.0;
+            boolean moving = frame.onSubLevel
                     || frame.rays.hasSubLevels(new AABB(world, world).inflate(range * scale));
             // Off the world (a Ponder scene), or with sub-levels that move under it, every frame.
             boolean still = now - traced <= 1 && WorldEvents.isClientWorld(frame.lamp.getLevel())
@@ -519,6 +557,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             if (still) {
                 return;
             }
+            cachedCenter = null;
             lastOrigin = frame.origin;
             lastForward = forward;
             lastRight = right;
