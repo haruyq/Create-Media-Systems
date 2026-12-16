@@ -863,7 +863,10 @@ public final class Streams {
                         .timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofString())
                 .thenApply(response -> {
                     if (response.statusCode() != 200) {
-                        throw new CompletionException(new Refused(ApiHttp.errorDetail(response.statusCode(), response.body())));
+                        // Only the API's own answer refuses the link; a proxy's error page says the API is down.
+                        String detail = ApiHttp.detail(response.body());
+                        throw new CompletionException(detail != null ? new Refused(detail)
+                                : new IOException("HTTP " + response.statusCode()));
                     }
                     JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
                     TrackInfo info = new TrackInfo(optional(body, "duration", JsonElement::getAsDouble),
@@ -876,7 +879,7 @@ public final class Streams {
     }
 
     /** The API answered, with an error: the host isn't allowed, or the track can't be played (see endedAt). */
-    static final class Refused extends IOException {
+    public static final class Refused extends IOException {
         Refused(String message) {
             super(message);
         }

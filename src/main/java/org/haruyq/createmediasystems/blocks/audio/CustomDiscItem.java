@@ -1,6 +1,7 @@
 package org.haruyq.createmediasystems.blocks.audio;
 
 import java.util.List;
+import java.util.concurrent.CompletionException;
 
 import org.haruyq.createmediasystems.ApiHttp;
 import org.haruyq.createmediasystems.CreateMediaSystems;
@@ -81,8 +82,10 @@ public class CustomDiscItem extends Item implements MediaItem {
     }
 
     /**
-     * Writes {@code url} onto the custom disc in the player's hand, but only once the API confirms it is playable
-     * (its metadata exists); otherwise the disc is left as it was and the player is told why.
+     * Writes {@code url} onto the custom disc in the player's hand once the API confirms it is playable (its metadata
+     * exists). If the API refuses it, the disc is left as it was and the player is told why. If the API can't be
+     * asked, the link is written unchecked and without a title: its listeners play it from yt-dlp (see
+     * NativeMediaResolver).
      */
     static void writeDisc(ServerPlayer player, String url) {
         if (!player.getMainHandItem().is(AudioFeature.CUSTOM_DISC.get())) {
@@ -94,7 +97,8 @@ public class CustomDiscItem extends Item implements MediaItem {
         }
         player.displayClientMessage(Component.translatable("create_media_systems.url.checking"), true);
         Streams.info(url).whenComplete((info, error) -> player.server.execute(() -> {
-            if (error != null) {
+            Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            if (cause instanceof Streams.Refused) {
                 player.displayClientMessage(Component.translatable("create_media_systems.url.not_found", ApiHttp.reason(error))
                         .withStyle(ChatFormatting.RED), false);
                 return;
@@ -104,6 +108,12 @@ public class CustomDiscItem extends Item implements MediaItem {
                 return; // switched items while the API was checking
             }
             held.set(AudioFeature.URL.get(), url);
+            if (error != null) {
+                held.remove(AudioFeature.TITLE.get());
+                player.displayClientMessage(Component.translatable("create_media_systems.url.saved_unchecked", url)
+                        .withStyle(ChatFormatting.YELLOW), false);
+                return;
+            }
             if (info.title() == null) {
                 held.remove(AudioFeature.TITLE.get());
             } else {

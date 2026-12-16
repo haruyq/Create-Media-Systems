@@ -5,6 +5,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.google.gson.JsonParser;
 
 /** The CMS-API's addresses (see the CMS-API README) and how its errors read. */
@@ -55,10 +57,20 @@ public final class ApiHttp {
 
     /** The API's error reason: the {@code detail} of its JSON error body, else the status code. */
     public static String errorDetail(int status, String body) {
+        String detail = detail(body);
+        return detail != null ? detail : "HTTP " + status;
+    }
+
+    /**
+     * The {@code detail} of the API's JSON error body; null for any other body, such as a proxy's error page while the
+     * API itself is down.
+     */
+    @Nullable
+    public static String detail(String body) {
         try {
             return JsonParser.parseString(body).getAsJsonObject().get("detail").getAsString();
         } catch (RuntimeException e) {
-            return "HTTP " + status;
+            return null;
         }
     }
 }
