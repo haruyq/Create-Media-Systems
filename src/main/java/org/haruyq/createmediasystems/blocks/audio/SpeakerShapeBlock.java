@@ -106,8 +106,11 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock implements Transfor
             }
         }
         for (BlockPos other : near) {
-            // A plain speaker or a shape; not a hi-fi speaker, which a cable links, nor a broadcast tower.
-            if (level.getBlockEntity(other) instanceof Entity linked && linked.getType() == speaker.getType()
+            // A plain speaker or a shape; not a speaker that stands by itself (a 301V, a hi-fi speaker) nor a
+            // broadcast tower.
+            if (level.getBlockEntity(other) instanceof Entity linked
+                    && (linked.getBlockState().getBlock() instanceof CubeSpeakerBlock
+                            || linked.getBlockState().getBlock() instanceof SpeakerShapeBlock)
                     && linked.source().filter(source -> Link.inReach(level, source, pos)).isPresent()) {
                 speaker.configure(server, linked.source().get(), linked.volume(), linked.channel());
                 return;
