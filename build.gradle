@@ -169,6 +169,9 @@ neoForge.runs.benchClient {
     systemProperty 'cms.bench.label', providers.gradleProperty('benchLabel').getOrElse('baseline')
     systemProperty 'cms.bench.out', providers.gradleProperty('benchOut').getOrElse(layout.buildDirectory.dir('bench-out').get().asFile.absolutePath)
     systemProperty 'cms.bench.scenarios', providers.gradleProperty('benchScenarios').getOrElse('')
+    systemProperty 'cms.bench.width', providers.gradleProperty('benchWidth').getOrElse('1280')
+    systemProperty 'cms.bench.height', providers.gradleProperty('benchHeight').getOrElse('720')
+    systemProperty 'cms.bench.worldSrc', providers.gradleProperty('benchWorldSrc').getOrElse('')
 }
 // Game tests never ask a CMS API that happens to run on this computer (one refuses their made-up tracks, which then end
 // at once): their server's apiUrl is one nothing listens on, so a track's length stays unknown, as with no API at all.

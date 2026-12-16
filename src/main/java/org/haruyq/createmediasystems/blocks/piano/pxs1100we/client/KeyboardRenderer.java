@@ -30,6 +30,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.CompositeModel;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoEvent;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardBlock;
@@ -88,8 +89,69 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
                 : keyboard.target().mounted() || keyboard.getLevel() != mc.level ? 0
                 : org.haruyq.createmediasystems.SableCompat.toRenderWorld(mc.level, keyboard.getBlockPos(),
                         keyboard.getBlockPos().getCenter()).distanceToSqr(mc.gameRenderer.getMainCamera().getPosition());
-        var out = buffers.getBuffer(LAYER);
-        pose.pushPose();
+        boolean keysMoving = demo == null ? motion != null && motion.moving(renderTime) : demo.movingKeys();
+        int pedal = 0;
+        if (stand) {
+            pedal = demoKeys == null
+                    ? instrument == null ? 0 : Math.max(instrument.pedalAmount(KeyboardMidi.SUSTAIN),
+                            Math.max(instrument.pedalAmount(KeyboardMidi.SOSTENUTO), instrument.pedalAmount(KeyboardMidi.SOFT)))
+                    : Math.max(demoKeys.pedal(PianoEvent.DAMPER),
+                            Math.max(demoKeys.pedal(PianoEvent.SOSTENUTO), demoKeys.pedal(PianoEvent.SOFT)));
+        }
+        boolean farLod = rack && distance > 24 * 24 && !keysMoving;
+        boolean flashActive = now < view.getLong("Flash");
+        int ledMask = 0;
+        if (powered && !farLod) {
+            for (int i = 0; i < LEDS.size(); i++) {
+                boolean on = switch (LEDS.get(i)) {
+                    case "power" -> view.getInt("Energy") >= 12000 || (now / 6) % 2 == 0;
+                    case "function" -> view.getBoolean("Browser");
+                    case "sound_mode" -> settings.reverb > 0 || settings.chorus > 0;
+                    case "metronome" -> view.getBoolean("Metro");
+                    case "play" -> demo == null ? view.getBoolean("Playing") : demo.playing();
+                    case "rec" -> view.getBoolean("Recording");
+                    case "grand_piano" -> settings.main.bank() == 0 && settings.main.program() == 0;
+                    case "elec_piano" -> settings.main.bank() == 0 && settings.main.program() == 4;
+                    default -> false;
+                };
+                if (on) ledMask |= 1 << i;
+            }
+        }
+        int finalPedal = pedal;
+        int finalLedMask = ledMask;
+        if (!keysMoving) {
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, net.minecraft.world.level.block.Block.getId(state));
+            h = BlockMeshCache.hashBool(h, farLod);
+            h = BlockMeshCache.hashBool(h, powered);
+            h = BlockMeshCache.hashInt(h, finalLedMask);
+            h = BlockMeshCache.hashInt(h, settings.volume);
+            h = BlockMeshCache.hashBool(h, flashActive);
+            h = BlockMeshCache.hashInt(h, finalPedal);
+            h = BlockMeshCache.hashInt(h, light);
+            h = BlockMeshCache.hashInt(h, overlay);
+            BlockMeshCache.render(keyboard, pose, buffers, h, (p, b) ->
+                    drawBody(state, stand, rack, farLod, powered, finalLedMask, settings.volume, flashActive,
+                            finalPedal, null, null, renderTime, p, b.getBuffer(LAYER), light, overlay));
+        } else {
+            drawBody(state, stand, rack, false, powered, finalLedMask, settings.volume, flashActive,
+                    finalPedal, motion, demo, renderTime, pose, buffers.getBuffer(LAYER), light, overlay);
+        }
+        if (instrument != null && distance < 144 && NoteTrailRenderer.enabled()) {
+            pose.pushPose();
+            applyBodyTransform(pose, state);
+            float units = state.getValue(KeyboardBlock.FULL_SIZE) ? 1 / MODEL.fullScale : 1;
+            NoteTrailRenderer.world(pose, buffers, instrument.trails.visible(renderTime), units, note -> {
+                var key = MODEL.keys.get(note - KeyboardLayout.FIRST);
+                var hit = key.hits().getFirst();
+                return new NoteTrailRenderer.Key((float) ((hit.minX() + hit.maxX()) / 2), (float) hit.y(),
+                        (float) ((hit.minZ() + hit.maxZ()) / 2), (float) (hit.maxX() - hit.minX()));
+            });
+            pose.popPose();
+        }
+    }
+
+    private static void applyBodyTransform(PoseStack pose, net.minecraft.world.level.block.state.BlockState state) {
         var right = KeyboardBlock.right(state);
         var up = KeyboardBlock.up(state);
         var back = state.getValue(KeyboardBlock.FACING).getOpposite();
@@ -104,7 +166,15 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             pose.translate(origin.x, origin.y, origin.z);
             pose.scale(MODEL.fullScale, MODEL.fullScale, MODEL.fullScale);
         }
-        if (rack && distance > 24 * 24 && (motion == null || !motion.moving(renderTime))) {
+    }
+
+    private void drawBody(net.minecraft.world.level.block.state.BlockState state, boolean stand, boolean rack,
+                          boolean farLod, boolean powered, int ledMask, int volume, boolean flashActive, int pedal,
+                          @Nullable KeyMotion motion, @Nullable PxS1100Ponder.Demo demo, long renderTime,
+                          PoseStack pose, VertexConsumer out, int light, int overlay) {
+        pose.pushPose();
+        applyBodyTransform(pose, state);
+        if (farLod) {
             draw(stand ? "full" : "full_tabletop", pose, out, light, overlay);
             pose.popPose();
             return;
@@ -113,11 +183,6 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             draw("stand", pose, out, light, overlay);
             pose.pushPose();
             pose.translate(KeyboardLayout.PEDAL.x, KeyboardLayout.PEDAL.y, KeyboardLayout.PEDAL.z);
-            int pedal = demoKeys == null
-                    ? instrument == null ? 0 : Math.max(instrument.pedalAmount(KeyboardMidi.SUSTAIN),
-                            Math.max(instrument.pedalAmount(KeyboardMidi.SOSTENUTO), instrument.pedalAmount(KeyboardMidi.SOFT)))
-                    : Math.max(demoKeys.pedal(PianoEvent.DAMPER),
-                            Math.max(demoKeys.pedal(PianoEvent.SOSTENUTO), demoKeys.pedal(PianoEvent.SOFT)));
             if (pedal > 0) {
                 pose.translate(0, 0, .025);
                 pose.mulPose(Axis.XP.rotationDegrees(-9 * pedal / 127f));
@@ -132,40 +197,22 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         renderKeys(motion, demo, renderTime, pose, out, light, overlay);
         pose.pushPose();
         pose.translate(MODEL.knob.x, MODEL.knob.y, MODEL.knob.z);
-        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(settings.volume / 127f, 150, -150)));
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(volume / 127f, 150, -150)));
         draw("volume_knob", pose, out, light, overlay);
         pose.popPose();
         pose.pushPose();
-        pose.translate(MODEL.power.x, MODEL.power.y + (now < view.getLong("Flash") ? MODEL.powerTravel : 0), MODEL.power.z);
+        pose.translate(MODEL.power.x, MODEL.power.y + (flashActive ? MODEL.powerTravel : 0), MODEL.power.z);
         draw("power_button", pose, out, light, overlay);
         pose.popPose();
-        pose.pushPose();
-        if (powered) {
+        if (powered && ledMask != 0) {
+            pose.pushPose();
             pose.translate(0, .001, 0);
-            for (String led : LEDS) {
-                boolean on = switch (led) {
-                    case "power" -> view.getInt("Energy") >= 12000 || (now / 6) % 2 == 0;
-                    case "function" -> view.getBoolean("Browser");
-                    case "sound_mode" -> settings.reverb > 0 || settings.chorus > 0;
-                    case "metronome" -> view.getBoolean("Metro");
-                    case "play" -> demo == null ? view.getBoolean("Playing") : demo.playing();
-                    case "rec" -> view.getBoolean("Recording");
-                    case "grand_piano" -> settings.main.bank() == 0 && settings.main.program() == 0;
-                    case "elec_piano" -> settings.main.bank() == 0 && settings.main.program() == 4;
-                    default -> false;
-                };
-                if (on) draw("led_" + led, pose, out, LightTexture.FULL_BRIGHT, overlay);
+            for (int i = 0; i < LEDS.size(); i++) {
+                if ((ledMask >> i & 1) != 0) {
+                    draw("led_" + LEDS.get(i), pose, out, LightTexture.FULL_BRIGHT, overlay);
+                }
             }
-        }
-        pose.popPose();
-        if (instrument != null && distance < 144 && NoteTrailRenderer.enabled()) {
-            float units = state.getValue(KeyboardBlock.FULL_SIZE) ? 1 / MODEL.fullScale : 1;
-            NoteTrailRenderer.world(pose, buffers, instrument.trails.visible(renderTime), units, note -> {
-                var key = MODEL.keys.get(note - KeyboardLayout.FIRST);
-                var hit = key.hits().getFirst();
-                return new NoteTrailRenderer.Key((float) ((hit.minX() + hit.maxX()) / 2), (float) hit.y(),
-                        (float) ((hit.minZ() + hit.maxZ()) / 2), (float) (hit.maxX() - hit.minX()));
-            });
+            pose.popPose();
         }
         pose.popPose();
     }

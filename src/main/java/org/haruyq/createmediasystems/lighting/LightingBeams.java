@@ -4,6 +4,7 @@ import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.WorldEvents;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -19,6 +20,7 @@ import org.lwjgl.system.MemoryUtil;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -242,8 +244,9 @@ public final class LightingBeams {
                 GlStateManager._glBindVertexArray(previousArray);
                 GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
             }
-            int previousTexture = GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER);
-            int previousBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+            boolean saveState = IrisCompat.shaderPackInUse();
+            int previousTexture = saveState ? GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER) : 0;
+            int previousBuffer = saveState ? GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING) : 0;
             try {
                 if (parameters == 0) {
                     parameters = GlStateManager._glGenBuffers();
@@ -263,16 +266,17 @@ public final class LightingBeams {
         }
 
         void expand() {
-            int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-            int previousArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-            int feedback = GL30.glGetIntegeri(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_BINDING, 0);
+            boolean saveState = IrisCompat.shaderPackInUse();
+            int program = saveState ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
+            int previousArray = saveState ? GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) : 0;
+            int feedback = saveState ? GL30.glGetIntegeri(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_BINDING, 0) : 0;
             long start = feedback == 0 ? 0 : GL32.glGetInteger64i(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_START, 0);
             long size = feedback == 0 ? 0 : GL32.glGetInteger64i(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_SIZE, 0);
-            int buffer = GL11.glGetInteger(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_BINDING);
-            int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            boolean discard = GL11.glIsEnabled(GL30.GL_RASTERIZER_DISCARD);
+            int buffer = saveState ? GL11.glGetInteger(GL30.GL_TRANSFORM_FEEDBACK_BUFFER_BINDING) : 0;
+            int active = saveState ? GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) : GL13.GL_TEXTURE0;
+            boolean discard = saveState && GL11.glIsEnabled(GL30.GL_RASTERIZER_DISCARD);
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-            int previousTexture = GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER);
+            int previousTexture = saveState ? GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER) : 0;
             try {
                 if (computeArray == 0) {
                     computeArray = GlStateManager._glGenVertexArrays();
@@ -308,7 +312,11 @@ public final class LightingBeams {
                 GlStateManager._glUseProgram(program);
                 GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, previousTexture);
                 RenderSystem.activeTexture(active);
-                GlStateManager._glBindVertexArray(previousArray);
+                if (saveState) {
+                    GlStateManager._glBindVertexArray(previousArray);
+                } else {
+                    VertexBuffer.unbind();
+                }
             }
         }
 
@@ -318,7 +326,8 @@ public final class LightingBeams {
             }
             RenderType type = LightingRenderer.beamType();
             type.setupRenderState();
-            int previousArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            boolean saveState = IrisCompat.shaderPackInUse();
+            int previousArray = saveState ? GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) : 0;
             ShaderInstance drawing = RenderSystem.getShader();
             try {
                 GlStateManager._glBindVertexArray(array);
@@ -327,7 +336,11 @@ public final class LightingBeams {
                 GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, drawn * VERTICES);
             } finally {
                 drawing.clear();
-                GlStateManager._glBindVertexArray(previousArray);
+                if (saveState) {
+                    GlStateManager._glBindVertexArray(previousArray);
+                } else {
+                    VertexBuffer.unbind();
+                }
                 type.clearRenderState();
             }
         }

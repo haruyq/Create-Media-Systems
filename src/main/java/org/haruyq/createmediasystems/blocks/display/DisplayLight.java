@@ -15,8 +15,10 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
+import com.mojang.blaze3d.shaders.AbstractUniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -27,12 +29,14 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
+import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.client.ScreenLight;
 import org.haruyq.createmediasystems.client.SurfaceLight;
 import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.Workers;
 import org.haruyq.createmediasystems.client.WorldEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -45,6 +49,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
@@ -98,10 +103,25 @@ public final class DisplayLight {
      */
     private static ShaderInstance shader;
     private static int shaderVersion;
+    private static AbstractUniform uBandHeight;
+    private static AbstractUniform uToScreen;
+    private static AbstractUniform uCameraPos;
+    private static AbstractUniform uPictureSize;
+    private static AbstractUniform uRange;
+    private static AbstractUniform uStrength;
+    private static AbstractUniform uBodyCount;
+    private static AbstractUniform uSpecular;
+    private static AbstractUniform uVisibilityOffset;
     private static int uBodies = -1;
     private static int uParts = -1;
     private static int uPartEnds = -1;
     private static int uSources = -1;
+    private static final Matrix4f SCRATCH_INV = new Matrix4f();
+    private static final Matrix4f SCRATCH_TO_LIGHT = new Matrix4f();
+    private static final Matrix4f SCRATCH_PART = new Matrix4f();
+    private static final Vector3f SCRATCH_V3 = new Vector3f();
+    private static final Vector4f SCRATCH_V4 = new Vector4f();
+    private static final List<LivingEntity> SCRATCH_ENTITIES = new ArrayList<>();
     private static final Map<DisplayBlock.Entity, Lit> LIT = new HashMap<>();
     /** Water surfaces lit this frame, drawn once the water itself is (see stage). */
     private static final List<Runnable> WATER = new ArrayList<>();
@@ -248,20 +268,21 @@ public final class DisplayLight {
         boolean specular;
         ResourceLocation video;
         final RenderType type = SurfaceLight.type("create_media_systems_display_light", () -> shader, this::setup);
+        private boolean[] sliceVis = new boolean[0];
 
         private void setup() {
             Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).setFilter(false, true);
             RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
             RenderSystem.setShaderTexture(1, video);
             RenderSystem.setShaderTexture(2, current.shadows.texture());
-            shader.safeGetUniform("BandHeight").set(current.shadows.bandHeight());
-            shader.safeGetUniform("ToScreen").set(toScreen);
-            shader.safeGetUniform("CameraPos").set(camera.x, camera.y, camera.z);
-            shader.safeGetUniform("PictureSize").set(width, height);
-            shader.safeGetUniform("Range").set(range);
-            shader.safeGetUniform("Strength").set(strength);
-            shader.safeGetUniform("BodyCount").set(bodyCount);
-            shader.safeGetUniform("Specular").set(specular ? 1f : 0f);
+            uBandHeight.set(current.shadows.bandHeight());
+            uToScreen.set(toScreen);
+            uCameraPos.set(camera.x, camera.y, camera.z);
+            uPictureSize.set(width, height);
+            uRange.set(range);
+            uStrength.set(strength);
+            uBodyCount.set(bodyCount);
+            uSpecular.set(specular ? 1f : 0f);
         }
 
         /** Found on the background thread: kept for the next upload, or freed if this light is gone. */
@@ -328,7 +349,15 @@ public final class DisplayLight {
             current = next;
         }
 
-        void draw(int part, Matrix4f modelView, Matrix4f projection) {
+        boolean inFrustum(boolean canFrustumCull) {
+            if (!canFrustumCull || current == null || current.buffers[0] == null || current.totalWorldBox == null) {
+                return true;
+            }
+            var frustum = Minecraft.getInstance().levelRenderer.getFrustum();
+            return frustum == null || frustum.isVisible(current.totalWorldBox);
+        }
+
+        void draw(int part, Matrix4f modelView, Matrix4f projection, boolean canFrustumCull) {
             if (closed || shader == null) {
                 return;
             }
@@ -340,17 +369,90 @@ public final class DisplayLight {
             if (current == null || current.buffers[part] == null) {
                 return;
             }
+            var frustum = canFrustumCull ? Minecraft.getInstance().levelRenderer.getFrustum() : null;
+            if (part == 0 && frustum != null && current.totalWorldBox != null && !frustum.isVisible(current.totalWorldBox)) {
+                return;
+            }
+            Slice[] slices = part == 0 ? current.slices : null;
+            boolean cullSlices = frustum != null && slices != null && slices.length > 2;
+            if (cullSlices) {
+                int count = slices.length;
+                if (sliceVis.length < count) {
+                    sliceVis = new boolean[count];
+                }
+                int visibleQuads = 0;
+                int runs = 0;
+                boolean inRun = false;
+                for (int i = 0; i < count; i++) {
+                    boolean vis = frustum.isVisible(slices[i].worldBox);
+                    sliceVis[i] = vis;
+                    if (vis) {
+                        visibleQuads += slices[i].quadCount;
+                        if (!inRun) {
+                            runs++;
+                            inRun = true;
+                        }
+                    } else {
+                        inRun = false;
+                    }
+                }
+                if (visibleQuads == 0) {
+                    return;
+                }
+                // Fall back to a single VBO draw whenever most quads are visible or runs are fragmented.
+                int totalQuads = current.counts[0] / 4;
+                if (visibleQuads * 4 >= totalQuads * 3 || runs > 8) {
+                    cullSlices = false;
+                }
+            }
             type.setupRenderState();
-            shader.safeGetUniform("VisibilityOffset").set(part == 0 ? 0 : current.counts[0]);
+            uVisibilityOffset.set(part == 0 ? 0 : current.counts[0]);
             current.buffers[part].bind();
             // As VertexBuffer.drawWithShader, but for Bodies: an array, which a shader's JSON can't declare.
             shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
             shader.apply();
-            if (uBodies >= 0) GL20.glUniform3fv(uBodies, bodies);
-            if (uParts >= 0) GL20.glUniform4fv(uParts, parts);
-            if (uPartEnds >= 0) GL20.glUniform1iv(uPartEnds, partEnds);
-            if (uSources >= 0) GL20.glUniform2fv(uSources, sources);
-            current.buffers[part].draw();
+            if (bodyCount > 0) {
+                if (uBodies >= 0) GL20.glUniform3fv(uBodies, bodies);
+                if (uParts >= 0) GL20.glUniform4fv(uParts, parts);
+                if (uPartEnds >= 0) GL20.glUniform1iv(uPartEnds, partEnds);
+                if (uSources >= 0) GL20.glUniform2fv(uSources, sources);
+            }
+            if (cullSlices) {
+                int totalQuads = current.counts[0] / 4;
+                RenderSystem.AutoStorageIndexBuffer auto = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                auto.bind(totalQuads * 6);
+                int indexType = auto.type().asGLType;
+                long indexBytes = auto.type().bytes;
+                int runStart = -1;
+                int runCount = 0;
+                for (int i = 0; i < slices.length; i++) {
+                    if (sliceVis[i]) {
+                        Slice slice = slices[i];
+                        if (runStart < 0) {
+                            runStart = slice.firstQuad;
+                            runCount = slice.quadCount;
+                        } else if (runStart + runCount == slice.firstQuad) {
+                            runCount += slice.quadCount;
+                        } else {
+                            GL11.glDrawElements(GL11.GL_TRIANGLES, runCount * 6, indexType,
+                                    (long) runStart * 6L * indexBytes);
+                            runStart = slice.firstQuad;
+                            runCount = slice.quadCount;
+                        }
+                    } else if (runStart >= 0) {
+                        GL11.glDrawElements(GL11.GL_TRIANGLES, runCount * 6, indexType,
+                                (long) runStart * 6L * indexBytes);
+                        runStart = -1;
+                        runCount = 0;
+                    }
+                }
+                if (runStart >= 0) {
+                    GL11.glDrawElements(GL11.GL_TRIANGLES, runCount * 6, indexType,
+                            (long) runStart * 6L * indexBytes);
+                }
+            } else {
+                current.buffers[part].draw();
+            }
             shader.clear();
             VertexBuffer.unbind();
             type.clearRenderState();
@@ -375,8 +477,12 @@ public final class DisplayLight {
         }
     }
 
-    private record Found(Mesh[] meshes, DisplayShadows.Grid grid, DisplayBlock.Screen screen, float width,
-                         float height, int hash) implements AutoCloseable {
+    /** Contiguous quad range for one 16x16 chunk column inside the static VBO, for CPU frustum culling. */
+    private record Slice(int firstQuad, int quadCount, AABB worldBox) {
+    }
+
+    private record Found(Mesh[] meshes, Slice[] slices, @Nullable AABB totalWorldBox, DisplayShadows.Grid grid,
+                         DisplayBlock.Screen screen, float width, float height, int hash) implements AutoCloseable {
         @Override
         public void close() {
             Mesh.close(meshes);
@@ -387,6 +493,9 @@ public final class DisplayLight {
     private static final class Surface implements AutoCloseable {
         final VertexBuffer[] buffers = new VertexBuffer[2];
         final int[] counts = new int[2];
+        final Slice[] slices;
+        @Nullable
+        final AABB totalWorldBox;
         final int hash;
         final int version = shaderVersion;
         DisplayShadows shadows;
@@ -399,6 +508,8 @@ public final class DisplayLight {
 
         Surface(Found found) {
             hash = found.hash;
+            slices = found.slices;
+            totalWorldBox = found.totalWorldBox;
             try {
                 for (int i = 0; i < buffers.length; i++) {
                     MeshData data = found.meshes[i].data;
@@ -460,12 +571,22 @@ public final class DisplayLight {
         shader = loaded;
         shaderVersion++;
         if (loaded != null) {
+            uBandHeight = loaded.safeGetUniform("BandHeight");
+            uToScreen = loaded.safeGetUniform("ToScreen");
+            uCameraPos = loaded.safeGetUniform("CameraPos");
+            uPictureSize = loaded.safeGetUniform("PictureSize");
+            uRange = loaded.safeGetUniform("Range");
+            uStrength = loaded.safeGetUniform("Strength");
+            uBodyCount = loaded.safeGetUniform("BodyCount");
+            uSpecular = loaded.safeGetUniform("Specular");
+            uVisibilityOffset = loaded.safeGetUniform("VisibilityOffset");
             int id = loaded.getId();
             uBodies = GL20.glGetUniformLocation(id, "Bodies");
             uParts = GL20.glGetUniformLocation(id, "Parts");
             uPartEnds = GL20.glGetUniformLocation(id, "PartEnds");
             uSources = GL20.glGetUniformLocation(id, "Sources");
         } else {
+            uBandHeight = uToScreen = uCameraPos = uPictureSize = uRange = uStrength = uBodyCount = uSpecular = uVisibilityOffset = null;
             uBodies = uParts = uPartEnds = uSources = -1;
         }
         MATERIALS.clear();
@@ -485,7 +606,17 @@ public final class DisplayLight {
         WorldEvents.onBlocksChanged(DisplayLight::blocksChanged);
         WorldEvents.onChunkLoaded(DisplayLight::chunkChanged);
         WorldEvents.onChunkUnloaded(DisplayLight::chunkChanged);
+        WorldEvents.onLevelChanged(DisplayLight::forgetAll);
         WorldEvents.onFrameEnded(DisplayLight::frameEnded);
+    }
+
+    private static void forgetAll() {
+        WATER.clear();
+        SHAPES_DRAWN.clear();
+        for (Lit lit : LIT.values()) {
+            lit.close();
+        }
+        LIT.clear();
     }
 
     private static void blocksChanged(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
@@ -519,7 +650,7 @@ public final class DisplayLight {
         Lit lit = LIT.computeIfAbsent(display, d -> new Lit());
         long frame = WorldEvents.frame();
         if (!display.getBlockPos().equals(lit.at) || lit.width != width || lit.height != height || lit.facing != display.facing()
-                || frame - lit.drawn > 1) {
+                || (lit.current == null && lit.pending == null && frame - lit.drawn > 1)) {
             lit.at = display.getBlockPos().immutable();
             lit.bounds = bounds(display.getBlockPos(), screen, width, height, range);
             lit.facing = display.facing();
@@ -549,16 +680,22 @@ public final class DisplayLight {
         Vec3 r = screen.right();
         Vec3 n = screen.out();
         lit.toScreen.identity()
-                .setRow(0, new Vector4f((float) r.x, (float) r.y, (float) r.z, (float) -r.dot(o)))
-                .setRow(1, new Vector4f(0, 1, 0, (float) -o.y))
-                .setRow(2, new Vector4f((float) n.x, (float) n.y, (float) n.z, (float) -n.dot(o)));
+                .setRow(0, SCRATCH_V4.set((float) r.x, (float) r.y, (float) r.z, (float) -r.dot(o)))
+                .setRow(1, SCRATCH_V4.set(0, 1, 0, (float) -o.y))
+                .setRow(2, SCRATCH_V4.set((float) n.x, (float) n.y, (float) n.z, (float) -n.dot(o)));
         // The camera, at the origin of where it draws from (the display's pose, a Sable sub-level's included).
-        new Matrix4f(lit.toScreen).mul(new Matrix4f(matrix).invert()).transformPosition(0, 0, 0, lit.camera);
+        SCRATCH_TO_LIGHT.set(lit.toScreen).mul(SCRATCH_INV.set(matrix).invert());
+        SCRATCH_TO_LIGHT.transformPosition(0, 0, 0, lit.camera);
         lit.width = width;
         lit.height = height;
         lit.range = range;
         lit.strength = strength;
-        lit.bodyCount = bodies(level, lit.toScreen, matrix, range, lit.bodies, lit.parts, lit.partEnds);
+        boolean canCull = WorldEvents.isClientWorld(level) && SableCompat.containing(level, display.getBlockPos()) == null;
+        boolean hasWater = !IrisCompat.shaderPackInUse() && lit.current != null && lit.current.buffers[1] != null;
+        if (lit.pending == null && !hasWater && !lit.inFrustum(canCull)) {
+            return;
+        }
+        lit.bodyCount = bodies(level, SCRATCH_TO_LIGHT, matrix, range, lit.bodies, lit.parts, lit.partEnds);
         for (int i = 0; i < lit.bodyCount; i++) {
             source(lit.bodies, i, width, height, lit.sources);
         }
@@ -567,11 +704,11 @@ public final class DisplayLight {
         lit.video = video;
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        if (!WorldEvents.isClientWorld(level) || !ScreenLight.afterPack(() -> lit.draw(0, modelView, projection))) {
-            lit.draw(0, modelView, projection);
+        if (!WorldEvents.isClientWorld(level) || !ScreenLight.afterPack(() -> lit.draw(0, modelView, projection, canCull))) {
+            lit.draw(0, modelView, projection, canCull);
         }
-        if (lit.specular && lit.current != null && lit.current.buffers[1] != null) {
-            WATER.add(() -> lit.draw(1, modelView, projection));
+        if (hasWater) {
+            WATER.add(() -> lit.draw(1, modelView, projection, false));
         }
     }
 
@@ -580,7 +717,7 @@ public final class DisplayLight {
      * {@code out}, and the boxes its model is made of into {@code parts}, to where {@code ends} says; the nearest to
      * the display, if more than fit. None in a world that isn't the client's (a Ponder scene).
      */
-    private static int bodies(Level level, Matrix4f toScreen, Matrix4f matrix, float range, float[] out,
+    private static int bodies(Level level, Matrix4f toLight, Matrix4f matrix, float range, float[] out,
                               float[] parts, int[] ends) {
         if (!WorldEvents.isClientWorld(level)) {
             return 0;
@@ -588,36 +725,73 @@ public final class DisplayLight {
         Minecraft minecraft = Minecraft.getInstance();
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
-        // matrix draws the display's blocks from the camera: back through it, the world to the screen's space.
-        Matrix4f toLight = new Matrix4f(toScreen).mul(new Matrix4f(matrix).invert());
-        Vec3 display = camera.add(new Vec3(matrix.transformPosition(new Vector3f())));
-        List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class,
-                AABB.ofSize(display, 2 * range, 2 * range, 2 * range), body -> !body.isSpectator() && !body.isInvisible());
-        found.sort(Comparator.comparingDouble(body -> body.distanceToSqr(display)));
-        int count = Math.min(found.size(), BODIES);
+        matrix.transformPosition(SCRATCH_V3.set(0, 0, 0));
+        double dispX = camera.x + SCRATCH_V3.x;
+        double dispY = camera.y + SCRATCH_V3.y;
+        double dispZ = camera.z + SCRATCH_V3.z;
+        double minX = dispX - range, minY = dispY - range, minZ = dispZ - range;
+        double maxX = dispX + range, maxY = dispY + range, maxZ = dispZ + range;
+        List<LivingEntity> found;
+        if (level instanceof ClientLevel clientLevel && clientLevel.getEntityCount() <= 64) {
+            SCRATCH_ENTITIES.clear();
+            for (Entity entity : clientLevel.entitiesForRendering()) {
+                if (entity instanceof LivingEntity living && !living.isSpectator() && !living.isInvisible()) {
+                    AABB bb = living.getBoundingBox();
+                    if (bb.maxX >= minX && bb.minX <= maxX && bb.maxY >= minY && bb.minY <= maxY
+                            && bb.maxZ >= minZ && bb.minZ <= maxZ) {
+                        SCRATCH_ENTITIES.add(living);
+                    }
+                }
+            }
+            found = SCRATCH_ENTITIES;
+        } else {
+            found = level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(minX, minY, minZ, maxX, maxY, maxZ), body -> !body.isSpectator() && !body.isInvisible());
+        }
+        if (found.isEmpty()) {
+            return 0;
+        }
+        if (found.size() > 1) {
+            found.sort(Comparator.comparingDouble(body -> body.distanceToSqr(dispX, dispY, dispZ)));
+        }
+        int count = 0;
         int used = 0;
-        Vector3f corner = new Vector3f();
-        Vector4f row = new Vector4f();
-        for (int i = 0; i < count; i++) {
+        Vector3f corner = SCRATCH_V3;
+        Vector4f row = SCRATCH_V4;
+        for (int i = 0; i < found.size() && count < BODIES; i++) {
             LivingEntity body = found.get(i);
-            // Where it is drawn this frame, between its ticks.
+            // Quick reject: skip entities whose bounding box sits completely behind the screen (maxZ <= 0) or past range.
             Vec3 at = body.getPosition(partial).subtract(camera);
+            AABB worldBox = body.getBoundingBox().move(body.position().reverse()).move(at);
+            float boxMinZ = Float.MAX_VALUE;
+            float boxMaxZ = -Float.MAX_VALUE;
+            for (int c = 0; c < 8; c++) {
+                float cx = (float) ((c & 1) == 0 ? worldBox.minX : worldBox.maxX);
+                float cy = (float) ((c & 2) == 0 ? worldBox.minY : worldBox.maxY);
+                float cz = (float) ((c & 4) == 0 ? worldBox.minZ : worldBox.maxZ);
+                toLight.transformPosition(cx, cy, cz, corner);
+                if (corner.z < boxMinZ) boxMinZ = corner.z;
+                if (corner.z > boxMaxZ) boxMaxZ = corner.z;
+            }
+            if (boxMaxZ <= 0.0f || boxMinZ >= range) {
+                continue;
+            }
             List<Matrix4f> shape = SHAPES_DRAWN.computeIfAbsent(body, drawn -> shape(drawn, at, partial));
             // ponytail: one whose model isn't of such boxes (or is of more than fit) shades as its bounding box.
-            if (shape.isEmpty() || used + shape.size() > PARTS - (count - 1 - i)) {
-                AABB box = body.getBoundingBox().move(body.position().reverse()).move(at);
-                shape = List.of(new Matrix4f().translate((float) box.minX, (float) box.minY, (float) box.minZ)
-                        .scale((float) box.getXsize(), (float) box.getYsize(), (float) box.getZsize()));
+            int remaining = Math.min(found.size() - 1 - i, BODIES - 1 - count);
+            if (shape.isEmpty() || used + shape.size() > PARTS - remaining) {
+                shape = List.of(new Matrix4f().translate((float) worldBox.minX, (float) worldBox.minY, (float) worldBox.minZ)
+                        .scale((float) worldBox.getXsize(), (float) worldBox.getYsize(), (float) worldBox.getZsize()));
             }
-            Arrays.fill(out, 6 * i, 6 * i + 3, Float.MAX_VALUE);
-            Arrays.fill(out, 6 * i + 3, 6 * i + 6, -Float.MAX_VALUE);
+            Arrays.fill(out, 6 * count, 6 * count + 3, Float.MAX_VALUE);
+            Arrays.fill(out, 6 * count + 3, 6 * count + 6, -Float.MAX_VALUE);
             for (Matrix4f drawn : shape) {
-                Matrix4f part = new Matrix4f(toLight).mul(drawn);
+                Matrix4f part = SCRATCH_PART.set(toLight).mul(drawn);
                 for (int c = 0; c < 8; c++) {
                     part.transformPosition(c & 1, c >> 1 & 1, c >> 2, corner);
                     for (int k = 0; k < 3; k++) {
-                        out[6 * i + k] = Math.min(out[6 * i + k], corner.get(k));
-                        out[6 * i + 3 + k] = Math.max(out[6 * i + 3 + k], corner.get(k));
+                        out[6 * count + k] = Math.min(out[6 * count + k], corner.get(k));
+                        out[6 * count + 3 + k] = Math.max(out[6 * count + 3 + k], corner.get(k));
                     }
                 }
                 part.invertAffine();
@@ -630,7 +804,8 @@ public final class DisplayLight {
                 }
                 used++;
             }
-            ends[i] = used;
+            ends[count] = used;
+            count++;
         }
         return count;
     }
@@ -738,6 +913,31 @@ public final class DisplayLight {
             int minY = Math.max(bounds.min.getY(), level.getMinBuildHeight());
             int maxY = Math.min(bounds.max.getY(), level.getMaxBuildHeight() - 1);
             int minZ = bounds.min.getZ(), maxZ = bounds.max.getZ();
+
+            // Chunk lookup cache (small 2D array covering only chunks in [minX..maxX] x [minZ..maxZ])
+            // Also cap BFS height to the highest filled chunk section (+ screen top + 2) to avoid flooding empty sky.
+            int minCx = minX >> 4, maxCx = maxX >> 4;
+            int minCz = minZ >> 4, maxCz = maxZ >> 4;
+            int cStride = maxCx - minCx + 1;
+            LevelChunk[] chunks = new LevelChunk[cStride * (maxCz - minCz + 1)];
+            int highestFilledY = at.getY() + Mth.ceil(height) + 2;
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                for (int cx = minCx; cx <= maxCx; cx++) {
+                    LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, false);
+                    chunks[(cx - minCx) + (cz - minCz) * cStride] = chunk;
+                    if (chunk != null) {
+                        int hiSec = chunk.getHighestFilledSectionIndex();
+                        if (hiSec >= 0) {
+                            int topY = (chunk.getMinSection() + hiSec) * 16 + 16;
+                            if (topY > highestFilledY) {
+                                highestFilledY = topY;
+                            }
+                        }
+                    }
+                }
+            }
+            maxY = Math.max(minY, Math.min(maxY, highestFilledY));
+
             int sx = maxX - minX + 1, sy = maxY - minY + 1, sz = maxZ - minZ + 1;
             int volume = Math.multiplyExact(Math.multiplyExact(sx, sy), sz);
 
@@ -750,17 +950,6 @@ public final class DisplayLight {
 
             int reachMinX = Integer.MAX_VALUE, reachMinY = Integer.MAX_VALUE, reachMinZ = Integer.MAX_VALUE;
             int reachMaxX = Integer.MIN_VALUE, reachMaxY = Integer.MIN_VALUE, reachMaxZ = Integer.MIN_VALUE;
-
-            // Chunk lookup cache (small 2D array covering only chunks in [minX..maxX] x [minZ..maxZ])
-            int minCx = minX >> 4, maxCx = maxX >> 4;
-            int minCz = minZ >> 4, maxCz = maxZ >> 4;
-            int cStride = maxCx - minCx + 1;
-            LevelChunk[] chunks = new LevelChunk[cStride * (maxCz - minCz + 1)];
-            for (int cz = minCz; cz <= maxCz; cz++) {
-                for (int cx = minCx; cx <= maxCx; cx++) {
-                    chunks[(cx - minCx) + (cz - minCz) * cStride] = level.getChunkSource().getChunk(cx, cz, false);
-                }
-            }
 
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             int stepsU = Math.max(1, Mth.ceil(width));
@@ -836,6 +1025,8 @@ public final class DisplayLight {
                 }
             }
 
+            List<Slice> sliceList = new ArrayList<>();
+            AABB totalWorldBox = null;
             if (reachMinX > reachMaxX) {
                 grid = new DisplayShadows.Grid(BlockPos.ZERO, BlockPos.ZERO);
             } else {
@@ -849,24 +1040,59 @@ public final class DisplayLight {
                 grid = new DisplayShadows.Grid(
                         new BlockPos(reachMinX - at.getX(), reachMinY - at.getY(), reachMinZ - at.getZ()),
                         new BlockPos(reachMaxX - at.getX(), reachMaxY - at.getY(), reachMaxZ - at.getZ()));
-                for (int bz = reachMinZ; bz <= reachMaxZ; bz++) {
-                    int lz = bz - minZ;
-                    for (int by = reachMinY; by <= reachMaxY; by++) {
-                        int ly = by - minY;
-                        int rowBase = sx * (ly + sy * lz);
-                        for (int bx = reachMinX; bx <= reachMaxX; bx++) {
-                            int lx = bx - minX;
-                            int idx = lx + rowBase;
-                            byte v = visit[idx];
-                            if (v == 0) continue;
-                            pos.set(bx, by, bz);
-                            if (pos.equals(at)) continue;
-                            LevelChunk chunk = chunks[((bx >> 4) - minCx) + ((bz >> 4) - minCz) * cStride];
-                            if (chunk == null) continue;
-                            blockReachable(level, chunk, at, pos, random, faces, water, grid,
-                                    cachedShapes[idx], v, visit, lx, ly, lz, sx, sy, sz);
+                int allMinX = Integer.MAX_VALUE, allMinY = Integer.MAX_VALUE, allMinZ = Integer.MAX_VALUE;
+                int allMaxX = Integer.MIN_VALUE, allMaxY = Integer.MIN_VALUE, allMaxZ = Integer.MIN_VALUE;
+                // Emit quads grouped by 16x16 chunk column so frustum culling can skip off-screen columns cleanly.
+                for (int cz = minCz; cz <= maxCz; cz++) {
+                    int bz0 = Math.max(reachMinZ, cz << 4);
+                    int bz1 = Math.min(reachMaxZ, (cz << 4) + 15);
+                    if (bz0 > bz1) continue;
+                    for (int cx = minCx; cx <= maxCx; cx++) {
+                        int bx0 = Math.max(reachMinX, cx << 4);
+                        int bx1 = Math.min(reachMaxX, (cx << 4) + 15);
+                        if (bx0 > bx1) continue;
+                        LevelChunk chunk = chunks[(cx - minCx) + (cz - minCz) * cStride];
+                        if (chunk == null) continue;
+                        int startQuad = faces.quads;
+                        int colMinY = Integer.MAX_VALUE;
+                        int colMaxY = Integer.MIN_VALUE;
+                        for (int bz = bz0; bz <= bz1; bz++) {
+                            int lz = bz - minZ;
+                            for (int by = reachMinY; by <= reachMaxY; by++) {
+                                int ly = by - minY;
+                                int rowBase = sx * (ly + sy * lz);
+                                for (int bx = bx0; bx <= bx1; bx++) {
+                                    int lx = bx - minX;
+                                    int idx = lx + rowBase;
+                                    byte v = visit[idx];
+                                    if (v == 0) continue;
+                                    pos.set(bx, by, bz);
+                                    if (pos.equals(at)) continue;
+                                    int before = faces.quads;
+                                    blockReachable(level, chunk, at, pos, random, faces, water, grid,
+                                            cachedShapes[idx], v, visit, lx, ly, lz, sx, sy, sz);
+                                    if (faces.quads > before) {
+                                        if (by < colMinY) colMinY = by;
+                                        if (by > colMaxY) colMaxY = by;
+                                    }
+                                }
+                            }
+                        }
+                        int colQuads = faces.quads - startQuad;
+                        if (colQuads > 0) {
+                            sliceList.add(new Slice(startQuad, colQuads,
+                                    new AABB(bx0, colMinY, bz0, bx1 + 1, colMaxY + 1, bz1 + 1)));
+                            if (bx0 < allMinX) allMinX = bx0;
+                            if (colMinY < allMinY) allMinY = colMinY;
+                            if (bz0 < allMinZ) allMinZ = bz0;
+                            if (bx1 > allMaxX) allMaxX = bx1;
+                            if (colMaxY > allMaxY) allMaxY = colMaxY;
+                            if (bz1 > allMaxZ) allMaxZ = bz1;
                         }
                     }
+                }
+                if (allMinX <= allMaxX) {
+                    totalWorldBox = new AABB(allMinX, allMinY, allMinZ, allMaxX + 1, allMaxY + 1, allMaxZ + 1);
                 }
             }
             Mesh found = faces.finish();
@@ -874,7 +1100,7 @@ public final class DisplayLight {
                 Mesh wet = water.finish();
                 int hash = Objects.hash(found.hash, wet.hash, grid.cells, Arrays.hashCode(grid.shapes), screen, width,
                         height);
-                return new Found(new Mesh[] {found, wet}, grid, screen, width, height, hash);
+                return new Found(new Mesh[] {found, wet}, sliceList.toArray(new Slice[0]), totalWorldBox, grid, screen, width, height, hash);
             } catch (Throwable failed) {
                 found.close();
                 throw failed;
@@ -961,6 +1187,7 @@ public final class DisplayLight {
         private final BufferBuilder out = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
         /** Of what the vertices are made from: not of their bytes, whose padding is whatever the memory held. */
         private int hash;
+        int quads;
 
         Lighting(DisplayBlock.Screen screen, float width, float height, float range) {
             this.screen = screen;
@@ -1000,6 +1227,7 @@ public final class DisplayLight {
                         .setColor(roughness, f0, (inward + 0.5f) / 255, kind)
                         .setNormal((float) n.x, (float) n.y, (float) n.z);
             }
+            quads++;
         }
 
         /** 0, 1 or 2: {@code d} below, about or above zero. */

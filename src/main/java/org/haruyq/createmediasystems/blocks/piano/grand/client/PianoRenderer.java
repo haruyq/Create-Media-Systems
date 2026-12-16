@@ -19,6 +19,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import org.haruyq.createmediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoBlockEntity;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoFeature;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -58,6 +59,21 @@ final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
         float lid = panels.roof().move(roofTarget, 130);
         var cover = panels.cover();
         float fallboard = cover.move(coverTarget, coverTarget > 0 ? 235 : 58 + .9f * cover.angle);
+        var action = PianoClient.action(piano.target(), combined);
+        if (action.isResting()) {
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, net.minecraft.world.level.block.Block.getId(state));
+            h = BlockMeshCache.hashFloat(h, lid);
+            h = BlockMeshCache.hashFloat(h, fallboard);
+            h = BlockMeshCache.hashInt(h, light);
+            BlockMeshCache.render(piano, pose, buffers, h, (p, b) -> drawPiano(state, PianoAction.REST, lid, fallboard, p, b, light));
+        } else {
+            drawPiano(state, action, lid, fallboard, pose, buffers, light);
+        }
+    }
+
+    private static void drawPiano(net.minecraft.world.level.block.state.BlockState state, PianoAction action,
+                                  float lid, float fallboard, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
         var right = GrandPianoBlock.right(state);
         var up = GrandPianoBlock.up(state);
@@ -74,7 +90,6 @@ final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
             float scale = GrandPianoBlock.FULL_SCALE;
             pose.scale(scale, scale, scale);
         }
-        var action = PianoClient.action(piano.target(), combined);
         new PianoMesh(pose, buffers, light).draw(action, lid, fallboard);
         pose.popPose();
     }

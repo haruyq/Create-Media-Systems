@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.ControlDrag;
 import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.haruyq.createmediasystems.client.QuadOutput;
@@ -253,8 +254,29 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
         boolean near = camera.distanceToSqr(SableCompat.toRenderWorld(mixer.getLevel(), mixer.getBlockPos(),
                 Vec3.atCenterOf(mixer.getBlockPos()))) < TEXT_RANGE * TEXT_RANGE;
         boolean extension = mixer.extension();
-        draw(pose, buffers, light, mixer.getBlockState().getValue(LineMixerBlock.FACING), mixer, extension,
-                mixer.firstChannel(), METERS.computeIfAbsent(mixer, key -> new Meters()).update(mixer, extension), near);
+        Direction facing = mixer.getBlockState().getValue(LineMixerBlock.FACING);
+        int firstChannel = mixer.firstChannel();
+        Meters meters = METERS.computeIfAbsent(mixer, key -> new Meters()).update(mixer, extension);
+        long h = BlockMeshCache.hashInit();
+        h = BlockMeshCache.hashInt(h, facing.ordinal());
+        h = BlockMeshCache.hashBool(h, extension);
+        h = BlockMeshCache.hashInt(h, firstChannel);
+        h = BlockMeshCache.hashBool(h, near);
+        h = BlockMeshCache.hashInt(h, light);
+        int channels = LineMixerBlock.channels(extension);
+        for (int ch = 0; ch < channels; ch++) {
+            h = BlockMeshCache.hashFloat(h, position(mixer, ch));
+            h = BlockMeshCache.hashBool(h, mixer.input(ch) != null);
+            h = BlockMeshCache.hashBool(h, meters.playing[ch]);
+            h = BlockMeshCache.hashInt(h, Math.round(meters.channels[ch] * LAMPS));
+        }
+        if (!extension) {
+            h = BlockMeshCache.hashFloat(h, position(mixer, MASTER));
+            h = BlockMeshCache.hashInt(h, Math.round(meters.left * LAMPS));
+            h = BlockMeshCache.hashInt(h, Math.round(meters.right * LAMPS));
+        }
+        BlockMeshCache.render(mixer, pose, buffers, h, (p, b) ->
+                draw(p, b, light, facing, mixer, extension, firstChannel, meters, near));
     }
 
     /** Both its blocks: the right one is drawn from here too. */

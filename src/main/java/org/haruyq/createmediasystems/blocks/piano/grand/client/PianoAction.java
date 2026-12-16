@@ -53,6 +53,17 @@ final class PianoAction {
         Arrays.fill(pedal, 0);
     }
 
+    /** Whether every key, hammer, damper, string and pedal is completely at rest. */
+    boolean isResting() {
+        for (int i = 0; i < KEYS; i++) {
+            if (key[i] != 0 || hammer[i] != 0 || damper[i] != 0 || ring[i] != 0) return false;
+        }
+        for (int i = 0; i < pedal.length; i++) {
+            if (pedal[i] != 0) return false;
+        }
+        return true;
+    }
+
     void mergeMotion(PianoAction other) {
         for (int i = 0; i < KEYS; i++) {
             key[i] = Math.max(key[i], other.key[i]);
