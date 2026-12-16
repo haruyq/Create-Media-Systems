@@ -278,32 +278,42 @@ public final class StreamSound extends AbstractTickableSoundInstance {
             }
             return feed;
         }
-        if (playsNatively()) {
-            try {
-                String missing = Vlc.missing();
-                if (missing != null) {
-                    throw new IOException(missing);
-                }
-                boolean screen = MediaKind.of(spec.track()) == MediaKind.SCREEN;
-                AudioStream opened = NativeAudio.play(() -> screen ? new ScreenPlayer(spec.video())
-                                : new VlcPlayer(spec.video(), spec.startSeconds()),
-                        spec, requestedAt, () -> released, go);
-                direct = opened;
-                if (released) {
-                    close(opened);
-                }
-                return opened;
-            } catch (IOException | RuntimeException | LinkageError error) {
-                if (!released) {
-                    reportFailure(error instanceof IOException ? error.getMessage()
-                            : "Native playback failed to initialize");
-                    // Silent here, but no longer loading: the source and its other listeners don't wait on this one.
-                    spec.started().accept(0);
-                }
-                stop();
-                return new Silence();
+        return playsNatively() ? openNatively() : openFromApi();
+    }
+
+    private AudioStream openNatively() {
+        try {
+            String missing = Vlc.missing();
+            if (missing != null) {
+                throw new IOException(missing);
             }
+            boolean screen = MediaKind.of(spec.track()) == MediaKind.SCREEN;
+            AudioStream opened = NativeAudio.play(() -> screen ? new ScreenPlayer(spec.video())
+                            : new VlcPlayer(spec.video(), spec.startSeconds()),
+                    spec, requestedAt, () -> released, go);
+            direct = opened;
+            if (released) {
+                close(opened);
+            }
+            return opened;
+        } catch (IOException | RuntimeException | LinkageError error) {
+            if (!released) {
+                reportFailure(error instanceof IOException ? error.getMessage()
+                        : "Native playback failed to initialize");
+                // Silent here, but no longer loading: the source and its other listeners don't wait on this one.
+                spec.started().accept(0);
+            }
+            stop();
+            return new Silence();
         }
+    }
+
+    /**
+     * The API's stream of it. If the API can't start it (down, or refusing the track), a track the native player can
+     * play plays there instead, from yt-dlp on this computer (see NativeMediaResolver): an extension's can't, as only
+     * the API reaches it.
+     */
+    private AudioStream openFromApi() {
         String api = ServerConfig.API_URL.get();
         // Download bytes may be shared; each reader and each physical emitter keeps its OWN media position.
         PcmStream opened = new PcmStream(Feed.read(spec.feedKey(api), spec.startSeconds(),
@@ -317,6 +327,13 @@ public final class StreamSound extends AbstractTickableSoundInstance {
         } else {
             opened.prebuffer();
             IOException failed = opened.failure();
+            if (failed != null && !usesApiAudio(spec.track())) {
+                LogUtils.getLogger().warn("Could not stream {} ({}); playing it natively", spec.request(api, 0),
+                        ApiHttp.reason(failed));
+                stream = null;
+                close(opened);
+                return openNatively();
+            }
             if (failed != null) {
                 LogUtils.getLogger().warn("Could not stream {}", spec.request(api, 0), failed);
                 reportFailure(ApiHttp.reason(failed));
