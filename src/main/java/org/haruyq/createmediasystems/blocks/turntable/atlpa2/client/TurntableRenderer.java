@@ -12,8 +12,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableBlock;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableFeature;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.haruyq.createmediasystems.client.WorldEvents;
@@ -351,24 +353,124 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
         return new AABB(turntable.getBlockPos()).expandTowards(0, 1, 0).inflate(.2);
     }
 
+    /** Distance (blocks) within which clear acrylic uses the live refraction/reflection framebuffer blit. */
+    private static final double ACRYLIC_SHADER_RANGE = 24.0;
+
     @Override
     public void render(TurntableBlock.Entity turntable, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int light, int overlay) {
         if (turntable.getLevel() == null) return;
         TurntableClient.Motion motion = TurntableClient.motion(turntable);
         Direction facing = turntable.getBlockState().getValue(TurntableBlock.FACING);
+        float cover = motion.cover(partialTick);
+        float coverEased = cover * cover * (3 - 2 * cover);
+        float platter = motion.platter(partialTick);
+        float arm = motion.arm(partialTick);
+        float lift = TurntableClient.lift(turntable, partialTick);
+        float lever = TurntableClient.lever(turntable, partialTick);
+        int lamps = !turntable.power() ? 0 : turntable.speed() == TurntableBlock.Speed.RPM_45 ? 0b101 : 0b011;
+        ItemStack record = turntable.record();
+        boolean clientWorld = WorldEvents.isClientWorld(turntable.getLevel());
+        boolean nearAcrylic = clientWorld && SableCompat.toRenderWorld(turntable.getLevel(), turntable.getBlockPos(),
+                Vec3.atCenterOf(turntable.getBlockPos())).distanceToSqr(
+                Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) <= ACRYLIC_SHADER_RANGE * ACRYLIC_SHADER_RANGE;
+        // Only in the world and within close viewing range are a vertex's place and normal worth a full-screen
+        // framebuffer blit + world survey; farther out, the fallback translucent pass looks identical at < 15px.
+        boolean world = nearAcrylic && !(IrisCompat.loaded() && veiled(turntable));
+        boolean spinning = turntable.power() && !record.isEmpty();
+        if (BlockMeshCache.canCache(turntable, buffers)) {
+            int recordHash = record.isEmpty() ? 0 : ItemStack.hashItemAndComponents(record);
+            if (!spinning) {
+                long h = BlockMeshCache.hashInit();
+                h = BlockMeshCache.hashInt(h, facing.ordinal());
+                h = BlockMeshCache.hashBool(h, world);
+                h = BlockMeshCache.hashFloat(h, platter);
+                h = BlockMeshCache.hashFloat(h, arm);
+                h = BlockMeshCache.hashFloat(h, lift);
+                h = BlockMeshCache.hashFloat(h, lever);
+                h = BlockMeshCache.hashFloat(h, coverEased);
+                h = BlockMeshCache.hashInt(h, lamps);
+                h = BlockMeshCache.hashInt(h, recordHash);
+                h = BlockMeshCache.hashInt(h, light);
+                h = BlockMeshCache.hashInt(h, overlay);
+                // When !world, cache BOTH solid and fallback translucent parts; when world, cache solid parts only.
+                BlockMeshCache.render(turntable, 0, pose, buffers, h, (p, b) -> {
+                    p.pushPose();
+                    p.translate(.5, 0, .5);
+                    p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                    p.translate(-.5, 0, -.5);
+                    drawParts(p, b, false, true, true, !world, light, overlay, record, platter, arm, lift, lever, coverEased, lamps);
+                    p.popPose();
+                });
+            } else {
+                // Slot 0: static solid deck (does not depend on platter rotation).
+                long deckHash = BlockMeshCache.hashInit();
+                deckHash = BlockMeshCache.hashInt(deckHash, facing.ordinal());
+                deckHash = BlockMeshCache.hashFloat(deckHash, arm);
+                deckHash = BlockMeshCache.hashFloat(deckHash, lift);
+                deckHash = BlockMeshCache.hashFloat(deckHash, lever);
+                deckHash = BlockMeshCache.hashFloat(deckHash, coverEased);
+                deckHash = BlockMeshCache.hashInt(deckHash, lamps);
+                deckHash = BlockMeshCache.hashInt(deckHash, light);
+                deckHash = BlockMeshCache.hashInt(deckHash, overlay);
+                BlockMeshCache.render(turntable, 0, pose, buffers, deckHash, (p, b) -> {
+                    p.pushPose();
+                    p.translate(.5, 0, .5);
+                    p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                    p.translate(-.5, 0, -.5);
+                    drawParts(p, b, false, true, false, false, light, overlay, ItemStack.EMPTY, 0f, arm, lift, lever, coverEased, lamps);
+                    p.popPose();
+                });
+                // Slot 1: static vinyl record mesh rotated in place around the spindle by -platter.
+                long recHash = BlockMeshCache.hashInit();
+                recHash = BlockMeshCache.hashInt(recHash, recordHash);
+                recHash = BlockMeshCache.hashInt(recHash, light);
+                recHash = BlockMeshCache.hashInt(recHash, overlay);
+                pose.pushPose();
+                pose.translate(.5, 0, .5);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                pose.translate(CENTER_X / 16.0 - .5, 0, CENTER_Z / 16.0 - .5);
+                pose.mulPose(Axis.YP.rotationDegrees(-platter));
+                BlockMeshCache.render(turntable, 1, pose, buffers, recHash, (p, b) -> {
+                    p.pushPose();
+                    p.scale(1 / 16f, 1 / 16f, 1 / 16f);
+                    p.translate(-CENTER_X, 0, -CENTER_Z);
+                    record(p.last(), b.getBuffer(Sheets.cutoutBlockSheet()), record, light, overlay);
+                    p.popPose();
+                });
+                pose.popPose();
+                // Slot 2: fallback translucent acrylic drawn AFTER the opaque record (preserves exact depth/blend order).
+                if (!world) {
+                    long clearHash = BlockMeshCache.hashInit();
+                    clearHash = BlockMeshCache.hashInt(clearHash, facing.ordinal());
+                    clearHash = BlockMeshCache.hashFloat(clearHash, coverEased);
+                    clearHash = BlockMeshCache.hashInt(clearHash, light);
+                    clearHash = BlockMeshCache.hashInt(clearHash, overlay);
+                    BlockMeshCache.render(turntable, 2, pose, buffers, clearHash, (p, b) -> {
+                        p.pushPose();
+                        p.translate(.5, 0, .5);
+                        p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                        p.translate(-.5, 0, -.5);
+                        drawParts(p, b, false, false, false, true, light, overlay, ItemStack.EMPTY, 0f, arm, lift, lever, coverEased, lamps);
+                        p.popPose();
+                    });
+                }
+            }
+            if (world) {
+                pose.pushPose();
+                pose.translate(.5, 0, .5);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                pose.translate(-.5, 0, -.5);
+                drawParts(pose, buffers, true, false, false, true, light, overlay, record, platter, arm, lift, lever, coverEased, lamps);
+                pose.popPose();
+            }
+            return;
+        }
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
         pose.translate(-.5, 0, -.5);
-        float cover = motion.cover(partialTick);
-        // Only in the world, seen by the player, are a vertex's place and normal what the acrylic shader takes them for.
-        boolean world = WorldEvents.isClientWorld(turntable.getLevel())
-                && !(IrisCompat.loaded() && veiled(turntable));
-        draw(pose, buffers, world, light, overlay, turntable.record(), motion.platter(partialTick), motion.arm(partialTick),
-                TurntableClient.lift(turntable, partialTick), TurntableClient.lever(turntable, partialTick),
-                cover * cover * (3 - 2 * cover),
-                !turntable.power() ? 0 : turntable.speed() == TurntableBlock.Speed.RPM_45 ? 0b101 : 0b011);
+        draw(pose, buffers, world, light, overlay, record, platter, arm, lift, lever, coverEased, lamps);
         pose.popPose();
     }
 
@@ -416,38 +518,51 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     private static void draw(PoseStack pose, MultiBufferSource buffers, boolean world, int light, int overlay,
                              ItemStack record, float platter, float arm, float lift, float lever, float cover,
                              int lamps) {
+        drawParts(pose, buffers, world, true, true, true, light, overlay, record, platter, arm, lift, lever, cover, lamps);
+    }
+
+    private static void drawParts(PoseStack pose, MultiBufferSource buffers, boolean world, boolean drawDeck,
+                                  boolean drawRecord, boolean drawClear, int light, int overlay, ItemStack record,
+                                  float platter, float arm, float lift, float lever, float cover, int lamps) {
         pose.pushPose();
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         PoseStack.Pose deck = pose.last().copy();
-        PoseStack.Pose turning = turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter);
-        // The arm swings about its pillar, and its head rises about the pivot's crossways axis.
-        pose.pushPose();
-        pose.translate(PIVOT_X, PIVOT_Y, PIVOT_Z);
-        pose.mulPose(Axis.YP.rotationDegrees(-arm));
-        pose.mulPose(Axis.XP.rotationDegrees(-LIFT_DEGREES * lift));
-        pose.translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z);
-        PoseStack.Pose swung = pose.last().copy();
-        pose.popPose();
-        PoseStack.Pose raised = turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever);
-        PoseStack.Pose opened = turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover);
+        PoseStack.Pose turning = drawRecord && !record.isEmpty() ? turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter) : null;
+        PoseStack.Pose swung = null;
+        if (drawDeck) {
+            // The arm swings about its pillar, and its head rises about the pivot's crossways axis.
+            pose.pushPose();
+            pose.translate(PIVOT_X, PIVOT_Y, PIVOT_Z);
+            pose.mulPose(Axis.YP.rotationDegrees(-arm));
+            pose.mulPose(Axis.XP.rotationDegrees(-LIFT_DEGREES * lift));
+            pose.translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z);
+            swung = pose.last().copy();
+            pose.popPose();
+        }
+        PoseStack.Pose raised = drawDeck ? turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever) : null;
+        PoseStack.Pose opened = (drawDeck || drawClear) ? turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover) : null;
         pose.popPose();
 
         TextureAtlasSprite sprite = sprite(TEXTURE);
-        VertexConsumer solid = buffers.getBuffer(Sheets.cutoutBlockSheet());
-        BASE.draw(deck, solid, sprite, light, overlay);
-        ARM.draw(swung, solid, sprite, light, overlay);
-        CUE.draw(raised, solid, sprite, light, overlay);
-        COVER.draw(opened, solid, sprite, light, overlay);
-        for (int i = 0; i < LAMPS.length; i++) {
-            if ((lamps >> i & 1) != 0) {
-                LAMPS[i].draw(deck, solid, sprite, LightTexture.FULL_BRIGHT, overlay);
+        if (drawDeck || (drawRecord && !record.isEmpty())) {
+            VertexConsumer solid = buffers.getBuffer(Sheets.cutoutBlockSheet());
+            if (drawDeck) {
+                BASE.draw(deck, solid, sprite, light, overlay);
+                ARM.draw(swung, solid, sprite, light, overlay);
+                CUE.draw(raised, solid, sprite, light, overlay);
+                COVER.draw(opened, solid, sprite, light, overlay);
+                for (int i = 0; i < LAMPS.length; i++) {
+                    if ((lamps >> i & 1) != 0) {
+                        LAMPS[i].draw(deck, solid, sprite, LightTexture.FULL_BRIGHT, overlay);
+                    }
+                }
+            }
+            if (drawRecord && !record.isEmpty()) {
+                record(turning, solid, record, light, overlay);
             }
         }
-        if (!record.isEmpty()) {
-            record(turning, solid, record, light, overlay);
-        }
 
-        if (world && IrisCompat.shadowPass()) {
+        if (!drawClear || (world && IrisCompat.shadowPass())) {
             // A shader pack's shadow map, drawn from the sun: clear acrylic casts no shadow.
             return;
         }

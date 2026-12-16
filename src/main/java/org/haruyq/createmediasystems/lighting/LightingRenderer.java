@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.SurfaceLight;
 import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.QuadOutput;
@@ -293,22 +294,25 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         Matrix4f head = new Matrix4f(yoke).translate(0, pivot, 0).rotateX((float) Math.toRadians(-tilt));
         Matrix4f model = new Matrix4f(pose.last().pose());
         // The console's own brushed frame and riveted casing, so fixtures and console read as one set.
+        // Group all CONSOLE_FRAME boxes before CONSOLE_CASING to minimize BufferSource flushes per fixture.
+        Matrix4f modelYoke = new Matrix4f(model).mul(yoke);
+        Matrix4f modelHead = new Matrix4f(model).mul(head);
         VertexConsumer metal = new QuadOutput(buffers, CONSOLE_FRAME);
         VertexConsumer casing = new QuadOutput(buffers, CONSOLE_CASING);
-        box(metal, new Matrix4f(model).mul(yoke), -0.35f, 0.13f, -0.13f, 0.35f, 0.22f, 0.13f, 0x9A9CA8, light);
+        box(metal, modelYoke, -0.35f, 0.13f, -0.13f, 0.35f, 0.22f, 0.13f, 0x9A9CA8, light);
         if (bar) {
             // Two posts up to the bar's pivot, and the bar across the whole block, so a row of them reads as one.
-            box(metal, new Matrix4f(model).mul(yoke), -0.33f, 0.22f, -0.04f, -0.27f, pivot, 0.04f, 0x9A9CA8, light);
-            box(metal, new Matrix4f(model).mul(yoke), 0.27f, 0.22f, -0.04f, 0.33f, pivot, 0.04f, 0x9A9CA8, light);
-            box(casing, new Matrix4f(model).mul(head), -0.5f, -0.09f, -0.1f, 0.5f, 0.09f, 0.11f, 0xFFFFFF, light);
-            box(metal, new Matrix4f(model).mul(head), -0.5f, -0.1f, front, 0.5f, 0.1f, -0.085f, 0xB1B3BE, light);
+            box(metal, modelYoke, -0.33f, 0.22f, -0.04f, -0.27f, pivot, 0.04f, 0x9A9CA8, light);
+            box(metal, modelYoke, 0.27f, 0.22f, -0.04f, 0.33f, pivot, 0.04f, 0x9A9CA8, light);
+            box(metal, modelHead, -0.5f, -0.1f, front, 0.5f, 0.1f, -0.085f, 0xB1B3BE, light);
+            box(casing, modelHead, -0.5f, -0.09f, -0.1f, 0.5f, 0.09f, 0.11f, 0xFFFFFF, light);
         } else {
-            box(metal, new Matrix4f(model).mul(yoke), -0.39f, 0.13f, -0.13f, -0.29f, 0.66f, 0.13f, 0x9A9CA8, light);
-            box(metal, new Matrix4f(model).mul(yoke), 0.29f, 0.13f, -0.13f, 0.39f, 0.66f, 0.13f, 0x9A9CA8, light);
-            box(casing, new Matrix4f(model).mul(head), -0.3f, -0.24f, -0.31f, 0.3f, 0.24f, 0.29f, 0xFFFFFF, light);
-            box(metal, new Matrix4f(model).mul(head), -0.335f, -0.265f, front, 0.335f, 0.265f, -0.285f, 0xB1B3BE, light);
-            box(metal, new Matrix4f(model).mul(yoke), -0.42f, 0.47f, -0.1f, -0.375f, 0.65f, 0.1f, 0xE5BC55, light);
-            box(metal, new Matrix4f(model).mul(yoke), 0.375f, 0.47f, -0.1f, 0.42f, 0.65f, 0.1f, 0xE5BC55, light);
+            box(metal, modelYoke, -0.39f, 0.13f, -0.13f, -0.29f, 0.66f, 0.13f, 0x9A9CA8, light);
+            box(metal, modelYoke, 0.29f, 0.13f, -0.13f, 0.39f, 0.66f, 0.13f, 0x9A9CA8, light);
+            box(metal, modelYoke, -0.42f, 0.47f, -0.1f, -0.375f, 0.65f, 0.1f, 0xE5BC55, light);
+            box(metal, modelYoke, 0.375f, 0.47f, -0.1f, 0.42f, 0.65f, 0.1f, 0xE5BC55, light);
+            box(metal, modelHead, -0.335f, -0.265f, front, 0.335f, 0.265f, -0.285f, 0xB1B3BE, light);
+            box(casing, modelHead, -0.3f, -0.24f, -0.31f, 0.3f, 0.24f, 0.29f, 0xFFFFFF, light);
         }
         // A shader pack drawing its shadow map: the body only, no light.
         if (IrisCompat.shadowPass()) {
@@ -347,7 +351,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                 beat(console, audio, level.getGameTime()) * 31L + lamp.group(), group.motion == Motion.RANDOM));
         VertexConsumer screen = new QuadOutput(buffers, QuadOutput.FLAT);
         double lens = front - 0.002;
-        quad(screen, new Matrix4f(model).mul(head), new Vec3(-spec.lensWidth(), -spec.lensHeight(), lens),
+        quad(screen, modelHead, new Vec3(-spec.lensWidth(), -spec.lensHeight(), lens),
                 new Vec3(spec.lensWidth(), -spec.lensHeight(), lens), new Vec3(spec.lensWidth(), spec.lensHeight(), lens),
                 new Vec3(-spec.lensWidth(), spec.lensHeight(), lens), strength > 0 && !dark ? color : 0x163340, 255);
         if (strength <= 0.001f) {
@@ -784,6 +788,74 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             if (!console.formed || console.controller() != console || IrisCompat.shadowPass()) {
                 return;
             }
+            ConsolePage page = LightingConsolePage.showing(console);
+            var hovered = LightingControls.hovered(console);
+            var activated = LightingControls.activated(console);
+            if (page != null) {
+                drawConsole(console, pose, buffers, light, page, hovered, activated);
+                return;
+            }
+            long h = hashConsole(console, light, hovered, activated);
+            BlockMeshCache.render(console, pose, buffers, h, (p, b) ->
+                    drawConsole(console, p, b, light, null, hovered, activated));
+        }
+
+        private static long hashConsole(LightingConsoleBlock.Entity console, int light,
+                                        LightingControls.Hit hovered, LightingControls.Hit activated) {
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, console.getBlockState().getValue(LightingConsoleBlock.FACING).ordinal());
+            h = BlockMeshCache.hashInt(h, light);
+            var settings = console.settings;
+            h = BlockMeshCache.hashBool(h, settings.enabled);
+            h = BlockMeshCache.hashFloat(h, settings.master);
+            h = BlockMeshCache.hashInt(h, settings.selectedGroup);
+            h = BlockMeshCache.hashInt(h, settings.selectedColor);
+            boolean custom = LightingControls.customPresets(console);
+            h = BlockMeshCache.hashBool(h, custom);
+            h = BlockMeshCache.hashBool(h, LightingControls.saving(console));
+            for (int i = 0; i < LightingSettings.PRESETS; i++) {
+                h = BlockMeshCache.hashBool(h, console.presets[i] != null);
+                if (custom && console.presets[i] != null) {
+                    h = BlockMeshCache.hashInt(h, LightingControls.presetName(console, i).getString().hashCode());
+                }
+            }
+            for (int i = 0; i < LightingSettings.GROUPS; i++) {
+                var g = settings.groups[i];
+                h = BlockMeshCache.hashFloat(h, g.brightness);
+                h = BlockMeshCache.hashInt(h, g.colors[0]);
+                h = BlockMeshCache.hashInt(h, console.groupSize(i));
+            }
+            var sel = settings.selected();
+            h = BlockMeshCache.hashInt(h, sel.colorCount);
+            for (int i = 0; i < LightingSettings.COLORS; i++) {
+                h = BlockMeshCache.hashInt(h, sel.colors[i]);
+            }
+            h = BlockMeshCache.hashInt(h, sel.mapping.ordinal());
+            h = BlockMeshCache.hashInt(h, sel.colorMode.ordinal());
+            h = BlockMeshCache.hashInt(h, sel.motion.ordinal());
+            h = BlockMeshCache.hashInt(h, sel.pattern.ordinal());
+            h = BlockMeshCache.hashInt(h, sel.audioBand.ordinal());
+            h = BlockMeshCache.hashBool(h, sel.audio);
+            h = BlockMeshCache.hashBool(h, sel.colorCycle);
+            h = BlockMeshCache.hashFloat(h, sel.range);
+            h = BlockMeshCache.hashFloat(h, sel.spread);
+            h = BlockMeshCache.hashFloat(h, sel.speed);
+            h = BlockMeshCache.hashFloat(h, sel.pan);
+            h = BlockMeshCache.hashFloat(h, sel.tilt);
+            h = BlockMeshCache.hashFloat(h, sel.strobe);
+            h = BlockMeshCache.hashInt(h, sel.chase);
+            h = BlockMeshCache.hashBool(h, sel.chaseStep);
+            h = BlockMeshCache.hashInt(h, sel.target == null ? 0 : sel.target.hashCode());
+            h = BlockMeshCache.hashInt(h, console.audioSource() == null ? 0 : console.audioSource().hashCode());
+            h = BlockMeshCache.hashInt(h, console.videoSource() == null ? 0 : console.videoSource().hashCode());
+            h = BlockMeshCache.hashInt(h, hovered == null ? 0 : hovered.hashCode());
+            h = BlockMeshCache.hashInt(h, activated == null ? 0 : activated.hashCode());
+            return h;
+        }
+
+        private static void drawConsole(LightingConsoleBlock.Entity console, PoseStack pose, MultiBufferSource buffers,
+                                        int light, @Nullable ConsolePage page,
+                                        LightingControls.Hit hovered, LightingControls.Hit activated) {
             Matrix4f matrix = new Matrix4f(pose.last().pose()).translate(0.5f, 0, 0.5f)
                     .rotateY((float) Math.toRadians(180 - console.getBlockState().getValue(LightingConsoleBlock.FACING).toYRot()))
                     .scale(-1, 1, 1)
@@ -793,8 +865,6 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             VertexConsumer ink = new QuadOutput(buffers, QuadOutput.FLAT);
             var settings = console.settings;
             var selected = settings.selected();
-            var hovered = LightingControls.hovered(console);
-            var activated = LightingControls.activated(console);
             for (int bay = 0; bay < ConsoleLayout.BAYS; bay++) {
                 deck(plate, metal, matrix, bay, light);
                 monitor(ink, matrix, bay, 0.055f, 0.945f, ConsoleLayout.MONITOR_BOTTOM, ConsoleLayout.MONITOR_TOP, 0x0B101C, 0.006f);
@@ -808,7 +878,6 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
             }
             // The left bay, group faders and group list, is the console's own, unless a page takes it too: the right
             // three are another mod's page while one is active.
-            ConsolePage page = LightingConsolePage.showing(console);
             if (page == null || !page.ownsLeftBay()) {
                 for (int i = 0; i < LightingSettings.GROUPS; i++) {
                     float x = ConsoleLayout.groupFaderX(i);

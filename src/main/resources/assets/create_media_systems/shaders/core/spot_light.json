@@ -19,7 +19,6 @@
         { "name": "Shade", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "Shadowed", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "Occupancy", "type": "int", "count": 1, "values": [ 7 ] },
-        { "name": "CoarseOccupancy", "type": "int", "count": 1, "values": [ 8 ] },
         { "name": "ShadowAtlas", "type": "int", "count": 1, "values": [ 6 ] },
         { "name": "ShadowTile", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 1.0 ] },
         { "name": "ShadowRight", "type": "float", "count": 3, "values": [ 1.0, 0.0, 0.0 ] },

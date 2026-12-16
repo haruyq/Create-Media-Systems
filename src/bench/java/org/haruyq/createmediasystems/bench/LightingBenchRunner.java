@@ -83,14 +83,15 @@ public final class LightingBenchRunner {
     private static final String LABEL = System.getProperty("cms.bench.label", "");
     private static final String OUT_PROP = System.getProperty("cms.bench.out", "");
     private static final String SCENARIOS_PROP = System.getProperty("cms.bench.scenarios", "");
+    private static final String WORLD_SRC_PROP = System.getProperty("cms.bench.worldSrc", "");
     private static final boolean ENABLED = !OUT_PROP.isBlank();
 
     private static final int WARMUP_FRAMES = 45;
     private static final int MEASURE_FRAMES = 180;
     private static final int MAX_SETTLE_TICKS = 240; // 12s safety cap
     private static final int GPU_RING = 6;
-    private static final int WINDOW_W = 1280;
-    private static final int WINDOW_H = 720;
+    private static final int WINDOW_W = Integer.parseInt(System.getProperty("cms.bench.width", "1280"));
+    private static final int WINDOW_H = Integer.parseInt(System.getProperty("cms.bench.height", "720"));
 
     private enum State {
         IDLE, LAUNCHING_WORLD, WAIT_WORLD, BUILDING_WORLD, WAIT_BUILD,
@@ -107,8 +108,17 @@ public final class LightingBenchRunner {
             boolean expectStageLights,
             boolean expectDisplays,
             boolean expectSceneLights,
-            int expectedLights
-    ) {}
+            int expectedLights,
+            GameType gameMode,
+            int renderDistance,
+            boolean fastGraphics
+    ) {
+        Scenario(String id, CameraPose camera, List<BlockPos> displayAnchors, ResourceLocation displayTexture,
+                 boolean expectStageLights, boolean expectDisplays, boolean expectSceneLights, int expectedLights) {
+            this(id, camera, displayAnchors, displayTexture, expectStageLights, expectDisplays, expectSceneLights,
+                    expectedLights, GameType.SPECTATOR, 8, false);
+        }
+    }
 
     private static final List<SceneLights.Handle> activeSceneHandles = new ArrayList<>();
     private static final List<SceneLights.Handle> switchCeilingHandles = new ArrayList<>();
@@ -131,6 +141,12 @@ public final class LightingBenchRunner {
     private static double settleMs;
     private static int frameCount;
     private static long lastFrameNs;
+    private static long framePreNs;
+    private static long afterEntitiesNs;
+    private static long afterBeNs;
+    private static long afterDisplayNs;
+    private static long afterTripwireNs;
+    private static long framePostNs;
     private static long cpuBeStartNs;
     private static double lastCpuLightingMs;
 
@@ -139,6 +155,15 @@ public final class LightingBenchRunner {
     private static final List<Double> gpuLightSamples = new ArrayList<>(MEASURE_FRAMES);
     private static final List<Double> gpuPostEntitySamples = new ArrayList<>(MEASURE_FRAMES);
     private static final List<Double> cpuLightSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuPreEntSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuBeOnlySamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuDisplayOnlySamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuPostDispSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuPostTripSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> cpuSwapSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final List<Double> gpuDisplayElapsedSamples = new ArrayList<>(MEASURE_FRAMES);
+    private static final int[] qDisplayElapsed = new int[GPU_RING];
+    private static final boolean[] qDisplayElapsedRecorded = new boolean[GPU_RING];
     private static final Map<String, Map<String, Object>> results = new LinkedHashMap<>();
 
     // Non-stalling GL_TIMESTAMP ring buffers
@@ -148,9 +173,11 @@ public final class LightingBenchRunner {
     private static final int[] qFrameEnd = new int[GPU_RING];
     private static final int[] qPostEntStart = new int[GPU_RING];
     private static final int[] qLightStart = new int[GPU_RING];
+    private static final int[] qDisplayEnd = new int[GPU_RING];
     private static final int[] qLightEnd = new int[GPU_RING];
     private static final boolean[] qRecorded = new boolean[GPU_RING];
     private static final boolean[] qLightRecorded = new boolean[GPU_RING];
+    private static final List<Double> gpuDisplaySamples = new ArrayList<>(MEASURE_FRAMES);
     private static int gpuRingCursor;
     private static boolean inFrameTimer;
     private static boolean inLightTimer;
@@ -160,6 +187,7 @@ public final class LightingBenchRunner {
     private static final List<BlockPos> stageDisplays = List.of();
     private static final List<BlockPos> cinemaDisplays = new ArrayList<>();
     private static final List<BlockPos> atriumDisplays = new ArrayList<>();
+    private static final List<BlockPos> outdoorDisplays = new ArrayList<>();
 
     private LightingBenchRunner() {}
 
@@ -189,6 +217,18 @@ public final class LightingBenchRunner {
     }
 
     private static void launchFlatWorld(Minecraft mc, TitleScreen screen) {
+        if (!WORLD_SRC_PROP.isBlank()) {
+            String worldName = "cms_user_repro";
+            Path srcDir = Path.of(WORLD_SRC_PROP);
+            Path saveDir = mc.gameDirectory.toPath().resolve("saves").resolve(worldName);
+            deleteRecursively(saveDir);
+            copyRecursively(srcDir, saveDir);
+            try { Files.deleteIfExists(saveDir.resolve("session.lock")); } catch (IOException ignored) {}
+            LOG.info("[CMS-BENCH] Opening copied user world '{}' from '{}' (label={})", worldName, srcDir, LABEL);
+            mc.createWorldOpenFlows().openWorld(worldName, () -> LOG.warn("[CMS-BENCH] openWorld cancelled"));
+            state = State.WAIT_WORLD;
+            return;
+        }
         String worldName = "cms_lighting_bench";
         Path saveDir = mc.gameDirectory.toPath().resolve("saves").resolve(worldName);
         deleteRecursively(saveDir);
@@ -203,6 +243,28 @@ public final class LightingBenchRunner {
                         .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                 screen);
         state = State.WAIT_WORLD;
+    }
+
+    private static void copyRecursively(Path src, Path dst) {
+        try (Stream<Path> walk = Files.walk(src)) {
+            walk.forEach(p -> {
+                try {
+                    Path rel = src.relativize(p);
+                    if (rel.toString().equals("session.lock")) return;
+                    Path target = dst.resolve(rel);
+                    if (Files.isDirectory(p)) {
+                        Files.createDirectories(target);
+                    } else {
+                        Files.createDirectories(target.getParent());
+                        Files.copy(p, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch (IOException e) {
+                    LOG.warn("[CMS-BENCH] Copy skip {}: {}", p, e.getMessage());
+                }
+            });
+        } catch (IOException e) {
+            LOG.error("[CMS-BENCH] Failed to copy world from {}", src, e);
+        }
     }
 
     private static void deleteRecursively(Path dir) {
@@ -234,7 +296,15 @@ public final class LightingBenchRunner {
                 worldBuilt = false;
                 MinecraftServer server = mc.getSingleplayerServer();
                 server.execute(() -> {
-                    buildBenchmarkWorld(server);
+                    if (WORLD_SRC_PROP.isBlank()) {
+                        buildBenchmarkWorld(server);
+                    } else {
+                        ServerLevel overworld = server.overworld();
+                        overworld.setDayTime(18000L);
+                        overworld.setWeatherParameters(1_000_000, 0, false, false);
+                        overworld.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+                        LOG.info("[CMS-BENCH] Prepared copied user world at time 18000.");
+                    }
                     worldBuilt = true;
                 });
                 state = State.WAIT_BUILD;
@@ -270,7 +340,16 @@ public final class LightingBenchRunner {
                 current = scenarios.get(scenarioIndex);
                 LOG.info("[CMS-BENCH] === Starting scenario '{}' ({}/{}) ===",
                         current.id(), scenarioIndex + 1, scenarios.size());
-                teleportServerPlayer(mc, current.camera());
+                mc.options.renderDistance().set(current.renderDistance());
+                mc.options.graphicsMode().set(current.fastGraphics()
+                        ? net.minecraft.client.GraphicsStatus.FAST : net.minecraft.client.GraphicsStatus.FANCY);
+                mc.options.fov().set(current.id().startsWith("user_") ? 100 : 70);
+                if (!WORLD_SRC_PROP.isBlank() && mc.getSingleplayerServer() != null) {
+                    long targetTime = "user_studio_closeup".equals(current.id()) ? 6000L : 18000L;
+                    MinecraftServer srv = mc.getSingleplayerServer();
+                    srv.execute(() -> srv.overworld().setDayTime(targetTime));
+                }
+                teleportServerPlayer(mc, current.camera(), current.gameMode());
                 lockCamera(mc, current.camera());
                 waitTicks = 0;
                 settleTicks = 0;
@@ -303,8 +382,17 @@ public final class LightingBenchRunner {
                     wallFrameSamples.clear();
                     gpuFrameSamples.clear();
                     gpuLightSamples.clear();
+                    gpuDisplaySamples.clear();
+                    gpuDisplayElapsedSamples.clear();
                     gpuPostEntitySamples.clear();
                     cpuLightSamples.clear();
+                    cpuPreEntSamples.clear();
+                    cpuBeOnlySamples.clear();
+                    cpuDisplayOnlySamples.clear();
+                    cpuPostDispSamples.clear();
+                    cpuPostTripSamples.clear();
+                    cpuSwapSamples.clear();
+                    framePostNs = 0;
                     lastFrameNs = 0;
                     state = State.WARMUP;
                 }
@@ -340,6 +428,10 @@ public final class LightingBenchRunner {
         ensureGpuTimers();
         if (state == State.WARMUP || state == State.MEASURE) {
             long now = System.nanoTime();
+            framePreNs = now;
+            if (state == State.MEASURE && framePostNs != 0) {
+                cpuSwapSamples.add((now - framePostNs) / 1e6);
+            }
             if (state == State.MEASURE && lastFrameNs != 0) {
                 wallFrameSamples.add((now - lastFrameNs) / 1e6);
             }
@@ -359,13 +451,21 @@ public final class LightingBenchRunner {
                                 && GL15.glGetQueryObjecti(qLightEnd[slot], GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
                             long pe = GL33.glGetQueryObjectui64(qPostEntStart[slot], GL15.GL_QUERY_RESULT);
                             long ls = GL33.glGetQueryObjectui64(qLightStart[slot], GL15.GL_QUERY_RESULT);
+                            long de = GL33.glGetQueryObjectui64(qDisplayEnd[slot], GL15.GL_QUERY_RESULT);
                             long le = GL33.glGetQueryObjectui64(qLightEnd[slot], GL15.GL_QUERY_RESULT);
+                            if (de >= ls) gpuDisplaySamples.add((de - ls) / 1e6);
                             if (le >= ls) gpuLightSamples.add((le - ls) / 1e6);
                             if (le >= pe) gpuPostEntitySamples.add((le - pe) / 1e6);
+                        }
+                        if (qDisplayElapsedRecorded[slot]
+                                && GL15.glGetQueryObjecti(qDisplayElapsed[slot], GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
+                            long el = GL33.glGetQueryObjectui64(qDisplayElapsed[slot], GL15.GL_QUERY_RESULT);
+                            gpuDisplayElapsedSamples.add(el / 1e6);
                         }
                     }
                     qRecorded[slot] = false;
                     qLightRecorded[slot] = false;
+                    qDisplayElapsedRecorded[slot] = false;
                 }
                 GL33.glQueryCounter(qFrameStart[slot], GL33.GL_TIMESTAMP);
                 inFrameTimer = true;
@@ -378,11 +478,16 @@ public final class LightingBenchRunner {
     public static void onRenderStagePostEntities(RenderLevelStageEvent event) {
         if (!ENABLED || current == null) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            long now = System.nanoTime();
+            afterEntitiesNs = now;
+            if (state == State.MEASURE && framePreNs != 0) {
+                cpuPreEntSamples.add((now - framePreNs) / 1e6);
+            }
             if (inFrameTimer && gpuTimersSupported) {
                 int slot = gpuRingCursor % GPU_RING;
                 GL33.glQueryCounter(qPostEntStart[slot], GL33.GL_TIMESTAMP);
             }
-            cpuBeStartNs = System.nanoTime();
+            cpuBeStartNs = now;
         }
     }
 
@@ -390,20 +495,39 @@ public final class LightingBenchRunner {
     public static void onRenderStageAfterBlockEntitiesPre(RenderLevelStageEvent event) {
         if (!ENABLED || current == null) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            long t0 = System.nanoTime();
+            afterBeNs = t0;
+            if (state == State.MEASURE && afterEntitiesNs != 0) {
+                cpuBeOnlySamples.add((t0 - afterEntitiesNs) / 1e6);
+            }
+            boolean elapsedBegun = false;
+            int elapsedSlot = gpuRingCursor % GPU_RING;
             if (inFrameTimer && gpuTimersSupported) {
-                int slot = gpuRingCursor % GPU_RING;
-                GL33.glQueryCounter(qLightStart[slot], GL33.GL_TIMESTAMP);
+                GL33.glQueryCounter(qLightStart[elapsedSlot], GL33.GL_TIMESTAMP);
+                GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, qDisplayElapsed[elapsedSlot]);
+                elapsedBegun = true;
                 inLightTimer = true;
             }
-            long t0 = System.nanoTime();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && !current.displayAnchors().isEmpty()) {
                 DisplayLightBenchBridge.renderDisplays(
                         mc.level, current.displayAnchors(), current.displayTexture(),
                         event.getModelViewMatrix(), event.getProjectionMatrix(),
-                        event.getCamera().getPosition(), 1.0f);
+                        event.getCamera().getPosition(), current.expectDisplays() ? 1.0f : 0.0f);
             }
-            lastCpuLightingMs = (System.nanoTime() - t0) / 1e6;
+            if (elapsedBegun) {
+                GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
+                qDisplayElapsedRecorded[elapsedSlot] = true;
+            }
+            if (inLightTimer && gpuTimersSupported) {
+                GL33.glQueryCounter(qDisplayEnd[elapsedSlot], GL33.GL_TIMESTAMP);
+            }
+            long t1 = System.nanoTime();
+            afterDisplayNs = t1;
+            lastCpuLightingMs = (t1 - t0) / 1e6;
+            if (state == State.MEASURE) {
+                cpuDisplayOnlySamples.add(lastCpuLightingMs);
+            }
         }
     }
 
@@ -411,6 +535,11 @@ public final class LightingBenchRunner {
     public static void onRenderStageAfterTranslucent(RenderLevelStageEvent event) {
         if (!ENABLED || current == null) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
+            long now = System.nanoTime();
+            afterTripwireNs = now;
+            if (state == State.MEASURE && afterDisplayNs != 0) {
+                cpuPostDispSamples.add((now - afterDisplayNs) / 1e6);
+            }
             if (inLightTimer && gpuTimersSupported) {
                 int slot = gpuRingCursor % GPU_RING;
                 GL33.glQueryCounter(qLightEnd[slot], GL33.GL_TIMESTAMP);
@@ -418,7 +547,7 @@ public final class LightingBenchRunner {
                 inLightTimer = false;
             }
             if (cpuBeStartNs != 0) {
-                double totalBandCpu = (System.nanoTime() - cpuBeStartNs) / 1e6;
+                double totalBandCpu = (now - cpuBeStartNs) / 1e6;
                 if (state == State.MEASURE) {
                     cpuLightSamples.add(Math.max(lastCpuLightingMs, totalBandCpu));
                 }
@@ -430,6 +559,11 @@ public final class LightingBenchRunner {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderFramePost(RenderFrameEvent.Post event) {
         if (!ENABLED) return;
+        long now = System.nanoTime();
+        if (state == State.MEASURE && afterTripwireNs != 0) {
+            cpuPostTripSamples.add((now - afterTripwireNs) / 1e6);
+        }
+        framePostNs = now;
         if (inFrameTimer && gpuTimersSupported) {
             int slot = gpuRingCursor % GPU_RING;
             GL33.glQueryCounter(qFrameEnd[slot], GL33.GL_TIMESTAMP);
@@ -446,10 +580,20 @@ public final class LightingBenchRunner {
                 wallFrameSamples.clear();
                 gpuFrameSamples.clear();
                 gpuLightSamples.clear();
+                gpuDisplaySamples.clear();
+                gpuDisplayElapsedSamples.clear();
                 gpuPostEntitySamples.clear();
                 cpuLightSamples.clear();
+                cpuPreEntSamples.clear();
+                cpuBeOnlySamples.clear();
+                cpuDisplayOnlySamples.clear();
+                cpuPostDispSamples.clear();
+                cpuPostTripSamples.clear();
+                cpuSwapSamples.clear();
+                framePostNs = 0;
                 Arrays.fill(qRecorded, false);
                 Arrays.fill(qLightRecorded, false);
+                Arrays.fill(qDisplayElapsedRecorded, false);
                 state = State.MEASURE;
             }
         } else if (state == State.MEASURE) {
@@ -498,6 +642,8 @@ public final class LightingBenchRunner {
             GL15.glGenQueries(qFrameEnd);
             GL15.glGenQueries(qPostEntStart);
             GL15.glGenQueries(qLightStart);
+            GL15.glGenQueries(qDisplayEnd);
+            GL15.glGenQueries(qDisplayElapsed);
             GL15.glGenQueries(qLightEnd);
         }
         LOG.info("[CMS-BENCH] GL Renderer: {} | GL Version: {} | GL33 Timers: {}",
@@ -535,21 +681,32 @@ public final class LightingBenchRunner {
             summary.put("fps1PercentLow", round2(p99Ms > 0 ? 1000.0 / p99Ms : 0.0));
         }
         addStats(summary, "gpuFrameMs", gpuFrameSamples);
+        addStats(summary, "gpuDisplayMs", gpuDisplaySamples);
+        addStats(summary, "gpuDisplayElapsedMs", gpuDisplayElapsedSamples);
         addStats(summary, "gpuLightBandMs", gpuLightSamples);
         addStats(summary, "gpuPostEntityBandMs", gpuPostEntitySamples);
+        addStats(summary, "cpuPreEntMs", cpuPreEntSamples);
+        addStats(summary, "cpuBeOnlyMs", cpuBeOnlySamples);
+        addStats(summary, "cpuDisplayOnlyMs", cpuDisplayOnlySamples);
+        addStats(summary, "cpuPostDispMs", cpuPostDispSamples);
+        addStats(summary, "cpuPostTripMs", cpuPostTripSamples);
+        addStats(summary, "cpuSwapMs", cpuSwapSamples);
         addStats(summary, "cpuPostEntityBandMs", cpuLightSamples);
 
         if (mc.level != null) {
-            if (current.expectDisplays()) {
+            if (!current.displayAnchors().isEmpty()) {
                 DisplayLightBenchBridge.Stats ds = DisplayLightBenchBridge.inspect(mc.level, current.displayAnchors());
                 summary.put("displayActiveCount", ds.activeDisplays());
                 summary.put("displayTotalVertices", ds.totalVertices());
             }
-            if (current.expectStageLights()) {
-                LightingBenchBridge.Stats ls = LightingBenchBridge.inspect();
+            LightingBenchBridge.Stats ls = LightingBenchBridge.inspect();
+            if (current.expectStageLights() || ls.activeBeams() > 0) {
                 summary.put("stageActiveBeams", ls.activeBeams());
                 summary.put("stageGpuBeams", ls.gpuBeams());
                 summary.put("stageTotalFaces", ls.totalFaces());
+            }
+            if (current.id().startsWith("user_")) {
+                summary.put("beProfile", profileBlockEntities(mc));
             }
             if (current.expectSceneLights()) {
                 SceneLightEngine.Stats ss = SceneLightEngine.stats();
@@ -570,6 +727,53 @@ public final class LightingBenchRunner {
                 summary.get("gpuLightBandMs_avg"), summary.get("settleMs"));
     }
 
+    private static String profileBlockEntities(Minecraft mc) {
+        if (mc.level == null) return "";
+        var dispatcher = mc.getBlockEntityRenderDispatcher();
+        var frustum = mc.levelRenderer.getFrustum();
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        Map<String, double[]> stats = new LinkedHashMap<>();
+        int cx0 = ((int) Math.floor(cam.x)) >> 4;
+        int cz0 = ((int) Math.floor(cam.z)) >> 4;
+        int rd = mc.options.renderDistance().get();
+        try (var bb = new com.mojang.blaze3d.vertex.ByteBufferBuilder(65536)) {
+            var dummyBuf = net.minecraft.client.renderer.MultiBufferSource.immediate(bb);
+            for (int cx = cx0 - rd; cx <= cx0 + rd; cx++) {
+                for (int cz = cz0 - rd; cz <= cz0 + rd; cz++) {
+                    var chunk = mc.level.getChunkSource().getChunk(cx, cz, false);
+                    if (chunk == null) continue;
+                    for (var be : chunk.getBlockEntities().values()) {
+                        var renderer = dispatcher.getRenderer(be);
+                        if (renderer == null) continue;
+                        var box = renderer.getRenderBoundingBox(be);
+                        if (frustum != null && !frustum.isVisible(box)) continue;
+                        String key = be.getType().builtInRegistryHolder().key().location().toString();
+                        double[] arr = stats.computeIfAbsent(key, k -> new double[2]);
+                        arr[0] += 1;
+                        com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+                        long t0 = System.nanoTime();
+                        try {
+                            pose.translate(be.getBlockPos().getX() - cam.x, be.getBlockPos().getY() - cam.y, be.getBlockPos().getZ() - cam.z);
+                            renderer.render(be, 0.5f, pose, dummyBuf, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                        } catch (Throwable ignored) {
+                        }
+                        arr[1] += (System.nanoTime() - t0) / 1e6;
+                    }
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        stats.entrySet().stream()
+                .sorted((a, b) -> Double.compare(b.getValue()[1], a.getValue()[1]))
+                .forEach(e -> {
+                    if (sb.length() > 0) sb.append("; ");
+                    sb.append(e.getKey()).append(" x").append((int) e.getValue()[0])
+                            .append("=").append(String.format(Locale.ROOT, "%.3fms", e.getValue()[1]));
+                });
+        LOG.info("[CMS-BENCH] BE Profile ({}): {}", current.id(), sb);
+        return sb.toString();
+    }
+
     private static void writeResultsAndStop(Minecraft mc) {
         Path outDir = Path.of(OUT_PROP);
         try {
@@ -586,16 +790,31 @@ public final class LightingBenchRunner {
         } catch (IOException e) {
             LOG.error("[CMS-BENCH] Failed to write results.json", e);
         }
-        mc.execute(mc::stop);
+        // Cleanly release scene/display light tasks before shutting down integrated server to prevent chunk-save stalls.
+        clearSceneLights();
+        Thread watchdog = new Thread(() -> {
+            try { Thread.sleep(8000L); } catch (InterruptedException ignored) {}
+            LOG.warn("[CMS-BENCH] Shutdown watchdog firing after 8s (results already saved); halting cleanly.");
+            Runtime.getRuntime().halt(0);
+        }, "CMS-Bench-Shutdown-Watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
+        mc.execute(() -> {
+            if (mc.level != null) {
+                mc.level.disconnect();
+            }
+            mc.disconnect();
+            mc.stop();
+        });
     }
 
-    private static void teleportServerPlayer(Minecraft mc, CameraPose pose) {
+    private static void teleportServerPlayer(Minecraft mc, CameraPose pose, GameType gameMode) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) return;
         server.execute(() -> {
             ServerLevel level = server.overworld();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.setGameMode(GameType.SPECTATOR);
+                p.setGameMode(gameMode);
                 p.teleportTo(level, pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
             }
         });
@@ -645,14 +864,68 @@ public final class LightingBenchRunner {
                         "arch_switch_api",
                         new CameraPose(483.0, 28.0, 31.5, -135f, 18f),
                         List.of(), DisplayLightBenchBridge.WARM_PANEL_TEX,
-                        false, false, true, 48)
+                        false, false, true, 48),
+                new Scenario(
+                        "display_outdoor_front",
+                        new CameraPose(611.0, -57.2, 34.0, -90.0f, 1.5f),
+                        List.copyOf(outdoorDisplays), DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, true, false, 2),
+                new Scenario(
+                        "display_outdoor_side",
+                        new CameraPose(635.0, -46.0, 14.0, -19.5f, 19.0f),
+                        List.copyOf(outdoorDisplays), DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, true, false, 2),
+                new Scenario(
+                        "user_front_lit",
+                        new CameraPose(-24.108, -56.216, 35.024, -90.3f, 0.1f),
+                        List.of(new BlockPos(1, -60, 20), new BlockPos(-9, -60, 8), new BlockPos(-3, -60, -29)),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, true, false, 3, GameType.CREATIVE, 6, true),
+                new Scenario(
+                        "user_front_main_only",
+                        new CameraPose(-24.108, -56.216, 35.024, -90.3f, 0.1f),
+                        List.of(new BlockPos(1, -60, 20)),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, true, false, 1, GameType.CREATIVE, 6, true),
+                new Scenario(
+                        "user_front_nolight",
+                        new CameraPose(-24.108, -56.216, 35.024, -90.3f, 0.1f),
+                        List.of(new BlockPos(1, -60, 20), new BlockPos(-9, -60, 8), new BlockPos(-3, -60, -29)),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, false, false, 0, GameType.CREATIVE, 6, true),
+                new Scenario(
+                        "user_side_lit",
+                        new CameraPose(-5.337, -46.097, 14.109, -19.5f, 18.8f),
+                        List.of(new BlockPos(1, -60, 20), new BlockPos(-9, -60, 8), new BlockPos(-3, -60, -29)),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, true, false, 3, GameType.CREATIVE, 6, true),
+                new Scenario(
+                        "user_side_nolight",
+                        new CameraPose(-5.337, -46.097, 14.109, -19.5f, 18.8f),
+                        List.of(new BlockPos(1, -60, 20), new BlockPos(-9, -60, 8), new BlockPos(-3, -60, -29)),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, false, false, 0, GameType.CREATIVE, 6, true),
+                new Scenario(
+                        "user_studio_closeup",
+                        new CameraPose(1.5, -54.5, 0.5, 132.0f, 26.0f),
+                        List.of(),
+                        DisplayLightBenchBridge.OUTDOOR_HD_TEX,
+                        false, false, false, 0, GameType.CREATIVE, 6, true)
         );
         if (SCENARIOS_PROP.isBlank()) {
-            scenarios.addAll(all);
+            // Default suite keeps the original 6 core scenarios.
+            for (Scenario s : all) {
+                if (!s.id().startsWith("display_outdoor_") && !s.id().startsWith("user_")) scenarios.add(s);
+            }
         } else {
             var wanted = Arrays.stream(SCENARIOS_PROP.split(",")).map(String::trim).toList();
-            for (Scenario s : all) {
-                if (wanted.contains(s.id())) scenarios.add(s);
+            for (String w : wanted) {
+                for (Scenario s : all) {
+                    if (s.id().equals(w)) {
+                        scenarios.add(s);
+                        break;
+                    }
+                }
             }
         }
     }
@@ -822,12 +1095,85 @@ public final class LightingBenchRunner {
 
         cinemaDisplays.clear();
         atriumDisplays.clear();
+        outdoorDisplays.clear();
 
         buildStageHall(level, 0, 20, 0);
         buildCinemaGallery(level, 160, 20, 0);
         buildArchitecturalAtrium(level, 320, 20, 0, true);
         buildArchitecturalAtrium(level, 480, 20, 0, false);
-        LOG.info("[CMS-BENCH] Built all 4 benchmark buildings cleanly.");
+        buildOutdoorConcertVenue(level, 640, -61, 20);
+        LOG.info("[CMS-BENCH] Built all 5 benchmark buildings cleanly.");
+    }
+
+    /**
+     * Building 5: Open outdoor superflat concert screen reproducing the user's real-world front-on FPS drop:
+     * 28x12 main DisplayBlock (range 64!) facing West (-X) + 10x6 background DisplayBlock + 2 dense rows of
+     * dark leaves/bushes, 2 rows of oak stairs, 8 rows of stone slabs, oak fences, cherry doors, and 1 entity.
+     */
+    private static void buildOutdoorConcertVenue(ServerLevel level, int x0, int groundY, int z0) {
+        // Main 28x12 DisplayBlock at x = x0, facing WEST (-X), spanning z = z0 .. z0+28, y = groundY+1 .. groundY+13
+        BlockPos mainAnchor = new BlockPos(x0, groundY + 1, z0);
+        level.setBlock(mainAnchor, DisplayFeature.DISPLAY.get().defaultBlockState()
+                .setValue(DisplayBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(mainAnchor) instanceof DisplayBlock.Entity display) {
+            display.resize(28 * DisplayBlock.UNIT, 12 * DisplayBlock.UNIT, DisplayBlock.Ratio.FREE);
+            display.setLighting(100, 100);
+        }
+        outdoorDisplays.add(mainAnchor);
+
+        // Secondary 10x6 DisplayBlock in the background left (also facing WEST)
+        BlockPos subAnchor = new BlockPos(x0 + 18, groundY + 6, z0 - 22);
+        level.setBlock(subAnchor, DisplayFeature.DISPLAY.get().defaultBlockState()
+                .setValue(DisplayBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(subAnchor) instanceof DisplayBlock.Entity display) {
+            display.resize(10 * DisplayBlock.UNIT, 6 * DisplayBlock.UNIT, DisplayBlock.Ratio.FREE);
+            display.setLighting(100, 100);
+        }
+        outdoorDisplays.add(subAnchor);
+
+        // Dense front rows directly in front of main screen (x = x0-2 .. x0-20, z = z0+1 .. z0+27)
+        for (int z = z0 + 1; z <= z0 + 27; z++) {
+            // 2 dense rows of dark bushes/leaves right in front of the screen
+            level.setBlock(new BlockPos(x0 - 2, groundY + 1, z), Blocks.SPRUCE_LEAVES.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x0 - 3, groundY + 1, z), Blocks.AZALEA.defaultBlockState(), Block.UPDATE_CLIENTS);
+            // 2 rows of oak stairs (seating)
+            if (z % 2 == 0) {
+                level.setBlock(new BlockPos(x0 - 5, groundY + 1, z),
+                        Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x0 - 7, groundY + 1, z),
+                        Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+            }
+            // 6 rows of stone slabs
+            for (int r = 0; r < 6; r++) {
+                if ((z + r) % 2 == 0) {
+                    level.setBlock(new BlockPos(x0 - 9 - r * 2, groundY + 1, z),
+                            Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), Block.UPDATE_CLIENTS);
+                }
+            }
+            // Row of oak fences
+            if (z % 2 == 1) {
+                level.setBlock(new BlockPos(x0 - 21, groundY + 1, z), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            // Row of cherry doors (cutout alpha!) right in front of the camera
+            if (z % 2 == 0) {
+                BlockPos dp = new BlockPos(x0 - 23, groundY + 1, z);
+                level.setBlock(dp, Blocks.CHERRY_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, Direction.WEST).setValue(DoorBlock.OPEN, false)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+                level.setBlock(dp.above(), Blocks.CHERRY_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, Direction.WEST).setValue(DoorBlock.OPEN, false)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+            }
+        }
+        // Stationary villager standing in front of screen (reproduces active BodyCount = 1 like creative player)
+        Villager v = EntityType.VILLAGER.create(level);
+        if (v != null) {
+            v.setPos(x0 - 16.0, groundY + 1.0, z0 + 14.0);
+            v.setNoAi(true);
+            v.setInvulnerable(true);
+            v.setSilent(true);
+            level.addFreshEntity(v);
+        }
     }
 
     /** Building 1: 26x10x26 hall + 2 sealed decoy rooms + 24 hanging StageLightBlocks (12 SPOT + 12 WASH). */

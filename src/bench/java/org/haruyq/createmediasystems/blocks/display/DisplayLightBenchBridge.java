@@ -8,6 +8,8 @@ import java.util.Map;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
@@ -38,6 +40,7 @@ import net.minecraft.world.phys.Vec3;
 public final class DisplayLightBenchBridge {
     public static final ResourceLocation CINEMA_TEX = CreateMediaSystems.id("bench/cinema_test");
     public static final ResourceLocation WARM_PANEL_TEX = CreateMediaSystems.id("bench/warm_panel");
+    public static final ResourceLocation OUTDOOR_HD_TEX = CreateMediaSystems.id("bench/outdoor_hd");
     private static boolean texturesRegistered;
     private static final MultiBufferSource.BufferSource SCREEN_BUFFER =
             MultiBufferSource.immediate(new ByteBufferBuilder(4096));
@@ -49,6 +52,7 @@ public final class DisplayLightBenchBridge {
         texturesRegistered = true;
         Minecraft.getInstance().getTextureManager().register(CINEMA_TEX, new SyntheticTexture(256, 256, true));
         Minecraft.getInstance().getTextureManager().register(WARM_PANEL_TEX, new SyntheticTexture(64, 64, false));
+        Minecraft.getInstance().getTextureManager().register(OUTDOOR_HD_TEX, new SyntheticTexture(1920, 1080, true));
     }
 
     public static void renderDisplays(Level level, List<BlockPos> positions, ResourceLocation tex,
@@ -214,6 +218,10 @@ public final class DisplayLightBenchBridge {
                 pixels.flip();
                 GlStateManager._bindTexture(id);
                 setFilter(true, true);
+                if (width >= 1024 && GL.getCapabilities().GL_EXT_texture_filter_anisotropic) {
+                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D,
+                            EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, 16f);
+                }
                 GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
                 GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
                 GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);

@@ -13,6 +13,7 @@ import org.haruyq.createmediasystems.items.walkman.nws310.client.LoudmanClient;
 import org.haruyq.createmediasystems.client.ClientConfig;
 import org.haruyq.createmediasystems.client.ClientFeature;
 import org.haruyq.createmediasystems.client.PointLights;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.ScreenLight;
 import org.haruyq.createmediasystems.client.TabSections;
 import org.haruyq.createmediasystems.client.WorldEvents;
@@ -88,6 +89,7 @@ public final class CreateMediaSystemsClient {
         ScreenLight.register();
         TabSections.register();
         WorldEvents.register();
+        BlockMeshCache.register(modBus);
         PointLights.register(modBus);
         modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new PonderPlugin() {
             @Override

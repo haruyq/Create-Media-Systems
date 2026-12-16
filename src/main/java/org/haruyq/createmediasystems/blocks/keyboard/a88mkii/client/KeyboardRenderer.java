@@ -9,6 +9,7 @@ import static org.haruyq.createmediasystems.blocks.keyboard.a88mkii.Layout.KEYS_
 import static org.haruyq.createmediasystems.blocks.keyboard.a88mkii.Layout.WIDTH;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.client.BlockMeshCache;
 import org.haruyq.createmediasystems.client.QuadOutput;
 import org.haruyq.createmediasystems.client.mesh.Mesh;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.KeyboardFeature;
@@ -80,8 +81,23 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
         boolean near = camera.distanceToSqr(SableCompat.toRenderWorld(keyboard.getLevel(), keyboard.getBlockPos(),
                 Vec3.atCenterOf(keyboard.getBlockPos()))) < TEXT_RANGE * TEXT_RANGE;
         PonderPerformance.pose(keyboard);
-        draw(pose, buffers, light, keyboard.facing(), KeyboardClient.look(keyboard), keyboard.keysDown.get(0),
-                keyboard.keysDown.get(1), keyboard.bend, keyboard.modulation, near);
+        Direction facing = keyboard.facing();
+        PanelLook look = KeyboardClient.look(keyboard);
+        long keysLow = keyboard.keysDown.get(0);
+        long keysHigh = keyboard.keysDown.get(1);
+        int bend = keyboard.bend;
+        int modulation = keyboard.modulation;
+        long h = BlockMeshCache.hashInit();
+        h = BlockMeshCache.hashInt(h, facing.ordinal());
+        h = BlockMeshCache.hashInt(h, light);
+        h = BlockMeshCache.hashBool(h, near);
+        h = BlockMeshCache.hashLong(h, keysLow);
+        h = BlockMeshCache.hashLong(h, keysHigh);
+        h = BlockMeshCache.hashInt(h, bend);
+        h = BlockMeshCache.hashInt(h, modulation);
+        h = hashLook(h, look);
+        BlockMeshCache.render(keyboard, pose, buffers, h, (p, b) ->
+                draw(p, b, light, facing, look, keysLow, keysHigh, bend, modulation, near));
         if (near && NoteTrailRenderer.enabled()) {
             var trails = KeyboardAudio.trails(keyboard.getBlockPos()).visible(System.nanoTime());
             pose.pushPose();
@@ -187,6 +203,7 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
                     pose.mulPose(Axis.YP.rotationDegrees(-(value - 0.5f) * 270));
                     // Round, a little narrower at its top, in the lit ring around its foot.
                     float foot = radius * 0.86f, crown = foot * 0.84f, high = 0.62f, glowing = radius + 0.06f;
+                    // Batch lit ring + pointer first, then solid body/crown to avoid interleaving flushes on BufferSource.
                     for (int side = 0; side < ROUND; side++) {
                         double from = side * 2 * Math.PI / ROUND, to = (side + 1) * 2 * Math.PI / ROUND;
                         float ca = (float) Math.cos(from), sa = (float) Math.sin(from), cb = (float) Math.cos(to), sb = (float) Math.sin(to);
@@ -194,12 +211,16 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
                         lit.addVertex(pose.last(), glowing * ca, 0.01f, glowing * sa).setColor(red, green, blue, 255);
                         lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
                         lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
+                    }
+                    Mesh.glow(pose, lit, -0.035f, -crown, 0.035f, -crown * 0.25f, high + 0.01f, PanelLook.WHITE);
+                    for (int side = 0; side < ROUND; side++) {
+                        double from = side * 2 * Math.PI / ROUND, to = (side + 1) * 2 * Math.PI / ROUND;
+                        float ca = (float) Math.cos(from), sa = (float) Math.sin(from), cb = (float) Math.cos(to), sb = (float) Math.sin(to);
                         face(pose, solid, foot * ca, 0, foot * sa, foot * cb, 0, foot * sb, crown * cb, high, crown * sb,
                                 crown * ca, high, crown * sa, ca + cb, 0.2f, sa + sb, PanelLook.KNOB, light);
                         face(pose, solid, 0, high, 0, crown * ca, high, crown * sa, crown * cb, high, crown * sb,
                                 crown * cb, high, crown * sb, 0, 1, 0, PanelLook.dim(PanelLook.KNOB, 1.25f), light);
                     }
-                    Mesh.glow(pose, lit, -0.035f, -crown, 0.035f, -crown * 0.25f, high + 0.01f, PanelLook.WHITE);
                     pose.popPose();
                 }
                 case LEVER -> {
@@ -228,6 +249,28 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
             write(pose, buffers, Component.literal("A-88MKII"), 43.7f, 0.98f, 0.5f, light);
         }
         pose.popPose();
+    }
+
+    private static long hashLook(long h, PanelLook look) {
+        Panel p = look.panel();
+        h = BlockMeshCache.hashInt(h, p.curve);
+        for (int i = 0; i < Panel.KNOBS; i++) {
+            h = BlockMeshCache.hashInt(h, p.knob[i]);
+        }
+        for (int i = 0; i < 8; i++) {
+            h = BlockMeshCache.hashInt(h, look.bankLight(i));
+        }
+        for (int i = 0; i < Panel.PADS; i++) {
+            h = BlockMeshCache.hashInt(h, look.padColor(i));
+            h = BlockMeshCache.hashBool(h, look.padGlows(i));
+            h = BlockMeshCache.hashBool(h, look.padLit(i));
+        }
+        for (Control control : Control.values()) {
+            if (control.kind == Layout.Kind.BUTTON) {
+                h = BlockMeshCache.hashBool(h, look.lit(control));
+            }
+        }
+        return h;
     }
 
     private static float podX(float across) {

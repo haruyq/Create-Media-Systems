@@ -272,7 +272,11 @@ vec4 evaluateLight(vec3 P, vec3 N, vec3 average, vec4 visLow, vec4 visHigh) {
         for (int col = 0; col < 4; col++) {
             float sx = ((float(col) + 0.5) / 4.0) * PictureSize.x;
             vec3 zonePos = vec3(sx, sy, 0.05);
-            vec3 picture = video(zonePos.xy, lod);
+            float through = vRow[col];
+            vec3 picture = vec3(0.0);
+            if (bodies > 0 || through > 0.0) {
+                picture = video(zonePos.xy, lod);
+            }
             if (bodies > 0) {
                 sent += picture;
                 // 8 stratified samples across the narrowed body shadow source (1 per zone).
@@ -291,8 +295,9 @@ vec4 evaluateLight(vec3 P, vec3 N, vec3 average, vec4 visLow, vec4 visHigh) {
             float r2 = dot(d, d) + zoneShare;
             float w = facing / (r2 * r2);
             whole += w;
-            float through = vRow[col];
-            lit += w * through * vec4(picture, 1.0);
+            if (through > 0.0) {
+                lit += w * through * vec4(picture, 1.0);
+            }
         }
     }
     if (whole > 0.0) {
@@ -341,20 +346,33 @@ void main() {
     vec2 sub2 = clamp(quadLocalUV * 2.0, vec2(0.5), vec2(1.5));
     vec2 base2 = vec2(float(quadTile.x * 2), float(BandHeight * 2 + quadTile.y * 2));
     vec3 bounceRoot = texture(Sampler2, (base2 + sub2) / texSize).rgb;
-    vec3 bounced = bounceRoot * bounceRoot;
+
+    float visSum = dot(visLow + visHigh, vec4(1.0));
+    float bounceSum = dot(bounceRoot, vec3(1.0));
+    if (visSum <= 1e-4 && bounceSum <= 1e-4) {
+        discard;
+    }
 
     vec2 size = vec2(textureSize(Sampler1, 0));
     vec3 average = textureLod(Sampler1, vec2(0.5), floor(log2(max(size.x, size.y)))).rgb;
-
-    shadows(P);
-    vec4 lit = evaluateLight(P, normalize(localNormal), average, visLow, visHigh);
     vec3 light = vec3(0.0);
-    if (!water) {
-        light = albedo * (formFactor(P, N) * lit.rgb + BOUNCE * average * bounced);
-    }
-    float roughness = material.r;
-    if (Specular > 0.5 && roughness < 0.75 && lit.a > 0.0) {
-        light += specular(P, N, roughness, material.g, albedo) * lit.a;
+    if (visSum <= 1e-4) {
+        if (water) {
+            discard;
+        }
+        vec3 bounced = bounceRoot * bounceRoot;
+        light = albedo * (BOUNCE * average * bounced);
+    } else {
+        shadows(P);
+        vec4 lit = evaluateLight(P, normalize(localNormal), average, visLow, visHigh);
+        if (!water) {
+            vec3 bounced = bounceRoot * bounceRoot;
+            light = albedo * (formFactor(P, N) * lit.rgb + BOUNCE * average * bounced);
+        }
+        float roughness = material.r;
+        if (Specular > 0.5 && roughness < 0.75 && lit.a > 0.0) {
+            light += specular(P, N, roughness, material.g, albedo) * lit.a;
+        }
     }
     float reach = 1.0 - smoothstep(0.6, 1.0, distanceToScreen / Range);
     fragColor = vec4((vec3(1.0) - exp(-EXPOSURE * Strength * light)) * reach, 1.0);

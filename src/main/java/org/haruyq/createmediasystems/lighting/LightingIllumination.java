@@ -899,7 +899,7 @@ public final class LightingIllumination {
         if (WorldEvents.isClientWorld(level)) {
             surfaces(frame).add(beam);
         } else {
-            draw(List.of(beam));
+            draw(List.of(beam), false);
         }
     }
 
@@ -911,7 +911,7 @@ public final class LightingIllumination {
         if (packFrame != frame) {
             packFrame = frame;
             List<Beam> queued = new ArrayList<>();
-            packSurfaces = ScreenLight.afterPack(() -> draw(queued)) ? queued : null;
+            packSurfaces = ScreenLight.afterPack(() -> draw(queued, false)) ? queued : null;
         }
         return packSurfaces != null ? packSurfaces : SURFACES;
     }
@@ -921,7 +921,7 @@ public final class LightingIllumination {
      * composites once onto the current target: mathematically identical to all shade passes before all light passes,
      * with half the draw calls and half the per-pixel 3D DDA raymarches. Falls back to two-pass when unavailable.
      */
-    private static void draw(List<Beam> beams) {
+    private static void draw(List<Beam> beams, boolean restoreMain) {
         if (beams.isEmpty()) {
             return;
         }
@@ -933,8 +933,9 @@ public final class LightingIllumination {
                     : null;
         }
         if (compositeShader != null && accumUsable && ensureAccumFbo()) {
-            int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+            int mainFbo = Minecraft.getInstance().getMainRenderTarget().frameBufferId;
+            int previousDraw = restoreMain ? mainFbo : GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            int previousRead = restoreMain ? mainFbo : GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, accumFbo);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.clearColor(0f, 0f, 0f, 1f);
@@ -1185,7 +1186,7 @@ public final class LightingIllumination {
 
     /** Draws this frame's lit surfaces; LightingRenderer.effects, with the beams. */
     public static void drawSurfaces() {
-        draw(SURFACES);
+        draw(SURFACES, !IrisCompat.shaderPackInUse());
         SURFACES.clear();
     }
 
