@@ -599,7 +599,7 @@ public final class Streams {
         // within its drop margin, kept it playing after the disc came out (silent that far, its video on screen).
         relay.listeners.removeIf(p -> {
             boolean keep = !p.isRemoved() && p.level() == level
-                    && range.hears(level, pos, sound.origin(), p.position(), EmitterRange.DROP_MARGIN);
+                    && range.streamHears(level, pos, sound.origin(), p.position(), EmitterRange.DROP_MARGIN);
             if ((retune || !keep) && !p.isRemoved()) {
                 PacketDistributor.sendToPlayer(p, keep ? new StreamPackets.RetuneAtBlock(pos, sound.source(), range)
                         : new StreamPackets.StopAtBlock(pos, sound.source()));
@@ -607,7 +607,7 @@ public final class Streams {
             return !keep;
         });
         for (ServerPlayer player : level.players()) {
-            if (range.hears(level, pos, sound.origin(), player.position(), 0) && relay.listeners.add(player)) {
+            if (range.streamHears(level, pos, sound.origin(), player.position(), 0) && relay.listeners.add(player)) {
                 join(load, player, new StreamPackets.PlayAtBlock(playing.url(), pos,
                         playing.ticks() / (float) PlaybackClock.TICKS_PER_SECOND, range, sound, Optional.ofNullable(playing.video()), relay.load));
             }

@@ -214,8 +214,10 @@ final class KeyboardAudio implements AutoCloseable {
                         if (aimWorld.lengthSqr() > 1e-6) dir = aimWorld.normalize();
                         dirProfile = SpatialAudio.Directivity.PA_SPEAKER;
                     }
-                    distGain = (float) (volScale * EmitterRange.at(output.volume()).gain(output.pos(), emitter.origin(), local));
-                    maxRange = (float) EmitterRange.DEFAULT_RANGE + 8f;
+                    double dist = local.distanceTo(emitter.origin());
+                    maxRange = (float) (EmitterRange.PHYSICAL_REACH + EmitterRange.DROP_MARGIN);
+                    distGain = (float) (volScale * output.volume()
+                            * SpatialAudioMixer.physicalDistanceGain((float) dist, (float) EmitterRange.PHYSICAL_REACH));
                 } else {
                     at = key.channel() == Channel.LEFT ? frame.left() : frame.right();
                     double distance = at.distanceTo(ear);

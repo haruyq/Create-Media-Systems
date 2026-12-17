@@ -356,7 +356,7 @@ public final class KeyboardAudio {
                         case MIX -> Speakers.Channel.MIX;
                     };
                     double dist = h.distance(level, ear);
-                    float distGain = (float) (h.volume * Math.clamp(1.0 - dist / h.reach, 0.0, 1.0));
+                    float distGain = h.volume * SpatialAudioMixer.physicalDistanceGain((float) dist, (float) h.reach);
                     SpatialAudioMixer.VirtualSpeaker sp = spatialSpeakers.get(h.pos);
                     if (sp == null) {
                         sp = SpatialAudioClient.addInternalSpeaker(

@@ -270,7 +270,7 @@ public final class ClientStreams {
                 Streams.Sound sound = emitter.getValue();
                 Vec3 world = toWorld(pos, sound.origin());
                 first = first == null ? world : first;
-                if (!sound.profile().outdoor() && !blockPresent(pos)) {
+                if (!sound.profile().outdoor() && !blockPresentOrUnloaded(pos)) {
                     continue;
                 }
                 present = true;
@@ -310,37 +310,43 @@ public final class ClientStreams {
                 BlockPos pos = emitter.getKey();
                 Streams.Sound sound = emitter.getValue();
                 boolean outdoor = sound.profile().outdoor();
-                boolean active = outdoor || blockPresent(pos);
+                boolean active = outdoor || blockPresentOrUnloaded(pos);
                 EmitterRange range = RANGES.getOrDefault(new StreamPackets.Target.Block(pos, sound.source()),
                         EmitterRange.DEFAULT);
                 boolean speakerNearby = inRange(range, pos, sound.origin());
                 Vec3 world = toWorld(pos, sound.origin());
                 Vec3 dir = sound.aim().map(a -> worldAim(pos, sound.origin(), a)).orElse(new Vec3(0, 0, 1));
                 Vec3 ear = toBlockSpace(pos, camera);
+                float maxRange;
                 float distGain;
                 if (outdoor) {
+                    maxRange = Math.max(64f, (float) sound.profile().reach);
                     distGain = (float) (range.volume() * sound.directivity(ear) * path.transmission());
-                } else {
-                    // Combine EmitterRange's custom area/radius edge with a realistic inverse-distance falloff
-                    // (~-6 dB at 8 m, -12 dB at 21 m) so speakers have real 3D distance depth instead of sounding flat!
+                } else if (range.area().isPresent()) {
+                    // Explicit Range Quill box: physical distance falloff inside, smooth fade at box edge
+                    maxRange = 512f;
                     float rangeGain = range.gain(pos, sound.origin(), ear);
                     double dist = ear.distanceTo(sound.origin());
-                    float invLaw = (float) (1.0 / (1.0 + Math.max(0.0, dist - 1.5) / 6.5));
-                    // Preserve exact EmitterRange volume & outer boundary fade (smoothstep in outer edge)
+                    float physical = SpatialAudioMixer.physicalDistanceGain((float) dist, maxRange);
                     float edgeFactor = range.volume() > 1e-4f
                             ? Mth.clamp(rangeGain / range.volume(), 0f, 1f)
                             : 0f;
-                    float edgeSmooth = Math.min(1f, edgeFactor * 3.0f);
+                    float edgeSmooth = Math.min(1f, edgeFactor * 4.0f);
                     edgeSmooth = edgeSmooth * edgeSmooth * (3f - 2f * edgeSmooth);
-                    distGain = range.volume() * invLaw * edgeSmooth;
+                    distGain = range.volume() * physical * edgeSmooth;
+                } else {
+                    // Unconstrained speaker (or explicit radius): pure physical ISO 9613-2 distance decay
+                    // with NO artificial 43..64 block fadeout cliff; obstacle occlusion determines true reach!
+                    float acousticHorizon = range.radius() > 0
+                            ? (float) range.radius()
+                            : (float) EmitterRange.PHYSICAL_REACH;
+                    maxRange = acousticHorizon + (float) EmitterRange.DROP_MARGIN;
+                    double dist = ear.distanceTo(sound.origin());
+                    distGain = range.volume() * SpatialAudioMixer.physicalDistanceGain((float) dist, acousticHorizon);
                 }
                 SpatialAudio.Directivity dirProfile = outdoor
                         ? SpatialAudio.Directivity.OMNI
                         : (sound.aim().isPresent() ? SpatialAudio.Directivity.PA_SPEAKER : SpatialAudio.Directivity.OMNI);
-                float maxRange = outdoor
-                        ? Math.max(64f, (float) sound.profile().reach)
-                        : (range.area().isPresent() ? 512f
-                        : (float) ((range.radius() > 0 ? range.radius() : EmitterRange.DEFAULT_RANGE) + EmitterRange.DROP_MARGIN));
                 SpatialAudioMixer.VirtualSpeaker sp = spatialSpeakers.get(pos);
                 if (sp == null) {
                     sp = SpatialAudioClient.addInternalSpeaker(
@@ -764,16 +770,21 @@ public final class ClientStreams {
         });
     }
 
-    /** The emitter is still there (the server stops its stream once it stops playing). */
-    private static boolean blockPresent(BlockPos pos) {
+    /** The emitter is still there, or outside client render distance (server sends StopAtBlock if removed). */
+    private static boolean blockPresentOrUnloaded(BlockPos pos) {
         var level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(pos) != null;
+        if (level == null) return false;
+        if (SpatialAudioClient.isActive() && !level.isLoaded(pos)) return true;
+        return level.getBlockEntity(pos) != null;
     }
 
     /** Within the range past which the server stops tracking us (it resends on return): the server's own check. */
     private static boolean inRange(EmitterRange range, BlockPos pos, Vec3 origin) {
         var player = Minecraft.getInstance().player;
-        return player != null && range.hears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN);
+        if (player == null) return false;
+        return SpatialAudioClient.isActive()
+                ? range.streamHears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN)
+                : range.hears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN);
     }
 
     /** Where the block-space position {@code local} is in the world now (see SableCompat). */

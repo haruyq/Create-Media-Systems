@@ -690,20 +690,59 @@ final class SpatialAcousticsTest {
 
     @Test
     void realisticDistanceFalloffAndObstacleAttenuation() {
-        // 1. Verify realistic inverse-distance attenuation: 1.5 m -> 8 m drops ~5-7 dB; 24 m drops > 12 dB
-        double rmsNear = measureSpeakerRms(1.5, null);
-        double rmsRoom = measureSpeakerRms(8.0, null);
-        double rmsFar = measureSpeakerRms(24.0, null);
+        // 1. Verify smooth physical ISO 9613-2 distance falloff across 1.5 m -> 180 m (ZERO 43..64 m cliff!)
+        double rmsNear = measureSpeakerRms(1.5, null, 1, 1.0f);
+        double rmsRoom = measureSpeakerRms(8.0, null, 1, 1.0f);
+        double rmsMid = measureSpeakerRms(24.0, null, 1, 1.0f);
+        double rms64 = measureSpeakerRms(64.0, null, 1, 1.0f);
+        double rms120 = measureSpeakerRms(120.0, null, 1, 1.0f);
+        double rms180 = measureSpeakerRms(180.0, null, 1, 1.0f);
         double dbRoom = 20.0 * Math.log10(rmsRoom / rmsNear);
-        double dbFar = 20.0 * Math.log10(rmsFar / rmsNear);
-        System.out.printf("Distance falloff: 1.5m->8m = %+.1f dB, 1.5m->24m = %+.1f dB%n", dbRoom, dbFar);
-        assertTrue(dbRoom < -4.5 && dbRoom > -9.0, "8 m drop should be realistic (~-6 dB): " + dbRoom);
-        assertTrue(dbFar < -11.5, "24 m drop should be clearly distant (<-12 dB): " + dbFar);
+        double dbMid = 20.0 * Math.log10(rmsMid / rmsNear);
+        double db64 = 20.0 * Math.log10(rms64 / rmsNear);
+        double db120 = 20.0 * Math.log10(rms120 / rmsNear);
+        double db180 = 20.0 * Math.log10(rms180 / rmsNear);
+        System.out.printf("Single speaker open-air reach: 8m=%+.1fdB, 24m=%+.1fdB, 64m=%+.1fdB, 120m=%+.1fdB, 180m=%+.1fdB%n",
+                dbRoom, dbMid, db64, db120, db180);
+        assertTrue(dbRoom < -5.0 && dbRoom > -9.5, "8 m drop should be realistic (~-7 dB): " + dbRoom);
+        assertTrue(dbMid < -13.0 && dbMid > -18.5, "24 m drop should be realistic (~-15.7 dB): " + dbMid);
+        assertTrue(rms64 > 0.01 && db64 > -31.0, "64 m open air must still be clearly audible (no 64m cutoff!): " + db64);
+        assertTrue(rms120 > 0.003 && rms120 < rms64 * 0.5, "120 m open air should decay smoothly from 64 m: " + db120);
+        assertTrue(rms180 > 0.001 && rms180 < rms120 * 0.55, "180 m open air should still gently trail off: " + db180);
 
-        // 2. Verify strong obstacle occlusion: 1-block wood wall & 1-block stone wall clearly attenuate
+        // 2. Verify multi-speaker PA wall (16 speakers): monotonic falloff from 5m->140m (NO flat 0.90 lock!)
+        //    AND strong attenuation behind wood/stone walls (NO AGC erasing obstacle attenuation!)
+        double wall5 = measureSpeakerRms(5.0, null, 16, 1.0f);
+        double wall20 = measureSpeakerRms(20.0, null, 16, 1.0f);
+        double wall40 = measureSpeakerRms(40.0, null, 16, 1.0f);
+        double wall80 = measureSpeakerRms(80.0, null, 16, 1.0f);
+        double wall140 = measureSpeakerRms(140.0, null, 16, 1.0f);
+        double wall10Open = measureSpeakerRms(10.0, null, 16, 1.0f);
         VoxelWorld woodWall = singleWall(Material.WOOD, 1);
         VoxelWorld stoneWall = singleWall(Material.STONE, 1);
         VoxelWorld thickStone = singleWall(Material.STONE, 2);
+        double wall10Wood = measureSpeakerRms(10.0, woodWall, 16, 1.0f);
+        double wall10Stone = measureSpeakerRms(10.0, stoneWall, 16, 1.0f);
+        double dbWall20 = 20.0 * Math.log10(wall20 / wall5);
+        double dbWall40 = 20.0 * Math.log10(wall40 / wall5);
+        double dbWall80 = 20.0 * Math.log10(wall80 / wall5);
+        double dbWall140 = 20.0 * Math.log10(wall140 / wall5);
+        double dbWallWoodDrop = 20.0 * Math.log10(wall10Wood / wall10Open);
+        double dbWallStoneDrop = 20.0 * Math.log10(wall10Stone / wall10Open);
+        System.out.printf("16-speaker PA wall: 20m=%+.1fdB, 40m=%+.1fdB, 80m=%+.1fdB, 140m=%+.1fdB | @10m wood=%+.1fdB, stone=%+.1fdB%n",
+                dbWall20, dbWall40, dbWall80, dbWall140, dbWallWoodDrop, dbWallStoneDrop);
+        assertTrue(dbWall20 < -1.5, "16-speaker wall must already get quieter from 5m to 20m (no flat AGC lock!): " + dbWall20);
+        assertTrue(dbWall40 < dbWall20 - 3.5, "16-speaker wall must continue decaying smoothly to 40m: " + dbWall40);
+        assertTrue(wall80 > rms64 * 1.5, "16-speaker PA wall must reach noticeably farther than 1 speaker at 80m");
+        assertTrue(wall140 > 0.006, "16-speaker PA wall must still carry across open plains at 140m: " + wall140);
+        assertTrue(dbWallWoodDrop < -7.5, "1-block wood wall must clearly attenuate even a 16-speaker wall: " + dbWallWoodDrop);
+        assertTrue(dbWallStoneDrop < -16.0, "1-block stone wall must heavily attenuate even a 16-speaker wall: " + dbWallStoneDrop);
+
+        // 3. Lowering Minecraft Records slider (e.g. 0.15) must NOT prematurely cull distant speakers!
+        double rms120LowSlider = measureSpeakerRms(120.0, null, 1, 0.15f);
+        assertTrue(rms120LowSlider > rms120 * 0.10, "Low category slider must scale volume without shrinking reach");
+
+        // 4. Verify strong obstacle occlusion: 1-block wood wall & 1-block stone wall clearly attenuate
         PathResult pWood = AcousticProbe.tracePath(woodWall, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
         PathResult pStone = AcousticProbe.tracePath(stoneWall, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
         PathResult pThick = AcousticProbe.tracePath(thickStone, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
@@ -718,15 +757,18 @@ final class SpatialAcousticsTest {
     private static VoxelWorld singleWall(Material mat, int thickness) {
         return new VoxelWorld() {
             @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
-            @Override public boolean isOpaque(int x, int y, int z) { return z >= 0 && z < thickness; }
+            @Override public boolean isOpaque(int x, int y, int z) { return z >= -2 && z < -2 + thickness; }
             @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
             @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? mat : Material.DEFAULT; }
         };
     }
 
-    private static double measureSpeakerRms(double dist, VoxelWorld world) {
+    private static double measureSpeakerRms(double dist, VoxelWorld world, int speakerCount, float categoryVol) {
         SpatialAudioMixer mixer = new SpatialAudioMixer();
-        mixer.configure(16, 4, false, 40f, 0f);
+        mixer.configure(48, 4, false, 40f, 0f);
+        float[] cats = new float[SoundSource.values().length];
+        Arrays.fill(cats, categoryVol);
+        mixer.setCategoryVolumes(cats);
         mixer.setListenerPose(new Vec3(0, 1.5, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
         mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
         final double[] ph = {0.0};
@@ -740,8 +782,12 @@ final class SpatialAcousticsTest {
             }
             return frames;
         });
-        mixer.addSpeaker(src, new Vec3(0, 1.5, -dist), new Vec3(0, 0, 1), Directivity.OMNI,
-                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 64f, false, false, true);
+        for (int i = 0; i < speakerCount; i++) {
+            double ox = (i % 4 - 1.5) * 0.6;
+            double oy = (i / 4) * 0.6;
+            mixer.addSpeaker(src, new Vec3(ox, 1.5 + oy, -dist), new Vec3(0, 0, 1), Directivity.OMNI,
+                    Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, world != null, false, true);
+        }
         mixer.updateSchedule(world, true);
         float[] l = new float[480], r = new float[480];
         double sum = 0;

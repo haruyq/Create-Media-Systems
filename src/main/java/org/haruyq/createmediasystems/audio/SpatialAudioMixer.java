@@ -252,21 +252,42 @@ public final class SpatialAudioMixer {
         final VirtualSpeaker speaker;
         final float distance;
         final float priorityScore;
+        final float acousticGain;
         final float effectiveGain;
         final float dirCutoffHz;
         final float airCutoffHz;
         final Vec3 toSpeakerNorm;
 
-        Candidate(VirtualSpeaker speaker, float distance, float priorityScore, float effectiveGain,
-                  float dirCutoffHz, float airCutoffHz, Vec3 toSpeakerNorm) {
+        Candidate(VirtualSpeaker speaker, float distance, float priorityScore, float acousticGain,
+                  float effectiveGain, float dirCutoffHz, float airCutoffHz, Vec3 toSpeakerNorm) {
             this.speaker = speaker;
             this.distance = distance;
             this.priorityScore = priorityScore;
+            this.acousticGain = acousticGain;
             this.effectiveGain = effectiveGain;
             this.dirCutoffHz = dirCutoffHz;
             this.airCutoffHz = airCutoffHz;
             this.toSpeakerNorm = toSpeakerNorm;
         }
+    }
+
+    /** Grouping key for per-source acoustic power normalization (keeps stereo L/R independent). */
+    private record SourceChannelKey(AudioSourceNode source, Speakers.Channel channel) {}
+
+    /**
+     * Physical ISO 9613-2 free-field distance attenuation (inverse-distance geometric spreading
+     * plus realistic atmospheric & ground excess absorption), with a gentle smoothstep taper ONLY
+     * in the outer 15% of {@code maxRange} where natural level is already faint.
+     */
+    public static float physicalDistanceGain(float dist, float maxRange) {
+        if (dist >= maxRange) return 0f;
+        float d = Math.max(0f, dist - 1.5f);
+        float invLaw = 1.0f / (1.0f + d / 6.0f);
+        float airGround = (float) Math.exp(-0.011f * d);
+        float taperWidth = Math.max(4.0f, maxRange * 0.15f);
+        float edge = Math.clamp((maxRange - dist) / taperWidth, 0f, 1f);
+        float smoothEdge = edge * edge * (3f - 2f * edge);
+        return invLaw * airGround * smoothEdge;
     }
 
     /** Spatial cluster accumulator for Tier 3 overflow speakers. */
@@ -496,11 +517,7 @@ public final class SpatialAudioMixer {
             if (sp.customDistanceGain >= 0f) {
                 distGain = sp.customDistanceGain;
             } else {
-                // Realistic inverse-distance attenuation (~-6 dB at 8 m, -12 dB at 21 m) with smooth outer edge taper
-                float invLaw = 1.0f / (1.0f + Math.max(0f, dist - 1.5f) / 6.5f);
-                float edgeTaper = Math.clamp((range - dist) / Math.max(6.0f, range * 0.28f), 0f, 1f);
-                float smoothEdge = edgeTaper * edgeTaper * (3f - 2f * edgeTaper);
-                distGain = invLaw * smoothEdge;
+                distGain = physicalDistanceGain(dist, range);
             }
 
             // Speaker directivity cone (both volume and off-axis high-frequency rolloff)
@@ -524,28 +541,34 @@ public final class SpatialAudioMixer {
             }
 
             float catVol = sp.category.ordinal() < catVols.length ? catVols[sp.category.ordinal()] : 1.0f;
-            float preGain = sp.volume * distGain * dirGain * catVol;
-            if (preGain < VIRTUALIZE_GAIN_THRESHOLD) {
+            if (catVol <= 1e-4f) {
+                culled++;
+                continue;
+            }
+            // Threshold against acoustic gain BEFORE catVol so lowering MC's Records slider never shrinks speaker reach!
+            float acousticGain = sp.volume * distGain * dirGain;
+            float preGain = acousticGain * catVol;
+            if (acousticGain < VIRTUALIZE_GAIN_THRESHOLD) {
                 culled++;
                 continue;
             }
 
             // Update source peak score for Tier 0 virtualization
             float prevMax = sourceMaxScore.getOrDefault(src, 0f);
-            if (preGain > prevMax) {
-                sourceMaxScore.put(src, preGain);
+            if (acousticGain > prevMax) {
+                sourceMaxScore.put(src, acousticGain);
             }
 
-            if (preGain < CULL_GAIN_THRESHOLD) {
+            if (acousticGain < CULL_GAIN_THRESHOLD) {
                 culled++;
                 continue;
             }
 
-            // Gentle air absorption ONLY past 24 blocks so close/mid-field music stays 100% full-bandwidth hi-fi!
+            // Gentle atmospheric high-frequency absorption ONLY past 24 blocks so close/mid-field music stays 100% hi-fi!
             float airCutoff = dist <= 24f
                     ? 20_000f
-                    : Math.clamp(20_000f / (1.0f + (dist - 24f) * 0.018f), 2800f, 20_000f);
-            audible.add(new Candidate(sp, dist, preGain, preGain, dirCutoff, airCutoff, toSpNorm));
+                    : Math.clamp(20_000f / (1.0f + (dist - 24f) * 0.035f), 1800f, 20_000f);
+            audible.add(new Candidate(sp, dist, acousticGain, acousticGain, preGain, dirCutoff, airCutoff, toSpNorm));
         }
 
         // Tier 0: Source Virtualization (pause decoders with no audible speakers or past active stream budget)
@@ -613,7 +636,8 @@ public final class SpatialAudioMixer {
 
             float directGain = c.effectiveGain * path.directMid();
             float portalGain = c.effectiveGain * path.portalMid();
-            if (directGain < CULL_GAIN_THRESHOLD && portalGain < CULL_GAIN_THRESHOLD) {
+            if (c.acousticGain * path.directMid() < CULL_GAIN_THRESHOLD
+                    && c.acousticGain * path.portalMid() < CULL_GAIN_THRESHOLD) {
                 culled++;
                 continue;
             }
@@ -684,11 +708,12 @@ public final class SpatialAudioMixer {
                 ClusterAccum acc = clusters.computeIfAbsent(ck, k -> new ClusterAccum(k.source, k.channel));
                 // Evaluate cached obstacle occlusion on Tier 3 speakers too so walled-off arrays never leak through!
                 PathResult t3Path = evaluatePath(world, sp, ear, blocksChanged);
-                float g = c.effectiveGain * Math.max(t3Path.directMid(), t3Path.portalMid());
-                if (g < CULL_GAIN_THRESHOLD) {
+                float t3Trans = Math.max(t3Path.directMid(), t3Path.portalMid());
+                if (c.acousticGain * t3Trans < CULL_GAIN_THRESHOLD) {
                     culled++;
                     continue;
                 }
+                float g = c.effectiveGain * t3Trans;
                 double p = g * g;
                 acc.powerSum += p;
                 acc.wx += p * sp.position.x;
@@ -955,28 +980,34 @@ public final class SpatialAudioMixer {
     }
 
     /**
-     * Normalizes stacked voices sharing the same {@link AudioSourceNode} + {@link Speakers.Channel} so their
-     * combined acoustic loudness stays within natural headroom (~1.15x unity), preserving exact 3D panning,
-     * ITD, propagation delay, and relative balance between individual speakers without ducking other sources.
+     * Converts stacked in-phase voices sharing the same {@link AudioSourceNode} + {@link Speakers.Channel}
+     * from artificial coherent linear summing (&Sigma;g) to physical acoustic power summing (&radic;&Sigma;g&sup2;)
+     * with a smooth soft-knee headroom ceiling above 0.60 (never a flat brick wall), preserving natural
+     * distance attenuation, wall occlusion, stereo imaging, and headroom for independent sources.
      */
     private static void normalizePerSourceHeadroom(List<VoiceTarget> targets) {
         if (targets.size() <= 1) return;
-        final float maxPerSourceAmplitude = 0.90f;
-        Map<AudioSourceNode, double[]> sumBySource = new IdentityHashMap<>();
+        Map<SourceChannelKey, double[]> sumByGroup = new HashMap<>();
         for (VoiceTarget t : targets) {
-            double[] acc = sumBySource.computeIfAbsent(t.source(), k -> new double[2]); // [0]=powerSum, [1]=ampSum
+            SourceChannelKey key = new SourceChannelKey(t.source(), t.channel());
+            double[] acc = sumByGroup.computeIfAbsent(key, k -> new double[3]); // [0]=powerSum, [1]=linearSum, [2]=count
             double amp = t.gain() + t.portalGain();
             acc[0] += amp * amp;
             acc[1] += amp;
+            acc[2] += 1.0;
         }
         for (int i = 0; i < targets.size(); i++) {
             VoiceTarget t = targets.get(i);
-            double[] acc = sumBySource.get(t.source());
-            if (acc == null) continue;
-            // Blend RMS (incoherent/delayed speakers) & linear sum (coherent nearby speakers) conservatively
-            double effAmp = 0.55 * Math.sqrt(acc[0]) + 0.45 * acc[1];
-            if (effAmp > maxPerSourceAmplitude) {
-                float scale = (float) (maxPerSourceAmplitude / effAmp);
+            double[] acc = sumByGroup.get(new SourceChannelKey(t.source(), t.channel()));
+            if (acc == null || acc[2] <= 1.5 || acc[1] <= 1e-6) continue;
+            double powerAmp = Math.sqrt(acc[0]);
+            double linearAmp = acc[1];
+            // 100% linear below 0.60 (full wall occlusion & distance falloff); smooth hyperbolic knee above 0.60 -> 0.94
+            double desiredAmp = powerAmp <= 0.60
+                    ? powerAmp
+                    : 0.60 + 0.34 * Math.tanh((powerAmp - 0.60) / 0.85);
+            if (linearAmp > desiredAmp) {
+                float scale = (float) (desiredAmp / linearAmp);
                 targets.set(i, new VoiceTarget(
                         t.key(), t.source(), t.channel(),
                         t.gain() * scale, t.pan(), t.spread(),

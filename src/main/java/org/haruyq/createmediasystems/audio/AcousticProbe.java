@@ -638,7 +638,7 @@ public final class AcousticProbe {
 
                 double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
                 float extraDist = (float) Math.max(0.0, detourDist - directDist);
-                float detourAtten = 1.0f / (1.0f + extraDist * 0.16f);
+                float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
                 float gL = dbToGain(-totalDbL) * detourAtten * 0.94f;
                 float gM = dbToGain(-totalDbM) * detourAtten * 0.84f;
                 float gH = dbToGain(-totalDbH) * detourAtten * 0.62f;
@@ -678,7 +678,7 @@ public final class AcousticProbe {
 
                 double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
                 float extraDist = (float) Math.max(0.0, detourDist - directDist);
-                float detourAtten = 1.0f / (1.0f + extraDist * 0.16f);
+                float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
                 float gL = dbToGain(-totalDbL) * detourAtten * 0.92f;
                 float gM = dbToGain(-totalDbM) * detourAtten * 0.80f;
                 float gH = dbToGain(-totalDbH) * detourAtten * 0.55f;
@@ -747,7 +747,7 @@ public final class AcousticProbe {
                 : ((stepZ > 0 ? (z + 1.0 - from.z) : (from.z - z)) * tDeltaZ);
 
         float dbL = 0f, dbM = 0f, dbH = 0f;
-        int maxSteps = Math.min(320, (int) Math.ceil(dist * 2.5) + 4);
+        int maxSteps = Math.min(768, (int) Math.ceil(dist * 2.5) + 4);
         boolean first = true;
 
         for (int s = 0; s < maxSteps; s++) {
