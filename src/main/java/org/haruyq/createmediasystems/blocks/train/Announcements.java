@@ -62,6 +62,12 @@ final class Announcements {
      * carriage has none (then it is silent: a speaker is heard only in its own carriage). {@code found} keeps each
      * carriage's speakers, in its own coordinates (its blocks don't change while it runs).
      */
+    /** The front face of a train speaker, which faces its {@code facing}; its centre if it has none. */
+    static Vec3 mouth(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        return state.getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)
+                .map(facing -> pos.getCenter().relative(facing, 0.5)).orElse(pos.getCenter());
+    }
+
     @Nullable
     private static Vec3 speaker(List<Integer> carriages, Map<Integer, List<Vec3>> found) {
         CarriageContraptionEntity carriage = carriage(carriages);
@@ -70,8 +76,8 @@ final class Announcements {
         }
         Vec3 ear = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         List<Vec3> mouths = found.computeIfAbsent(carriage.getId(), i -> carriage.getContraption().getBlocks().entrySet()
-                .stream().filter(e -> e.getValue().state().is(TrainFeature.TRAIN_SPEAKER.get()))
-                .map(e -> e.getKey().getCenter().relative(e.getValue().state().getValue(TrainSpeakerBlock.FACING), 0.5))
+                .stream().filter(e -> e.getValue().state().is(TrainFeature.TRAIN_SPEAKERS))
+                .map(e -> mouth(e.getKey(), e.getValue().state()))
                 .toList());
         return mouths.stream().map(local -> carriage.toGlobalVector(local, 1))
                 .min(Comparator.comparingDouble(at -> at.distanceToSqr(ear))).orElse(null);

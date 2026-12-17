@@ -20,7 +20,10 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
@@ -34,11 +37,15 @@ public final class TrainClient implements ClientFeature {
 
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(TrainFeature.TRAIN_DISC_READER.getId(), TrainFeature.TRAIN_SPEAKER.getId(), TrainFeature.ANNOUNCEMENT_SCHEDULE.getId())
+        helper.forComponents(TrainFeature.TRAIN_DISC_READER.getId(), TrainFeature.ANNOUNCEMENT_SCHEDULE.getId())
                 .addStoryBoard(Create.asResource("train_controls"), TrainClient::trainDiscReader);
         helper.forComponents(TrainFeature.TRAIN_DETECTOR.getId(), TrainFeature.TRAIN_SIGNAL_RECEIVER.getId())
                 .addStoryBoard(Create.asResource("train_observer"), TrainClient::trainDetector);
     }
+
+    /** The Train Speaker of Create: Train Controlling Systems, which a Train Disc Reader plays from. */
+    private static final ResourceLocation TRAIN_CONTROL_SPEAKER =
+            ResourceLocation.fromNamespaceAndPath("create_train_controlling_systems", "train_speaker");
 
     private static void trainDiscReader(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
@@ -74,8 +81,11 @@ public final class TrainClient implements ClientFeature {
         scene.overlay().showControls(util.vector().topOf(jukeboxPos), Pointing.DOWN, 50).rightClick().withItem(schedule);
         say(scene, 90, util.vector().centerOf(jukeboxPos), "Put it in a Train Disc Reader on the carriage. It can be swapped even after the train is assembled.");
 
-        scene.world().setBlock(speakerPos,
-                TrainFeature.TRAIN_SPEAKER.get().defaultBlockState().setValue(TrainSpeakerBlock.FACING, Direction.WEST), false);
+        BlockState speakerState = BuiltInRegistries.BLOCK.getOptional(TRAIN_CONTROL_SPEAKER).orElse(Blocks.NOTE_BLOCK).defaultBlockState();
+        if (speakerState.hasProperty(BlockStateProperties.FACING)) {
+            speakerState = speakerState.setValue(BlockStateProperties.FACING, Direction.WEST);
+        }
+        scene.world().setBlock(speakerPos, speakerState, false);
         scene.world().showSectionAndMerge(speaker, Direction.DOWN, trainElement);
         scene.idle(15);
         say(scene, 90, util.vector().centerOf(speakerPos), "Train Speakers on the same train play it, without linking. Each is heard only in its own carriage.");

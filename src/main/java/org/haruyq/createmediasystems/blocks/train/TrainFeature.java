@@ -34,9 +34,12 @@ public final class TrainFeature implements Feature {
     public static final DeferredItem<?> TRAIN_DISC_READER_ITEM = ITEMS.registerSimpleBlockItem("train_disc_reader", TRAIN_DISC_READER);
     public static final Supplier<BlockEntityType<TrainDiscReaderBlock.Entity>> TRAIN_DISC_READER_ENTITY = BLOCK_ENTITIES.register(
             "train_disc_reader", () -> BlockEntityType.Builder.of(TrainDiscReaderBlock.Entity::new, TRAIN_DISC_READER.get()).build(null));
-    public static final DeferredBlock<TrainSpeakerBlock> TRAIN_SPEAKER = BLOCKS.register("train_speaker",
-            () -> new TrainSpeakerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK)));
-    public static final DeferredItem<?> TRAIN_SPEAKER_ITEM = ITEMS.registerSimpleBlockItem("train_speaker", TRAIN_SPEAKER);
+    /**
+     * The blocks a Train Disc Reader plays from: the Train Speaker of Create: Train Controlling Systems, which took over
+     * the one this mod had (it reads old ones as its own), when that mod is installed.
+     */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> TRAIN_SPEAKERS = net.minecraft.tags.BlockTags.create(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.haruyq.createmediasystems.CreateMediaSystems.MOD_ID, "train_speakers"));
     public static final DeferredBlock<TrainDetectorBlock> TRAIN_DETECTOR = BLOCKS.register("train_detector",
             () -> new TrainDetectorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OBSERVER).noOcclusion()));
     /** Placed by first right-clicking a track, like Create's Train Observer. */

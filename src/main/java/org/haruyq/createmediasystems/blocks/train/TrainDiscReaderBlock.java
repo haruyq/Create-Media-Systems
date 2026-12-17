@@ -31,7 +31,7 @@ import net.neoforged.neoforge.common.Tags;
 
 /**
  * Holds one announcement schedule; {@link TrainDiscReaderBehaviour} plays it on a train through the train's
- * {@link TrainSpeakerBlock}s. Their volume is set here, on the placed block: hold right-click on it with a wrench.
+ * Train Speakers (of Create: Train Controlling Systems). Their volume is set here, on the placed block: hold right-click on it with a wrench.
  */
 public class TrainDiscReaderBlock extends Block implements IBE<TrainDiscReaderBlock.Entity>,
         SableCompat.SilentAssemblyRemoval {

@@ -118,7 +118,7 @@ public final class CreateMediaSystemsMod {
                 BroadcastFeature.BASE_ITEM, BroadcastFeature.MAST_ITEM, BroadcastFeature.HORN_ITEM,
                 BroadcastFeature.DIGITAL_HORN_ITEM, BroadcastFeature.ARRAY_ITEM,
                 RadioFeature.TRANSMITTER_ITEM, RadioFeature.MAST_ITEM, RadioFeature.ANTENNA_ITEM, BoomboxFeature.ITEM,
-                TrainFeature.TRAIN_DISC_READER_ITEM, TrainFeature.TRAIN_SPEAKER_ITEM, TrainFeature.TRAIN_DETECTOR_ITEM,
+                TrainFeature.TRAIN_DISC_READER_ITEM, TrainFeature.TRAIN_DETECTOR_ITEM,
                 TrainFeature.TRAIN_SIGNAL_RECEIVER_ITEM, TrainFeature.ANNOUNCEMENT_SCHEDULE));
         sections.put("tools", List.of(
                 AudioFeature.RANGE_QUILL, HifiFeature.HIFI_CABLE, LightingFeature.LIGHTING_LINK, VideoFeature.REMOTE));
