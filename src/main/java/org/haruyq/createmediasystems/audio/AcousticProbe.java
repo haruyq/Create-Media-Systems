@@ -154,8 +154,8 @@ public final class AcousticProbe {
                 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f);
     }
 
-    /** Occlusion path paired with whether the ray traversed any unloaded chunk. */
-    public record CheckedPath(PathResult path, boolean hitUnloaded) {}
+    /** Occlusion path paired with unloaded-chunk status and best doorway/corridor portal position for sticky tracking. */
+    public record CheckedPath(PathResult path, boolean hitUnloaded, @Nullable Vec3 portalPos) {}
 
     private record RayHit(boolean hit, float distance, int bx, int by, int bz,
                           int nx, int ny, int nz, Material material) {
@@ -391,8 +391,8 @@ public final class AcousticProbe {
                 if (bounce == 0) {
                     firstDistSum += hit.distance;
                     firstHits++;
-                    // Exclude the floor directly beneath the player's feet when sizing room pre-delay
-                    if (dy > -0.45f && hit.distance < nearestWallDist) {
+                    // Exclude both floor beneath feet and low ceilings directly overhead so jumping never collapses pre-delay!
+                    if (dy > -0.45f && dy < 0.45f && hit.distance < nearestWallDist) {
                         nearestWallDist = hit.distance;
                         sawWall = true;
                     }
@@ -596,6 +596,16 @@ public final class AcousticProbe {
      * so callers can combine with server-authoritative remote occlusion and never bleed through unloaded walls.
      */
     public static CheckedPath tracePathChecked(VoxelWorld world, Vec3 speaker, Vec3 listener) {
+        return tracePathChecked(world, speaker, listener, null);
+    }
+
+    /**
+     * Hallway-aware 3-band occlusion & doorway diffraction trace with optional {@code stickyPortalHint}
+     * (the speaker's previously tracked doorway/corridor opening). Prevents 45-degree axis flips,
+     * room-partition wall traps, and vertical jump-lintel dropouts when walking or jumping down corridors.
+     */
+    public static CheckedPath tracePathChecked(VoxelWorld world, Vec3 speaker, Vec3 listener,
+                                               @Nullable Vec3 stickyPortalHint) {
         int[] firstHit = new int[] { Integer.MIN_VALUE, 0, 0 };
         boolean[] directUnloaded = new boolean[] { false };
         float[] directDb = traceSegmentDb(world, speaker, listener, true, firstHit, directUnloaded);
@@ -607,121 +617,77 @@ public final class AcousticProbe {
         if (directDb[1] < 6.0f) {
             return new CheckedPath(
                     new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor),
-                    directUnloaded[0]);
+                    directUnloaded[0],
+                    stickyPortalHint);
         }
 
-        // Anchor portal search directly on the blocking wall block and sweep every 1-block step along the
-        // axis-aligned wall plane (±1..±8 blocks) so even a 1-block-wide open door is NEVER missed at oblique angles!
         double directDist = speaker.distanceTo(listener);
         Vec3 dir = directDist > 1e-4 ? listener.subtract(speaker).scale(1.0 / directDist) : new Vec3(1, 0, 0);
-
-        // Dominant axis normal through the blocking wall so entry/exit faces step cleanly outside a 1-block doorway
-        int wallAxis; // 0 = X-wall (normal along X, sweep Z/Y), 1 = Y-floor/ceil, 2 = Z-wall (normal along Z, sweep X/Y)
-        Vec3 wallStep;
-        double ax = Math.abs(dir.x), ay = Math.abs(dir.y), az = Math.abs(dir.z);
-        if (ax >= ay && ax >= az) {
-            wallAxis = 0;
-            wallStep = new Vec3(Math.signum(dir.x) * 0.65, 0, 0);
-        } else if (az >= ay) {
-            wallAxis = 2;
-            wallStep = new Vec3(0, 0, Math.signum(dir.z) * 0.65);
-        } else {
-            wallAxis = 1;
-            wallStep = new Vec3(0, Math.signum(dir.y) * 0.65, 0);
-        }
 
         int hitX = firstHit[0] != Integer.MIN_VALUE ? firstHit[0] : Mth.floor((speaker.x + listener.x) * 0.5);
         int hitY = firstHit[0] != Integer.MIN_VALUE ? firstHit[1] : Mth.floor((speaker.y + listener.y) * 0.5);
         int hitZ = firstHit[0] != Integer.MIN_VALUE ? firstHit[2] : Mth.floor((speaker.z + listener.z) * 0.5);
 
-        Vec3 bestPortal = null;
-        float bestPortalScore = 0f;
-        float bestPL = 0f, bestPM = 0f, bestPH = 0f;
-        float bestExtraDist = 0f;
-
-        // 1. Exact 1-block-resolution sweep along the blocking wall plane (0..±8 blocks horizontally, ±0/+1/-1 vertically)
-        int[] lateralOffsets = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8 };
-        int[] verticalOffsets = { 0, 1, -1, 2, 4 };
-        int portalsTested = 0;
+        PortalBest best = new PortalBest();
         boolean allowClosedDoorLeak = directDb[1] >= 22.0f;
         boolean[] portalUnloaded = new boolean[1];
-        for (int lat : lateralOffsets) {
-            for (int vIdx = 0; vIdx < verticalOffsets.length; vIdx++) {
-                int vert = verticalOffsets[vIdx];
-                // Only check larger vertical offsets near center to keep worst-case portal ray budget tight
-                if (vIdx >= 3 && Math.abs(lat) > 2) continue;
-                int wx, wy, wz;
-                if (wallAxis == 0) {
-                    wx = hitX; wy = hitY + vert; wz = hitZ + lat;
-                } else if (wallAxis == 2) {
-                    wx = hitX + lat; wy = hitY + vert; wz = hitZ;
-                } else {
-                    wx = hitX + lat; wy = hitY; wz = hitZ + vert;
-                }
-                if (!world.isInBounds(wx, wy, wz) || !world.isChunkLoaded(wx, wz)) continue;
-                boolean closedDoor = false;
-                if (world.isOpaque(wx, wy, wz)) {
-                    if (allowClosedDoorLeak && world.isDoor(wx, wy, wz)) {
-                        closedDoor = true;
-                    } else {
-                        continue;
-                    }
-                }
-                if (++portalsTested > 20) break;
 
-                Vec3 wp = new Vec3(wx + 0.5, wy + 0.5, wz + 0.5);
-                Vec3 entry = wp.subtract(wallStep);
-                Vec3 exit = wp.add(wallStep);
-                int ex1 = Mth.floor(entry.x), ey1 = Mth.floor(entry.y), ez1 = Mth.floor(entry.z);
-                int ex2 = Mth.floor(exit.x), ey2 = Mth.floor(exit.y), ez2 = Mth.floor(exit.z);
-                if (world.isOpaque(ex1, ey1, ez1) || world.isOpaque(ex2, ey2, ez2)) {
-                    if (closedDoor) continue;
-                    entry = wp;
-                    exit = wp;
-                }
-                portalUnloaded[0] = false;
-                float[] segA = traceSegmentDb(world, speaker, entry, true, null, portalUnloaded);
-                if (portalUnloaded[0] || segA[1] >= directDb[1] - 3.0f) continue;
-                float[] segB = traceSegmentDb(world, exit, listener, false, null, portalUnloaded);
-                if (portalUnloaded[0]) continue;
-                float doorL = 0f, doorM = 0f, doorH = 0f;
-                if (closedDoor) {
-                    Material dm = world.materialAt(wx, wy, wz);
-                    doorL = dm.transmissionDbLow();
-                    doorM = dm.transmissionDbMid();
-                    doorH = dm.transmissionDbHigh();
-                }
-                float totalDbL = segA[0] + segB[0] + doorL;
-                float totalDbM = segA[1] + segB[1] + doorM;
-                float totalDbH = segA[2] + segB[2] + doorH;
-                if (totalDbM >= directDb[1] - 3.0f) continue;
-
-                double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
-                float extraDist = (float) Math.max(0.0, detourDist - directDist);
-                float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
-                float gL = dbToGain(-totalDbL) * detourAtten * 0.94f;
-                float gM = dbToGain(-totalDbM) * detourAtten * 0.84f;
-                float gH = dbToGain(-totalDbH) * detourAtten * (closedDoor ? 0.62f : 0.74f);
-                float score = 0.65f * gM + 0.35f * gL;
-                if (score > bestPortalScore) {
-                    bestPortalScore = score;
-                    bestPortal = wp;
-                    bestPL = gL;
-                    bestPM = gM;
-                    bestPH = gH;
-                    bestExtraDist = extraDist;
-                }
-                // Once we found an unobstructed portal at this lateral column, skip vertical neighbors in same doorway
-                if (totalDbM < 2.0f) break;
+        // 0. Sticky portal verification: keep open karaoke/corridor doorways locked smoothly even 15-25 blocks
+        //    down the hallway past partition walls, 45-degree angles, or vertical jump lintels!
+        if (stickyPortalHint != null && stickyPortalHint.distanceToSqr(speaker) <= 32.0 * 32.0) {
+            int sx = Mth.floor(stickyPortalHint.x);
+            int sy = Mth.floor(stickyPortalHint.y);
+            int sz = Mth.floor(stickyPortalHint.z);
+            if (world.isInBounds(sx, sy, sz) && world.isChunkLoaded(sx, sz)) {
+                evaluatePortalVoxel(world, speaker, listener, directDist, directDb,
+                        sx, sy, sz, allowClosedDoorLeak, portalUnloaded, best);
             }
-            if (portalsTested > 20) break;
         }
 
-        // 2. Fallback corner probe near listener (handles L-shaped hallways and pillar corners)
-        if (bestPortalScore < 0.35f) {
+        // 1. Dual-axis wall-plane sweep around firstHit (checks BOTH X-wall and Z-wall so crossing 45 deg never
+        //    drops a hallway doorway!), plus downward vertical offsets (-1, -2) for jumping above a 2-block lintel!
+        int primaryAxis = Math.abs(dir.x) >= Math.abs(dir.z) ? 0 : 2;
+        int secondaryAxis = (primaryAxis == 0) ? 2 : 0;
+        int[] budget = { 0 };
+        sweepWallPlane(world, speaker, listener, directDist, directDb,
+                hitX, hitY, hitZ, primaryAxis, 8, allowClosedDoorLeak, portalUnloaded, budget, 22, best);
+        if (best.bestDbM > 2.0f) {
+            sweepWallPlane(world, speaker, listener, directDist, directDb,
+                    hitX, hitY, hitZ, secondaryAxis, 6, allowClosedDoorLeak, portalUnloaded, budget, 34, best);
+        }
+
+        // 2. Speaker-anchored room-exit scan: when firstHit landed on an inter-room partition wall or 15+ blocks
+        //    down a hallway, find the speaker room's own hallway wall (within 1..7 blocks of the speaker) and
+        //    locate its open door so approaching/passing open rooms down a corridor NEVER cuts out!
+        if (best.bestDbM > 2.0f) {
+            int spX = Mth.floor(speaker.x);
+            int spY = Mth.floor(speaker.y);
+            int spZ = Mth.floor(speaker.z);
+            int stepX = dir.x >= 0 ? 1 : -1;
+            int stepZ = dir.z >= 0 ? 1 : -1;
+            // Probe speaker -> ±X room wall and sweep along Z for doorway
+            int wallX = findWallAlongAxis(world, spX, spY, spZ, stepX, 0, 7);
+            if (wallX != Integer.MIN_VALUE) {
+                int[] roomBudget = { 0 };
+                sweepWallPlane(world, speaker, listener, directDist, directDb,
+                        wallX, spY, spZ, 0, 6, allowClosedDoorLeak, portalUnloaded, roomBudget, 16, best);
+            }
+            // Probe speaker -> ±Z room wall and sweep along X for doorway
+            if (best.bestDbM > 2.0f) {
+                int wallZ = findWallAlongAxis(world, spX, spY, spZ, 0, stepZ, 7);
+                if (wallZ != Integer.MIN_VALUE) {
+                    int[] roomBudget = { 0 };
+                    sweepWallPlane(world, speaker, listener, directDist, directDb,
+                            spX, spY, wallZ, 2, 6, allowClosedDoorLeak, portalUnloaded, roomBudget, 16, best);
+                }
+            }
+        }
+
+        // 3. Fallback corner probe near listener (handles L-shaped hallways and pillar corners)
+        if (best.score < 0.35f) {
             double[][] cornerOffsets = {
                     { 2.0, 0, 0 }, { -2.0, 0, 0 }, { 0, 0, 2.0 }, { 0, 0, -2.0 },
-                    { 0, 2.0, 0 }, { 2.0, 0, 2.0 }, { -2.0, 0, 2.0 }, { 2.0, 0, -2.0 }, { -2.0, 0, -2.0 }
+                    { 0, -1.0, 0 }, { 2.0, 0, 2.0 }, { -2.0, 0, 2.0 }, { 2.0, 0, -2.0 }, { -2.0, 0, -2.0 }
             };
             for (double[] off : cornerOffsets) {
                 int wx = Mth.floor(listener.x + off[0]);
@@ -741,29 +707,22 @@ public final class AcousticProbe {
 
                 double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
                 float extraDist = (float) Math.max(0.0, detourDist - directDist);
-                float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
+                float detourAtten = 1.0f / (1.0f + extraDist * 0.20f);
                 float gL = dbToGain(-totalDbL) * detourAtten * 0.92f;
                 float gM = dbToGain(-totalDbM) * detourAtten * 0.80f;
                 float gH = dbToGain(-totalDbH) * detourAtten * 0.68f;
-                float score = 0.65f * gM + 0.35f * gL;
-                if (score > bestPortalScore) {
-                    bestPortalScore = score;
-                    bestPortal = wp;
-                    bestPL = gL;
-                    bestPM = gM;
-                    bestPH = gH;
-                    bestExtraDist = extraDist;
-                }
+                best.offer(wp, gL, gM, gH, extraDist, totalDbM);
             }
         }
 
-        if (bestPortal == null || (bestPM <= dMid * 0.35f && bestPL <= dLow * 0.35f)) {
+        if (best.portal == null || (best.pM <= dMid * 0.35f && best.pL <= dLow * 0.35f)) {
             return new CheckedPath(
                     new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor),
-                    directUnloaded[0]);
+                    directUnloaded[0],
+                    null);
         }
 
-        Vec3 toPortal = bestPortal.subtract(listener);
+        Vec3 toPortal = best.portal.subtract(listener);
         double len = toPortal.length();
         float pdx = 0f, pdy = 0f, pdz = 0f;
         if (len > 1e-4) {
@@ -774,12 +733,153 @@ public final class AcousticProbe {
         return new CheckedPath(
                 new PathResult(
                         dLow, dMid, dHigh,
-                        bestPL, bestPM, bestPH,
+                        best.pL, best.pM, best.pH,
                         pdx, pdy, pdz,
-                        bestExtraDist / SPEED_OF_SOUND,
+                        best.extraDist / SPEED_OF_SOUND,
                         occFactor
                 ),
-                directUnloaded[0]);
+                directUnloaded[0],
+                best.portal);
+    }
+
+    private static final class PortalBest {
+        Vec3 portal;
+        float score;
+        float pL, pM, pH;
+        float extraDist;
+        float bestDbM = Float.POSITIVE_INFINITY;
+
+        void offer(Vec3 wp, float gL, float gM, float gH, float extra, float totalDbM) {
+            float sc = 0.65f * gM + 0.35f * gL;
+            if (sc > score) {
+                score = sc;
+                portal = wp;
+                pL = gL;
+                pM = gM;
+                pH = gH;
+                extraDist = extra;
+                bestDbM = totalDbM;
+            }
+        }
+    }
+
+    private static int findWallAlongAxis(VoxelWorld world, int spX, int spY, int spZ, int stepX, int stepZ, int maxDist) {
+        for (int d = 1; d <= maxDist; d++) {
+            int x = spX + stepX * d;
+            int z = spZ + stepZ * d;
+            if (!world.isInBounds(x, spY, z) || !world.isChunkLoaded(x, z)) return Integer.MIN_VALUE;
+            if (world.isOpaque(x, spY, z) || world.isDoor(x, spY, z)) {
+                return stepX != 0 ? x : z;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static void sweepWallPlane(VoxelWorld world, Vec3 speaker, Vec3 listener,
+                                       double directDist, float[] directDb,
+                                       int anchorX, int anchorY, int anchorZ,
+                                       int wallAxis, int maxLat, boolean allowClosedDoorLeak,
+                                       boolean[] portalUnloaded, int[] tested, int maxTests, PortalBest best) {
+        int[] verticalOffsets = { 0, -1, 1, -2, 2 };
+        for (int dist = 0; dist <= maxLat && tested[0] < maxTests; dist++) {
+            int signCount = (dist == 0) ? 1 : 2;
+            for (int s = 0; s < signCount && tested[0] < maxTests; s++) {
+                int lat = (s == 0) ? dist : -dist;
+                for (int vIdx = 0; vIdx < verticalOffsets.length && tested[0] < maxTests; vIdx++) {
+                    int vert = verticalOffsets[vIdx];
+                    if (vIdx >= 3 && dist > 3) continue;
+                    int wx = (wallAxis == 0) ? anchorX : anchorX + lat;
+                    int wy = anchorY + vert;
+                    int wz = (wallAxis == 0) ? anchorZ + lat : anchorZ;
+                    if (!world.isInBounds(wx, wy, wz) || !world.isChunkLoaded(wx, wz)) continue;
+                    boolean opaque = world.isOpaque(wx, wy, wz);
+                    boolean isDoor = world.isDoor(wx, wy, wz);
+                    if (opaque && !(allowClosedDoorLeak && isDoor)) continue;
+                    // Skip featureless mid-hallway air far from walls so test budget focuses on actual doors/openings!
+                    if (!opaque && !isDoor && !hasAdjacentOpaque(world, wx, wy, wz)) continue;
+                    tested[0]++;
+                    if (evaluatePortalVoxel(world, speaker, listener, directDist, directDb,
+                            wx, wy, wz, allowClosedDoorLeak, portalUnloaded, best)) {
+                        // Found a clean unobstructed opening in this column; skip other heights in same doorway
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean hasAdjacentOpaque(VoxelWorld world, int x, int y, int z) {
+        return world.isOpaque(x + 1, y, z) || world.isOpaque(x - 1, y, z)
+                || world.isOpaque(x, y, z + 1) || world.isOpaque(x, y, z - 1)
+                || world.isOpaque(x, y + 1, z);
+    }
+
+    /** Evaluates a single doorway/opening voxel using its wall's true perpendicular normal. Returns true if unobstructed. */
+    private static boolean evaluatePortalVoxel(VoxelWorld world, Vec3 speaker, Vec3 listener,
+                                               double directDist, float[] directDb,
+                                               int wx, int wy, int wz, boolean allowClosedDoorLeak,
+                                               boolean[] portalUnloaded, PortalBest best) {
+        boolean opaque = world.isOpaque(wx, wy, wz);
+        boolean closedDoor = false;
+        if (opaque) {
+            if (allowClosedDoorLeak && world.isDoor(wx, wy, wz)) {
+                closedDoor = true;
+            } else {
+                return false;
+            }
+        }
+        // Determine the true wall normal of this doorway from adjacent jamb walls (never flips at 45 deg!):
+        // Solid jambs on Z±1 => X-normal wall; solid jambs on X±1 => Z-normal wall.
+        boolean jambZ = world.isOpaque(wx, wy, wz - 1) || world.isOpaque(wx, wy, wz + 1);
+        boolean jambX = world.isOpaque(wx - 1, wy, wz) || world.isOpaque(wx + 1, wy, wz);
+        Vec3 wp = new Vec3(wx + 0.5, wy + 0.5, wz + 0.5);
+        Vec3 step;
+        if (jambZ && !jambX) {
+            step = new Vec3((listener.x >= speaker.x ? 1.0 : -1.0) * 0.65, 0, 0);
+        } else if (jambX && !jambZ) {
+            step = new Vec3(0, 0, (listener.z >= speaker.z ? 1.0 : -1.0) * 0.65);
+        } else {
+            double dx = listener.x - speaker.x;
+            double dz = listener.z - speaker.z;
+            step = Math.abs(dx) >= Math.abs(dz)
+                    ? new Vec3(Math.signum(dx) * 0.65, 0, 0)
+                    : new Vec3(0, 0, Math.signum(dz) * 0.65);
+        }
+        Vec3 entry = wp.subtract(step);
+        Vec3 exit = wp.add(step);
+        int ex1 = Mth.floor(entry.x), ey1 = Mth.floor(entry.y), ez1 = Mth.floor(entry.z);
+        int ex2 = Mth.floor(exit.x), ey2 = Mth.floor(exit.y), ez2 = Mth.floor(exit.z);
+        if (world.isOpaque(ex1, ey1, ez1) || world.isOpaque(ex2, ey2, ez2)) {
+            if (closedDoor) return false;
+            entry = wp;
+            exit = wp;
+        }
+        portalUnloaded[0] = false;
+        float[] segA = traceSegmentDb(world, speaker, entry, true, null, portalUnloaded);
+        if (portalUnloaded[0] || segA[1] >= directDb[1] - 3.0f) return false;
+        float[] segB = traceSegmentDb(world, exit, listener, false, null, portalUnloaded);
+        if (portalUnloaded[0]) return false;
+
+        float doorL = 0f, doorM = 0f, doorH = 0f;
+        if (closedDoor) {
+            Material dm = world.materialAt(wx, wy, wz);
+            doorL = dm.transmissionDbLow();
+            doorM = dm.transmissionDbMid();
+            doorH = dm.transmissionDbHigh();
+        }
+        float totalDbL = segA[0] + segB[0] + doorL;
+        float totalDbM = segA[1] + segB[1] + doorM;
+        float totalDbH = segA[2] + segB[2] + doorH;
+        if (totalDbM >= directDb[1] - 3.0f) return false;
+
+        double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
+        float extraDist = (float) Math.max(0.0, detourDist - directDist);
+        float detourAtten = 1.0f / (1.0f + extraDist * 0.20f);
+        float gL = dbToGain(-totalDbL) * detourAtten * 0.94f;
+        float gM = dbToGain(-totalDbM) * detourAtten * 0.84f;
+        float gH = dbToGain(-totalDbH) * detourAtten * (closedDoor ? 0.62f : 0.74f);
+        best.offer(wp, gL, gM, gH, extraDist, totalDbM);
+        return totalDbM < 2.0f;
     }
 
     /**

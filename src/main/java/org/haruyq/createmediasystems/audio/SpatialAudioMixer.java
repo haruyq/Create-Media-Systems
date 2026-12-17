@@ -78,6 +78,9 @@ public final class SpatialAudioMixer {
         long sectionKey = Long.MIN_VALUE;
         /** Cached 3-band occlusion & doorway diffraction path (scheduler thread only). */
         PathResult cachedPath = PathResult.CLEAR;
+        /** Sticky doorway/corridor portal position so hallway walk-bys never snap off at 45 deg or partition walls. */
+        @Nullable
+        Vec3 lastPortalPos;
         /** Last path computed when every chunk along the ray was loaded locally (scheduler thread only). */
         @Nullable
         PathResult lastCompletePath;
@@ -236,6 +239,12 @@ public final class SpatialAudioMixer {
                 this.directLp.reset();
                 this.portalLp.reset();
             } else {
+                // If portal was completely silent and is now fading in, snap portalPan/cutoff & reset filter to prevent pops
+                if (this.portalGain < 1e-4f && t.portalGain >= 1e-4f) {
+                    this.portalPan = t.portalPan;
+                    this.portalCutoffHz = t.portalCutoffHz;
+                    this.portalLp.reset();
+                }
                 // Only update fixed delay taps via pitch-free crossfade when distance shifted > ~1.5 ms
                 if (this.delayXfadePos >= DELAY_XFADE_SAMPLES && Math.abs(t.delaySamples - this.delaySamples) > 72f) {
                     this.prevDelaySamples = this.delaySamples;
@@ -333,7 +342,7 @@ public final class SpatialAudioMixer {
 
     // Runtime configuration
     private volatile int maxIndividualVoices = 48;
-    private volatile int maxActiveStreams = 12;
+    private volatile int maxActiveStreams = 24;
     private volatile boolean propagationDelayEnabled = false;
     private volatile float videoMaxDelayMs = 40.0f;
     private volatile float reverbWetScale = 1.0f;
@@ -377,7 +386,7 @@ public final class SpatialAudioMixer {
 
     public void configure(int maxVoices, int maxStreams, boolean propDelay, float videoDelayMs, float reverbScale) {
         this.maxIndividualVoices = Math.clamp(maxVoices, 8, MAX_INDIVIDUAL_VOICES_LIMIT);
-        this.maxActiveStreams = Math.clamp(maxStreams, 2, 64);
+        this.maxActiveStreams = Math.clamp(maxStreams, 2, 128);
         this.propagationDelayEnabled = propDelay;
         this.videoMaxDelayMs = Math.clamp(videoDelayMs, 0f, 350f);
         this.reverbWetScale = Math.clamp(reverbScale, 0f, 2.0f);
@@ -565,10 +574,18 @@ public final class SpatialAudioMixer {
                 continue;
             }
 
-            // Update source peak score for Tier 0 virtualization
+            // Update source peak score for Tier 0 virtualization using occlusion-weighted audibility
+            // so open-door karaoke rooms always outrank closed soundproof rooms, plus hysteresis to stop flapping!
+            float occWeight = 1.0f;
+            if (!blocksChanged && sp.spatialAcoustics && sp.pathTick != Long.MIN_VALUE) {
+                float trans = Math.max(sp.cachedPath.directLow(),
+                        Math.max(sp.cachedPath.portalLow(), sp.cachedPath.portalMid()));
+                occWeight = Math.clamp(trans, 0.05f, 1.0f);
+            }
+            float tier0Score = acousticGain * occWeight * (src.isVirtualized() ? 1.0f : 1.35f);
             float prevMax = sourceMaxScore.getOrDefault(src, 0f);
-            if (acousticGain > prevMax) {
-                sourceMaxScore.put(src, acousticGain);
+            if (tier0Score > prevMax) {
+                sourceMaxScore.put(src, tier0Score);
             }
 
             if (acousticGain < CULL_GAIN_THRESHOLD) {
@@ -580,7 +597,7 @@ public final class SpatialAudioMixer {
             float airCutoff = dist <= 24f
                     ? 20_000f
                     : Math.clamp(20_000f / (1.0f + (dist - 24f) * 0.035f), 1800f, 20_000f);
-            audible.add(new Candidate(sp, dist, acousticGain, acousticGain, preGain, dirCutoff, airCutoff, toSpNorm));
+            audible.add(new Candidate(sp, dist, acousticGain * occWeight, acousticGain, preGain, dirCutoff, airCutoff, toSpNorm));
         }
 
         // Tier 0: Source Virtualization (pause decoders with no audible speakers or past active stream budget)
@@ -840,7 +857,13 @@ public final class SpatialAudioMixer {
                 || sp.position.distanceToSqr(sp.lastPathSpeaker) > 0.25
                 || ear.distanceToSqr(sp.lastPathListener) > 0.25;
         if (stale) {
-            AcousticProbe.CheckedPath checked = AcousticProbe.tracePathChecked(world, sp.position, ear);
+            AcousticProbe.CheckedPath checked = AcousticProbe.tracePathChecked(
+                    world, sp.position, ear, sp.lastPortalPos);
+            if (checked.portalPos() != null) {
+                sp.lastPortalPos = checked.portalPos();
+            } else if (blocksChanged || checked.path().occlusionFactor() > 0.05f) {
+                sp.lastPortalPos = null;
+            }
             if (!checked.hitUnloaded()) {
                 sp.lastCompletePath = checked.path();
                 sp.cachedPath = checked.path();
@@ -934,12 +957,26 @@ public final class SpatialAudioMixer {
 
         // 3. Mix all active voices (individual + clustered + fading-out)
         boolean anyWet = false;
-        float paramSmooth = 0.0018f; // ~11.5 ms exponential smoothing at 48 kHz
+        float panSmooth = 0.0018f;  // ~11.5 ms responsive head-tracking stereo pan
+        float gainSmooth = 0.00075f; // ~28 ms silky gain/occlusion/portal crossfade (zero abrupt hallway/jump cuts!)
 
         for (VoiceSlot v : voices) {
             if (!v.active || v.source == null) continue;
-            v.directLp.setCutoff(v.targetDirectCutoffHz);
-            v.portalLp.setCutoff(v.targetPortalCutoffHz);
+            // Smooth LPF cutoff logarithmically per 10 ms block (~40 ms glide -> zero 1-sample wah/click on jumps!)
+            float dTarget = Math.clamp(v.targetDirectCutoffHz, 200f, 20_000f);
+            if (Math.abs(dTarget - v.directCutoffHz) < 15f) {
+                v.directCutoffHz = dTarget;
+            } else {
+                v.directCutoffHz = (float) (v.directCutoffHz * Math.pow(dTarget / Math.max(200f, v.directCutoffHz), 0.28));
+            }
+            float pTarget = Math.clamp(v.targetPortalCutoffHz, 200f, 20_000f);
+            if (Math.abs(pTarget - v.portalCutoffHz) < 15f) {
+                v.portalCutoffHz = pTarget;
+            } else {
+                v.portalCutoffHz = (float) (v.portalCutoffHz * Math.pow(pTarget / Math.max(200f, v.portalCutoffHz), 0.28));
+            }
+            v.directLp.setCutoff(v.directCutoffHz);
+            v.portalLp.setCutoff(v.portalCutoffHz);
 
             boolean hasPortal = v.portalGain > 1e-4f || v.targetPortalGain > 1e-4f;
             boolean hasWet = v.earlySend > 1e-4f || v.targetEarlySend > 1e-4f
@@ -947,11 +984,11 @@ public final class SpatialAudioMixer {
             if (hasWet) anyWet = true;
 
             for (int i = 0; i < frames; i++) {
-                v.gain += (v.targetGain - v.gain) * paramSmooth;
-                v.pan += (v.targetPan - v.pan) * paramSmooth;
-                v.spread += (v.targetSpread - v.spread) * paramSmooth;
-                v.earlySend += (v.targetEarlySend - v.earlySend) * paramSmooth;
-                v.lateSend += (v.targetLateSend - v.lateSend) * paramSmooth;
+                v.gain += (v.targetGain - v.gain) * gainSmooth;
+                v.pan += (v.targetPan - v.pan) * panSmooth;
+                v.spread += (v.targetSpread - v.spread) * panSmooth;
+                v.earlySend += (v.targetEarlySend - v.earlySend) * gainSmooth;
+                v.lateSend += (v.targetLateSend - v.lateSend) * gainSmooth;
 
                 // Constant tap (or pitch-free dual-tap crossfade when optional propagation delay shifts) -> ZERO Doppler!
                 float raw;
@@ -978,8 +1015,8 @@ public final class SpatialAudioMixer {
 
                 // Doorway / corridor portal diffraction secondary path (pitch-free crossfaded delay)
                 if (hasPortal) {
-                    v.portalGain += (v.targetPortalGain - v.portalGain) * paramSmooth;
-                    v.portalPan += (v.targetPortalPan - v.portalPan) * paramSmooth;
+                    v.portalGain += (v.targetPortalGain - v.portalGain) * gainSmooth;
+                    v.portalPan += (v.targetPortalPan - v.portalPan) * panSmooth;
                     float pRaw;
                     if (v.portalDelayXfadePos < DELAY_XFADE_SAMPLES) {
                         float w = (float) v.portalDelayXfadePos / DELAY_XFADE_SAMPLES;

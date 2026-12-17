@@ -342,8 +342,8 @@ public final class AcousticDsp {
 
             float desiredScale = Math.clamp(0.40f + (profile.meanFreePath() / 36.0f) * 0.75f, 0.40f, 1.15f);
             FdnBank16 active = usingB ? bankB : bankA;
-            boolean scaleChanged = Math.abs(desiredScale - active.configuredScale()) / active.configuredScale() > 0.16f;
-            boolean preDelayChanged = Math.abs(desiredPreDelay - active.configuredPreDelay()) > 288; // > 6 ms
+            boolean scaleChanged = Math.abs(desiredScale - active.configuredScale()) / active.configuredScale() > 0.22f;
+            boolean preDelayChanged = Math.abs(desiredPreDelay - active.configuredPreDelay()) > 576; // > 12 ms
             if (xfadePos >= XFADE_SAMPLES && (scaleChanged || preDelayChanged)) {
                 FdnBank16 next = usingB ? bankA : bankB;
                 next.reset();
@@ -431,6 +431,7 @@ public final class AcousticDsp {
 
         private EarlyTap[] currentTaps = new EarlyTap[0];
         private EarlyTap[] previousTaps = new EarlyTap[0];
+        private EarlyTap[] queuedTaps;
         private int xfadePos = XFADE_SAMPLES;
         private float level = 0.22f;
         private float targetLevel = 0.22f;
@@ -440,10 +441,17 @@ public final class AcousticDsp {
         }
 
         public void setTaps(EarlyTap[] taps, float earlyLevel) {
-            previousTaps = currentTaps;
-            currentTaps = taps != null ? taps : new EarlyTap[0];
-            xfadePos = 0;
+            EarlyTap[] next = taps != null ? taps : new EarlyTap[0];
             targetLevel = Math.clamp(earlyLevel, 0f, 1.0f);
+            // Never interrupt an active 125 ms tap crossfade mid-flight (prevents clicks when sprint-jumping!)
+            if (xfadePos < XFADE_SAMPLES) {
+                queuedTaps = next;
+                return;
+            }
+            previousTaps = currentTaps;
+            currentTaps = next;
+            queuedTaps = null;
+            xfadePos = 0;
         }
 
         private float microDiffuse(float x) {
@@ -503,6 +511,14 @@ public final class AcousticDsp {
                         eR += s * tap.gainMid() * (0.72f + 0.28f * pan) * wOut;
                     }
                     xfadePos++;
+                    if (xfadePos >= XFADE_SAMPLES && queuedTaps != null) {
+                        previousTaps = currentTaps;
+                        currentTaps = queuedTaps;
+                        queuedTaps = null;
+                        curr = currentTaps;
+                        prev = previousTaps;
+                        xfadePos = 0;
+                    }
                 } else {
                     for (EarlyTap tap : curr) {
                         int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
@@ -534,6 +550,7 @@ public final class AcousticDsp {
             lpFilter.reset();
             writeIdx = 0;
             xfadePos = XFADE_SAMPLES;
+            queuedTaps = null;
         }
     }
 

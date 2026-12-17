@@ -55,6 +55,7 @@ public final class SpatialAudioClient {
     private static volatile boolean registered;
     private static volatile boolean blocksDirty;
     private static volatile Snapshot latestRawProbe = Snapshot.DEFAULT_OUTDOOR;
+    private static volatile RoomProfile lastAppliedProfile = RoomProfile.OUTDOOR;
     private static Vec3 lastProbeOrigin = new Vec3(Double.NaN, Double.NaN, Double.NaN);
     private static long lastProbeTick = Long.MIN_VALUE;
     private static int idleTailTicks;
@@ -149,6 +150,7 @@ public final class SpatialAudioClient {
         AcousticZoneRegistry.clearAll();
         AcousticMaterialRegistry.clearCache();
         latestRawProbe = Snapshot.DEFAULT_OUTDOOR;
+        lastAppliedProfile = RoomProfile.OUTDOOR;
         lastProbeOrigin = new Vec3(Double.NaN, Double.NaN, Double.NaN);
         lastProbeTick = Long.MIN_VALUE;
         blocksDirty = false;
@@ -206,11 +208,20 @@ public final class SpatialAudioClient {
             handle.refreshBinding();
         }
 
-        // Async 3D acoustic room probe when listener moves >= 1.5 blocks, blocks changed, or periodically
+        // Async 3D acoustic room probe on genuine room travel (>= 2.5 blocks horizontally or >= 2.5 blocks vertically);
+        // ignores 1.25-block vertical jump arcs so sprint-jumping never churns Early Reflections or wipes FDN reverb!
         long gameTime = mc.level.getGameTime();
         boolean dirty = blocksDirty;
         blocksDirty = false;
-        boolean moved = Double.isNaN(lastProbeOrigin.x) || ear.distanceToSqr(lastProbeOrigin) >= 2.25;
+        boolean moved;
+        if (Double.isNaN(lastProbeOrigin.x)) {
+            moved = true;
+        } else {
+            double hdx = ear.x - lastProbeOrigin.x;
+            double hdz = ear.z - lastProbeOrigin.z;
+            double vdy = Math.abs(ear.y - lastProbeOrigin.y);
+            moved = (hdx * hdx + hdz * hdz >= 6.25) || (vdy >= 2.5);
+        }
         boolean periodic = gameTime - lastProbeTick >= 100;
         if ((moved || dirty || periodic) && PROBE_BUSY.compareAndSet(false, true)) {
             Level level = mc.level;
@@ -224,6 +235,7 @@ public final class SpatialAudioClient {
                             latestRawProbe = snapshot;
                             AcousticZoneRegistry.updateLatestProbe(level, snapshot.profile());
                             RoomProfile effective = AcousticZoneRegistry.applyOverrides(level, probePos, snapshot.profile());
+                            lastAppliedProfile = effective;
                             Snapshot finalSnap = effective.equals(snapshot.profile())
                                     ? snapshot
                                     : new Snapshot(snapshot.origin(), effective, snapshot.earlyTaps(), snapshot.computedNanos());
@@ -231,10 +243,13 @@ public final class SpatialAudioClient {
                         }
                     });
         } else if (moved) {
-            // Apply zone overrides immediately even before async raytrace completes
+            // Only push immediately if an AcousticZone override actually changed the effective profile
             Snapshot raw = latestRawProbe;
             RoomProfile effective = AcousticZoneRegistry.applyOverrides(mc.level, ear, raw.profile());
-            MIXER.setAcousticSnapshot(new Snapshot(ear, effective, raw.earlyTaps(), raw.computedNanos()));
+            if (!effective.equals(lastAppliedProfile)) {
+                lastAppliedProfile = effective;
+                MIXER.setAcousticSnapshot(new Snapshot(ear, effective, raw.earlyTaps(), raw.computedNanos()));
+            }
         }
 
         // Run Tier 0-3 culling & voice scheduling

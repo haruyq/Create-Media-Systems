@@ -866,6 +866,174 @@ final class SpatialAcousticsTest {
                 "Local loaded wall next to player must immediately occlude remote speaker: " + localBlockedRms);
     }
 
+    /** Multi-room karaoke hallway: private rooms at x in [-6,-1], hallway at x in [1,3], 3-block ceiling, open 2-block door at (0,0..1,0). */
+    private static VoxelWorld karaokeHallway() {
+        Material sheetedWall = AcousticProbe.combineWithSheet(Material.CONCRETE);
+        return new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) {
+                if (y < 0 || y >= 3) return true; // 3-block-tall hallway & rooms
+                if (x <= -7 || x >= 4) return true; // outer walls
+                if (x == 0) {
+                    // Open 2-block-tall doorway for Room 1 at z == 0, y in [0, 1]
+                    if (z == 0 && (y == 0 || y == 1)) return false;
+                    return true;
+                }
+                // Inter-room partition walls every 6 blocks inside private room side (x < 0)
+                if (x < 0 && (z == -3 || z == 3 || z == 9 || z == 15)) return true;
+                return false;
+            }
+            @Override public boolean isDoor(int x, int y, int z) {
+                return x == 0 && z == 0 && (y == 0 || y == 1);
+            }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return x == 0 && isOpaque(x, y, z); }
+            @Override public Material materialAt(int x, int y, int z) {
+                if (!isOpaque(x, y, z)) return Material.DEFAULT;
+                return x == 0 ? sheetedWall : Material.CONCRETE;
+            }
+        };
+    }
+
+    @Test
+    void karaokeHallwayWalkPastOpenDoorsHasZeroAbruptCutouts() {
+        VoxelWorld hallway = karaokeHallway();
+        Vec3 speaker = new Vec3(-3.5, 2.2, 0.5); // ceiling-hung BOZE 301V inside Room 1
+
+        // 1. Walk step-by-step down the hallway from z = -12 through the open door (z = 0) to z = +18,
+        //    crossing BOTH 45-degree angles (z = ±5.5) AND inter-room partition walls (z = ±3, +9, +15)!
+        Vec3 stickyPortal = null;
+        double prevEff = -1;
+        double maxStepDropDb = 0.0;
+        double transAtDoor = 0.0, transAt6 = 0.0, transAt12 = 0.0, transAt18 = 0.0;
+        for (int z = -12; z <= 18; z++) {
+            Vec3 ear = new Vec3(2.0, 1.62, z + 0.5);
+            AcousticProbe.CheckedPath checked = AcousticProbe.tracePathChecked(hallway, speaker, ear, stickyPortal);
+            if (checked.portalPos() != null) stickyPortal = checked.portalPos();
+            PathResult p = checked.path();
+            double eff = Math.max(p.directLow(), Math.max(p.portalLow(), p.portalMid()));
+            if (z == 0) transAtDoor = eff;
+            if (z == 6) transAt6 = eff;
+            if (z == 12) transAt12 = eff;
+            if (z == 18) transAt18 = eff;
+            if (prevEff > 0) {
+                double stepDb = Math.abs(20.0 * Math.log10(Math.max(1e-5, eff) / Math.max(1e-5, prevEff)));
+                if (stepDb > maxStepDropDb) maxStepDropDb = stepDb;
+            }
+            prevEff = eff;
+        }
+        System.out.printf("Karaoke hallway walk (-12..+18): door=%.3f, z=+6=%.3f, z=+12=%.3f, z=+18=%.3f, max1BlockStep=%.2fdB%n",
+                transAtDoor, transAt6, transAt12, transAt18, maxStepDropDb);
+        assertTrue(transAtDoor > 0.85, "Standing at open door must be unobstructed: " + transAtDoor);
+        assertTrue(transAt6 > 0.35, "Past 45 deg & partition wall (z=+6) must stay smoothly audible: " + transAt6);
+        assertTrue(transAt12 > 0.20, "Two rooms down hallway (z=+12) must still smoothly hear open door: " + transAt12);
+        assertTrue(transAt18 > 0.14, "Three rooms down hallway (z=+18) must decay smoothly, never cut out: " + transAt18);
+        assertTrue(maxStepDropDb < 4.5, "No 1-block hallway step may have an abrupt dropout/cutout: " + maxStepDropDb + " dB");
+
+        // 2. Occlusion-aware Tier 0: 14 closer CLOSED soundproof rooms MUST NOT evict an OPEN-door karaoke room!
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(48, 12, false, 40f, 0f);
+        mixer.setListenerPose(new Vec3(2.0, 1.62, 4.5), new Vec3(0, 0, 1), new Vec3(-1, 0, 0));
+        mixer.setAcousticSnapshot(new Snapshot(new Vec3(2.0, 1.62, 4.5), RoomProfile.STUDIO, new AcousticProbe.EarlyTap[0], 0));
+        float[] tone = new float[4800];
+        for (int i = 0; i < tone.length; i++) tone[i] = (float) Math.sin(2.0 * Math.PI * 500.0 * i / AcousticDsp.SAMPLE_RATE) * 0.4f;
+        AudioSourceNode openRoomSrc = AudioSourceNode.clip(tone, 1, true);
+        mixer.addSpeaker(openRoomSrc, speaker, new Vec3(1, 0, 0), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, true, false, true);
+        List<AudioSourceNode> closedSources = new ArrayList<>();
+        for (int i = 0; i < 14; i++) {
+            AudioSourceNode closedSrc = AudioSourceNode.clip(tone, 1, true);
+            closedSources.add(closedSrc);
+            // Sealed behind thick concrete+sheet wall at x = -2.5, right beside the listener (closer than open room!)
+            mixer.addSpeaker(closedSrc, new Vec3(-2.5, 1.5, 4.5 + (i % 3) * 0.3), new Vec3(1, 0, 0), Directivity.OMNI,
+                    Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, true, false, true);
+        }
+        // Two schedule ticks so cachedPath populates occlusion for all rooms
+        mixer.updateSchedule(hallway, true);
+        mixer.updateSchedule(hallway, false);
+        assertFalse(openRoomSrc.isVirtualized(),
+                "Open-door karaoke room must NEVER be virtualized/cut off by closer closed soundproof rooms!");
+        openRoomSrc.close();
+        closedSources.forEach(AudioSourceNode::close);
+    }
+
+    @Test
+    void sprintJumpingPastOpenDoorAndLowCeilingProducesSmoothAudio() {
+        VoxelWorld hallway = karaokeHallway();
+        Vec3 speaker = new Vec3(-3.5, 2.2, 0.5);
+
+        // 1. Jumping to y = 2.87 (0.13 blocks under 3-block ceiling!) must NOT collapse room pre-delay!
+        Snapshot standSnap = AcousticProbe.probe(hallway, new Vec3(2.0, 1.62, 0.5));
+        Snapshot jumpSnap = AcousticProbe.probe(hallway, new Vec3(2.0, 2.87, 0.5));
+        float preDelayDiff = Math.abs(standSnap.profile().preDelayMs() - jumpSnap.profile().preDelayMs());
+        System.out.printf("Jump under 3-block ceiling: standPreDelay=%.1fms, jumpPreDelay=%.1fms (diff=%.1fms)%n",
+                standSnap.profile().preDelayMs(), jumpSnap.profile().preDelayMs(), preDelayDiff);
+        assertTrue(preDelayDiff < 5.0f, "Jumping under a 3-block ceiling must not collapse preDelayMs: " + preDelayDiff);
+
+        // 2. Jumping above the 2-block open door lintel (y = 2.87) must stay smoothly connected via doorway portal!
+        AcousticProbe.CheckedPath onGround = AcousticProbe.tracePathChecked(hallway, speaker, new Vec3(2.0, 1.62, 0.5), null);
+        AcousticProbe.CheckedPath atApex = AcousticProbe.tracePathChecked(hallway, speaker, new Vec3(2.0, 2.87, 0.5), onGround.portalPos());
+        double apexEff = Math.max(atApex.path().directLow(), Math.max(atApex.path().portalLow(), atApex.path().portalMid()));
+        System.out.printf("Jump apex above 2-block door lintel: groundDirect=%.3f, apexDirect=%.3f, apexPortal=%.3f%n",
+                onGround.path().directLow(), atApex.path().directLow(), atApex.path().portalLow());
+        assertTrue(apexEff > 0.65, "Jumping above 2-block open door lintel must not cause audio blackout: " + apexEff);
+
+        // 3. Full 48 kHz PCM continuity test while sprint-jumping down the hallway (zero clicks / discontinuities!)
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(16, 8, false, 40f, 1.0f);
+        mixer.setAcousticSnapshot(standSnap);
+        final double[] ph = {0.0};
+        AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 440.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(ph[0]) * 0.45f;
+                ph[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+        mixer.addSpeaker(src, speaker, new Vec3(1, 0, 0), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, true, false, true);
+
+        float[] l = new float[480], r = new float[480];
+        float prevL = 0f, maxDelta = 0f;
+        double minRms = Double.MAX_VALUE, maxRms = 0.0;
+        // 40 ticks (2 seconds = ~3 full sprint-jumps across z = -1..+7)
+        for (int tick = 0; tick < 40; tick++) {
+            double z = -1.0 + tick * 0.2;
+            double jumpPhase = (tick % 12) / 12.0;
+            double y = 1.62 + 1.25 * Math.sin(Math.PI * jumpPhase);
+            Vec3 ear = new Vec3(2.0, y, z);
+            mixer.setListenerPose(ear, new Vec3(0, 0, 1), new Vec3(-1, 0, 0));
+            if (tick % 10 == 0) {
+                mixer.setAcousticSnapshot(AcousticProbe.probe(hallway, ear));
+            }
+            mixer.updateSchedule(hallway, false);
+            double tickEnergy = 0;
+            for (int b = 0; b < 5; b++) {
+                mixer.renderBlock(l, r, 480);
+                for (int i = 0; i < 480; i++) {
+                    if (tick >= 4) {
+                        float delta = Math.abs(l[i] - prevL);
+                        if (delta > maxDelta) maxDelta = delta;
+                        tickEnergy += l[i] * l[i] + r[i] * r[i];
+                    }
+                    prevL = l[i];
+                }
+            }
+            if (tick >= 4) {
+                double rms = Math.sqrt(tickEnergy / (5 * 480 * 2));
+                if (rms < minRms) minRms = rms;
+                if (rms > maxRms) maxRms = rms;
+            }
+        }
+        System.out.printf("Sprint-jump 48 kHz continuity: maxSampleDelta=%.4f, minRms=%.4f, maxRms=%.4f%n",
+                maxDelta, minRms, maxRms);
+        assertTrue(maxDelta < 0.08f, "Sprint-jumping must produce zero clicks/step discontinuities: " + maxDelta);
+        assertTrue(minRms > 0.06, "Sprint-jumping past open door must never drop out: minRms=" + minRms);
+        src.close();
+    }
+
     private static double measureToneRms(double dist, VoxelWorld world, double freqHz) {
         SpatialAudioMixer mixer = new SpatialAudioMixer();
         mixer.configure(16, 4, false, 40f, 0f);
