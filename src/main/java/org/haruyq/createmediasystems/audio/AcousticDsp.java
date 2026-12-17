@@ -121,10 +121,10 @@ public final class AcousticDsp {
                 1103, 1277, 1451, 1627, 1811, 2003, 2207, 2417,
                 2633, 2851, 3079, 3313, 3557, 3803, 4051, 4297
         };
-        /** Staggered LFO rates (Hz) for subtle pitch-safe modulation eliminating metallic modes. */
+        /** Staggered slow LFO rates (Hz) for pitch-safe subtle decorrelation (no chorus/spiral warble). */
         private static final float[] LFO_RATES = {
-                0.37f, 0.43f, 0.49f, 0.53f, 0.59f, 0.64f, 0.71f, 0.76f,
-                0.81f, 0.86f, 0.91f, 0.96f, 1.01f, 1.07f, 0.41f, 0.67f
+                0.18f, 0.21f, 0.24f, 0.27f, 0.29f, 0.32f, 0.35f, 0.38f,
+                0.40f, 0.43f, 0.46f, 0.49f, 0.51f, 0.23f, 0.31f, 0.44f
         };
         /** Orthogonal decorrelated stereo output tap signs (L and R are mutually orthogonal). */
         private static final float[] OUT_L = {
@@ -133,8 +133,14 @@ public final class AcousticDsp {
         private static final float[] OUT_R = {
                 1, 1, -1, -1, 1, 1, -1, -1, -1, -1, 1, 1, -1, -1, 1, 1
         };
-        private static final float MOD_DEPTH_SAMPLES = 11.0f; // +/- 0.23 ms
-        private static final int MAX_DELAY = 10_240;          // up to 213 ms per line for huge cathedrals
+        private static final float MOD_DEPTH_SAMPLES = 4.5f;  // +/- 0.09 ms (zero audible pitch warble)
+        private static final int MAX_DELAY = 6_144;           // up to ~128 ms max (dense, never rhythmic beat echo)
+        private static final int PRE_DELAY_MAX = 4_096;       // up to 85 ms fixed bank pre-delay
+
+        private final float[] preDelayL = new float[PRE_DELAY_MAX];
+        private final float[] preDelayR = new float[PRE_DELAY_MAX];
+        private int preWrite;
+        private int preDelaySamples = 480;
 
         private final float[][] lines = new float[CHANNELS][MAX_DELAY];
         private final int[] writeIdx = new int[CHANNELS];
@@ -155,7 +161,7 @@ public final class AcousticDsp {
                 lfoPhase[i] = (i * TWO_PI) / CHANNELS;
                 lfoInc[i] = TWO_PI * LFO_RATES[i] * INV_SAMPLE_RATE;
             }
-            configureDelays(1.0f);
+            configureDelays(1.0f, 480);
             updateDecay(1.5f, 1.2f, 0.8f);
         }
 
@@ -163,11 +169,17 @@ public final class AcousticDsp {
             return configuredScale;
         }
 
-        void configureDelays(float roomScale) {
-            configuredScale = Math.clamp(roomScale, 0.30f, 2.25f);
+        int configuredPreDelay() {
+            return preDelaySamples;
+        }
+
+        void configureDelays(float roomScale, int fixedPreDelaySamples) {
+            // Keep FDN lines dense (<= 96 ms) so huge rooms sound lush & silky rather than discrete beat-echoes
+            configuredScale = Math.clamp(roomScale, 0.40f, 1.15f);
+            preDelaySamples = Math.clamp(fixedPreDelaySamples, 48, PRE_DELAY_MAX - 16);
             for (int i = 0; i < CHANNELS; i++) {
                 int len = Math.round(BASE_PRIMES[i] * configuredScale);
-                delaySamples[i] = Math.clamp(len, 240, MAX_DELAY - 32);
+                delaySamples[i] = Math.clamp(len, 320, MAX_DELAY - 32);
             }
         }
 
@@ -185,6 +197,15 @@ public final class AcousticDsp {
         }
 
         void processSample(float inL, float inR, float[] outStereo) {
+            // Constant bank-local pre-delay (switched ONLY via dual-bank crossfade -> ZERO pitch-sweep!)
+            preDelayL[preWrite] = inL;
+            preDelayR[preWrite] = inR;
+            int pIdx = preWrite - preDelaySamples;
+            if (pIdx < 0) pIdx += PRE_DELAY_MAX;
+            float pdL = preDelayL[pIdx];
+            float pdR = preDelayR[pIdx];
+            if (++preWrite == PRE_DELAY_MAX) preWrite = 0;
+
             float sumL = 0f;
             float sumR = 0f;
             for (int i = 0; i < CHANNELS; i++) {
@@ -213,8 +234,8 @@ public final class AcousticDsp {
             // Unitary 16x16 Fast Walsh-Hadamard Transform (energy-preserving: scale = 1/sqrt(16) = 0.25)
             fwht16(readVec, mixVec);
 
-            float injectL = inL * 0.25f;
-            float injectR = inR * 0.25f;
+            float injectL = pdL * 0.25f;
+            float injectR = pdR * 0.25f;
             for (int i = 0; i < CHANNELS; i++) {
                 float inj = ((i & 1) == 0 ? injectL : injectR) * ((i & 2) == 0 ? 1f : -1f);
                 int w = writeIdx[i];
@@ -229,6 +250,9 @@ public final class AcousticDsp {
         }
 
         void reset() {
+            Arrays.fill(preDelayL, 0f);
+            Arrays.fill(preDelayR, 0f);
+            preWrite = 0;
             for (int i = 0; i < CHANNELS; i++) {
                 Arrays.fill(lines[i], 0f);
                 writeIdx[i] = 0;
@@ -276,17 +300,12 @@ public final class AcousticDsp {
     }
 
     /**
-     * Dual-bank crossfading 16-channel Modulated Hadamard FDN late reverberator with input pre-delay
-     * and 4-stage allpass diffusion. Smoothly transitions across arbitrary room sizes with zero clicks or pitch warble.
+     * Dual-bank crossfading 16-channel Modulated Hadamard FDN late reverberator with bank-local fixed
+     * pre-delay and 4-stage allpass diffusion. Smoothly transitions across arbitrary room sizes with
+     * zero clicks, zero pre-delay pitch-sweep, and zero feedback spiral artifacts.
      */
     public static final class FdnReverb16 {
-        private static final int PRE_DELAY_MAX = 12_000; // 250 ms
-        private static final int XFADE_SAMPLES = SAMPLE_RATE / 4; // 250 ms crossfade
-        private final float[] preDelayL = new float[PRE_DELAY_MAX];
-        private final float[] preDelayR = new float[PRE_DELAY_MAX];
-        private int preWrite;
-        private float currentPreDelay = 480f;
-        private float targetPreDelay = 480f;
+        private static final int XFADE_SAMPLES = SAMPLE_RATE / 4; // 250 ms equal-power crossfade
 
         private final AllpassDiffuser4 diffL = new AllpassDiffuser4();
         private final AllpassDiffuser4 diffR = new AllpassDiffuser4();
@@ -297,7 +316,7 @@ public final class AcousticDsp {
 
         private float rtLow = 1.2f, rtMid = 1.0f, rtHigh = 0.7f;
         private float targetRtLow = 1.2f, targetRtMid = 1.0f, targetRtHigh = 0.7f;
-        private float lateLevel = 0.35f, targetLateLevel = 0.35f;
+        private float lateLevel = 0.28f, targetLateLevel = 0.28f;
         private final float[] tmpA = new float[2];
         private final float[] tmpB = new float[2];
 
@@ -305,15 +324,17 @@ public final class AcousticDsp {
             targetRtLow = profile.rt60Low();
             targetRtMid = profile.rt60Mid();
             targetRtHigh = profile.rt60High();
-            targetPreDelay = Math.clamp(profile.preDelayMs() * 0.001f * SAMPLE_RATE, 48f, PRE_DELAY_MAX - 16f);
-            targetLateLevel = Math.clamp(profile.lateLevel() * wetScale, 0f, 1.8f);
+            int desiredPreDelay = Math.clamp(Math.round(profile.preDelayMs() * 0.001f * SAMPLE_RATE), 96, 2400);
+            targetLateLevel = Math.clamp(profile.lateLevel() * wetScale, 0f, 1.2f);
 
-            float desiredScale = Math.clamp(profile.meanFreePath() / 16.0f, 0.32f, 2.20f);
+            float desiredScale = Math.clamp(0.40f + (profile.meanFreePath() / 36.0f) * 0.75f, 0.40f, 1.15f);
             FdnBank16 active = usingB ? bankB : bankA;
-            if (xfadePos >= XFADE_SAMPLES && Math.abs(desiredScale - active.configuredScale()) / active.configuredScale() > 0.18f) {
+            boolean scaleChanged = Math.abs(desiredScale - active.configuredScale()) / active.configuredScale() > 0.16f;
+            boolean preDelayChanged = Math.abs(desiredPreDelay - active.configuredPreDelay()) > 288; // > 6 ms
+            if (xfadePos >= XFADE_SAMPLES && (scaleChanged || preDelayChanged)) {
                 FdnBank16 next = usingB ? bankA : bankB;
                 next.reset();
-                next.configureDelays(desiredScale);
+                next.configureDelays(desiredScale, desiredPreDelay);
                 next.updateDecay(targetRtLow, targetRtMid, targetRtHigh);
                 usingB = !usingB;
                 xfadePos = 0;
@@ -333,26 +354,12 @@ public final class AcousticDsp {
             }
 
             float levelStep = (targetLateLevel - lateLevel) / Math.max(1, frames);
-            float pdSmooth = 0.0008f;
 
             for (int i = 0; i < frames; i++) {
                 lateLevel += levelStep;
-                currentPreDelay += (targetPreDelay - currentPreDelay) * pdSmooth;
 
-                preDelayL[preWrite] = inL[i];
-                preDelayR[preWrite] = inR[i];
-                int dInt = (int) currentPreDelay;
-                float dFrac = currentPreDelay - dInt;
-                int rIdx0 = preWrite - dInt;
-                if (rIdx0 < 0) rIdx0 += PRE_DELAY_MAX;
-                int rIdx1 = rIdx0 - 1;
-                if (rIdx1 < 0) rIdx1 += PRE_DELAY_MAX;
-                float pL = preDelayL[rIdx0] + dFrac * (preDelayL[rIdx1] - preDelayL[rIdx0]);
-                float pR = preDelayR[rIdx0] + dFrac * (preDelayR[rIdx1] - preDelayR[rIdx0]);
-                if (++preWrite == PRE_DELAY_MAX) preWrite = 0;
-
-                float dL = diffL.process(pL);
-                float dR = diffR.process(pR);
+                float dL = diffL.process(inL[i]);
+                float dR = diffR.process(inR[i]);
 
                 float wetL, wetR;
                 if (xfadePos < XFADE_SAMPLES) {
@@ -382,9 +389,6 @@ public final class AcousticDsp {
         }
 
         public void reset() {
-            Arrays.fill(preDelayL, 0f);
-            Arrays.fill(preDelayR, 0f);
-            preWrite = 0;
             diffL.reset();
             diffR.reset();
             bankA.reset();
@@ -394,13 +398,18 @@ public final class AcousticDsp {
     }
 
     /**
-     * 16-tap directional stereo Early Reflections processor. Each reflection tap retains its 3D arrival
-     * direction so turning the player's head naturally rotates early wall echoes in stereo.
+     * 16-tap directional stereo Early Reflections processor with 2-stage micro-diffusion.
+     * Produces natural architectural wall reflections without discrete slapback/comb-echo artifacts.
      */
     public static final class EarlyReflections16 {
-        private static final int RING_SIZE = 16_384; // 341 ms
+        private static final int RING_SIZE = 8_192; // 170 ms
         private static final int RING_MASK = RING_SIZE - 1;
-        private static final int XFADE_SAMPLES = SAMPLE_RATE / 10; // 100 ms tap-set crossfade
+        private static final int XFADE_SAMPLES = SAMPLE_RATE / 8; // 125 ms tap-set crossfade
+
+        // Gentle 2-stage Schroeder micro-diffuser softens hard transient comb-echoes on wall taps
+        private final float[] ap1 = new float[73];
+        private final float[] ap2 = new float[131];
+        private int ap1Idx, ap2Idx;
 
         private final float[] ring = new float[RING_SIZE];
         private final float[] ringLp = new float[RING_SIZE];
@@ -410,18 +419,33 @@ public final class AcousticDsp {
         private EarlyTap[] currentTaps = new EarlyTap[0];
         private EarlyTap[] previousTaps = new EarlyTap[0];
         private int xfadePos = XFADE_SAMPLES;
-        private float level = 0.25f;
-        private float targetLevel = 0.25f;
+        private float level = 0.22f;
+        private float targetLevel = 0.22f;
 
         public EarlyReflections16() {
-            lpFilter.setCutoff(1600.0f);
+            lpFilter.setCutoff(1500.0f);
         }
 
         public void setTaps(EarlyTap[] taps, float earlyLevel) {
             previousTaps = currentTaps;
             currentTaps = taps != null ? taps : new EarlyTap[0];
             xfadePos = 0;
-            targetLevel = Math.clamp(earlyLevel, 0f, 1.5f);
+            targetLevel = Math.clamp(earlyLevel, 0f, 1.0f);
+        }
+
+        private float microDiffuse(float x) {
+            float d1 = ap1[ap1Idx];
+            float in1 = x + d1 * 0.42f;
+            ap1[ap1Idx] = in1;
+            float v1 = d1 - in1 * 0.42f;
+            if (++ap1Idx == ap1.length) ap1Idx = 0;
+
+            float d2 = ap2[ap2Idx];
+            float in2 = v1 + d2 * 0.38f;
+            ap2[ap2Idx] = in2;
+            float v2 = d2 - in2 * 0.38f;
+            if (++ap2Idx == ap2.length) ap2Idx = 0;
+            return v2;
         }
 
         public void processBlock(float[] inMono, float[] outL, float[] outR, int frames,
@@ -432,7 +456,7 @@ public final class AcousticDsp {
 
             for (int i = 0; i < frames; i++) {
                 level += levelStep;
-                float x = inMono[i];
+                float x = microDiffuse(inMono[i]);
                 ring[writeIdx] = x;
                 ringLp[writeIdx] = lpFilter.process(x);
 
@@ -445,12 +469,13 @@ public final class AcousticDsp {
                     for (EarlyTap tap : curr) {
                         int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
                         float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
-                        int itd = Math.round(pan * 18f);
+                        int itd = Math.round(pan * 12f);
                         int idxL = (writeIdx - d + Math.max(0, itd)) & RING_MASK;
                         int idxR = (writeIdx - d + Math.max(0, -itd)) & RING_MASK;
-                        float highRatio = tap.gainHigh() / Math.max(0.01f, tap.gainMid());
-                        float sL = ringLp[idxL] * (1f - highRatio * 0.55f) + ring[idxL] * (highRatio * 0.55f);
-                        float sR = ringLp[idxR] * (1f - highRatio * 0.55f) + ring[idxR] * (highRatio * 0.55f);
+                        float highRatio = Math.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
+                        float bright = Math.min(1f, highRatio * 0.45f);
+                        float sL = ringLp[idxL] * (1f - bright) + ring[idxL] * bright;
+                        float sR = ringLp[idxR] * (1f - bright) + ring[idxR] * bright;
                         float gL = tap.gainMid() * (0.72f - 0.28f * pan) * wIn;
                         float gR = tap.gainMid() * (0.72f + 0.28f * pan) * wIn;
                         eL += sL * gL;
@@ -460,7 +485,7 @@ public final class AcousticDsp {
                         int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
                         float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
                         int idx = (writeIdx - d) & RING_MASK;
-                        float s = ringLp[idx] * 0.5f + ring[idx] * 0.5f;
+                        float s = ringLp[idx] * 0.6f + ring[idx] * 0.4f;
                         eL += s * tap.gainMid() * (0.72f - 0.28f * pan) * wOut;
                         eR += s * tap.gainMid() * (0.72f + 0.28f * pan) * wOut;
                     }
@@ -469,11 +494,11 @@ public final class AcousticDsp {
                     for (EarlyTap tap : curr) {
                         int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
                         float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
-                        int itd = Math.round(pan * 18f);
+                        int itd = Math.round(pan * 12f);
                         int idxL = (writeIdx - d + Math.max(0, itd)) & RING_MASK;
                         int idxR = (writeIdx - d + Math.max(0, -itd)) & RING_MASK;
                         float highRatio = Math.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
-                        float bright = Math.min(1f, highRatio * 0.55f);
+                        float bright = Math.min(1f, highRatio * 0.45f);
                         float sL = ringLp[idxL] * (1f - bright) + ring[idxL] * bright;
                         float sR = ringLp[idxR] * (1f - bright) + ring[idxR] * bright;
                         eL += sL * tap.gainMid() * (0.72f - 0.28f * pan);
@@ -488,6 +513,9 @@ public final class AcousticDsp {
         }
 
         public void reset() {
+            Arrays.fill(ap1, 0f);
+            Arrays.fill(ap2, 0f);
+            ap1Idx = ap2Idx = 0;
             Arrays.fill(ring, 0f);
             Arrays.fill(ringLp, 0f);
             lpFilter.reset();

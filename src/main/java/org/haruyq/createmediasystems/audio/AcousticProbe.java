@@ -378,21 +378,22 @@ public final class AcousticProbe {
                 eMid *= rMid;
                 eHigh *= rHigh;
 
-                // Record 1st and 2nd order reflections into directional early-reflection bins
-                if (bounce <= 1 && pathLen >= 1.2f && pathLen <= 85.0f) {
-                    // Geometric 1/r spreading for reflection amplitude (round-trip path ~ 2 * dist for bounce 0)
+                // Record 1st and 2nd order early reflections (< 28 m -> < 82 ms; never long beat-delay slapbacks)
+                if (bounce <= 1 && pathLen >= 1.2f && pathLen <= 28.0f) {
                     float effectivePath = (bounce == 0) ? (hit.distance * 2.0f) : pathLen;
-                    float spreadGain = 1.0f / (1.0f + 0.14f * effectivePath);
-                    float orderScale = (bounce == 0) ? 1.0f : 0.45f;
-                    float gL = eLow * spreadGain * orderScale;
-                    float gM = eMid * spreadGain * orderScale;
-                    float gH = eHigh * spreadGain * orderScale;
-                    double energy = gM;
-                    binWeight[firstBin] += energy;
-                    binDistSum[firstBin] += effectivePath * energy;
-                    binGainL[firstBin] += gL;
-                    binGainM[firstBin] += gM;
-                    binGainH[firstBin] += gH;
+                    if (effectivePath <= 28.0f) {
+                        float spreadGain = 1.0f / (1.0f + 0.22f * effectivePath);
+                        float orderScale = (bounce == 0) ? 1.0f : 0.35f;
+                        float gL = eLow * spreadGain * orderScale;
+                        float gM = eMid * spreadGain * orderScale;
+                        float gH = eHigh * spreadGain * orderScale;
+                        double energy = gM;
+                        binWeight[firstBin] += energy;
+                        binDistSum[firstBin] += effectivePath * energy;
+                        binGainL[firstBin] += gL;
+                        binGainM[firstBin] += gM;
+                        binGainH[firstBin] += gH;
+                    }
                 }
 
                 if (eMid < 0.04f) {
@@ -463,40 +464,45 @@ public final class AcousticProbe {
         float enclosure = Mth.clamp(1.0f - openSkyRatio * 1.15f, 0f, 1f);
         float enclosureCurve = enclosure * enclosure;
 
-        // Pre-delay from lateral/ceiling room scale (blending nearest non-floor wall echo & mean free path)
-        float wallDelayMs = sawWall ? (nearestWallDist * 2.0f / SPEED_OF_SOUND) * 1000.0f : 35.0f;
-        float mfpDelayMs = (meanFreePath * 0.72f / SPEED_OF_SOUND) * 1000.0f;
-        float preDelayMs = Mth.clamp(wallDelayMs * 0.45f + mfpDelayMs * 0.55f, 3.0f, 140.0f);
+        // Pre-delay from lateral/ceiling room scale (natural concert-hall range: 4..48 ms, never rhythmic echo)
+        float wallDelayMs = sawWall ? (nearestWallDist * 1.4f / SPEED_OF_SOUND) * 1000.0f : 22.0f;
+        float mfpDelayMs = (meanFreePath * 0.50f / SPEED_OF_SOUND) * 1000.0f;
+        float preDelayMs = Mth.clamp(wallDelayMs * 0.45f + mfpDelayMs * 0.55f, 4.0f, 48.0f);
 
-        // Wet balance scaled cleanly by enclosure & average reflectivity so small rooms aren't over-drenched
-        // and large halls sound lush & spacious without drowning direct intelligibility.
+        // Wet balance calibrated for transparent musical clarity: dry stays punchy while room blooms naturally
         float reflectivity = 1.0f - effAlphaM;
-        float sizeFactor = Mth.clamp((meanFreePath - 2.0f) / 18.0f, 0.15f, 1.0f);
-        float earlyLevel = Mth.clamp(0.18f + 0.72f * reflectivity * (0.35f + 0.65f * enclosure), 0.05f, 1.25f);
-        float lateLevel = Mth.clamp(enclosureCurve * (0.15f + 0.85f * reflectivity) * (0.45f + 0.55f * sizeFactor), 0.02f, 1.35f);
+        float sizeFactor = Mth.clamp((meanFreePath - 2.0f) / 22.0f, 0.12f, 1.0f);
+        float earlyLevel = Mth.clamp(0.10f + 0.46f * reflectivity * (0.25f + 0.75f * enclosure), 0.04f, 0.65f);
+        float lateLevel = Mth.clamp(enclosureCurve * (0.12f + 0.68f * reflectivity) * (0.35f + 0.65f * sizeFactor), 0.02f, 0.78f);
 
         RoomProfile profile = new RoomProfile(
                 rt60Low, rt60Mid, rt60High, preDelayMs, earlyLevel, lateLevel, openSkyRatio, meanFreePath);
 
-        // Extract compact directional Early Reflection taps
+        // Extract compact directional Early Reflection taps normalized across ALL 64 rays (not per-bin!),
+        // so the 16 directional taps sum cleanly to natural subtle wall cues (~-10..-6 dB) instead of loud echoes.
         int tapCount = 0;
+        double totalMidGain = 0.0;
+        float norm = 2.4f / RAY_COUNT;
         for (int b = 0; b < MAX_EARLY_TAPS; b++) {
-            if (binWeight[b] > 1e-4) tapCount++;
+            if (binWeight[b] > 1e-4) {
+                tapCount++;
+                totalMidGain += binGainM[b] * norm;
+            }
         }
+        float ceilingScale = totalMidGain > 0.55 ? (float) (0.55 / totalMidGain) : 1.0f;
+        float tapScale = norm * ceilingScale;
         EarlyTap[] taps = new EarlyTap[tapCount];
         int idx = 0;
-        // Normalize bin gains by average rays per bin (~4 rays/bin) so total ER energy stays calibrated
-        float norm = 1.0f / (RAY_COUNT / (float) MAX_EARLY_TAPS);
         for (int b = 0; b < MAX_EARLY_TAPS; b++) {
             if (binWeight[b] <= 1e-4) continue;
             float avgPath = (float) (binDistSum[b] / binWeight[b]);
-            float delaySec = Mth.clamp(avgPath / SPEED_OF_SOUND, 0.002f, 0.28f);
+            float delaySec = Mth.clamp(avgPath / SPEED_OF_SOUND, 0.004f, 0.082f);
             taps[idx++] = new EarlyTap(
                     delaySec,
                     BIN_X[b], BIN_Y[b], BIN_Z[b],
-                    Math.min(1.0f, (float) binGainL[b] * norm),
-                    Math.min(1.0f, (float) binGainM[b] * norm),
-                    Math.min(1.0f, (float) binGainH[b] * norm)
+                    Math.min(0.25f, (float) binGainL[b] * tapScale),
+                    Math.min(0.25f, (float) binGainM[b] * tapScale),
+                    Math.min(0.25f, (float) binGainH[b] * tapScale)
             );
         }
 

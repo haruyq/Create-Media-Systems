@@ -68,8 +68,8 @@ public final class ClientConfig {
             .comment("Maximum simultaneous distinct decoded CMS media streams (Tier 0 virtualization cap). Distant or fully soundproofed streams pause decoding automatically while preserving their server playback clock.")
             .defineInRange("spatialMaxActiveStreams", 12, 2, 64);
     public static final ModConfigSpec.BooleanValue SPATIAL_PROPAGATION_DELAY = BUILDER
-            .comment("Enable speed-of-sound propagation delay (343 m/s) for distant speakers and delay arrays.")
-            .define("spatialPropagationDelay", true);
+            .comment("Enable experimental speed-of-sound propagation delay (343 m/s) for distant speakers. Disabled by default so sprinting/flying around music speakers never introduces Doppler pitch shift or comb-filtering.")
+            .define("spatialSpeedOfSoundDelay", false);
     public static final ModConfigSpec.IntValue SPATIAL_VIDEO_MAX_DELAY_MS = BUILDER
             .comment("Maximum propagation delay in milliseconds applied to video-linked displays to preserve lip-sync (0 = none, 40 = balanced default, 350 = pure physical speed of sound).")
             .defineInRange("spatialVideoMaxDelayMs", 40, 0, 350);

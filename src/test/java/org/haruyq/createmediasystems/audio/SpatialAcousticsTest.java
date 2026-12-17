@@ -508,7 +508,7 @@ final class SpatialAcousticsTest {
         assertTrue(energyR > energyL * 3.0,
                 "Speaker at +X (right) must dominate right ear (R=" + energyR + ", L=" + energyL + ")");
 
-        // 2. Speed-of-sound delay (343 m/s): 34.3 m away -> ~100 ms (~4800 samples) delay
+        // 2. Speed-of-sound delay (when explicitly opted in): 34.3 m away -> ~100 ms (~4800 samples) delay
         int normalDelaySample = measureImpulseArrivalSample(34.3, false, 40.0f);
         // 3. Video lip-sync clamp: 68.6 m away (200 ms physical) clamped to 40 ms (~1920 samples)
         int videoClampedSample = measureImpulseArrivalSample(68.6, true, 40.0f);
@@ -521,6 +521,83 @@ final class SpatialAcousticsTest {
                 "34.3m propagation delay should be ~4800 samples (~100ms), got " + normalDelaySample);
         assertTrue(Math.abs(videoClampedSample - 1920) < 250,
                 "68.6m video-linked speaker should be clamped to ~1920 samples (40ms), got " + videoClampedSample);
+    }
+
+    @Test
+    void sprintingAndRoomChangeProduceZeroDopplerPitchShift() {
+        // Play a pure 440 Hz A4 tone while the player sprints toward the speaker at 12 blocks/sec
+        // AND while room acoustics transition Concert Hall -> Cathedral (default Doppler-free mode).
+        // Dominant output pitch must stay locked tightly at 440.0 Hz (zero Doppler warble / Spiral shift!).
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(16, 4, false, 40f, 1.0f);
+        mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.CONCERT_HALL, new AcousticProbe.EarlyTap[0], 0));
+
+        final double[] ph = {0.0};
+        AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 440.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float s = (float) Math.sin(ph[0]) * 0.5f;
+                ph[0] += step;
+                interleaved[i * 2] = s;
+                interleaved[i * 2 + 1] = s;
+            }
+            return frames;
+        });
+        mixer.addSpeaker(src, new Vec3(0, 0, -30), new Vec3(0, 0, 1), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 64f, true, true, true);
+
+        int block = MasterAudioOutput.BLOCK_FRAMES;
+        float[] outL = new float[block], outR = new float[block];
+        float[] captured = new float[block * 60]; // 0.6 s during rapid 12 m/s sprint
+        int capIdx = 0;
+        for (int b = 0; b < 80; b++) {
+            // Sprint toward speaker at 12 blocks/s (0.12 blocks per 10 ms block -> ~168 cents if Doppler existed!)
+            double z = -b * 0.12;
+            mixer.setListenerPose(new Vec3(0, 0, z), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
+            if (b == 30) {
+                mixer.setAcousticSnapshot(new Snapshot(new Vec3(0, 0, z), RoomProfile.CATHEDRAL, new AcousticProbe.EarlyTap[0], 0));
+            }
+            if (b % 5 == 0) {
+                mixer.updateSchedule(null, false);
+            }
+            mixer.renderBlock(outL, outR, block);
+            if (b >= 20) {
+                for (int i = 0; i < block; i++) {
+                    captured[capIdx++] = 0.5f * (outL[i] + outR[i]);
+                }
+            }
+        }
+        // Measure frequency peak around 440 Hz vs shifted Doppler frequency (~455 Hz at +12 m/s)
+        double mag440 = goertzel(captured, capIdx, 440.0);
+        double mag455 = goertzel(captured, capIdx, 455.4);
+        double mag425 = goertzel(captured, capIdx, 424.6);
+        System.out.printf("12 m/s sprint pitch stability: mag(440Hz)=%.4f, mag(455Hz)=%.4f, mag(425Hz)=%.4f%n",
+                mag440, mag455, mag425);
+        assertTrue(mag440 > mag455 * 6.0 && mag440 > mag425 * 6.0,
+                "Sprinting at 12 m/s must NOT shift pitch away from 440 Hz (440=" + mag440 + ", 455=" + mag455 + ")");
+
+        // Also verify calibrated Early Reflections total tap gain stays natural (< 0.60, not +10 dB slapback!)
+        Snapshot hall = AcousticProbe.probe(boxRoom(24, 16, 40, Material.WOOD, false), new Vec3(12, 2.5, 20));
+        double sumEr = 0;
+        for (AcousticProbe.EarlyTap tap : hall.earlyTaps()) {
+            assertTrue(tap.delaySeconds() <= 0.085f, "Early tap delay must stay <= 85ms: " + tap.delaySeconds());
+            sumEr += tap.gainMid();
+        }
+        System.out.printf("Hall Early Reflections calibrated sum=%.3f across %d taps, earlyLevel=%.2f, lateLevel=%.2f%n",
+                sumEr, hall.earlyTaps().length, hall.profile().earlyLevel(), hall.profile().lateLevel());
+        assertTrue(sumEr <= 0.60, "Summed Early Reflection tap gains must stay subtle (<= 0.60): " + sumEr);
+        src.close();
+    }
+
+    private static double goertzel(float[] samples, int count, double freqHz) {
+        double cos = 0, sin = 0;
+        double step = 2.0 * Math.PI * freqHz / AcousticDsp.SAMPLE_RATE;
+        for (int i = 0; i < count; i++) {
+            double a = step * i;
+            cos += samples[i] * Math.cos(a);
+            sin += samples[i] * Math.sin(a);
+        }
+        return 2.0 * Math.hypot(cos, sin) / count;
     }
 
     @Test

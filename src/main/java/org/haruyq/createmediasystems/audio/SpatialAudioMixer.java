@@ -40,9 +40,11 @@ public final class SpatialAudioMixer {
     private static final int TOTAL_VOICE_SLOTS = MAX_INDIVIDUAL_VOICES_LIMIT + MAX_CLUSTER_VOICES;
     private static final float CULL_GAIN_THRESHOLD = 0.001f;       // -60 dB (Tier 1)
     private static final float VIRTUALIZE_GAIN_THRESHOLD = 0.00025f; // -72 dB (Tier 0)
-    private static final float MAX_ITD_SAMPLES = 28.0f;            // +/- 0.58 ms at 48 kHz
+    private static final float MAX_ITD_SAMPLES = 18.0f;            // +/- 0.375 ms natural head width at 48 kHz
     private static final int ITD_RING = 64;
     private static final int ITD_MASK = ITD_RING - 1;
+    /** Pitch-free delay crossfade duration (~48 ms) used only when optional propagation delay is enabled. */
+    private static final int DELAY_XFADE_SAMPLES = 2304;
     /** Precomputed 257-entry equal-power pan LUT (exact to < 0.002 dB, ~25x faster than Math.sin/cos per sample). */
     private static final int PAN_LUT_SIZE = 256;
     private static final float[] PAN_COS = new float[PAN_LUT_SIZE + 1];
@@ -173,13 +175,16 @@ public final class SpatialAudioMixer {
         float gain, targetGain;
         float pan, targetPan;
         float spread, targetSpread;
-        float delaySamples, targetDelaySamples;
+        // Pitch-free dual-tap crossfaded propagation delay (ZERO Doppler pitch-bend when running/flying!)
+        float delaySamples, prevDelaySamples, targetDelaySamples;
+        int delayXfadePos = DELAY_XFADE_SAMPLES;
         float directCutoffHz = 18_000f, targetDirectCutoffHz = 18_000f;
         float earlySend, targetEarlySend;
         float lateSend, targetLateSend;
         float portalGain, targetPortalGain;
         float portalPan, targetPortalPan;
-        float portalDelaySamples, targetPortalDelaySamples;
+        float portalDelaySamples, prevPortalDelaySamples, targetPortalDelaySamples;
+        int portalDelayXfadePos = DELAY_XFADE_SAMPLES;
         float portalCutoffHz = 2400f, targetPortalCutoffHz = 2400f;
 
         // Per-voice lightweight filters & 64-sample ITD micro-delay ring
@@ -211,18 +216,34 @@ public final class SpatialAudioMixer {
                 this.pan = t.pan;
                 this.spread = t.spread;
                 this.delaySamples = t.delaySamples;
+                this.prevDelaySamples = t.delaySamples;
+                this.delayXfadePos = DELAY_XFADE_SAMPLES;
                 this.directCutoffHz = t.directCutoffHz;
                 this.earlySend = t.earlySend;
                 this.lateSend = t.lateSend;
                 this.portalGain = 0f;
                 this.portalPan = t.portalPan;
                 this.portalDelaySamples = t.portalDelaySamples;
+                this.prevPortalDelaySamples = t.portalDelaySamples;
+                this.portalDelayXfadePos = DELAY_XFADE_SAMPLES;
                 this.portalCutoffHz = t.portalCutoffHz;
                 this.directLp.reset();
                 this.farEarShadow.reset();
                 this.portalLp.reset();
                 Arrays.fill(itdRing, 0f);
                 itdWrite = 0;
+            } else {
+                // Only update fixed delay taps via pitch-free crossfade when distance shifted > ~1.5 ms
+                if (this.delayXfadePos >= DELAY_XFADE_SAMPLES && Math.abs(t.delaySamples - this.delaySamples) > 72f) {
+                    this.prevDelaySamples = this.delaySamples;
+                    this.delaySamples = t.delaySamples;
+                    this.delayXfadePos = 0;
+                }
+                if (this.portalDelayXfadePos >= DELAY_XFADE_SAMPLES && Math.abs(t.portalDelaySamples - this.portalDelaySamples) > 72f) {
+                    this.prevPortalDelaySamples = this.portalDelaySamples;
+                    this.portalDelaySamples = t.portalDelaySamples;
+                    this.portalDelayXfadePos = 0;
+                }
             }
         }
 
@@ -289,7 +310,7 @@ public final class SpatialAudioMixer {
     // Runtime configuration
     private volatile int maxIndividualVoices = 48;
     private volatile int maxActiveStreams = 12;
-    private volatile boolean propagationDelayEnabled = true;
+    private volatile boolean propagationDelayEnabled = false;
     private volatile float videoMaxDelayMs = 40.0f;
     private volatile float reverbWetScale = 1.0f;
     private volatile float[] categoryVolumes = defaultCategoryVolumes();
@@ -615,16 +636,16 @@ public final class SpatialAudioMixer {
             float portalPan = portalGain > 1e-4f
                     ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
                     : pan;
-            float portalDelaySec = delaySec + path.portalExtraDelaySec();
+            float portalDelaySec = propagationDelayEnabled ? (delaySec + path.portalExtraDelaySec()) : 0f;
             // Nearby open doorways pass bright highs; deeper around-the-corner detours roll off smoothly
             float extraMeters = path.portalExtraDelaySec() * AcousticProbe.SPEED_OF_SOUND;
             float naturalPortalCut = Math.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
             float portalCutoff = Math.min(c.airCutoffHz, naturalPortalCut);
 
-            // Wet send: unoccluded or doorway-diffracted energy excites room reflections & late tail
-            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.15f) : 0f;
-            float earlySend = wetBase * 0.75f;
-            float lateSend = wetBase * 0.65f;
+            // Wet send: calibrated for clean dry clarity + natural room bloom (never washes out transients)
+            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.05f) : 0f;
+            float earlySend = wetBase * 0.45f;
+            float lateSend = wetBase * 0.38f;
 
             targets.add(new VoiceTarget(
                     sp.id, sp.source, sp.channel,
@@ -669,8 +690,8 @@ public final class SpatialAudioMixer {
                 acc.delaySum += p * computeDelaySeconds(c.distance, sp);
                 acc.cutoffSum += p * Math.min(c.airCutoffHz, c.dirCutoffHz);
                 if (sp.spatialAcoustics) {
-                    acc.earlySum += p * 0.55;
-                    acc.lateSum += p * 0.55;
+                    acc.earlySum += p * 0.35;
+                    acc.lateSum += p * 0.32;
                 }
             }
             List<Map.Entry<ClusterKey, ClusterAccum>> sortedClusters = new ArrayList<>(clusters.entrySet());
@@ -831,15 +852,14 @@ public final class SpatialAudioMixer {
         // 3. Mix all active voices (individual + clustered + fading-out)
         boolean anyWet = false;
         float paramSmooth = 0.0018f; // ~11.5 ms exponential smoothing at 48 kHz
-        float delaySmooth = 0.0007f; // smooth slew for click-free Doppler / distance changes
 
         for (VoiceSlot v : voices) {
             if (!v.active || v.source == null) continue;
             v.directLp.setCutoff(v.targetDirectCutoffHz);
             v.portalLp.setCutoff(v.targetPortalCutoffHz);
-            // Far-ear head shadow cutoff (~2.4 kHz on fully contralateral side)
-            float farCutoff = 20_000f - 17_200f * Math.abs(v.targetPan) * (1.0f - v.targetSpread);
-            v.farEarShadow.setCutoff(Math.max(2200f, farCutoff));
+            // Far-ear head shadow cutoff (~2.6 kHz on fully contralateral side)
+            float farCutoff = 20_000f - 17_000f * Math.abs(v.targetPan) * (1.0f - v.targetSpread);
+            v.farEarShadow.setCutoff(Math.max(2600f, farCutoff));
 
             boolean hasPortal = v.portalGain > 1e-4f || v.targetPortalGain > 1e-4f;
             boolean hasWet = v.earlySend > 1e-4f || v.targetEarlySend > 1e-4f
@@ -850,11 +870,20 @@ public final class SpatialAudioMixer {
                 v.gain += (v.targetGain - v.gain) * paramSmooth;
                 v.pan += (v.targetPan - v.pan) * paramSmooth;
                 v.spread += (v.targetSpread - v.spread) * paramSmooth;
-                v.delaySamples += (v.targetDelaySamples - v.delaySamples) * delaySmooth;
                 v.earlySend += (v.targetEarlySend - v.earlySend) * paramSmooth;
                 v.lateSend += (v.targetLateSend - v.lateSend) * paramSmooth;
 
-                float raw = v.source.readDelayed(v.channel, i, v.delaySamples);
+                // Constant tap (or pitch-free dual-tap crossfade when optional propagation delay shifts) -> ZERO Doppler!
+                float raw;
+                if (v.delayXfadePos < DELAY_XFADE_SAMPLES) {
+                    float w = (float) v.delayXfadePos / DELAY_XFADE_SAMPLES;
+                    float sOld = v.source.readDelayed(v.channel, i, v.prevDelaySamples);
+                    float sNew = v.source.readDelayed(v.channel, i, v.delaySamples);
+                    raw = sOld * (1.0f - w) + sNew * w;
+                    v.delayXfadePos++;
+                } else {
+                    raw = v.source.readDelayed(v.channel, i, v.delaySamples);
+                }
                 float shaped = v.directLp.process(raw);
 
                 // Binaural ITD + ILD + far-ear head shadow (equal-power pan via LUT)
@@ -881,12 +910,20 @@ public final class SpatialAudioMixer {
                     sampleR = farSample * panR * v.gain;
                 }
 
-                // Doorway / corridor portal diffraction secondary path
+                // Doorway / corridor portal diffraction secondary path (pitch-free crossfaded delay)
                 if (hasPortal) {
                     v.portalGain += (v.targetPortalGain - v.portalGain) * paramSmooth;
                     v.portalPan += (v.targetPortalPan - v.portalPan) * paramSmooth;
-                    v.portalDelaySamples += (v.targetPortalDelaySamples - v.portalDelaySamples) * delaySmooth;
-                    float pRaw = v.source.readDelayed(v.channel, i, v.portalDelaySamples);
+                    float pRaw;
+                    if (v.portalDelayXfadePos < DELAY_XFADE_SAMPLES) {
+                        float w = (float) v.portalDelayXfadePos / DELAY_XFADE_SAMPLES;
+                        float pOld = v.source.readDelayed(v.channel, i, v.prevPortalDelaySamples);
+                        float pNew = v.source.readDelayed(v.channel, i, v.portalDelaySamples);
+                        pRaw = pOld * (1.0f - w) + pNew * w;
+                        v.portalDelayXfadePos++;
+                    } else {
+                        pRaw = v.source.readDelayed(v.channel, i, v.portalDelaySamples);
+                    }
                     float pShaped = v.portalLp.process(pRaw) * v.portalGain;
                     int pIdx = Math.clamp((int) ((v.portalPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
                     sampleL += pShaped * PAN_COS[pIdx];
