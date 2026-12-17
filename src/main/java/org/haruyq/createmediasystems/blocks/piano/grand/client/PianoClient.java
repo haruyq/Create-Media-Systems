@@ -1,6 +1,7 @@
 package org.haruyq.createmediasystems.blocks.piano.grand.client;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,11 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
+import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AudioSourceNode;
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
+import org.haruyq.createmediasystems.audio.SpatialAudioMixer;
 import org.haruyq.createmediasystems.client.WorldEvents;
 import org.haruyq.createmediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoBlockEntity;
@@ -42,12 +48,25 @@ public final class PianoClient implements PianoPackets.Client {
         final PianoAudio.Source sound = new PianoAudio.Source();
         PianoPackets.Frame frame;
         long received;
+        @Nullable AudioSourceNode spatialNode;
+        @Nullable SpatialAudioMixer.VirtualSpeaker spatialSpeaker;
 
         Instrument(PianoPackets.Target target, int session, PianoPackets.Frame frame, long now) {
             this.target = target;
             this.session = session;
             this.frame = frame;
             received = now;
+        }
+
+        void releaseSpatial() {
+            if (spatialSpeaker != null) {
+                SpatialAudioClient.removeInternalSpeaker(spatialSpeaker);
+                spatialSpeaker = null;
+            }
+            if (spatialNode != null) {
+                spatialNode.close();
+                spatialNode = null;
+            }
         }
 
         void play(List<PianoEvent> events) {
@@ -146,6 +165,7 @@ public final class PianoClient implements PianoPackets.Client {
         if (takes == null) return;
         var instrument = takes.remove(packet.session());
         if (instrument == null) return;
+        instrument.releaseSpatial();
         if (takes.isEmpty()) instruments.remove(packet.target());
         if (instrument == local) {
             local = null;
@@ -184,7 +204,13 @@ public final class PianoClient implements PianoPackets.Client {
             end(new PianoPackets.End(local.target, local.session));
         }
         instruments.values().removeIf(takes -> {
-            takes.values().removeIf(instrument -> now - instrument.received > 60);
+            takes.values().removeIf(instrument -> {
+                if (now - instrument.received > 60) {
+                    instrument.releaseSpatial();
+                    return true;
+                }
+                return false;
+            });
             return takes.isEmpty();
         });
         audio(mc);
@@ -197,6 +223,49 @@ public final class PianoClient implements PianoPackets.Client {
         }
         var camera = mc.gameRenderer.getMainCamera();
         Vec3 ear = camera.getPosition();
+        if (SpatialAudioClient.isActive()) {
+            PianoAudio.INSTANCE.sources(List.of());
+            PianoSamples bank = PianoAudio.INSTANCE.bank();
+            if (bank == null) return;
+            for (var takes : instruments.values()) {
+                var frame = frame(mc, takes.values().iterator().next());
+                double distance = frame.origin().distanceTo(ear);
+                double range = PianoBlockEntity.AUDIBLE_RANGE;
+                float distGain = (float) (Math.clamp((range - distance) / 10, 0, 1)
+                        / (1 + distance * distance / 196));
+                var dryPos = new PianoAudio.Position(1f, 0f, frame.lidOpen());
+                for (var instrument : takes.values()) {
+                    instrument.sound.position = dryPos;
+                    if (instrument.spatialNode == null) {
+                        PianoAudio.Source src = instrument.sound;
+                        float[][] scratch = { new float[480], new float[480] };
+                        instrument.spatialNode = AudioSourceNode.callback((interleaved, frames) -> {
+                            PianoSamples currentBank = PianoAudio.INSTANCE.bank();
+                            if (currentBank == null) return 0;
+                            if (scratch[0].length < frames) {
+                                scratch[0] = new float[frames];
+                                scratch[1] = new float[frames];
+                            }
+                            Arrays.fill(scratch[0], 0, frames, 0f);
+                            Arrays.fill(scratch[1], 0, frames, 0f);
+                            src.render(currentBank, scratch[0], scratch[1], frames, SpatialAudio.SAMPLE_RATE);
+                            for (int i = 0; i < frames; i++) {
+                                interleaved[i * 2] = (float) Math.tanh(scratch[0][i]);
+                                interleaved[i * 2 + 1] = (float) Math.tanh(scratch[1][i]);
+                            }
+                            return frames;
+                        });
+                        instrument.spatialSpeaker = SpatialAudioClient.addInternalSpeaker(
+                                instrument.spatialNode, frame.origin(), new Vec3(0, 1, 0),
+                                SpatialAudio.Directivity.OMNI, Speakers.Channel.MIX,
+                                SoundSource.RECORDS, 1f, (float) range + 8f, true, true, true);
+                    }
+                    instrument.spatialSpeaker.setPosition(frame.origin());
+                    instrument.spatialSpeaker.setCustomDistanceGain(distGain);
+                }
+            }
+            return;
+        }
         float yaw = camera.getYRot();
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
         float volume = mc.isPaused() ? 0 : mc.options.getSoundSourceVolume(SoundSource.RECORDS)
@@ -212,6 +281,7 @@ public final class PianoClient implements PianoPackets.Client {
             float pan = (float) (right.dot(offset.normalize()) * Math.min(.92, distance / 3));
             var position = new PianoAudio.Position(gain, pan, frame.lidOpen());
             for (var instrument : takes.values()) {
+                instrument.releaseSpatial();
                 instrument.sound.position = position;
                 audible.add(instrument.sound);
             }
@@ -243,6 +313,7 @@ public final class PianoClient implements PianoPackets.Client {
 
     private void clear() {
         local = null;
+        instruments.values().forEach(takes -> takes.values().forEach(Instrument::releaseSpatial));
         instruments.clear();
         PianoAudio.INSTANCE.sources(List.of());
     }

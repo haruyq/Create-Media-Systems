@@ -1,0 +1,932 @@
+package org.haruyq.createmediasystems.audio;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+import org.haruyq.createmediasystems.api.audio.client.AcousticZones.RoomProfile;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio.Directivity;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio.Stats;
+import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AcousticProbe.PathResult;
+import org.haruyq.createmediasystems.audio.AcousticProbe.Snapshot;
+import org.haruyq.createmediasystems.audio.AcousticProbe.VoxelWorld;
+import org.jetbrains.annotations.Nullable;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.core.SectionPos;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 48 kHz unlimited-speaker spatial audio mixer with 4-tier acoustic culling, spatial clustering,
+ * binaural ITD/ILD + head-shadow rendering, speed-of-sound propagation delay, directional early
+ * reflections, and shared O(1) 16-channel modulated Hadamard FDN reverberation.
+ *
+ * <p>All DSP state is pure Java with zero per-block heap allocations on the audio render thread,
+ * making both live Minecraft playback and deterministic headless JUnit testing identical.</p>
+ */
+public final class SpatialAudioMixer {
+    public static final int MAX_INDIVIDUAL_VOICES_LIMIT = 96;
+    public static final int MAX_CLUSTER_VOICES = 16;
+    private static final int TOTAL_VOICE_SLOTS = MAX_INDIVIDUAL_VOICES_LIMIT + MAX_CLUSTER_VOICES;
+    private static final float CULL_GAIN_THRESHOLD = 0.001f;       // -60 dB (Tier 1)
+    private static final float VIRTUALIZE_GAIN_THRESHOLD = 0.00025f; // -72 dB (Tier 0)
+    private static final float MAX_ITD_SAMPLES = 28.0f;            // +/- 0.58 ms at 48 kHz
+    private static final int ITD_RING = 64;
+    private static final int ITD_MASK = ITD_RING - 1;
+    /** Precomputed 257-entry equal-power pan LUT (exact to < 0.002 dB, ~25x faster than Math.sin/cos per sample). */
+    private static final int PAN_LUT_SIZE = 256;
+    private static final float[] PAN_COS = new float[PAN_LUT_SIZE + 1];
+    private static final float[] PAN_SIN = new float[PAN_LUT_SIZE + 1];
+
+    static {
+        for (int i = 0; i <= PAN_LUT_SIZE; i++) {
+            double angle = (i / (double) PAN_LUT_SIZE) * (Math.PI * 0.5);
+            PAN_COS[i] = (float) Math.cos(angle);
+            PAN_SIN[i] = (float) Math.sin(angle);
+        }
+    }
+
+    private static final AtomicLong NEXT_ID = new AtomicLong(1);
+
+    /** One registered virtual speaker (unlimited count; indexed by 16x16x16 section). */
+    public static final class VirtualSpeaker {
+        public final long id = NEXT_ID.getAndIncrement();
+        volatile AudioSourceNode source;
+        volatile Vec3 position;
+        volatile Vec3 direction;
+        volatile Directivity directivity;
+        volatile Speakers.Channel channel;
+        volatile SoundSource category;
+        volatile float volume;
+        volatile float maxRange;
+        volatile boolean spatialAcoustics;
+        volatile boolean propagationDelay;
+        volatile boolean enabled;
+        volatile boolean removed;
+        /** Optional custom gain override (e.g. EmitterRange area gain). Negative means use built-in linear falloff. */
+        volatile float customDistanceGain = -1f;
+        /** Spatial hash section key (scheduler thread only). */
+        long sectionKey = Long.MIN_VALUE;
+        /** Cached 3-band occlusion & doorway diffraction path (scheduler thread only). */
+        PathResult cachedPath = PathResult.CLEAR;
+        long pathTick = Long.MIN_VALUE;
+        Vec3 lastPathSpeaker = Vec3.ZERO;
+        Vec3 lastPathListener = Vec3.ZERO;
+
+        VirtualSpeaker(AudioSourceNode source, Vec3 position, Vec3 direction, Directivity directivity,
+                       Speakers.Channel channel, SoundSource category, float volume, float maxRange,
+                       boolean spatialAcoustics, boolean propagationDelay, boolean enabled) {
+            this.source = source;
+            this.position = position;
+            this.direction = direction.lengthSqr() > 1e-6 ? direction.normalize() : new Vec3(0, 0, 1);
+            this.directivity = directivity;
+            this.channel = channel;
+            this.category = category;
+            this.volume = volume;
+            this.maxRange = maxRange;
+            this.spatialAcoustics = spatialAcoustics;
+            this.propagationDelay = propagationDelay;
+            this.enabled = enabled;
+        }
+
+        public void updateTransform(Vec3 position, Vec3 direction) {
+            this.position = position;
+            if (direction.lengthSqr() > 1e-6) {
+                this.direction = direction.normalize();
+            }
+        }
+
+        public void setPosition(Vec3 position) {
+            this.position = position;
+        }
+
+        public void setVolume(float volume) {
+            this.volume = Math.clamp(volume, 0f, 2f);
+        }
+
+        public void setCustomDistanceGain(float gain) {
+            this.customDistanceGain = gain;
+        }
+
+        public void setMaxRange(float maxRange) {
+            this.maxRange = Math.max(1f, maxRange);
+        }
+
+        public void setDirectivity(Directivity directivity) {
+            this.directivity = directivity;
+        }
+
+        public void setChannel(Speakers.Channel channel) {
+            this.channel = channel;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public void setPropagationDelay(boolean propagationDelay) {
+            this.propagationDelay = propagationDelay;
+        }
+
+        public void setSpatialAcoustics(boolean spatialAcoustics) {
+            this.spatialAcoustics = spatialAcoustics;
+        }
+    }
+
+    /** Immutable per-voice DSP parameters handed lock-free from scheduler to audio render thread. */
+    private record VoiceTarget(
+            long key,
+            AudioSourceNode source,
+            Speakers.Channel channel,
+            float gain,
+            float pan,
+            float spread,
+            float delaySamples,
+            float directCutoffHz,
+            float earlySend,
+            float lateSend,
+            float portalGain,
+            float portalPan,
+            float portalDelaySamples,
+            float portalCutoffHz
+    ) {}
+
+    /** Zero-allocation DSP state for one active rendered voice (Tier 2 individual or Tier 3 cluster). */
+    private static final class VoiceSlot {
+        boolean active;
+        boolean fadingOut;
+        long key;
+        AudioSourceNode source;
+        Speakers.Channel channel = Speakers.Channel.MIX;
+
+        // Smoothed runtime parameters (audio thread only)
+        float gain, targetGain;
+        float pan, targetPan;
+        float spread, targetSpread;
+        float delaySamples, targetDelaySamples;
+        float directCutoffHz = 18_000f, targetDirectCutoffHz = 18_000f;
+        float earlySend, targetEarlySend;
+        float lateSend, targetLateSend;
+        float portalGain, targetPortalGain;
+        float portalPan, targetPortalPan;
+        float portalDelaySamples, targetPortalDelaySamples;
+        float portalCutoffHz = 2400f, targetPortalCutoffHz = 2400f;
+
+        // Per-voice lightweight filters & 64-sample ITD micro-delay ring
+        final AcousticDsp.OnePoleLowpass directLp = new AcousticDsp.OnePoleLowpass();
+        final AcousticDsp.OnePoleLowpass farEarShadow = new AcousticDsp.OnePoleLowpass();
+        final AcousticDsp.OnePoleLowpass portalLp = new AcousticDsp.OnePoleLowpass();
+        final float[] itdRing = new float[ITD_RING];
+        int itdWrite;
+
+        void assign(VoiceTarget t, boolean fresh) {
+            this.active = true;
+            this.fadingOut = false;
+            this.key = t.key;
+            this.source = t.source;
+            this.channel = t.channel;
+            this.targetGain = t.gain;
+            this.targetPan = t.pan;
+            this.targetSpread = t.spread;
+            this.targetDelaySamples = t.delaySamples;
+            this.targetDirectCutoffHz = t.directCutoffHz;
+            this.targetEarlySend = t.earlySend;
+            this.targetLateSend = t.lateSend;
+            this.targetPortalGain = t.portalGain;
+            this.targetPortalPan = t.portalPan;
+            this.targetPortalDelaySamples = t.portalDelaySamples;
+            this.targetPortalCutoffHz = t.portalCutoffHz;
+            if (fresh) {
+                this.gain = 0f; // smooth fade-in from 0 avoids clicks
+                this.pan = t.pan;
+                this.spread = t.spread;
+                this.delaySamples = t.delaySamples;
+                this.directCutoffHz = t.directCutoffHz;
+                this.earlySend = t.earlySend;
+                this.lateSend = t.lateSend;
+                this.portalGain = 0f;
+                this.portalPan = t.portalPan;
+                this.portalDelaySamples = t.portalDelaySamples;
+                this.portalCutoffHz = t.portalCutoffHz;
+                this.directLp.reset();
+                this.farEarShadow.reset();
+                this.portalLp.reset();
+                Arrays.fill(itdRing, 0f);
+                itdWrite = 0;
+            }
+        }
+
+        void beginFadeOut() {
+            fadingOut = true;
+            targetGain = 0f;
+            targetPortalGain = 0f;
+            targetEarlySend = 0f;
+            targetLateSend = 0f;
+        }
+    }
+
+    /** Temporary candidate used during Tier 1-3 culling on scheduler thread. */
+    private static final class Candidate {
+        final VirtualSpeaker speaker;
+        final float distance;
+        final float priorityScore;
+        final float effectiveGain;
+        final float dirCutoffHz;
+        final float airCutoffHz;
+        final Vec3 toSpeakerNorm;
+
+        Candidate(VirtualSpeaker speaker, float distance, float priorityScore, float effectiveGain,
+                  float dirCutoffHz, float airCutoffHz, Vec3 toSpeakerNorm) {
+            this.speaker = speaker;
+            this.distance = distance;
+            this.priorityScore = priorityScore;
+            this.effectiveGain = effectiveGain;
+            this.dirCutoffHz = dirCutoffHz;
+            this.airCutoffHz = airCutoffHz;
+            this.toSpeakerNorm = toSpeakerNorm;
+        }
+    }
+
+    /** Spatial cluster accumulator for Tier 3 overflow speakers. */
+    private record ClusterKey(AudioSourceNode source, Speakers.Channel channel, long cellKey) {}
+
+    private static final class ClusterAccum {
+        final AudioSourceNode source;
+        final Speakers.Channel channel;
+        double powerSum;
+        double wx, wy, wz;
+        double dx, dy, dz;
+        double delaySum;
+        double cutoffSum;
+        double earlySum;
+        double lateSum;
+
+        ClusterAccum(AudioSourceNode source, Speakers.Channel channel) {
+            this.source = source;
+            this.channel = channel;
+        }
+    }
+
+    // Registered speakers (concurrently added/removed from game thread; indexed on scheduler tick)
+    private final Set<VirtualSpeaker> allSpeakers = ConcurrentHashMap.newKeySet();
+    private final Long2ObjectOpenHashMap<ArrayList<VirtualSpeaker>> sectionGrid = new Long2ObjectOpenHashMap<>();
+
+    // Listener orientation (updated every tick/frame, read lock-free by audio thread)
+    private volatile Vec3 listenerPos = Vec3.ZERO;
+    private volatile float listenerRightX = 1f, listenerRightY = 0f, listenerRightZ = 0f;
+    private volatile float listenerFwdX = 0f, listenerFwdY = 0f, listenerFwdZ = 1f;
+
+    // Runtime configuration
+    private volatile int maxIndividualVoices = 48;
+    private volatile int maxActiveStreams = 12;
+    private volatile boolean propagationDelayEnabled = true;
+    private volatile float videoMaxDelayMs = 40.0f;
+    private volatile float reverbWetScale = 1.0f;
+    private volatile float[] categoryVolumes = defaultCategoryVolumes();
+
+    // Handoff from scheduler -> audio thread
+    private volatile VoiceTarget[] scheduledTargets = new VoiceTarget[0];
+    private volatile AudioSourceNode[] scheduledSources = new AudioSourceNode[0];
+    private volatile Snapshot pendingProbe;
+    private volatile boolean probeDirty;
+
+    // Audio-thread-only DSP state
+    private final VoiceSlot[] voices = new VoiceSlot[TOTAL_VOICE_SLOTS];
+    private final AcousticDsp.EarlyReflections16 earlyReflections = new AcousticDsp.EarlyReflections16();
+    private final AcousticDsp.FdnReverb16 fdnReverb = new AcousticDsp.FdnReverb16();
+    private final AcousticDsp.MasterLimiter limiter = new AcousticDsp.MasterLimiter();
+    private float[] wetEarlyMono = new float[MasterAudioOutput.BLOCK_FRAMES];
+    private float[] wetLateL = new float[MasterAudioOutput.BLOCK_FRAMES];
+    private float[] wetLateR = new float[MasterAudioOutput.BLOCK_FRAMES];
+    private volatile float lastBlockMicros;
+    private long renderBlockSeq;
+
+    // Telemetry
+    private volatile Stats latestStats = Stats.EMPTY;
+    private long scheduleTick;
+
+    public SpatialAudioMixer() {
+        for (int i = 0; i < TOTAL_VOICE_SLOTS; i++) {
+            voices[i] = new VoiceSlot();
+        }
+        applyProbeNow(Snapshot.DEFAULT_OUTDOOR);
+    }
+
+    private static float[] defaultCategoryVolumes() {
+        float[] v = new float[SoundSource.values().length];
+        Arrays.fill(v, 1.0f);
+        return v;
+    }
+
+    public void configure(int maxVoices, int maxStreams, boolean propDelay, float videoDelayMs, float reverbScale) {
+        this.maxIndividualVoices = Math.clamp(maxVoices, 8, MAX_INDIVIDUAL_VOICES_LIMIT);
+        this.maxActiveStreams = Math.clamp(maxStreams, 2, 64);
+        this.propagationDelayEnabled = propDelay;
+        this.videoMaxDelayMs = Math.clamp(videoDelayMs, 0f, 350f);
+        this.reverbWetScale = Math.clamp(reverbScale, 0f, 2.0f);
+    }
+
+    public void setCategoryVolumes(float[] volumes) {
+        this.categoryVolumes = volumes;
+    }
+
+    public void setListenerPose(Vec3 pos, Vec3 forward, Vec3 right) {
+        this.listenerPos = pos;
+        Vec3 r = right.lengthSqr() > 1e-6 ? right.normalize() : new Vec3(1, 0, 0);
+        Vec3 f = forward.lengthSqr() > 1e-6 ? forward.normalize() : new Vec3(0, 0, 1);
+        this.listenerRightX = (float) r.x;
+        this.listenerRightY = (float) r.y;
+        this.listenerRightZ = (float) r.z;
+        this.listenerFwdX = (float) f.x;
+        this.listenerFwdY = (float) f.y;
+        this.listenerFwdZ = (float) f.z;
+    }
+
+    public void setAcousticSnapshot(Snapshot snapshot) {
+        this.pendingProbe = snapshot;
+        this.probeDirty = true;
+    }
+
+    private void applyProbeNow(Snapshot snapshot) {
+        RoomProfile p = snapshot.profile();
+        earlyReflections.setTaps(snapshot.earlyTaps(), p.earlyLevel() * reverbWetScale);
+        fdnReverb.setProfile(p, reverbWetScale);
+    }
+
+    public VirtualSpeaker addSpeaker(AudioSourceNode source, Vec3 position, Vec3 direction, Directivity directivity,
+                                     Speakers.Channel channel, SoundSource category, float volume, float maxRange,
+                                     boolean spatialAcoustics, boolean propagationDelay, boolean enabled) {
+        VirtualSpeaker sp = new VirtualSpeaker(source, position, direction, directivity, channel, category,
+                volume, maxRange, spatialAcoustics, propagationDelay, enabled);
+        source.incrementSpeakers();
+        allSpeakers.add(sp);
+        return sp;
+    }
+
+    public void removeSpeaker(VirtualSpeaker sp) {
+        if (!sp.removed) {
+            sp.removed = true;
+            sp.enabled = false;
+            allSpeakers.remove(sp);
+            AudioSourceNode src = sp.source;
+            if (src != null) {
+                src.decrementSpeakers();
+            }
+        }
+    }
+
+    public int registeredSpeakerCount() {
+        return allSpeakers.size();
+    }
+
+    public Stats stats() {
+        return latestStats;
+    }
+
+    /** Removes all speakers and resets DSP tail (called on world change). */
+    public void clearAll() {
+        for (VirtualSpeaker sp : allSpeakers) {
+            sp.removed = true;
+            AudioSourceNode src = sp.source;
+            if (src != null) src.decrementSpeakers();
+        }
+        allSpeakers.clear();
+        sectionGrid.clear();
+        scheduledTargets = new VoiceTarget[0];
+        scheduledSources = new AudioSourceNode[0];
+        latestStats = Stats.EMPTY;
+    }
+
+    public void resetDsp() {
+        for (VoiceSlot v : voices) {
+            v.active = false;
+            v.fadingOut = false;
+            v.source = null;
+        }
+        earlyReflections.reset();
+        fdnReverb.reset();
+        limiter.reset();
+    }
+
+    /**
+     * Executes Tier 0–3 acoustic culling, path occlusion/diffraction refresh, and voice scheduling.
+     * Call once per client tick (or manually in unit tests).
+     */
+    public void updateSchedule(@Nullable VoxelWorld world, boolean blocksChanged) {
+        scheduleTick++;
+        Vec3 ear = listenerPos;
+        float rX = listenerRightX, rY = listenerRightY, rZ = listenerRightZ;
+        float[] catVols = categoryVolumes;
+
+        // Maintain 16x16x16 section index for fast spatial lookup across arbitrary speaker counts
+        syncSectionIndex();
+
+        // Collect all active sources & evaluate Tier 0 virtualization + Tier 1 spatial culling
+        Map<AudioSourceNode, Float> sourceMaxScore = new IdentityHashMap<>();
+        List<Candidate> audible = new ArrayList<>();
+        int totalRegistered = 0;
+        int culled = 0;
+
+        // Determine max search radius across sections (bounded by 256 blocks = 16 sections)
+        int earSx = SectionPos.blockToSectionCoord(Mth.floor(ear.x));
+        int earSy = SectionPos.blockToSectionCoord(Mth.floor(ear.y));
+        int earSz = SectionPos.blockToSectionCoord(Mth.floor(ear.z));
+
+        for (VirtualSpeaker sp : allSpeakers) {
+            totalRegistered++;
+            AudioSourceNode src = sp.source;
+            if (sp.removed || !sp.enabled || src == null || src.isFinished() || sp.volume <= 1e-4f) {
+                culled++;
+                continue;
+            }
+            sourceMaxScore.putIfAbsent(src, 0f);
+
+            // Fast section distance reject before exact math
+            int spSx = SectionPos.blockToSectionCoord(Mth.floor(sp.position.x));
+            int spSy = SectionPos.blockToSectionCoord(Mth.floor(sp.position.y));
+            int spSz = SectionPos.blockToSectionCoord(Mth.floor(sp.position.z));
+            int maxSecDelta = (int) Math.ceil(sp.maxRange / 16.0f) + 1;
+            if (Math.abs(spSx - earSx) > maxSecDelta || Math.abs(spSy - earSy) > maxSecDelta
+                    || Math.abs(spSz - earSz) > maxSecDelta) {
+                culled++;
+                continue;
+            }
+
+            Vec3 toSp = sp.position.subtract(ear);
+            double distSq = toSp.lengthSqr();
+            float range = sp.maxRange;
+            if (distSq >= (double) range * range) {
+                culled++;
+                continue;
+            }
+            float dist = (float) Math.sqrt(distSq);
+            Vec3 toSpNorm = dist > 1e-4f ? toSp.scale(1.0 / dist) : new Vec3(0, 0, 1);
+
+            float distGain = sp.customDistanceGain >= 0f
+                    ? sp.customDistanceGain
+                    : Math.clamp(1.0f - dist / range, 0f, 1f);
+            // Smooth physical inverse-distance weighting blended with Minecraft range curve
+            if (sp.customDistanceGain < 0f && dist > 1.5f) {
+                float invCurve = 1.0f / (1.0f + 0.12f * (dist - 1.5f));
+                distGain *= (0.45f + 0.55f * invCurve);
+            }
+
+            // Speaker directivity cone (both volume and off-axis high-frequency rolloff)
+            float dirGain = 1.0f;
+            float dirCutoff = 20_000f;
+            Directivity d = sp.directivity;
+            if (d.innerConeDegrees() < 359f && dist > 0.1f) {
+                // Vector from speaker toward listener is -toSpNorm
+                float cosAngle = (float) (-toSpNorm.dot(sp.direction));
+                float angleDeg = (float) Math.toDegrees(Math.acos(Math.clamp(cosAngle, -1f, 1f)));
+                float halfInner = d.innerConeDegrees() * 0.5f;
+                float halfOuter = d.outerConeDegrees() * 0.5f;
+                if (angleDeg > halfInner) {
+                    float t = halfOuter > halfInner
+                            ? Math.clamp((angleDeg - halfInner) / (halfOuter - halfInner), 0f, 1f)
+                            : 1.0f;
+                    float smooth = t * t * (3f - 2f * t);
+                    dirGain = 1.0f + (d.outerGain() - 1.0f) * smooth;
+                    dirCutoff = 20_000f * (float) Math.pow(d.outerHighCutHz() / 20_000f, smooth);
+                }
+            }
+
+            float catVol = sp.category.ordinal() < catVols.length ? catVols[sp.category.ordinal()] : 1.0f;
+            float preGain = sp.volume * distGain * dirGain * catVol;
+            if (preGain < VIRTUALIZE_GAIN_THRESHOLD) {
+                culled++;
+                continue;
+            }
+
+            // Update source peak score for Tier 0 virtualization
+            float prevMax = sourceMaxScore.getOrDefault(src, 0f);
+            if (preGain > prevMax) {
+                sourceMaxScore.put(src, preGain);
+            }
+
+            if (preGain < CULL_GAIN_THRESHOLD) {
+                culled++;
+                continue;
+            }
+
+            // Natural distance air absorption (high frequencies roll off smoothly over 30-120 blocks)
+            float airCutoff = Math.clamp(20_000f / (1.0f + dist * 0.032f), 1400f, 20_000f);
+            audible.add(new Candidate(sp, dist, preGain, preGain, dirCutoff, airCutoff, toSpNorm));
+        }
+
+        // Tier 0: Source Virtualization (pause decoders with no audible speakers or past active stream budget)
+        List<Map.Entry<AudioSourceNode, Float>> rankedSources = new ArrayList<>(sourceMaxScore.entrySet());
+        rankedSources.sort((a, b) -> Float.compare(b.getValue(), a.getValue()));
+        int activeSources = 0;
+        int virtualizedSources = 0;
+        Set<AudioSourceNode> allowedSources = ConcurrentHashMap.newKeySet();
+        for (var entry : rankedSources) {
+            AudioSourceNode node = entry.getKey();
+            float score = entry.getValue();
+            boolean shouldRun = score >= VIRTUALIZE_GAIN_THRESHOLD && activeSources < maxActiveStreams;
+            if (shouldRun) {
+                node.setVirtualized(false);
+                allowedSources.add(node);
+                activeSources++;
+            } else {
+                node.setVirtualized(true);
+                virtualizedSources++;
+            }
+        }
+
+        // Remove candidates whose source was virtualized by stream cap
+        audible.removeIf(c -> !allowedSources.contains(c.speaker.source));
+        audible.sort(Comparator.comparingDouble((Candidate c) -> c.priorityScore).reversed());
+
+        int individualCap = Math.min(maxIndividualVoices, audible.size());
+        List<VoiceTarget> targets = new ArrayList<>(individualCap + MAX_CLUSTER_VOICES);
+        Set<AudioSourceNode> activeNodeSet = ConcurrentHashMap.newKeySet();
+
+        // Tier 2: Individual high-precision 3D voices (top K audible speakers)
+        for (int i = 0; i < individualCap; i++) {
+            Candidate c = audible.get(i);
+            VirtualSpeaker sp = c.speaker;
+            PathResult path = evaluatePath(world, sp, ear, blocksChanged);
+
+            float directGain = c.effectiveGain * path.directMid();
+            float portalGain = c.effectiveGain * path.portalMid();
+            if (directGain < CULL_GAIN_THRESHOLD && portalGain < CULL_GAIN_THRESHOLD) {
+                culled++;
+                continue;
+            }
+
+            float pan = Math.clamp((float) (c.toSpeakerNorm.x * rX + c.toSpeakerNorm.y * rY + c.toSpeakerNorm.z * rZ), -1f, 1f);
+            float delaySec = computeDelaySeconds(c.distance, sp);
+
+            // Derive effective lowpass cutoff combining air absorption, off-axis directivity, and 3-band occlusion
+            float highRatio = path.directHigh() / Math.max(0.005f, path.directMid());
+            float occCutoff = path.occlusionFactor() > 0.02f
+                    ? Math.clamp(18_000f * (float) Math.pow(Math.clamp(highRatio, 0.05f, 1.0f), 1.4f)
+                    * (1.0f - 0.88f * path.occlusionFactor()) + 320f, 320f, 18_000f)
+                    : 20_000f;
+            float directCutoff = Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), occCutoff);
+
+            float portalPan = portalGain > 1e-4f
+                    ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
+                    : pan;
+            float portalDelaySec = delaySec + path.portalExtraDelaySec();
+            float portalCutoff = Math.min(c.airCutoffHz, 3200f);
+
+            // Wet send: unoccluded or doorway-diffracted energy excites room reflections & late tail
+            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.15f) : 0f;
+            float earlySend = wetBase * 0.75f;
+            float lateSend = wetBase * 0.65f;
+
+            targets.add(new VoiceTarget(
+                    sp.id, sp.source, sp.channel,
+                    directGain, pan, 0f,
+                    delaySec * AcousticDsp.SAMPLE_RATE,
+                    directCutoff,
+                    earlySend, lateSend,
+                    portalGain, portalPan,
+                    portalDelaySec * AcousticDsp.SAMPLE_RATE,
+                    portalCutoff
+            ));
+            activeNodeSet.add(sp.source);
+        }
+
+        // Tier 3: Spatial Cluster Voices for any remaining audible speakers beyond top K
+        int clusteredCount = 0;
+        if (audible.size() > individualCap) {
+            Map<ClusterKey, ClusterAccum> clusters = new HashMap<>();
+            for (int i = individualCap; i < audible.size(); i++) {
+                Candidate c = audible.get(i);
+                VirtualSpeaker sp = c.speaker;
+                // Coarse 8x8x8 spatial cell key
+                long cellKey = BlockPosKey.pack(
+                        Mth.floor(sp.position.x) >> 3,
+                        Mth.floor(sp.position.y) >> 3,
+                        Mth.floor(sp.position.z) >> 3);
+                ClusterKey ck = new ClusterKey(sp.source, sp.channel, cellKey);
+                ClusterAccum acc = clusters.computeIfAbsent(ck, k -> new ClusterAccum(k.source, k.channel));
+                float g = c.effectiveGain * sp.cachedPath.directMid();
+                if (g < CULL_GAIN_THRESHOLD) {
+                    culled++;
+                    continue;
+                }
+                double p = g * g;
+                acc.powerSum += p;
+                acc.wx += p * sp.position.x;
+                acc.wy += p * sp.position.y;
+                acc.wz += p * sp.position.z;
+                acc.dx += p * c.toSpeakerNorm.x;
+                acc.dy += p * c.toSpeakerNorm.y;
+                acc.dz += p * c.toSpeakerNorm.z;
+                acc.delaySum += p * computeDelaySeconds(c.distance, sp);
+                acc.cutoffSum += p * Math.min(c.airCutoffHz, c.dirCutoffHz);
+                if (sp.spatialAcoustics) {
+                    acc.earlySum += p * 0.55;
+                    acc.lateSum += p * 0.55;
+                }
+            }
+            List<Map.Entry<ClusterKey, ClusterAccum>> sortedClusters = new ArrayList<>(clusters.entrySet());
+            sortedClusters.sort((a, b) -> Double.compare(b.getValue().powerSum, a.getValue().powerSum));
+            int cap = Math.min(MAX_CLUSTER_VOICES, sortedClusters.size());
+            for (int i = 0; i < cap; i++) {
+                var e = sortedClusters.get(i);
+                ClusterAccum acc = e.getValue();
+                if (acc.powerSum <= 1e-8) continue;
+                float gain = Math.min(1.5f, (float) Math.sqrt(acc.powerSum));
+                double invP = 1.0 / acc.powerSum;
+                double mx = acc.dx * invP, my = acc.dy * invP, mz = acc.dz * invP;
+                float focus = (float) Math.clamp(Math.sqrt(mx * mx + my * my + mz * mz), 0.0, 1.0);
+                float spread = 1.0f - focus;
+                float pan = focus > 1e-3f
+                        ? Math.clamp((float) ((mx * rX + my * rY + mz * rZ) / focus), -1f, 1f)
+                        : 0f;
+                float delaySec = (float) (acc.delaySum * invP);
+                float cutoff = (float) (acc.cutoffSum * invP);
+                float earlySend = (float) Math.sqrt(acc.earlySum);
+                float lateSend = (float) Math.sqrt(acc.lateSum);
+                long clusterVoiceKey = -1L - (Math.abs((long) e.getKey().hashCode()) + 1L);
+                targets.add(new VoiceTarget(
+                        clusterVoiceKey, acc.source, acc.channel,
+                        gain, pan, spread,
+                        delaySec * AcousticDsp.SAMPLE_RATE,
+                        cutoff, earlySend, lateSend,
+                        0f, 0f, 0f, 2400f
+                ));
+                activeNodeSet.add(acc.source);
+                clusteredCount++;
+            }
+        }
+
+        scheduledTargets = targets.toArray(new VoiceTarget[0]);
+        scheduledSources = activeNodeSet.toArray(new AudioSourceNode[0]);
+
+        Snapshot snap = pendingProbe;
+        RoomProfile prof = snap != null ? snap.profile() : RoomProfile.OUTDOOR;
+        latestStats = new Stats(
+                totalRegistered,
+                targets.size() - clusteredCount,
+                clusteredCount,
+                culled,
+                activeSources,
+                virtualizedSources,
+                lastBlockMicros,
+                prof.rt60Mid(),
+                prof.openSkyRatio()
+        );
+    }
+
+    private float computeDelaySeconds(float dist, VirtualSpeaker sp) {
+        if (!propagationDelayEnabled || !sp.propagationDelay) {
+            return 0f;
+        }
+        float delaySec = dist / AcousticProbe.SPEED_OF_SOUND;
+        if (sp.source != null && sp.source.hasVideo()) {
+            delaySec = Math.min(delaySec, videoMaxDelayMs * 0.001f);
+        }
+        return Math.min(delaySec, AudioSourceNode.MAX_DELAY_SAMPLES / (float) AcousticDsp.SAMPLE_RATE);
+    }
+
+    private PathResult evaluatePath(@Nullable VoxelWorld world, VirtualSpeaker sp, Vec3 ear, boolean blocksChanged) {
+        if (world == null || !sp.spatialAcoustics) {
+            sp.cachedPath = PathResult.CLEAR;
+            return PathResult.CLEAR;
+        }
+        boolean stale = blocksChanged
+                || scheduleTick - sp.pathTick >= 5
+                || sp.position.distanceToSqr(sp.lastPathSpeaker) > 0.25
+                || ear.distanceToSqr(sp.lastPathListener) > 0.25;
+        if (stale) {
+            sp.cachedPath = AcousticProbe.tracePath(world, sp.position, ear);
+            sp.pathTick = scheduleTick;
+            sp.lastPathSpeaker = sp.position;
+            sp.lastPathListener = ear;
+        }
+        return sp.cachedPath;
+    }
+
+    private void syncSectionIndex() {
+        for (var it = sectionGrid.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            var entry = it.next();
+            ArrayList<VirtualSpeaker> bucket = entry.getValue();
+            bucket.removeIf(sp -> sp.removed || sp.sectionKey != entry.getLongKey());
+            if (bucket.isEmpty()) {
+                it.remove();
+            }
+        }
+        for (VirtualSpeaker sp : allSpeakers) {
+            if (sp.removed) continue;
+            long sec = SectionPos.asLong(
+                    SectionPos.blockToSectionCoord(Mth.floor(sp.position.x)),
+                    SectionPos.blockToSectionCoord(Mth.floor(sp.position.y)),
+                    SectionPos.blockToSectionCoord(Mth.floor(sp.position.z)));
+            if (sp.sectionKey != sec) {
+                sp.sectionKey = sec;
+                sectionGrid.computeIfAbsent(sec, k -> new ArrayList<>(4)).add(sp);
+            }
+        }
+    }
+
+    /**
+     * Renders one stereo audio block of {@code frames} samples at 48 kHz into {@code outL, outR}.
+     * Runs strictly on the audio thread with zero allocations.
+     */
+    public void renderBlock(float[] outL, float[] outR, int frames) {
+        long t0 = System.nanoTime();
+        Arrays.fill(outL, 0, frames, 0f);
+        Arrays.fill(outR, 0, frames, 0f);
+        if (wetEarlyMono.length < frames) {
+            wetEarlyMono = new float[frames];
+            wetLateL = new float[frames];
+            wetLateR = new float[frames];
+        }
+        Arrays.fill(wetEarlyMono, 0, frames, 0f);
+        Arrays.fill(wetLateL, 0, frames, 0f);
+        Arrays.fill(wetLateR, 0, frames, 0f);
+
+        // Apply latest acoustic room snapshot safely on audio thread
+        if (probeDirty) {
+            probeDirty = false;
+            Snapshot snap = pendingProbe;
+            if (snap != null) {
+                applyProbeNow(snap);
+            }
+        }
+
+        VoiceTarget[] targets = scheduledTargets;
+        AudioSourceNode[] sources = scheduledSources;
+        long seq = ++renderBlockSeq;
+
+        // 1. Reconcile persistent VoiceSlots with current scheduled targets (click-free fade transitions)
+        reconcileVoices(targets);
+
+        // 2. Prepare each unique active or fading-out source ONCE into its shared delay history ring
+        for (AudioSourceNode src : sources) {
+            if (src.lastPreparedBlock != seq) {
+                src.lastPreparedBlock = seq;
+                src.prepareBlock(frames);
+            }
+        }
+        for (VoiceSlot v : voices) {
+            if (v.active && v.source != null && v.source.lastPreparedBlock != seq) {
+                v.source.lastPreparedBlock = seq;
+                v.source.prepareBlock(frames);
+            }
+        }
+
+        // 3. Mix all active voices (individual + clustered + fading-out)
+        boolean anyWet = false;
+        float paramSmooth = 0.0018f; // ~11.5 ms exponential smoothing at 48 kHz
+        float delaySmooth = 0.0007f; // smooth slew for click-free Doppler / distance changes
+
+        for (VoiceSlot v : voices) {
+            if (!v.active || v.source == null) continue;
+            v.directLp.setCutoff(v.targetDirectCutoffHz);
+            v.portalLp.setCutoff(v.targetPortalCutoffHz);
+            // Far-ear head shadow cutoff (~2.4 kHz on fully contralateral side)
+            float farCutoff = 20_000f - 17_200f * Math.abs(v.targetPan) * (1.0f - v.targetSpread);
+            v.farEarShadow.setCutoff(Math.max(2200f, farCutoff));
+
+            boolean hasPortal = v.portalGain > 1e-4f || v.targetPortalGain > 1e-4f;
+            boolean hasWet = v.earlySend > 1e-4f || v.targetEarlySend > 1e-4f
+                    || v.lateSend > 1e-4f || v.targetLateSend > 1e-4f;
+            if (hasWet) anyWet = true;
+
+            for (int i = 0; i < frames; i++) {
+                v.gain += (v.targetGain - v.gain) * paramSmooth;
+                v.pan += (v.targetPan - v.pan) * paramSmooth;
+                v.spread += (v.targetSpread - v.spread) * paramSmooth;
+                v.delaySamples += (v.targetDelaySamples - v.delaySamples) * delaySmooth;
+                v.earlySend += (v.targetEarlySend - v.earlySend) * paramSmooth;
+                v.lateSend += (v.targetLateSend - v.lateSend) * paramSmooth;
+
+                float raw = v.source.readDelayed(v.channel, i, v.delaySamples);
+                float shaped = v.directLp.process(raw);
+
+                // Binaural ITD + ILD + far-ear head shadow (equal-power pan via LUT)
+                float effPan = v.pan * (1.0f - 0.65f * v.spread);
+                int panIdx = Math.clamp((int) ((effPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
+                float panL = PAN_COS[panIdx];
+                float panR = PAN_SIN[panIdx];
+
+                // Write shaped sample into 64-sample ITD micro-delay ring
+                v.itdRing[v.itdWrite] = shaped;
+                int itdOffset = Math.round(Math.abs(effPan) * MAX_ITD_SAMPLES);
+                int delayedIdx = (v.itdWrite - itdOffset) & ITD_MASK;
+                float farSample = v.farEarShadow.process(v.itdRing[delayedIdx]);
+                v.itdWrite = (v.itdWrite + 1) & ITD_MASK;
+
+                float sampleL, sampleR;
+                if (effPan >= 0f) {
+                    // Sound on right: left ear is shadowed & delayed by ITD
+                    sampleL = farSample * panL * v.gain;
+                    sampleR = shaped * panR * v.gain;
+                } else {
+                    // Sound on left: right ear is shadowed & delayed by ITD
+                    sampleL = shaped * panL * v.gain;
+                    sampleR = farSample * panR * v.gain;
+                }
+
+                // Doorway / corridor portal diffraction secondary path
+                if (hasPortal) {
+                    v.portalGain += (v.targetPortalGain - v.portalGain) * paramSmooth;
+                    v.portalPan += (v.targetPortalPan - v.portalPan) * paramSmooth;
+                    v.portalDelaySamples += (v.targetPortalDelaySamples - v.portalDelaySamples) * delaySmooth;
+                    float pRaw = v.source.readDelayed(v.channel, i, v.portalDelaySamples);
+                    float pShaped = v.portalLp.process(pRaw) * v.portalGain;
+                    int pIdx = Math.clamp((int) ((v.portalPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
+                    sampleL += pShaped * PAN_COS[pIdx];
+                    sampleR += pShaped * PAN_SIN[pIdx];
+                }
+
+                outL[i] += sampleL;
+                outR[i] += sampleR;
+
+                if (hasWet) {
+                    wetEarlyMono[i] += shaped * v.earlySend;
+                    wetLateL[i] += shaped * panL * v.lateSend;
+                    wetLateR[i] += shaped * panR * v.lateSend;
+                }
+            }
+
+            if (v.fadingOut && v.gain < 1e-4f && v.portalGain < 1e-4f && v.lateSend < 1e-4f) {
+                v.active = false;
+                v.fadingOut = false;
+                v.source = null;
+            }
+        }
+
+        // 4. Shared O(1) room acoustics bus: directional Early Reflections + 16ch Hadamard FDN Late Reverb
+        // Always tick reverb so existing reverb tails decay naturally even after all speakers stop!
+        earlyReflections.processBlock(wetEarlyMono, outL, outR, frames,
+                listenerRightX, listenerRightY, listenerRightZ);
+        fdnReverb.processBlock(wetLateL, wetLateR, outL, outR, frames);
+
+        // 5. Master DC block + transparent soft-knee peak limiter
+        limiter.processBlock(outL, outR, frames);
+        lastBlockMicros = (System.nanoTime() - t0) / 1000.0f;
+    }
+
+    private void reconcileVoices(VoiceTarget[] targets) {
+        // Mark all currently active slots as fading out unless matched by an incoming target
+        for (VoiceSlot v : voices) {
+            if (v.active) {
+                v.fadingOut = true;
+            }
+        }
+        for (VoiceTarget t : targets) {
+            VoiceSlot matched = null;
+            for (VoiceSlot v : voices) {
+                if (v.active && v.key == t.key && v.source == t.source) {
+                    matched = v;
+                    break;
+                }
+            }
+            if (matched != null) {
+                matched.assign(t, false);
+            } else {
+                VoiceSlot free = allocateSlot();
+                if (free != null) {
+                    free.assign(t, true);
+                }
+            }
+        }
+        for (VoiceSlot v : voices) {
+            if (v.active && v.fadingOut) {
+                v.beginFadeOut();
+            }
+        }
+    }
+
+    @Nullable
+    private VoiceSlot allocateSlot() {
+        for (VoiceSlot v : voices) {
+            if (!v.active) return v;
+        }
+        // Steal quietest fading-out slot if pool is saturated
+        VoiceSlot quietest = null;
+        float minGain = Float.MAX_VALUE;
+        for (VoiceSlot v : voices) {
+            if (v.fadingOut && v.gain < minGain) {
+                minGain = v.gain;
+                quietest = v;
+            }
+        }
+        return quietest;
+    }
+
+    /** Packs 3 signed 21-bit cell coordinates into a single long key. */
+    private static final class BlockPosKey {
+        static long pack(int x, int y, int z) {
+            return (((long) x & 0x1FFFFFL) << 42) | (((long) y & 0xFFFFFL) << 22) | ((long) z & 0x3FFFFFL);
+        }
+    }
+}

@@ -35,6 +35,7 @@ import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -235,6 +236,41 @@ public final class StreamSound extends AbstractTickableSoundInstance {
     public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
         requested = true;
         return CompletableFuture.supplyAsync(this::open, Util.nonCriticalIoPool()).thenApply(spec::decorate);
+    }
+
+    /** Opens this stream's decoded PCM source for direct feeding into CMS's spatial audio mixer (0 OpenAL channels). */
+    public CompletableFuture<AudioStream> openForSpatial() {
+        requested = true;
+        return CompletableFuture.supplyAsync(this::open, Util.nonCriticalIoPool()).thenApply(spec::decorate);
+    }
+
+    /** Whether this stream is linked to a video display (used for video lip-sync delay clamping). */
+    public boolean hasVideo() {
+        return spec.video() != null;
+    }
+
+    /** Source block position if backed by a block source; null for portable/announcement streams. */
+    @Nullable
+    public BlockPos sourceBlock() {
+        return spec.source();
+    }
+
+    public SoundSource category() {
+        return spec.category();
+    }
+
+    /** Whether the underlying decoded stream has reached natural EOF (used by SpatialStreamFeeder). */
+    public boolean isUnderlyingDone() {
+        if (released || isStopped()) return true;
+        if (direct instanceof NativeAudio.Owned owned && owned.done()) return true;
+        PcmStream pcm = stream;
+        return pcm != null && pcm.isDone();
+    }
+
+    /** Stops and closes this stream immediately. */
+    public void stopAndRelease() {
+        stop();
+        release();
     }
 
     /**
@@ -608,6 +644,17 @@ public final class StreamSound extends AbstractTickableSoundInstance {
             taps.clear();
             analyzedPosition = -1;
             return startAt;
+        }
+
+        @Override
+        public synchronized void setSpatialLeadMicros(long leadMicros) {
+            heard.attachSpatial(Math.max(0L, leadMicros) * 1000L);
+            taps.clear();
+            analyzedPosition = -1;
+        }
+
+        boolean isDone() {
+            return closed || (feed.done() && feed.available() <= 1 && silenceBytes <= 0);
         }
 
         @Override

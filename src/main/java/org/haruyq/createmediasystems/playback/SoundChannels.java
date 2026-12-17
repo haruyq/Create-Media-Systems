@@ -12,7 +12,7 @@ import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.client.sounds.SoundEngine;
 
 /** The sound engine's parts CMS's streams reach, through the mixin accessors: a sound's OpenAL source, its thread. */
-final class SoundChannels {
+public final class SoundChannels {
     private SoundChannels() {
     }
 
@@ -31,7 +31,7 @@ final class SoundChannels {
         return true;
     }
 
-    static void execute(Runnable task) {
+    public static void execute(Runnable task) {
         ((SoundEngineAccessor) engine()).create_media_systems$executor().execute(task);
     }
 

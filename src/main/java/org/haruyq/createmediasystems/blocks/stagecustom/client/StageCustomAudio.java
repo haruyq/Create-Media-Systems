@@ -15,9 +15,15 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
+import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AudioSourceNode;
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
+import org.haruyq.createmediasystems.audio.SpatialAudioMixer;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client.KeyboardAudio;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.synth.SoundFont;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.synth.Synth;
@@ -32,6 +38,7 @@ import org.lwjgl.openal.AL10;
 /** One positional SoundFont stream per sounding kit, shared by its drums and cymbals. */
 final class StageCustomAudio {
     private static final Map<StageCustomBlock.Entity, Emitter> PLAYING = new IdentityHashMap<>();
+    private static final Map<StageCustomBlock.Entity, SpatialKit> SPATIAL = new IdentityHashMap<>();
     private static final long TAIL = 6_000_000_000L;
     /** Both sides mixed, and brought down to the level the kit had on the electronic piano's synth. */
     private static final float LEVEL = .5f * .62f;
@@ -41,7 +48,18 @@ final class StageCustomAudio {
 
     static void register() {
         StageCustomMidi.playback(StageCustomAudio::strike);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> PLAYING.values().removeIf(Emitter::isStopped));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+            PLAYING.values().removeIf(Emitter::isStopped);
+            var mc = Minecraft.getInstance();
+            long now = System.nanoTime();
+            SPATIAL.values().removeIf(kit -> {
+                if (!kit.tick(mc, now)) {
+                    kit.close();
+                    return true;
+                }
+                return false;
+            });
+        });
         WorldEvents.onLevelChanged(() -> {
             var sounds = Minecraft.getInstance().getSoundManager();
             PLAYING.values().forEach(emitter -> {
@@ -49,6 +67,8 @@ final class StageCustomAudio {
                 sounds.stop(emitter);
             });
             PLAYING.clear();
+            SPATIAL.values().forEach(SpatialKit::close);
+            SPATIAL.clear();
         });
     }
 
@@ -91,9 +111,18 @@ final class StageCustomAudio {
                 || mc.options.getSoundSourceVolume(SoundSource.MASTER) == 0) return;
         var bank = bank(mc);
         if (bank == null) return;
+        long now = System.nanoTime();
+        if (SpatialAudioClient.isActive()) {
+            SpatialKit spatial = SPATIAL.get(kit);
+            if (spatial == null) {
+                spatial = new SpatialKit(kit, bank, now);
+                SPATIAL.put(kit, spatial);
+            }
+            spatial.add(hit, now);
+            return;
+        }
         var sounds = mc.getSoundManager();
         var source = PLAYING.get(kit);
-        long now = System.nanoTime();
         if (source != null && !source.isStopped()
                 && (sounds.isActive(source) || now - source.started < 1_000_000_000L)) {
             source.add(hit, now);
@@ -107,6 +136,77 @@ final class StageCustomAudio {
         source.add(hit, now);
         PLAYING.put(kit, source);
         sounds.play(source);
+    }
+
+    private static final class SpatialKit {
+        private final StageCustomBlock.Entity kit;
+        private final Synth synth;
+        private final ArrayDeque<StageCustomMidi.Hit> hits = new ArrayDeque<>();
+        private final AudioSourceNode node;
+        private final SpatialAudioMixer.VirtualSpeaker speaker;
+        private long expires;
+
+        SpatialKit(StageCustomBlock.Entity kit, SoundFont bank, long now) {
+            this.kit = kit;
+            this.synth = synth(bank);
+            this.expires = now + TAIL;
+            float[][] scratch = { new float[Synth.BLOCK * 20], new float[Synth.BLOCK * 20] };
+            this.node = AudioSourceNode.callback((interleaved, frames) -> {
+                drain();
+                int blocks = frames / Synth.BLOCK;
+                int count = blocks * Synth.BLOCK;
+                if (scratch[0].length < count) {
+                    scratch[0] = new float[count];
+                    scratch[1] = new float[count];
+                }
+                if (blocks > 0) {
+                    synth.render(scratch[0], scratch[1], 0, blocks);
+                    for (int i = 0; i < count; i++) {
+                        float mono = Math.clamp((scratch[0][i] + scratch[1][i]) * LEVEL, -1f, 1f);
+                        interleaved[i * 2] = mono;
+                        interleaved[i * 2 + 1] = mono;
+                    }
+                }
+                for (int i = count; i < frames; i++) {
+                    interleaved[i * 2] = 0f;
+                    interleaved[i * 2 + 1] = 0f;
+                }
+                return frames;
+            });
+            Vec3 at = currentPos(Minecraft.getInstance());
+            this.speaker = SpatialAudioClient.addInternalSpeaker(
+                    node, at, new Vec3(0, 1, 0), SpatialAudio.Directivity.OMNI,
+                    Speakers.Channel.MIX, SoundSource.RECORDS, 0.95f, 48f, true, true, true);
+        }
+
+        synchronized void add(StageCustomMidi.Hit hit, long now) {
+            if (hits.size() >= 64) hits.removeFirst();
+            hits.addLast(hit);
+            expires = now + TAIL;
+        }
+
+        private synchronized void drain() {
+            for (var hit : hits) hit(synth, hit.note(), hit.velocity());
+            hits.clear();
+        }
+
+        private Vec3 currentPos(Minecraft mc) {
+            if (mc.level == null) return StageCustomMidi.origin(kit);
+            return SableCompat.toRenderWorld(mc.level, kit.getBlockPos(), StageCustomMidi.origin(kit));
+        }
+
+        boolean tick(Minecraft mc, long now) {
+            if (mc.level == null || kit.getLevel() != mc.level || kit.isRemoved() || now >= expires) {
+                return false;
+            }
+            speaker.setPosition(currentPos(mc));
+            return true;
+        }
+
+        void close() {
+            SpatialAudioClient.removeInternalSpeaker(speaker);
+            node.close();
+        }
     }
 
     private static final class Emitter extends AbstractTickableSoundInstance {

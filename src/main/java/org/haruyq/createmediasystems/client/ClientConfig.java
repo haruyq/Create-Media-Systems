@@ -55,13 +55,42 @@ public final class ClientConfig {
     public static final ModConfigSpec.ConfigValue<String> DJ_SOUND_DEVICE = BUILDER
             .comment("Where a DDJ-FLX4 you host takes its sound from. Empty takes what rekordbox itself plays (Windows 11); the id of a capture device, as 'cms-screen-audio.exe list' prints it, takes that device instead, for a rekordbox whose sound the first way does not reach.")
             .define("djSoundDevice", "");
+    public static final ModConfigSpec.BooleanValue SPATIAL_ACOUSTICS_ENABLED = BUILDER
+            .comment("Use CMS's built-in 48 kHz spatial audio mixer and physical room acoustics engine (unlimited speakers via a single master output, directional early reflections, 16ch FDN room reverb, 3-band soundproofing/diffraction). Set false to fall back to legacy OpenAL + Sound Physics Remastered.")
+            .define("spatialAcousticsEnabled", true);
+    public static final ModConfigSpec.ConfigValue<String> SPATIAL_AUDIO_BACKEND = BUILDER
+            .comment("Output backend for CMS's spatial audio mixer: 'openal' (default: 1 fixed OpenAL stereo source, ~25 ms latency, follows Minecraft audio device) or 'direct_line' (0 OpenAL sources, ~10 ms ultra-low-latency JavaSound line for live instruments).")
+            .define("spatialAudioBackend", "openal");
+    public static final ModConfigSpec.IntValue SPATIAL_MAX_VOICES = BUILDER
+            .comment("Maximum individual 3D speaker voices rendered simultaneously (Tier 2). Audible speakers beyond this cap automatically merge into spatial cluster voices (Tier 3) with zero dropouts.")
+            .defineInRange("spatialMaxVoices", 48, 16, 96);
+    public static final ModConfigSpec.IntValue SPATIAL_MAX_ACTIVE_STREAMS = BUILDER
+            .comment("Maximum simultaneous distinct decoded CMS media streams (Tier 0 virtualization cap). Distant or fully soundproofed streams pause decoding automatically while preserving their server playback clock.")
+            .defineInRange("spatialMaxActiveStreams", 12, 2, 64);
+    public static final ModConfigSpec.BooleanValue SPATIAL_PROPAGATION_DELAY = BUILDER
+            .comment("Enable speed-of-sound propagation delay (343 m/s) for distant speakers and delay arrays.")
+            .define("spatialPropagationDelay", true);
+    public static final ModConfigSpec.IntValue SPATIAL_VIDEO_MAX_DELAY_MS = BUILDER
+            .comment("Maximum propagation delay in milliseconds applied to video-linked displays to preserve lip-sync (0 = none, 40 = balanced default, 350 = pure physical speed of sound).")
+            .defineInRange("spatialVideoMaxDelayMs", 40, 0, 350);
+    public static final ModConfigSpec.DoubleValue SPATIAL_REVERB_SCALE = BUILDER
+            .comment("Overall wet level multiplier for CMS room acoustics (early reflections and late reverberation). 0 = dry, 1 = physically calibrated default.")
+            .defineInRange("spatialReverbScale", 1.0, 0.0, 2.0);
+
+    private static volatile ModConfigSpec spec;
 
     private ClientConfig() {
     }
 
     /** After every feature has added its settings. */
     public static void register(ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, BUILDER.build(), FILE_NAME);
+        spec = BUILDER.build();
+        container.registerConfig(ModConfig.Type.CLIENT, spec, FILE_NAME);
+    }
+
+    public static boolean isLoaded() {
+        ModConfigSpec current = spec;
+        return current != null && current.isLoaded();
     }
 
     /** The tallest picture to play: {@code disc}'s, or this computer's limit (maxVideoHeight) if lower. */

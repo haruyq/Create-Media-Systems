@@ -1,0 +1,731 @@
+package org.haruyq.createmediasystems.audio;
+
+import org.haruyq.createmediasystems.api.audio.client.AcousticMaterials.Material;
+import org.haruyq.createmediasystems.api.audio.client.AcousticZones.RoomProfile;
+import org.haruyq.createmediasystems.blocks.soundproof.Soundproofing;
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Physics-based 3D voxel acoustic probe: estimates room volume (via wall-to-wall Mean Free Path),
+ * open-sky escape ratio, 3-band Eyring reverberation time (RT60), 16 directional Early Reflection taps,
+ * and 3-band direct occlusion + doorway portal diffraction.
+ *
+ * <p>Operates against the lightweight {@link VoxelWorld} abstraction so both live Minecraft {@link Level}s
+ * and deterministic headless JUnit room models (small studio, concert hall, stone cathedral, outdoor stage,
+ * soundproof booth) run the exact same raytracing math.</p>
+ */
+public final class AcousticProbe {
+    public static final float SPEED_OF_SOUND = 343.0f;
+    public static final int RAY_COUNT = 64;
+    public static final int MAX_BOUNCES = 4;
+    public static final float MAX_RAY_DIST = 112.0f;
+    public static final int MAX_EARLY_TAPS = 16;
+
+    /** Natural air energy attenuation (Nepers/m) for Low (250 Hz), Mid (1 kHz), High (4 kHz). */
+    private static final float AIR_ATTEN_LOW = 0.00035f;
+    private static final float AIR_ATTEN_MID = 0.0014f;
+    private static final float AIR_ATTEN_HIGH = 0.0055f;
+    /** Baseline micro-roughness/crevice/furnishing absorption so empty stone boxes don't ring infinitely. */
+    private static final float BASE_DIFFUSE_ABSORB = 0.065f;
+
+    /** Precomputed 64 Fibonacci-sphere ray directions (uniform 3D solid-angle coverage). */
+    private static final float[] RAY_DX = new float[RAY_COUNT];
+    private static final float[] RAY_DY = new float[RAY_COUNT];
+    private static final float[] RAY_DZ = new float[RAY_COUNT];
+
+    /** 16 directional Early Reflection bins (8 horizontal octants + 4 upper diagonals + 4 lower diagonals). */
+    private static final float[] BIN_X = new float[MAX_EARLY_TAPS];
+    private static final float[] BIN_Y = new float[MAX_EARLY_TAPS];
+    private static final float[] BIN_Z = new float[MAX_EARLY_TAPS];
+
+    static {
+        double goldenAngle = Math.PI * (3.0 - Math.sqrt(5.0));
+        for (int i = 0; i < RAY_COUNT; i++) {
+            double y = 1.0 - (2.0 * (i + 0.5)) / RAY_COUNT;
+            double r = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+            double theta = goldenAngle * i;
+            RAY_DX[i] = (float) (Math.cos(theta) * r);
+            RAY_DY[i] = (float) y;
+            RAY_DZ[i] = (float) (Math.sin(theta) * r);
+        }
+        // 8 horizontal bins (every 45 deg), 4 upper hemisphere, 4 lower hemisphere
+        for (int i = 0; i < 8; i++) {
+            double a = i * (Math.PI / 4.0);
+            BIN_X[i] = (float) Math.cos(a);
+            BIN_Y[i] = 0f;
+            BIN_Z[i] = (float) Math.sin(a);
+        }
+        float invSqrt2 = (float) (1.0 / Math.sqrt(2.0));
+        for (int i = 0; i < 4; i++) {
+            double a = (i + 0.5) * (Math.PI / 2.0);
+            float cx = (float) Math.cos(a) * invSqrt2;
+            float cz = (float) Math.sin(a) * invSqrt2;
+            BIN_X[8 + i] = cx;
+            BIN_Y[8 + i] = invSqrt2;
+            BIN_Z[8 + i] = cz;
+            BIN_X[12 + i] = cx;
+            BIN_Y[12 + i] = -invSqrt2;
+            BIN_Z[12 + i] = cz;
+        }
+    }
+
+    /** Abstract voxel query interface for deterministic headless testing and thread-safe Level access. */
+    public interface VoxelWorld {
+        boolean isInBounds(int x, int y, int z);
+
+        boolean isOpaque(int x, int y, int z);
+
+        boolean isSoundproofSheeted(int x, int y, int z);
+
+        Material materialAt(int x, int y, int z);
+
+        /** Optional partial-shape pass-through (e.g. open door, fence) returning 0..1 solid coverage. */
+        default float solidCoverage(int x, int y, int z) {
+            return isOpaque(x, y, z) ? 1.0f : 0.0f;
+        }
+    }
+
+    /** One directional early reflection tap extracted from the 3D voxel geometry around the listener. */
+    public record EarlyTap(
+            float delaySeconds,
+            float dirX,
+            float dirY,
+            float dirZ,
+            float gainLow,
+            float gainMid,
+            float gainHigh
+    ) {}
+
+    /** Complete spatial acoustics snapshot computed around the listener. */
+    public record Snapshot(
+            Vec3 origin,
+            RoomProfile profile,
+            EarlyTap[] earlyTaps,
+            long computedNanos
+    ) {
+        public static final Snapshot DEFAULT_OUTDOOR = new Snapshot(
+                Vec3.ZERO, RoomProfile.OUTDOOR, new EarlyTap[0], 0L);
+    }
+
+    /** 3-band occlusion and doorway portal diffraction result for a speaker -> listener path. */
+    public record PathResult(
+            float directLow,
+            float directMid,
+            float directHigh,
+            float portalLow,
+            float portalMid,
+            float portalHigh,
+            float portalDirX,
+            float portalDirY,
+            float portalDirZ,
+            float portalExtraDelaySec,
+            float occlusionFactor
+    ) {
+        public static final PathResult CLEAR = new PathResult(
+                1f, 1f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+    }
+
+    private record RayHit(boolean hit, float distance, int bx, int by, int bz,
+                          int nx, int ny, int nz, Material material) {
+        static final RayHit MISS = new RayHit(false, MAX_RAY_DIST, 0, 0, 0, 0, 0, 0, Material.DEFAULT);
+    }
+
+    private AcousticProbe() {
+    }
+
+    /**
+     * Thread-safe, chunk-cached {@link VoxelWorld} backed by a Minecraft {@link Level}.
+     * Only reads already-loaded chunks (never triggers chunk generation/loading off-thread).
+     */
+    public static final class LevelVoxelWorld implements VoxelWorld {
+        private final Level level;
+        private final int minY;
+        private final int maxY;
+        private final BlockPos.MutableBlockPos scratch = new BlockPos.MutableBlockPos();
+        private int lastCx = Integer.MIN_VALUE;
+        private int lastCz = Integer.MIN_VALUE;
+        @Nullable
+        private LevelChunk lastChunk;
+
+        public LevelVoxelWorld(Level level) {
+            this.level = level;
+            this.minY = level.getMinBuildHeight();
+            this.maxY = level.getMaxBuildHeight() - 1;
+        }
+
+        @Nullable
+        private LevelChunk chunk(int x, int z) {
+            int cx = x >> 4;
+            int cz = z >> 4;
+            if (cx != lastCx || cz != lastCz) {
+                lastCx = cx;
+                lastCz = cz;
+                lastChunk = level.getChunkSource().getChunkNow(cx, cz);
+            }
+            return lastChunk;
+        }
+
+        @Override
+        public boolean isInBounds(int x, int y, int z) {
+            return y >= minY && y <= maxY;
+        }
+
+        @Override
+        public boolean isOpaque(int x, int y, int z) {
+            if (y < minY || y > maxY) return false;
+            LevelChunk c = chunk(x, z);
+            if (c == null) return false;
+            scratch.set(x, y, z);
+            BlockState st = c.getBlockState(scratch);
+            if (st.isAir()) return false;
+            if (st.is(Soundproofing.BLOCKS)) {
+                return !st.getShape(c, scratch).isEmpty();
+            }
+            return st.isCollisionShapeFullBlock(c, scratch) || !st.getFluidState().isEmpty();
+        }
+
+        @Override
+        public float solidCoverage(int x, int y, int z) {
+            if (y < minY || y > maxY) return 0f;
+            LevelChunk c = chunk(x, z);
+            if (c == null) return 0f;
+            scratch.set(x, y, z);
+            BlockState st = c.getBlockState(scratch);
+            if (st.isAir()) return 0f;
+            if (st.isCollisionShapeFullBlock(c, scratch)) return 1.0f;
+            if (st.is(Soundproofing.BLOCKS)) {
+                return st.getShape(c, scratch).isEmpty() ? 0f : 1.0f;
+            }
+            var shape = st.getCollisionShape(c, scratch);
+            if (shape.isEmpty()) return 0f;
+            var bounds = shape.bounds();
+            double vol = bounds.getXsize() * bounds.getYsize() * bounds.getZsize();
+            return (float) Math.clamp(vol * 1.4, 0.15, 0.85);
+        }
+
+        @Override
+        public boolean isSoundproofSheeted(int x, int y, int z) {
+            LevelChunk c = chunk(x, z);
+            if (c == null) return false;
+            scratch.set(x, y, z);
+            return Soundproofing.sheeted(level, scratch);
+        }
+
+        @Override
+        public Material materialAt(int x, int y, int z) {
+            if (y < minY || y > maxY) return Material.DEFAULT;
+            LevelChunk c = chunk(x, z);
+            if (c == null) return Material.DEFAULT;
+            scratch.set(x, y, z);
+            BlockState st = c.getBlockState(scratch);
+            Material base = AcousticMaterialRegistry.of(st);
+            if (Soundproofing.sheeted(level, scratch)) {
+                return combineWithSheet(base);
+            }
+            return base;
+        }
+    }
+
+    /** Combines a host block's material with an embedded CMS soundproofing insulation sheet. */
+    static Material combineWithSheet(Material base) {
+        return new Material(
+                Math.max(base.absorbLow(), Material.SOUNDPROOF.absorbLow()),
+                Math.max(base.absorbMid(), Material.SOUNDPROOF.absorbMid()),
+                Math.max(base.absorbHigh(), Material.SOUNDPROOF.absorbHigh()),
+                base.transmissionDbLow() + Material.SOUNDPROOF.transmissionDbLow(),
+                base.transmissionDbMid() + Material.SOUNDPROOF.transmissionDbMid(),
+                base.transmissionDbHigh() + Material.SOUNDPROOF.transmissionDbHigh(),
+                Math.max(base.scattering(), Material.SOUNDPROOF.scattering())
+        );
+    }
+
+    /**
+     * Traces 64 multi-bounce acoustic rays from {@code origin} to estimate the surrounding space's
+     * physical acoustics and directional early reflections.
+     */
+    public static Snapshot probe(VoxelWorld world, Vec3 origin) {
+        double firstDistSum = 0.0;
+        int firstHits = 0;
+        double chordDistSum = 0.0;
+        int chordHits = 0;
+        int totalSegments = 0;
+        int escapedSegments = 0;
+
+        double absorbLowSum = 0.0;
+        double absorbMidSum = 0.0;
+        double absorbHighSum = 0.0;
+        double absorbWeight = 0.0;
+
+        // Per directional bin accumulators for Early Reflections
+        double[] binWeight = new double[MAX_EARLY_TAPS];
+        double[] binDistSum = new double[MAX_EARLY_TAPS];
+        double[] binGainL = new double[MAX_EARLY_TAPS];
+        double[] binGainM = new double[MAX_EARLY_TAPS];
+        double[] binGainH = new double[MAX_EARLY_TAPS];
+
+        float nearestWallDist = MAX_RAY_DIST;
+        boolean sawWall = false;
+
+        for (int i = 0; i < RAY_COUNT; i++) {
+            float ox = (float) origin.x;
+            float oy = (float) origin.y;
+            float oz = (float) origin.z;
+            float dx = RAY_DX[i];
+            float dy = RAY_DY[i];
+            float dz = RAY_DZ[i];
+
+            float eLow = 1.0f;
+            float eMid = 1.0f;
+            float eHigh = 1.0f;
+            float pathLen = 0.0f;
+            int firstBin = nearestBin(dx, dy, dz);
+
+            for (int bounce = 0; bounce < MAX_BOUNCES; bounce++) {
+                totalSegments++;
+                RayHit hit = castRay(world, ox, oy, oz, dx, dy, dz, MAX_RAY_DIST);
+                if (!hit.hit) {
+                    // Ray escaped to open sky / unloaded boundary -> 100% energy loss
+                    escapedSegments++;
+                    double w = (bounce == 0) ? 1.5 : 1.0;
+                    absorbLowSum += 1.0 * w;
+                    absorbMidSum += 1.0 * w;
+                    absorbHighSum += 1.0 * w;
+                    absorbWeight += w;
+                    break;
+                }
+                pathLen += hit.distance;
+                if (bounce == 0) {
+                    firstDistSum += hit.distance;
+                    firstHits++;
+                    // Exclude the floor directly beneath the player's feet when sizing room pre-delay
+                    if (dy > -0.45f && hit.distance < nearestWallDist) {
+                        nearestWallDist = hit.distance;
+                        sawWall = true;
+                    }
+                } else {
+                    chordDistSum += hit.distance;
+                    chordHits++;
+                }
+
+                Material m = hit.material;
+                double w = (bounce == 0) ? 1.2 : 1.0;
+                absorbLowSum += m.absorbLow() * w;
+                absorbMidSum += m.absorbMid() * w;
+                absorbHighSum += m.absorbHigh() * w;
+                absorbWeight += w;
+
+                // Air attenuation + surface reflectance along this bounce
+                float rLow = (1f - m.absorbLow()) * (float) Math.exp(-AIR_ATTEN_LOW * hit.distance);
+                float rMid = (1f - m.absorbMid()) * (float) Math.exp(-AIR_ATTEN_MID * hit.distance);
+                float rHigh = (1f - m.absorbHigh()) * (float) Math.exp(-AIR_ATTEN_HIGH * hit.distance);
+                eLow *= rLow;
+                eMid *= rMid;
+                eHigh *= rHigh;
+
+                // Record 1st and 2nd order reflections into directional early-reflection bins
+                if (bounce <= 1 && pathLen >= 1.2f && pathLen <= 85.0f) {
+                    // Geometric 1/r spreading for reflection amplitude (round-trip path ~ 2 * dist for bounce 0)
+                    float effectivePath = (bounce == 0) ? (hit.distance * 2.0f) : pathLen;
+                    float spreadGain = 1.0f / (1.0f + 0.14f * effectivePath);
+                    float orderScale = (bounce == 0) ? 1.0f : 0.45f;
+                    float gL = eLow * spreadGain * orderScale;
+                    float gM = eMid * spreadGain * orderScale;
+                    float gH = eHigh * spreadGain * orderScale;
+                    double energy = gM;
+                    binWeight[firstBin] += energy;
+                    binDistSum[firstBin] += effectivePath * energy;
+                    binGainL[firstBin] += gL;
+                    binGainM[firstBin] += gM;
+                    binGainH[firstBin] += gH;
+                }
+
+                if (eMid < 0.04f) {
+                    break;
+                }
+
+                // Specular reflection with deterministic pseudo-diffuse perturbation based on scattering
+                float hitX = ox + dx * hit.distance + hit.nx * 0.01f;
+                float hitY = oy + dy * hit.distance + hit.ny * 0.01f;
+                float hitZ = oz + dz * hit.distance + hit.nz * 0.01f;
+                float dot = dx * hit.nx + dy * hit.ny + dz * hit.nz;
+                float rx = dx - 2f * dot * hit.nx;
+                float ry = dy - 2f * dot * hit.ny;
+                float rz = dz - 2f * dot * hit.nz;
+
+                float sc = m.scattering() * 0.35f;
+                if (sc > 0.01f) {
+                    int jitterIdx = (i * 17 + bounce * 31) & (RAY_COUNT - 1);
+                    float jx = RAY_DX[jitterIdx];
+                    float jy = RAY_DY[jitterIdx];
+                    float jz = RAY_DZ[jitterIdx];
+                    if (jx * hit.nx + jy * hit.ny + jz * hit.nz < 0f) {
+                        jx = -jx; jy = -jy; jz = -jz;
+                    }
+                    rx = rx * (1f - sc) + jx * sc;
+                    ry = ry * (1f - sc) + jy * sc;
+                    rz = rz * (1f - sc) + jz * sc;
+                    float len = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+                    if (len > 1e-5f) {
+                        rx /= len; ry /= len; rz /= len;
+                    }
+                }
+                ox = hitX; oy = hitY; oz = hitZ;
+                dx = rx; dy = ry; dz = rz;
+            }
+        }
+
+        float openSkyRatio = totalSegments > 0 ? (float) escapedSegments / totalSegments : 1.0f;
+
+        // True wall-to-wall Mean Free Path (l_bar = 4V/S):
+        // Higher-order wall-to-wall chords are position-invariant even when standing next to a wall!
+        float meanFreePath;
+        if (chordHits >= 12) {
+            float avgChord = (float) (chordDistSum / chordHits);
+            float avgFirst2 = firstHits > 0 ? (float) (2.0 * firstDistSum / firstHits) : avgChord;
+            meanFreePath = Mth.clamp(avgChord * 0.80f + avgFirst2 * 0.20f, 1.5f, 96.0f);
+        } else if (firstHits > 0) {
+            meanFreePath = Mth.clamp((float) (2.0 * firstDistSum / firstHits), 1.5f, 96.0f);
+        } else {
+            meanFreePath = 64.0f;
+        }
+
+        float alphaL = absorbWeight > 0 ? (float) (absorbLowSum / absorbWeight) : 1.0f;
+        float alphaM = absorbWeight > 0 ? (float) (absorbMidSum / absorbWeight) : 1.0f;
+        float alphaH = absorbWeight > 0 ? (float) (absorbHighSum / absorbWeight) : 1.0f;
+
+        float effAlphaL = Mth.clamp(alphaL + BASE_DIFFUSE_ABSORB * (1f - openSkyRatio), 0.03f, 0.995f);
+        float effAlphaM = Mth.clamp(alphaM + BASE_DIFFUSE_ABSORB * (1f - openSkyRatio), 0.04f, 0.995f);
+        float effAlphaH = Mth.clamp(alphaH + BASE_DIFFUSE_ABSORB * (1f - openSkyRatio), 0.05f, 0.995f);
+
+        // Eyring reverberation formula with mean free path l_bar = 4V/S and frequency-dependent air absorption:
+        // RT60 = (0.04025 * l_bar) / (-ln(1 - alpha) + m_air * l_bar)
+        float rt60Low = eyringRt60(meanFreePath, effAlphaL, AIR_ATTEN_LOW);
+        float rt60Mid = eyringRt60(meanFreePath, effAlphaM, AIR_ATTEN_MID);
+        float rt60High = eyringRt60(meanFreePath, effAlphaH, AIR_ATTEN_HIGH);
+
+        // Outdoor suppression: when sky escape is high, late diffuse energy drops steeply
+        float enclosure = Mth.clamp(1.0f - openSkyRatio * 1.15f, 0f, 1f);
+        float enclosureCurve = enclosure * enclosure;
+
+        // Pre-delay from lateral/ceiling room scale (blending nearest non-floor wall echo & mean free path)
+        float wallDelayMs = sawWall ? (nearestWallDist * 2.0f / SPEED_OF_SOUND) * 1000.0f : 35.0f;
+        float mfpDelayMs = (meanFreePath * 0.72f / SPEED_OF_SOUND) * 1000.0f;
+        float preDelayMs = Mth.clamp(wallDelayMs * 0.45f + mfpDelayMs * 0.55f, 3.0f, 140.0f);
+
+        // Wet balance scaled cleanly by enclosure & average reflectivity so small rooms aren't over-drenched
+        // and large halls sound lush & spacious without drowning direct intelligibility.
+        float reflectivity = 1.0f - effAlphaM;
+        float sizeFactor = Mth.clamp((meanFreePath - 2.0f) / 18.0f, 0.15f, 1.0f);
+        float earlyLevel = Mth.clamp(0.18f + 0.72f * reflectivity * (0.35f + 0.65f * enclosure), 0.05f, 1.25f);
+        float lateLevel = Mth.clamp(enclosureCurve * (0.15f + 0.85f * reflectivity) * (0.45f + 0.55f * sizeFactor), 0.02f, 1.35f);
+
+        RoomProfile profile = new RoomProfile(
+                rt60Low, rt60Mid, rt60High, preDelayMs, earlyLevel, lateLevel, openSkyRatio, meanFreePath);
+
+        // Extract compact directional Early Reflection taps
+        int tapCount = 0;
+        for (int b = 0; b < MAX_EARLY_TAPS; b++) {
+            if (binWeight[b] > 1e-4) tapCount++;
+        }
+        EarlyTap[] taps = new EarlyTap[tapCount];
+        int idx = 0;
+        // Normalize bin gains by average rays per bin (~4 rays/bin) so total ER energy stays calibrated
+        float norm = 1.0f / (RAY_COUNT / (float) MAX_EARLY_TAPS);
+        for (int b = 0; b < MAX_EARLY_TAPS; b++) {
+            if (binWeight[b] <= 1e-4) continue;
+            float avgPath = (float) (binDistSum[b] / binWeight[b]);
+            float delaySec = Mth.clamp(avgPath / SPEED_OF_SOUND, 0.002f, 0.28f);
+            taps[idx++] = new EarlyTap(
+                    delaySec,
+                    BIN_X[b], BIN_Y[b], BIN_Z[b],
+                    Math.min(1.0f, (float) binGainL[b] * norm),
+                    Math.min(1.0f, (float) binGainM[b] * norm),
+                    Math.min(1.0f, (float) binGainH[b] * norm)
+            );
+        }
+
+        return new Snapshot(origin, profile, taps, System.nanoTime());
+    }
+
+    static float eyringRt60(float meanFreePath, float alpha, float airAtten) {
+        double denom = -Math.log(1.0 - alpha) + airAtten * meanFreePath;
+        if (denom <= 1e-4) return 7.5f;
+        float rt = (float) ((0.04025 * meanFreePath) / denom);
+        return Mth.clamp(rt, 0.08f, 7.5f);
+    }
+
+    /**
+     * Traces 3-band occlusion along the direct path from {@code speaker} to {@code listener},
+     * and when occluded searches nearby open doorway/corridor portals on the blocking wall plane
+     * for 1st-order diffraction (correctly supporting even 1-block-wide Minecraft doors at oblique angles).
+     */
+    public static PathResult tracePath(VoxelWorld world, Vec3 speaker, Vec3 listener) {
+        int[] firstHit = new int[] { Integer.MIN_VALUE, 0, 0 };
+        float[] directDb = traceSegmentDb(world, speaker, listener, true, firstHit);
+        float dLow = dbToGain(-directDb[0]);
+        float dMid = dbToGain(-directDb[1]);
+        float dHigh = dbToGain(-directDb[2]);
+        float occFactor = Mth.clamp(directDb[1] / 36.0f, 0f, 1f);
+
+        if (directDb[1] < 6.0f) {
+            return new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor);
+        }
+
+        // Anchor portal search directly on the blocking wall block (not just the geometric midpoint!)
+        double directDist = speaker.distanceTo(listener);
+        Vec3 dir = directDist > 1e-4 ? listener.subtract(speaker).scale(1.0 / directDist) : new Vec3(1, 0, 0);
+        Vec3 upRef = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 perpH = dir.cross(upRef).normalize();
+        Vec3 perpV = perpH.cross(dir).normalize();
+
+        // Dominant axis normal through the wall so entry/exit faces step cleanly outside a 1-block doorway
+        Vec3 wallStep;
+        double ax = Math.abs(dir.x), ay = Math.abs(dir.y), az = Math.abs(dir.z);
+        if (ax >= ay && ax >= az) {
+            wallStep = new Vec3(Math.signum(dir.x) * 0.65, 0, 0);
+        } else if (az >= ay) {
+            wallStep = new Vec3(0, 0, Math.signum(dir.z) * 0.65);
+        } else {
+            wallStep = new Vec3(0, Math.signum(dir.y) * 0.65, 0);
+        }
+
+        Vec3 wallAnchor = firstHit[0] != Integer.MIN_VALUE
+                ? new Vec3(firstHit[0] + 0.5, firstHit[1] + 0.5, firstHit[2] + 0.5)
+                : speaker.lerp(listener, 0.5);
+        Vec3 nearListener = listener.lerp(speaker, Math.min(0.35, 2.0 / Math.max(2.0, directDist)));
+        Vec3 bestPortal = null;
+        float bestPortalScore = 0f;
+        float bestPL = 0f, bestPM = 0f, bestPH = 0f;
+        float bestExtraDist = 0f;
+
+        double[] radii = { 2.0, 4.5, 7.5 };
+        // 6 directions in the plane perpendicular to speaker->listener (L, R, Up, Down, diag UL, diag UR)
+        double[][] basisDirs = {
+                { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -0.75 }, { 0.75, 0.65 }, { -0.75, 0.65 }
+        };
+        Vec3[] anchors = { wallAnchor, nearListener };
+        for (int a = 0; a < anchors.length; a++) {
+            Vec3 base = anchors[a];
+            int maxRing = (a == 0) ? radii.length : 1; // 3 rings along wall plane + tight corner ring near listener
+            for (int rIdx = 0; rIdx < maxRing; rIdx++) {
+                double r = radii[rIdx];
+                for (double[] bd : basisDirs) {
+                    Vec3 probePt = base.add(
+                            perpH.x * bd[0] * r + perpV.x * bd[1] * r,
+                            perpH.y * bd[0] * r + perpV.y * bd[1] * r,
+                            perpH.z * bd[0] * r + perpV.z * bd[1] * r);
+                    int wx = Mth.floor(probePt.x), wy = Mth.floor(probePt.y), wz = Mth.floor(probePt.z);
+                    if (!world.isInBounds(wx, wy, wz) || world.isOpaque(wx, wy, wz)) continue;
+                    // Center inside the open portal voxel and test entry & exit faces so oblique 1-block doors pass cleanly
+                    Vec3 wp = new Vec3(wx + 0.5, wy + 0.5, wz + 0.5);
+                    Vec3 entry = (a == 0) ? wp.subtract(wallStep) : wp;
+                    Vec3 exit = (a == 0) ? wp.add(wallStep) : wp;
+                    if (a == 0) {
+                        int ex1 = Mth.floor(entry.x), ey1 = Mth.floor(entry.y), ez1 = Mth.floor(entry.z);
+                        int ex2 = Mth.floor(exit.x), ey2 = Mth.floor(exit.y), ez2 = Mth.floor(exit.z);
+                        if (world.isOpaque(ex1, ey1, ez1) || world.isOpaque(ex2, ey2, ez2)) {
+                            entry = wp;
+                            exit = wp;
+                        }
+                    }
+                    float[] segA = traceSegmentDb(world, speaker, entry, true, null);
+                    if (segA[1] >= directDb[1] - 3.0f) continue;
+                    float[] segB = traceSegmentDb(world, exit, listener, false, null);
+                    float totalDbL = segA[0] + segB[0];
+                    float totalDbM = segA[1] + segB[1];
+                    float totalDbH = segA[2] + segB[2];
+                    if (totalDbM >= directDb[1] - 3.0f) continue;
+
+                    double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
+                    float extraDist = (float) Math.max(0.0, detourDist - directDist);
+                    // Natural wave diffraction bends low frequencies more efficiently than high frequencies
+                    float detourAtten = 1.0f / (1.0f + extraDist * 0.16f);
+                    float gL = dbToGain(-totalDbL) * detourAtten * 0.92f;
+                    float gM = dbToGain(-totalDbM) * detourAtten * 0.80f;
+                    float gH = dbToGain(-totalDbH) * detourAtten * 0.55f;
+                    if (gM > bestPortalScore) {
+                        bestPortalScore = gM;
+                        bestPortal = wp;
+                        bestPL = gL;
+                        bestPM = gM;
+                        bestPH = gH;
+                        bestExtraDist = extraDist;
+                    }
+                }
+            }
+        }
+
+        if (bestPortal == null || bestPortalScore <= dMid * 0.35f) {
+            return new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor);
+        }
+
+        Vec3 toPortal = bestPortal.subtract(listener);
+        double len = toPortal.length();
+        float pdx = 0f, pdy = 0f, pdz = 0f;
+        if (len > 1e-4) {
+            pdx = (float) (toPortal.x / len);
+            pdy = (float) (toPortal.y / len);
+            pdz = (float) (toPortal.z / len);
+        }
+        return new PathResult(
+                dLow, dMid, dHigh,
+                bestPL, bestPM, bestPH,
+                pdx, pdy, pdz,
+                bestExtraDist / SPEED_OF_SOUND,
+                occFactor
+        );
+    }
+
+    /** 3D Amanatides-Woo DDA transmission loss trace returning [dbLow, dbMid, dbHigh]. */
+    static float[] traceSegmentDb(VoxelWorld world, Vec3 from, Vec3 to, boolean skipStartBlock,
+                                  @Nullable int[] firstHitOut) {
+        double dx = to.x - from.x;
+        double dy = to.y - from.y;
+        double dz = to.z - from.z;
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist < 0.05) {
+            return new float[] {0f, 0f, 0f};
+        }
+        int x = Mth.floor(from.x);
+        int y = Mth.floor(from.y);
+        int z = Mth.floor(from.z);
+        int endX = Mth.floor(to.x);
+        int endY = Mth.floor(to.y);
+        int endZ = Mth.floor(to.z);
+
+        int stepX = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
+        int stepY = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
+        int stepZ = dz > 0 ? 1 : (dz < 0 ? -1 : 0);
+
+        double tDeltaX = stepX == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dx);
+        double tDeltaY = stepY == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dy);
+        double tDeltaZ = stepZ == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dz);
+
+        double tMaxX = stepX == 0 ? Double.POSITIVE_INFINITY
+                : ((stepX > 0 ? (x + 1.0 - from.x) : (from.x - x)) * tDeltaX);
+        double tMaxY = stepY == 0 ? Double.POSITIVE_INFINITY
+                : ((stepY > 0 ? (y + 1.0 - from.y) : (from.y - y)) * tDeltaY);
+        double tMaxZ = stepZ == 0 ? Double.POSITIVE_INFINITY
+                : ((stepZ > 0 ? (z + 1.0 - from.z) : (from.z - z)) * tDeltaZ);
+
+        float dbL = 0f, dbM = 0f, dbH = 0f;
+        int maxSteps = Math.min(320, (int) Math.ceil(dist * 2.5) + 4);
+        boolean first = true;
+
+        for (int s = 0; s < maxSteps; s++) {
+            boolean isEnd = (x == endX && y == endY && z == endZ);
+            if (!(first && skipStartBlock) && !isEnd && world.isInBounds(x, y, z)) {
+                float cov = world.solidCoverage(x, y, z);
+                if (cov > 0.01f) {
+                    if (firstHitOut != null && firstHitOut[0] == Integer.MIN_VALUE) {
+                        firstHitOut[0] = x;
+                        firstHitOut[1] = y;
+                        firstHitOut[2] = z;
+                    }
+                    Material m = world.materialAt(x, y, z);
+                    dbL += m.transmissionDbLow() * cov;
+                    dbM += m.transmissionDbMid() * cov;
+                    dbH += m.transmissionDbHigh() * cov;
+                    if (dbL >= 72f && dbM >= 72f && dbH >= 72f) {
+                        break;
+                    }
+                }
+            }
+            first = false;
+            if (isEnd) break;
+            if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+                if (tMaxX > 1.0) break;
+                x += stepX;
+                tMaxX += tDeltaX;
+            } else if (tMaxY <= tMaxZ) {
+                if (tMaxY > 1.0) break;
+                y += stepY;
+                tMaxY += tDeltaY;
+            } else {
+                if (tMaxZ > 1.0) break;
+                z += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+        }
+        return new float[] {Math.min(72f, dbL), Math.min(72f, dbM), Math.min(72f, dbH)};
+    }
+
+    /** 3D Amanatides-Woo DDA raycast returning hit distance, face normal, and acoustic material. */
+    private static RayHit castRay(VoxelWorld world, float ox, float oy, float oz,
+                                  float dx, float dy, float dz, float maxDist) {
+        int x = Mth.floor(ox);
+        int y = Mth.floor(oy);
+        int z = Mth.floor(oz);
+
+        int stepX = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
+        int stepY = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
+        int stepZ = dz > 0 ? 1 : (dz < 0 ? -1 : 0);
+
+        float tDeltaX = stepX == 0 ? Float.POSITIVE_INFINITY : Math.abs(1.0f / dx);
+        float tDeltaY = stepY == 0 ? Float.POSITIVE_INFINITY : Math.abs(1.0f / dy);
+        float tDeltaZ = stepZ == 0 ? Float.POSITIVE_INFINITY : Math.abs(1.0f / dz);
+
+        float tMaxX = stepX == 0 ? Float.POSITIVE_INFINITY
+                : ((stepX > 0 ? (x + 1.0f - ox) : (ox - x)) * tDeltaX);
+        float tMaxY = stepY == 0 ? Float.POSITIVE_INFINITY
+                : ((stepY > 0 ? (y + 1.0f - oy) : (oy - y)) * tDeltaY);
+        float tMaxZ = stepZ == 0 ? Float.POSITIVE_INFINITY
+                : ((stepZ > 0 ? (z + 1.0f - oz) : (oz - z)) * tDeltaZ);
+
+        int nx = 0, ny = 0, nz = 0;
+        float t = 0f;
+        int maxSteps = (int) (maxDist * 1.8f) + 4;
+
+        for (int s = 0; s < maxSteps; s++) {
+            if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+                t = tMaxX;
+                x += stepX;
+                tMaxX += tDeltaX;
+                nx = -stepX; ny = 0; nz = 0;
+            } else if (tMaxY <= tMaxZ) {
+                t = tMaxY;
+                y += stepY;
+                tMaxY += tDeltaY;
+                nx = 0; ny = -stepY; nz = 0;
+            } else {
+                t = tMaxZ;
+                z += stepZ;
+                tMaxZ += tDeltaZ;
+                nx = 0; ny = 0; nz = -stepZ;
+            }
+            if (t > maxDist || !world.isInBounds(x, y, z)) {
+                return RayHit.MISS;
+            }
+            if (world.isOpaque(x, y, z)) {
+                return new RayHit(true, t, x, y, z, nx, ny, nz, world.materialAt(x, y, z));
+            }
+        }
+        return RayHit.MISS;
+    }
+
+    private static int nearestBin(float dx, float dy, float dz) {
+        int best = 0;
+        float bestDot = -2f;
+        for (int i = 0; i < MAX_EARLY_TAPS; i++) {
+            float dot = dx * BIN_X[i] + dy * BIN_Y[i] + dz * BIN_Z[i];
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    static float dbToGain(float db) {
+        if (db <= -72f) return 0f;
+        if (db >= 0f) return 1f;
+        return (float) Math.pow(10.0, db / 20.0);
+    }
+}

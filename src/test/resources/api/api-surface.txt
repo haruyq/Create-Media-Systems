@@ -1,3 +1,144 @@
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials class 16
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials static of (Lnet/minecraft/world/level/block/state/BlockState;)Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials static register (Lnet/minecraft/tags/TagKey;Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;)V
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials static register (Lnet/minecraft/world/level/block/Block;Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;)V
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material <init> (FFFFFFF)V
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material absorbHigh ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material absorbLow ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material absorbMid ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material class 16
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material scattering ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static CONCRETE Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static DEFAULT Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static FOLIAGE Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static GLASS Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static METAL Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static SOIL Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static SOUNDPROOF Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static STONE Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static WATER Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static WOOD Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material static WOOL Lorg/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material transmissionDbHigh ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material transmissionDbLow ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticMaterials$Material transmissionDbMid ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones class 16
+org/haruyq/createmediasystems/api/audio/client/AcousticZones static addOverride (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/AABB;Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;F)Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$Handle;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones static sample (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;)Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$Handle abstract close ()V
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$Handle abstract isActive ()Z
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$Handle abstract update (Lnet/minecraft/world/phys/AABB;Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;F)V
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$Handle class 512
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile <init> (FFFFFFFF)V
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile class 16
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile earlyLevel ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile lateLevel ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile lerp (Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;F)Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile meanFreePath ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile openSkyRatio ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile preDelayMs ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile rt60High ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile rt60Low ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile rt60Mid ()F
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile static CATHEDRAL Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile static CONCERT_HALL Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile static LIVE_HOUSE Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile static OUTDOOR Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile static STUDIO Lorg/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile;
+org/haruyq/createmediasystems/api/audio/client/AcousticZones$RoomProfile toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static SAMPLE_RATE I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static addSpeaker (Lnet/minecraft/world/level/Level;Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static fromClip ([FIZ)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static fromMediaBlock (Lnet/minecraft/core/BlockPos;)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static fromPcmStream (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider;)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static isEnabled ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio static stats ()Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource <init> ([FIZ)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource channels ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource interleavedPcm ()[F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource looping ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$ClipSource toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity <init> (FFFF)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity innerConeDegrees ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity outerConeDegrees ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity outerGain ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity outerHighCutHz ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity static BROADCAST_HORN Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity static LINE_ARRAY Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity static OMNI Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity static PA_SPEAKER Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract close ()V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract isActive ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract setEnabled (Z)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract setPosition (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract setVolume (F)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle abstract update (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Handle class 512
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource <init> (Lnet/minecraft/core/BlockPos;)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource sourceBlock ()Lnet/minecraft/core/BlockPos;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$MediaBlockSource toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource <init> (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider;)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource provider ()Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmCallbackSource toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider abstract read ([FI)I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider class 512
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$PcmProvider close ()V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source class 512
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec <init> (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;Lnet/minecraft/sounds/SoundSource;FFZZZ)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec category ()Lnet/minecraft/sounds/SoundSource;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec channel ()Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec direction ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec directivity ()Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Directivity;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec enabled ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec maxRange ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec position ()Lnet/minecraft/world/phys/Vec3;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec propagationDelay ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec source ()Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec spatialAcoustics ()Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec static omni (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;Lnet/minecraft/world/phys/Vec3;FF)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec static paSpeaker (Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Source;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lorg/haruyq/createmediasystems/api/media/Speakers$Channel;FF)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec volume ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec withEnabled (Z)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec withPosition (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec withVolume (F)Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$SpeakerSpec;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats <init> (IIIIIIFFF)V
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats activeSources ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats activeVoices ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats class 16
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats clusteredVoices ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats culledSpeakers ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats equals (Ljava/lang/Object;)Z
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats hashCode ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats lastBlockMicros ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats openSkyRatio ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats registeredSpeakers ()I
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats rt60Mid ()F
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats static EMPTY Lorg/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats toString ()Ljava/lang/String;
+org/haruyq/createmediasystems/api/audio/client/SpatialAudio$Stats virtualizedSources ()I
 org/haruyq/createmediasystems/api/client/Shaders class 16
 org/haruyq/createmediasystems/api/client/Shaders static packInUse ()Z
 org/haruyq/createmediasystems/api/client/Shaders static shadowPass ()Z

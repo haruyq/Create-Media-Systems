@@ -33,6 +33,10 @@ public interface CmsStream extends AudioStream {
         return false;
     }
 
+    /** Configures direct spatial mixer lead time (µs) when pulled by SpatialStreamFeeder instead of OpenAL. */
+    default void setSpatialLeadMicros(long leadMicros) {
+    }
+
     /** A stream that changes the samples of {@code source} (a decorator): timed as that one is. */
     abstract class Wrapper implements CmsStream {
         protected final AudioStream source;
@@ -64,6 +68,13 @@ public interface CmsStream extends AudioStream {
         @Override
         public boolean advancesWhilePaused() {
             return source instanceof CmsStream cms && cms.advancesWhilePaused();
+        }
+
+        @Override
+        public void setSpatialLeadMicros(long leadMicros) {
+            if (source instanceof CmsStream cms) {
+                cms.setSpatialLeadMicros(leadMicros);
+            }
         }
 
         @Override

@@ -53,6 +53,10 @@ final class PianoAudio {
         sampleError = bank == null;
     }
 
+    @Nullable PianoSamples bank() {
+        return bank;
+    }
+
     @Nullable GrandPianoSampler sampler(int rate, int frames) {
         var samples = bank;
         return samples == null ? null : new GrandPianoSampler(samples, rate, frames);

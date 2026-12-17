@@ -167,6 +167,12 @@ final class VlcAudio {
         /** The OpenAL source it plays on and when that starts (device clock, ns; 0 if it can't tell); see attach. */
         private int source;
         private long startAt;
+        /** When > 0, pulled directly by SpatialAudioMixer with this pipeline lead time (microseconds). */
+        private volatile long spatialLeadMicros = -1;
+
+        public void setSpatialLeadMicros(long leadMicros) {
+            this.spatialLeadMicros = leadMicros;
+        }
 
         private record Chunk(byte[] pcm, long pts) {
         }
@@ -261,9 +267,15 @@ final class VlcAudio {
          */
         @Override
         public ByteBuffer read(int size) {
-            ByteBuffer out = ByteBuffer.allocateDirect(CHUNK_BYTES);
+            long lead = spatialLeadMicros;
+            int chunkSize = (lead >= 0 && size > 0) ? Math.min(size, CHUNK_BYTES) & ~1 : CHUNK_BYTES;
+            ByteBuffer out = ByteBuffer.allocateDirect(chunkSize);
             if (closed) {
                 return out.flip();
+            }
+            if (lead >= 0) {
+                fill(out, Vlc.LIB.libvlc_clock() + lead, false);
+                return out.clear();
             }
             long heardAt = startAt == 0 ? 0
                     : audio.onVlcClock(DeviceClock.queueEnd(source, startAt, CHUNK_BYTES / 2));
