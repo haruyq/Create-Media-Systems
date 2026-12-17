@@ -317,9 +317,23 @@ public final class ClientStreams {
                 Vec3 world = toWorld(pos, sound.origin());
                 Vec3 dir = sound.aim().map(a -> worldAim(pos, sound.origin(), a)).orElse(new Vec3(0, 0, 1));
                 Vec3 ear = toBlockSpace(pos, camera);
-                float distGain = outdoor
-                        ? (float) (range.volume() * sound.directivity(ear) * path.transmission())
-                        : range.gain(pos, sound.origin(), ear);
+                float distGain;
+                if (outdoor) {
+                    distGain = (float) (range.volume() * sound.directivity(ear) * path.transmission());
+                } else {
+                    // Combine EmitterRange's custom area/radius edge with a realistic inverse-distance falloff
+                    // (~-6 dB at 8 m, -12 dB at 21 m) so speakers have real 3D distance depth instead of sounding flat!
+                    float rangeGain = range.gain(pos, sound.origin(), ear);
+                    double dist = ear.distanceTo(sound.origin());
+                    float invLaw = (float) (1.0 / (1.0 + Math.max(0.0, dist - 1.5) / 6.5));
+                    // Preserve exact EmitterRange volume & outer boundary fade (smoothstep in outer edge)
+                    float edgeFactor = range.volume() > 1e-4f
+                            ? Mth.clamp(rangeGain / range.volume(), 0f, 1f)
+                            : 0f;
+                    float edgeSmooth = Math.min(1f, edgeFactor * 3.0f);
+                    edgeSmooth = edgeSmooth * edgeSmooth * (3f - 2f * edgeSmooth);
+                    distGain = range.volume() * invLaw * edgeSmooth;
+                }
                 SpatialAudio.Directivity dirProfile = outdoor
                         ? SpatialAudio.Directivity.OMNI
                         : (sound.aim().isPresent() ? SpatialAudio.Directivity.PA_SPEAKER : SpatialAudio.Directivity.OMNI);

@@ -306,18 +306,22 @@ public final class AcousticProbe {
         int chordHits = 0;
         int totalSegments = 0;
         int escapedSegments = 0;
+        // Track upper-hemisphere + horizontal sky escape separately so flat open ground is recognized as ~100% outdoors!
+        int upperRays = 0;
+        int upperEscaped = 0;
 
         double absorbLowSum = 0.0;
         double absorbMidSum = 0.0;
         double absorbHighSum = 0.0;
         double absorbWeight = 0.0;
 
-        // Per directional bin accumulators for Early Reflections
+        // Per directional bin accumulators for Early Reflections (tracking vertical-wall hits separately from flat ground)
         double[] binWeight = new double[MAX_EARLY_TAPS];
         double[] binDistSum = new double[MAX_EARLY_TAPS];
         double[] binGainL = new double[MAX_EARLY_TAPS];
         double[] binGainM = new double[MAX_EARLY_TAPS];
         double[] binGainH = new double[MAX_EARLY_TAPS];
+        boolean[] binHasWallHit = new boolean[MAX_EARLY_TAPS];
 
         float nearestWallDist = MAX_RAY_DIST;
         boolean sawWall = false;
@@ -329,6 +333,8 @@ public final class AcousticProbe {
             float dx = RAY_DX[i];
             float dy = RAY_DY[i];
             float dz = RAY_DZ[i];
+            boolean isUpperRay = (dy >= -0.05f);
+            if (isUpperRay) upperRays++;
 
             float eLow = 1.0f;
             float eMid = 1.0f;
@@ -342,6 +348,9 @@ public final class AcousticProbe {
                 if (!hit.hit) {
                     // Ray escaped to open sky / unloaded boundary -> 100% energy loss
                     escapedSegments++;
+                    if (isUpperRay && bounce <= 1) {
+                        upperEscaped++;
+                    }
                     double w = (bounce == 0) ? 1.5 : 1.0;
                     absorbLowSum += 1.0 * w;
                     absorbMidSum += 1.0 * w;
@@ -393,6 +402,9 @@ public final class AcousticProbe {
                         binGainL[firstBin] += gL;
                         binGainM[firstBin] += gM;
                         binGainH[firstBin] += gH;
+                        if (Math.abs(hit.ny) < 0.5f) {
+                            binHasWallHit[firstBin] = true;
+                        }
                     }
                 }
 
@@ -431,7 +443,10 @@ public final class AcousticProbe {
             }
         }
 
-        float openSkyRatio = totalSegments > 0 ? (float) escapedSegments / totalSegments : 1.0f;
+        float segSkyRatio = totalSegments > 0 ? (float) escapedSegments / totalSegments : 1.0f;
+        float upperSkyRatio = upperRays > 0 ? (float) upperEscaped / upperRays : 1.0f;
+        // Blend total ray escape with upper-hemisphere sky visibility so flat open plains report ~0.95-1.00!
+        float openSkyRatio = Mth.clamp(Math.max(segSkyRatio, upperSkyRatio * 0.85f + segSkyRatio * 0.15f), 0f, 1f);
 
         // True wall-to-wall Mean Free Path (l_bar = 4V/S):
         // Higher-order wall-to-wall chords are position-invariant even when standing next to a wall!
@@ -460,49 +475,71 @@ public final class AcousticProbe {
         float rt60Mid = eyringRt60(meanFreePath, effAlphaM, AIR_ATTEN_MID);
         float rt60High = eyringRt60(meanFreePath, effAlphaH, AIR_ATTEN_HIGH);
 
-        // Outdoor suppression: when sky escape is high, late diffuse energy drops steeply
-        float enclosure = Mth.clamp(1.0f - openSkyRatio * 1.15f, 0f, 1f);
-        float enclosureCurve = enclosure * enclosure;
+        // True outdoor suppression: when overhead sky is largely open (> 60%), late hall reverberation drops to 0!
+        float enclosure = Mth.clamp(1.0f - upperSkyRatio * 1.45f, 0f, 1f) * Mth.clamp(1.0f - segSkyRatio * 1.15f, 0f, 1f);
+        float enclosureCurve = (float) Math.pow(enclosure, 1.35);
+        if (upperSkyRatio > 0.60f) {
+            // Keep open-air RT60 crisp and short so outdoors never sounds like a hall
+            float outdoorDamp = Mth.clamp(1.0f - (upperSkyRatio - 0.60f) / 0.35f, 0.15f, 1.0f);
+            rt60Low = Math.max(0.10f, rt60Low * outdoorDamp);
+            rt60Mid = Math.max(0.08f, rt60Mid * outdoorDamp);
+            rt60High = Math.max(0.06f, rt60High * outdoorDamp);
+        }
 
         // Pre-delay from lateral/ceiling room scale (natural concert-hall range: 4..48 ms, never rhythmic echo)
         float wallDelayMs = sawWall ? (nearestWallDist * 1.4f / SPEED_OF_SOUND) * 1000.0f : 22.0f;
         float mfpDelayMs = (meanFreePath * 0.50f / SPEED_OF_SOUND) * 1000.0f;
         float preDelayMs = Mth.clamp(wallDelayMs * 0.45f + mfpDelayMs * 0.55f, 4.0f, 48.0f);
 
-        // Wet balance calibrated for transparent musical clarity: dry stays punchy while room blooms naturally
+        // Rich, palpable room life in small/medium rooms (like 10x10!), grand in halls, completely dry on open ground!
         float reflectivity = 1.0f - effAlphaM;
-        float sizeFactor = Mth.clamp((meanFreePath - 2.0f) / 22.0f, 0.12f, 1.0f);
-        float earlyLevel = Mth.clamp(0.10f + 0.46f * reflectivity * (0.25f + 0.75f * enclosure), 0.04f, 0.65f);
-        float lateLevel = Mth.clamp(enclosureCurve * (0.12f + 0.68f * reflectivity) * (0.35f + 0.65f * sizeFactor), 0.02f, 0.78f);
+        float sizeFactor = Mth.clamp((meanFreePath - 1.5f) / 14.0f, 0.35f, 1.0f);
+        float earlyLevel = upperSkyRatio > 0.88f
+                ? 0.0f
+                : Mth.clamp((0.22f + 0.68f * reflectivity) * (0.10f + 0.90f * enclosure), 0.0f, 0.85f);
+        float lateLevel = enclosureCurve <= 0.01f
+                ? 0.0f
+                : Mth.clamp(enclosureCurve * (0.20f + 0.68f * reflectivity) * (0.52f + 0.48f * sizeFactor), 0.0f, 0.82f);
 
         RoomProfile profile = new RoomProfile(
                 rt60Low, rt60Mid, rt60High, preDelayMs, earlyLevel, lateLevel, openSkyRatio, meanFreePath);
 
-        // Extract compact directional Early Reflection taps normalized across ALL 64 rays (not per-bin!),
-        // so the 16 directional taps sum cleanly to natural subtle wall cues (~-10..-6 dB) instead of loud echoes.
+        // Extract directional Early Reflection taps:
+        // Outdoors (upperSkyRatio > 0.55), omit flat-ground hits so open grass/plains produce ZERO fake room echoes!
+        boolean onlyVerticalWalls = upperSkyRatio > 0.55f;
         int tapCount = 0;
         double totalMidGain = 0.0;
-        float norm = 2.4f / RAY_COUNT;
+        float norm = 3.6f / RAY_COUNT;
         for (int b = 0; b < MAX_EARLY_TAPS; b++) {
+            if (onlyVerticalWalls && !binHasWallHit[b]) continue;
             if (binWeight[b] > 1e-4) {
                 tapCount++;
                 totalMidGain += binGainM[b] * norm;
             }
         }
-        float ceilingScale = totalMidGain > 0.55 ? (float) (0.55 / totalMidGain) : 1.0f;
+        // On open plains with zero vertical walls -> earlyLevel = 0.0; outdoor stage with a nearby wall -> subtle slapback
+        if (onlyVerticalWalls && tapCount == 0) {
+            earlyLevel = 0.0f;
+            profile = new RoomProfile(rt60Low, rt60Mid, rt60High, preDelayMs, 0.0f, lateLevel, openSkyRatio, meanFreePath);
+        } else if (onlyVerticalWalls && tapCount > 0 && earlyLevel < 0.10f) {
+            earlyLevel = 0.10f;
+            profile = new RoomProfile(rt60Low, rt60Mid, rt60High, preDelayMs, earlyLevel, lateLevel, openSkyRatio, meanFreePath);
+        }
+        float ceilingScale = totalMidGain > 0.60 ? (float) (0.60 / totalMidGain) : 1.0f;
         float tapScale = norm * ceilingScale;
         EarlyTap[] taps = new EarlyTap[tapCount];
         int idx = 0;
         for (int b = 0; b < MAX_EARLY_TAPS; b++) {
+            if (onlyVerticalWalls && !binHasWallHit[b]) continue;
             if (binWeight[b] <= 1e-4) continue;
             float avgPath = (float) (binDistSum[b] / binWeight[b]);
-            float delaySec = Mth.clamp(avgPath / SPEED_OF_SOUND, 0.004f, 0.082f);
+            float delaySec = Mth.clamp(avgPath / SPEED_OF_SOUND, 0.004f, 0.075f);
             taps[idx++] = new EarlyTap(
                     delaySec,
                     BIN_X[b], BIN_Y[b], BIN_Z[b],
-                    Math.min(0.25f, (float) binGainL[b] * tapScale),
-                    Math.min(0.25f, (float) binGainM[b] * tapScale),
-                    Math.min(0.25f, (float) binGainH[b] * tapScale)
+                    Math.min(0.26f, (float) binGainL[b] * tapScale),
+                    Math.min(0.26f, (float) binGainM[b] * tapScale),
+                    Math.min(0.26f, (float) binGainH[b] * tapScale)
             );
         }
 

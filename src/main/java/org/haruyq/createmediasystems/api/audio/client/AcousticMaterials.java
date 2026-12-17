@@ -49,17 +49,17 @@ public final class AcousticMaterials {
             scattering = Math.clamp(scattering, 0f, 1f);
         }
 
-        public static final Material STONE = new Material(0.03f, 0.04f, 0.06f, 14f, 20f, 26f, 0.25f);
-        public static final Material CONCRETE = new Material(0.02f, 0.03f, 0.05f, 16f, 22f, 28f, 0.20f);
-        public static final Material METAL = new Material(0.04f, 0.05f, 0.06f, 14f, 20f, 26f, 0.15f);
-        public static final Material GLASS = new Material(0.14f, 0.06f, 0.04f, 8f, 14f, 20f, 0.10f);
-        public static final Material WOOD = new Material(0.14f, 0.18f, 0.24f, 7f, 11f, 16f, 0.35f);
-        public static final Material WOOL = new Material(0.16f, 0.48f, 0.76f, 5f, 10f, 18f, 0.65f);
-        public static final Material FOLIAGE = new Material(0.12f, 0.35f, 0.62f, 1.5f, 4f, 9f, 0.85f);
-        public static final Material SOIL = new Material(0.20f, 0.42f, 0.66f, 10f, 16f, 24f, 0.60f);
-        public static final Material WATER = new Material(0.02f, 0.02f, 0.03f, 6f, 10f, 16f, 0.12f);
-        public static final Material SOUNDPROOF = new Material(0.42f, 0.80f, 0.94f, 16f, 26f, 38f, 0.80f);
-        public static final Material DEFAULT = new Material(0.08f, 0.12f, 0.16f, 8f, 13f, 19f, 0.35f);
+        public static final Material STONE = new Material(0.03f, 0.04f, 0.06f, 16f, 24f, 34f, 0.25f);
+        public static final Material CONCRETE = new Material(0.02f, 0.03f, 0.05f, 18f, 26f, 36f, 0.20f);
+        public static final Material METAL = new Material(0.04f, 0.05f, 0.06f, 16f, 24f, 32f, 0.15f);
+        public static final Material GLASS = new Material(0.14f, 0.06f, 0.04f, 10f, 17f, 26f, 0.10f);
+        public static final Material WOOD = new Material(0.14f, 0.18f, 0.24f, 9f, 15f, 24f, 0.35f);
+        public static final Material WOOL = new Material(0.16f, 0.48f, 0.76f, 7f, 14f, 24f, 0.65f);
+        public static final Material FOLIAGE = new Material(0.12f, 0.35f, 0.62f, 2.5f, 6f, 13f, 0.85f);
+        public static final Material SOIL = new Material(0.20f, 0.42f, 0.66f, 14f, 22f, 32f, 0.60f);
+        public static final Material WATER = new Material(0.02f, 0.02f, 0.03f, 8f, 14f, 22f, 0.12f);
+        public static final Material SOUNDPROOF = new Material(0.42f, 0.80f, 0.94f, 18f, 28f, 40f, 0.80f);
+        public static final Material DEFAULT = new Material(0.08f, 0.12f, 0.16f, 10f, 16f, 24f, 0.35f);
     }
 
     /** Registers custom acoustic properties for a specific block. */

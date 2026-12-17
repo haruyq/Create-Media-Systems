@@ -92,9 +92,9 @@ public final class SpatialAudio {
         }
 
         public static final Directivity OMNI = new Directivity(360f, 360f, 1.0f, 20_000f);
-        public static final Directivity PA_SPEAKER = new Directivity(120f, 240f, 0.35f, 4200f);
-        public static final Directivity LINE_ARRAY = new Directivity(130f, 230f, 0.28f, 3400f);
-        public static final Directivity BROADCAST_HORN = new Directivity(85f, 195f, 0.25f, 2200f);
+        public static final Directivity PA_SPEAKER = new Directivity(120f, 230f, 0.24f, 3000f);
+        public static final Directivity LINE_ARRAY = new Directivity(130f, 220f, 0.20f, 2600f);
+        public static final Directivity BROADCAST_HORN = new Directivity(85f, 195f, 0.22f, 2000f);
     }
 
     /** Immutable configuration of a virtual speaker in world coordinates. */

@@ -60,6 +60,16 @@ final class SpatialAcousticsTest {
         };
     }
 
+    /** Completely open flat plains: ground at y < 0, zero walls, zero obstacles. */
+    private static VoxelWorld openPlains() {
+        return new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -32 && y <= 256; }
+            @Override public boolean isOpaque(int x, int y, int z) { return y < 0; }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
+            @Override public Material materialAt(int x, int y, int z) { return y < 0 ? Material.SOIL : Material.DEFAULT; }
+        };
+    }
+
     /** Open-air outdoor stage: flat floor at y < 0 plus a single backdrop wall at z < -12. */
     private static VoxelWorld outdoorStage() {
         return new VoxelWorld() {
@@ -123,34 +133,52 @@ final class SpatialAcousticsTest {
     @Test
     void roomProbeDistinguishesStudioHallCathedralAndOutdoor() {
         Snapshot studio = AcousticProbe.probe(boxRoom(6, 4, 6, Material.WOOL, true), new Vec3(3.0, 1.7, 3.0));
+        Snapshot room10 = AcousticProbe.probe(boxRoom(10, 5, 10, Material.WOOD, false), new Vec3(5.0, 1.7, 5.0));
         Snapshot hallCenter = AcousticProbe.probe(boxRoom(24, 16, 40, Material.WOOD, false), new Vec3(12.0, 2.5, 20.0));
         Snapshot hallCorner = AcousticProbe.probe(boxRoom(24, 16, 40, Material.WOOD, false), new Vec3(1.5, 1.8, 1.5));
         Snapshot cathedral = AcousticProbe.probe(boxRoom(40, 32, 70, Material.STONE, false), new Vec3(20.0, 2.5, 35.0));
         Snapshot outdoor = AcousticProbe.probe(outdoorStage(), new Vec3(0.0, 1.7, 0.0));
+        Snapshot plains = AcousticProbe.probe(openPlains(), new Vec3(0.0, 1.7, 0.0));
 
-        System.out.printf("Studio    : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d late=%.2f%n",
+        System.out.printf("Studio    : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
                 studio.profile().rt60Low(), studio.profile().rt60Mid(), studio.profile().rt60High(),
                 studio.profile().preDelayMs(), studio.profile().meanFreePath(), studio.profile().openSkyRatio(),
-                studio.earlyTaps().length, studio.profile().lateLevel());
-        System.out.printf("Hall(mid) : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d late=%.2f%n",
+                studio.earlyTaps().length, studio.profile().earlyLevel(), studio.profile().lateLevel());
+        System.out.printf("Room10x10 : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
+                room10.profile().rt60Low(), room10.profile().rt60Mid(), room10.profile().rt60High(),
+                room10.profile().preDelayMs(), room10.profile().meanFreePath(), room10.profile().openSkyRatio(),
+                room10.earlyTaps().length, room10.profile().earlyLevel(), room10.profile().lateLevel());
+        System.out.printf("Hall(mid) : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
                 hallCenter.profile().rt60Low(), hallCenter.profile().rt60Mid(), hallCenter.profile().rt60High(),
                 hallCenter.profile().preDelayMs(), hallCenter.profile().meanFreePath(), hallCenter.profile().openSkyRatio(),
-                hallCenter.earlyTaps().length, hallCenter.profile().lateLevel());
+                hallCenter.earlyTaps().length, hallCenter.profile().earlyLevel(), hallCenter.profile().lateLevel());
         System.out.printf("Hall(edge): RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f%n",
                 hallCorner.profile().rt60Low(), hallCorner.profile().rt60Mid(), hallCorner.profile().rt60High(),
                 hallCorner.profile().preDelayMs(), hallCorner.profile().meanFreePath(), hallCorner.profile().openSkyRatio());
-        System.out.printf("Cathedral : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d late=%.2f%n",
+        System.out.printf("Cathedral : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
                 cathedral.profile().rt60Low(), cathedral.profile().rt60Mid(), cathedral.profile().rt60High(),
                 cathedral.profile().preDelayMs(), cathedral.profile().meanFreePath(), cathedral.profile().openSkyRatio(),
-                cathedral.earlyTaps().length, cathedral.profile().lateLevel());
-        System.out.printf("Outdoor   : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d late=%.2f%n",
+                cathedral.earlyTaps().length, cathedral.profile().earlyLevel(), cathedral.profile().lateLevel());
+        System.out.printf("Outdoor   : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
                 outdoor.profile().rt60Low(), outdoor.profile().rt60Mid(), outdoor.profile().rt60High(),
                 outdoor.profile().preDelayMs(), outdoor.profile().meanFreePath(), outdoor.profile().openSkyRatio(),
-                outdoor.earlyTaps().length, outdoor.profile().lateLevel());
+                outdoor.earlyTaps().length, outdoor.profile().earlyLevel(), outdoor.profile().lateLevel());
+        System.out.printf("Plains    : RT60=(%.2f, %.2f, %.2f)s preDelay=%.1fms mfp=%.1fm sky=%.2f early=%d (lvl=%.2f) late=%.2f%n",
+                plains.profile().rt60Low(), plains.profile().rt60Mid(), plains.profile().rt60High(),
+                plains.profile().preDelayMs(), plains.profile().meanFreePath(), plains.profile().openSkyRatio(),
+                plains.earlyTaps().length, plains.profile().earlyLevel(), plains.profile().lateLevel());
 
         // Studio: tight, dry, very short RT60
         assertTrue(studio.profile().rt60Mid() < 0.55f, "Studio should be dry: " + studio.profile());
         assertTrue(studio.profile().openSkyRatio() < 0.05f);
+
+        // 10x5x10 Wooden Room: palpable 3D early wall reflections + warm intimate room body (never flat/dead!)
+        assertTrue(room10.profile().rt60Mid() >= 0.45f && room10.profile().rt60Mid() <= 1.35f,
+                "10x10 wood room should have natural room RT60: " + room10.profile());
+        assertTrue(room10.profile().earlyLevel() >= 0.45f && room10.earlyTaps().length >= 12,
+                "10x10 room must have lively directional early reflections: " + room10.profile());
+        assertTrue(room10.profile().lateLevel() >= 0.30f,
+                "10x10 wood room must have audible warm room body: " + room10.profile());
 
         // Wooden Concert Hall: rich musical hall reverberation (much longer than studio)
         assertTrue(hallCenter.profile().rt60Mid() > 1.0f && hallCenter.profile().rt60Mid() < 3.6f,
@@ -172,10 +200,16 @@ final class SpatialAcousticsTest {
                 "Cathedral RT60 should be grand and realistic: " + cathedral.profile());
         assertTrue(cathedral.profile().preDelayMs() > studio.profile().preDelayMs() + 10.0f);
 
-        // Outdoor Stage: high sky escape, suppressed late hall tail, preserves backdrop early reflections
-        assertTrue(outdoor.profile().openSkyRatio() > 0.50f, "Outdoor sky ratio: " + outdoor.profile().openSkyRatio());
-        assertTrue(outdoor.profile().lateLevel() < 0.16f, "Outdoor late reverb must be minimal");
-        assertTrue(outdoor.earlyTaps().length > 0, "Outdoor stage should still capture discrete wall/ground reflections");
+        // Outdoor Stage: high sky escape, essentially zero late hall tail, preserves backdrop early reflections only
+        assertTrue(outdoor.profile().openSkyRatio() > 0.70f, "Outdoor sky ratio: " + outdoor.profile().openSkyRatio());
+        assertTrue(outdoor.profile().lateLevel() < 0.04f, "Outdoor late reverb must be negligible: " + outdoor.profile());
+        assertTrue(outdoor.earlyTaps().length > 0, "Outdoor stage should still capture backdrop wall reflections");
+
+        // Flat Open Plains (no obstacles!): completely dry — ZERO late hall reverb and ZERO fake ground echoes!
+        assertTrue(plains.profile().openSkyRatio() > 0.90f, "Open plains sky ratio: " + plains.profile().openSkyRatio());
+        assertEquals(0.0f, plains.profile().lateLevel(), 1e-4f, "Open plains must have ZERO late reverb");
+        assertEquals(0.0f, plains.profile().earlyLevel(), 1e-4f, "Open plains must have ZERO room early level");
+        assertEquals(0, plains.earlyTaps().length, "Open plains must have ZERO fake ground reflection taps");
     }
 
     @Test
@@ -654,6 +688,77 @@ final class SpatialAcousticsTest {
         assertTrue(Math.abs(db16k) < 0.5, "16 kHz must stay bit-transparent flat: " + db16k + " dB");
     }
 
+    @Test
+    void realisticDistanceFalloffAndObstacleAttenuation() {
+        // 1. Verify realistic inverse-distance attenuation: 1.5 m -> 8 m drops ~5-7 dB; 24 m drops > 12 dB
+        double rmsNear = measureSpeakerRms(1.5, null);
+        double rmsRoom = measureSpeakerRms(8.0, null);
+        double rmsFar = measureSpeakerRms(24.0, null);
+        double dbRoom = 20.0 * Math.log10(rmsRoom / rmsNear);
+        double dbFar = 20.0 * Math.log10(rmsFar / rmsNear);
+        System.out.printf("Distance falloff: 1.5m->8m = %+.1f dB, 1.5m->24m = %+.1f dB%n", dbRoom, dbFar);
+        assertTrue(dbRoom < -4.5 && dbRoom > -9.0, "8 m drop should be realistic (~-6 dB): " + dbRoom);
+        assertTrue(dbFar < -11.5, "24 m drop should be clearly distant (<-12 dB): " + dbFar);
+
+        // 2. Verify strong obstacle occlusion: 1-block wood wall & 1-block stone wall clearly attenuate
+        VoxelWorld woodWall = singleWall(Material.WOOD, 1);
+        VoxelWorld stoneWall = singleWall(Material.STONE, 1);
+        VoxelWorld thickStone = singleWall(Material.STONE, 2);
+        PathResult pWood = AcousticProbe.tracePath(woodWall, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
+        PathResult pStone = AcousticProbe.tracePath(stoneWall, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
+        PathResult pThick = AcousticProbe.tracePath(thickStone, new Vec3(0, 1.5, -5), new Vec3(0, 1.5, 5));
+        System.out.printf("Wall transmission: wood1=(%.3f/%.3f), stone1=(%.3f/%.3f), stone2=(%.4f/%.4f)%n",
+                pWood.directMid(), pWood.directHigh(), pStone.directMid(), pStone.directHigh(),
+                pThick.directMid(), pThick.directHigh());
+        assertTrue(pWood.directMid() < 0.22f && pWood.directHigh() < 0.08f, "1-block wood wall must attenuate & muffle");
+        assertTrue(pStone.directMid() < 0.08f && pStone.directHigh() < 0.025f, "1-block stone wall must heavily block");
+        assertTrue(pThick.directMid() < 0.008f, "2-block stone wall must nearly silence speaker");
+    }
+
+    private static VoxelWorld singleWall(Material mat, int thickness) {
+        return new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) { return z >= 0 && z < thickness; }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
+            @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? mat : Material.DEFAULT; }
+        };
+    }
+
+    private static double measureSpeakerRms(double dist, VoxelWorld world) {
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(16, 4, false, 40f, 0f);
+        mixer.setListenerPose(new Vec3(0, 1.5, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
+        mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
+        final double[] ph = {0.0};
+        AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 1000.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(ph[0]) * 0.5f;
+                ph[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+        mixer.addSpeaker(src, new Vec3(0, 1.5, -dist), new Vec3(0, 0, 1), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 64f, false, false, true);
+        mixer.updateSchedule(world, true);
+        float[] l = new float[480], r = new float[480];
+        double sum = 0;
+        int n = 0;
+        for (int b = 0; b < 20; b++) {
+            mixer.renderBlock(l, r, 480);
+            if (b >= 10) {
+                for (int i = 0; i < 480; i++) {
+                    sum += l[i] * l[i] + r[i] * r[i];
+                    n += 2;
+                }
+            }
+        }
+        src.close();
+        return Math.sqrt(sum / n);
+    }
+
     private static double goertzel(float[] samples, int count, double freqHz) {
         double cos = 0, sin = 0;
         double step = 2.0 * Math.PI * freqHz / AcousticDsp.SAMPLE_RATE;
@@ -701,6 +806,10 @@ final class SpatialAcousticsTest {
                 new Vec3(20, 2.5, 45), new Vec3(20, 4.0, 12), 7.5);
         renderRoomDemoWav(outDir.resolve("04_doorway_diffraction.wav"), dividedRooms(true),
                 new Vec3(5, 1.7, 0), new Vec3(-5, 1.7, 0), 4.0);
+        renderRoomDemoWav(outDir.resolve("05_room_10x10.wav"), boxRoom(10, 5, 10, Material.WOOD, false),
+                new Vec3(5, 1.7, 8), new Vec3(5, 1.7, 2), 3.0);
+        renderRoomDemoWav(outDir.resolve("06_open_plains.wav"), openPlains(),
+                new Vec3(0, 1.7, 6), new Vec3(0, 1.7, 0), 2.5);
     }
 
     // ---- Measurement helpers ----

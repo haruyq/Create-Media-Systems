@@ -445,6 +445,7 @@ public final class SpatialAudioMixer {
         scheduleTick++;
         Vec3 ear = listenerPos;
         float rX = listenerRightX, rY = listenerRightY, rZ = listenerRightZ;
+        float fX = listenerFwdX, fY = listenerFwdY, fZ = listenerFwdZ;
         float[] catVols = categoryVolumes;
 
         // Maintain 16x16x16 section index for fast spatial lookup across arbitrary speaker counts
@@ -491,13 +492,15 @@ public final class SpatialAudioMixer {
             float dist = (float) Math.sqrt(distSq);
             Vec3 toSpNorm = dist > 1e-4f ? toSp.scale(1.0 / dist) : new Vec3(0, 0, 1);
 
-            float distGain = sp.customDistanceGain >= 0f
-                    ? sp.customDistanceGain
-                    : Math.clamp(1.0f - dist / range, 0f, 1f);
-            // Smooth physical inverse-distance weighting blended with Minecraft range curve
-            if (sp.customDistanceGain < 0f && dist > 1.5f) {
-                float invCurve = 1.0f / (1.0f + 0.12f * (dist - 1.5f));
-                distGain *= (0.45f + 0.55f * invCurve);
+            float distGain;
+            if (sp.customDistanceGain >= 0f) {
+                distGain = sp.customDistanceGain;
+            } else {
+                // Realistic inverse-distance attenuation (~-6 dB at 8 m, -12 dB at 21 m) with smooth outer edge taper
+                float invLaw = 1.0f / (1.0f + Math.max(0f, dist - 1.5f) / 6.5f);
+                float edgeTaper = Math.clamp((range - dist) / Math.max(6.0f, range * 0.28f), 0f, 1f);
+                float smoothEdge = edgeTaper * edgeTaper * (3f - 2f * edgeTaper);
+                distGain = invLaw * smoothEdge;
             }
 
             // Speaker directivity cone (both volume and off-axis high-frequency rolloff)
@@ -616,15 +619,24 @@ public final class SpatialAudioMixer {
             }
 
             float pan = Math.clamp((float) (c.toSpeakerNorm.x * rX + c.toSpeakerNorm.y * rY + c.toSpeakerNorm.z * rZ), -1f, 1f);
+            float fwdDot = (float) (c.toSpeakerNorm.x * fX + c.toSpeakerNorm.y * fY + c.toSpeakerNorm.z * fZ);
             float delaySec = computeDelaySeconds(c.distance, sp);
 
-            // Derive effective lowpass cutoff combining air absorption, off-axis directivity, and 3-band occlusion
-            float highRatio = path.directHigh() / Math.max(0.005f, path.directMid());
-            float occCutoff = path.occlusionFactor() > 0.02f
-                    ? Math.clamp(18_000f * (float) Math.pow(Math.clamp(highRatio, 0.05f, 1.0f), 1.4f)
-                    * (1.0f - 0.88f * path.occlusionFactor()) + 320f, 320f, 18_000f)
+            // Subtle natural pinna warmth cue ONLY behind the listener's head (front hemisphere stays 100% +0.00 dB flat!)
+            float backCutoff = fwdDot < -0.25f
+                    ? Math.clamp(20_000f - 10_500f * ((-fwdDot - 0.25f) / 0.75f), 9_500f, 20_000f)
                     : 20_000f;
-            float directCutoff = Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), occCutoff);
+
+            // Realistic obstacle lowpass muffling: unoccluded -> 20 kHz bypass; 1-block wood -> ~1.9 kHz; stone -> ~1.0 kHz
+            float occCutoff;
+            if (path.occlusionFactor() > 0.02f) {
+                float highRatio = Math.clamp(path.directHigh() / Math.max(0.004f, path.directMid()), 0.03f, 1.0f);
+                float baseCut = 12_000f * (float) Math.pow(highRatio, 1.35f) * (float) Math.pow(1.0f - Math.min(0.95f, path.occlusionFactor()), 1.45f);
+                occCutoff = Math.clamp(baseCut + 280f, 280f, 14_000f);
+            } else {
+                occCutoff = 20_000f;
+            }
+            float directCutoff = Math.min(Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), backCutoff), occCutoff);
 
             float portalPan = portalGain > 1e-4f
                     ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
@@ -635,10 +647,13 @@ public final class SpatialAudioMixer {
             float naturalPortalCut = Math.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
             float portalCutoff = Math.min(c.airCutoffHz, naturalPortalCut);
 
-            // Wet send: calibrated for clean dry clarity + natural room bloom (never washes out transients)
-            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.05f) : 0f;
-            float earlySend = wetBase * 0.45f;
-            float lateSend = wetBase * 0.38f;
+            // True critical-distance Direct-to-Reverb perspective:
+            // Close to a speaker (1-2 m) stays intimate & dry; stepping back across a 10x10 room or hall shifts
+            // smoothly toward lush 3D early wall reflections & room body (and drops cleanly when occluded or outdoors!)
+            float distPerspective = 0.55f + 0.13f * Math.min(c.distance, 14.0f);
+            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.15f) * distPerspective : 0f;
+            float earlySend = wetBase * 0.85f;
+            float lateSend = wetBase * 0.58f;
 
             targets.add(new VoiceTarget(
                     sp.id, sp.source, sp.channel,
@@ -667,7 +682,9 @@ public final class SpatialAudioMixer {
                         Mth.floor(sp.position.z) >> 3);
                 ClusterKey ck = new ClusterKey(sp.source, sp.channel, cellKey);
                 ClusterAccum acc = clusters.computeIfAbsent(ck, k -> new ClusterAccum(k.source, k.channel));
-                float g = c.effectiveGain * sp.cachedPath.directMid();
+                // Evaluate cached obstacle occlusion on Tier 3 speakers too so walled-off arrays never leak through!
+                PathResult t3Path = evaluatePath(world, sp, ear, blocksChanged);
+                float g = c.effectiveGain * Math.max(t3Path.directMid(), t3Path.portalMid());
                 if (g < CULL_GAIN_THRESHOLD) {
                     culled++;
                     continue;
@@ -681,10 +698,13 @@ public final class SpatialAudioMixer {
                 acc.dy += p * c.toSpeakerNorm.y;
                 acc.dz += p * c.toSpeakerNorm.z;
                 acc.delaySum += p * computeDelaySeconds(c.distance, sp);
-                acc.cutoffSum += p * Math.min(c.airCutoffHz, c.dirCutoffHz);
+                float t3Cut = t3Path.occlusionFactor() > 0.02f
+                        ? Math.clamp(8000f * (1f - t3Path.occlusionFactor()) + 350f, 350f, 8000f)
+                        : Math.min(c.airCutoffHz, c.dirCutoffHz);
+                acc.cutoffSum += p * t3Cut;
                 if (sp.spatialAcoustics) {
-                    acc.earlySum += p * 0.35;
-                    acc.lateSum += p * 0.32;
+                    acc.earlySum += p * 0.55;
+                    acc.lateSum += p * 0.45;
                 }
             }
             List<Map.Entry<ClusterKey, ClusterAccum>> sortedClusters = new ArrayList<>(clusters.entrySet());
