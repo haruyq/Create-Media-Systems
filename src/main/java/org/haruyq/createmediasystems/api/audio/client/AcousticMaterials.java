@@ -58,7 +58,7 @@ public final class AcousticMaterials {
         public static final Material FOLIAGE = new Material(0.12f, 0.35f, 0.62f, 2.5f, 6f, 13f, 0.85f);
         public static final Material SOIL = new Material(0.20f, 0.42f, 0.66f, 14f, 22f, 32f, 0.60f);
         public static final Material WATER = new Material(0.02f, 0.02f, 0.03f, 8f, 14f, 22f, 0.12f);
-        public static final Material SOUNDPROOF = new Material(0.42f, 0.80f, 0.94f, 18f, 28f, 40f, 0.80f);
+        public static final Material SOUNDPROOF = new Material(0.42f, 0.80f, 0.94f, 12f, 19f, 28f, 0.80f);
         public static final Material DEFAULT = new Material(0.08f, 0.12f, 0.16f, 10f, 16f, 24f, 0.35f);
     }
 

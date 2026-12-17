@@ -28,6 +28,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.haruyq.createmediasystems.ApiHttp;
+import org.haruyq.createmediasystems.audio.AcousticProbe;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.ServerConfig;
@@ -175,6 +176,8 @@ public final class Streams {
         @Nullable
         final MediaSource.Keyed keyed;
         final Set<ServerPlayer> listeners = new HashSet<>();
+        /** Last server-computed remote occlusion sent per listener UUID (only when near/past client render distance). */
+        final Map<UUID, StreamPackets.PathOcclusion> remoteOcclusion = new HashMap<>();
         String url;
         long ticks;
         /** Which load of its source's track it relays (see Load#id): a new one starts everyone over. */
@@ -604,12 +607,49 @@ public final class Streams {
                 PacketDistributor.sendToPlayer(p, keep ? new StreamPackets.RetuneAtBlock(pos, sound.source(), range)
                         : new StreamPackets.StopAtBlock(pos, sound.source()));
             }
+            if (!keep) {
+                relay.remoteOcclusion.remove(p.getUUID());
+            }
             return !keep;
         });
         for (ServerPlayer player : level.players()) {
             if (range.streamHears(level, pos, sound.origin(), player.position(), 0) && relay.listeners.add(player)) {
                 join(load, player, new StreamPackets.PlayAtBlock(playing.url(), pos,
                         playing.ticks() / (float) PlaybackClock.TICKS_PER_SECOND, range, sound, Optional.ofNullable(playing.video()), relay.load));
+            }
+        }
+        // Authoritative server-side occlusion for listeners near or beyond their client render distance,
+        // so placed walls/buildings in client-unloaded chunks never become acoustically transparent!
+        if (!sound.profile().outdoor() && !relay.listeners.isEmpty()) {
+            Vec3 speakerWorld = SableCompat.toWorld(level, pos, sound.origin());
+            int spCx = Mth.floor(speakerWorld.x) >> 4;
+            int spCz = Mth.floor(speakerWorld.z) >> 4;
+            int serverViewDist = level.getServer() != null ? level.getServer().getPlayerList().getViewDistance() : 12;
+            AcousticProbe.LevelVoxelWorld serverVoxel = null;
+            for (ServerPlayer p : relay.listeners) {
+                if (p.isRemoved()) continue;
+                int clientViewDist = Math.min(Math.max(2, p.requestedViewDistance()), Math.max(2, serverViewDist));
+                int remoteThreshold = Math.max(1, clientViewDist - 2);
+                int pCx = Mth.floor(p.getX()) >> 4;
+                int pCz = Mth.floor(p.getZ()) >> 4;
+                int chunkDist = Math.max(Math.abs(spCx - pCx), Math.abs(spCz - pCz));
+                if (chunkDist < remoteThreshold) {
+                    relay.remoteOcclusion.remove(p.getUUID());
+                    continue;
+                }
+                if (serverVoxel == null) {
+                    serverVoxel = new AcousticProbe.LevelVoxelWorld(level);
+                }
+                AcousticProbe.CheckedPath checked = AcousticProbe.tracePathChecked(
+                        serverVoxel, speakerWorld, p.getEyePosition());
+                StreamPackets.PathOcclusion occ = checked.hitUnloaded()
+                        ? StreamPackets.PathOcclusion.BLOCKED
+                        : StreamPackets.PathOcclusion.from(checked.path());
+                StreamPackets.PathOcclusion prev = relay.remoteOcclusion.get(p.getUUID());
+                if (!occ.approxEquals(prev)) {
+                    relay.remoteOcclusion.put(p.getUUID(), occ);
+                    PacketDistributor.sendToPlayer(p, new StreamPackets.OcclusionAtBlock(pos, sound.source(), occ));
+                }
             }
         }
         return target;

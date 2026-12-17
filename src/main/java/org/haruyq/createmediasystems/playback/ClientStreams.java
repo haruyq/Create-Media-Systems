@@ -10,6 +10,7 @@ import java.util.Set;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
 import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AcousticProbe;
 import org.haruyq.createmediasystems.audio.AudioSourceNode;
 import org.haruyq.createmediasystems.audio.SpatialAudioClient;
 import org.haruyq.createmediasystems.audio.SpatialAudioMixer;
@@ -59,6 +60,8 @@ public final class ClientStreams {
      * it without restarting the audio.
      */
     private static final Map<StreamPackets.Target.Block, EmitterRange> RANGES = new HashMap<>();
+    /** Server-authoritative 3-band occlusion for speakers near/outside client render distance. */
+    private static final Map<StreamPackets.Target.Block, AcousticProbe.PathResult> REMOTE_OCCLUSION = new HashMap<>();
     private static final Map<Side, Group> GROUPS = new HashMap<>();
     private static final Map<StreamPackets.Target.Block, Side> SIDES = new HashMap<>();
 
@@ -360,6 +363,7 @@ public final class ClientStreams {
                     sp.setEnabled(active && speakerNearby);
                 }
                 sp.setCustomDistanceGain(distGain);
+                sp.setServerOcclusion(REMOTE_OCCLUSION.get(new StreamPackets.Target.Block(pos, sound.source())));
             }
         }
 
@@ -526,6 +530,11 @@ public final class ClientStreams {
             public void stop(StreamPackets.StopAtBlock payload) {
                 ClientStreams.stop(payload);
             }
+
+            @Override
+            public void occlusion(StreamPackets.OcclusionAtBlock payload) {
+                ClientStreams.occlusion(payload);
+            }
         });
         modBus.addListener((FMLClientSetupEvent event) -> {
             // Loading Vlc downloads it the first time, so its class is first touched on a thread of its own.
@@ -647,6 +656,20 @@ public final class ClientStreams {
         RANGES.put(new StreamPackets.Target.Block(payload.pos(), payload.source()), payload.range());
     }
 
+    public static void occlusion(StreamPackets.OcclusionAtBlock payload) {
+        StreamPackets.Target.Block key = new StreamPackets.Target.Block(payload.pos(), payload.source());
+        AcousticProbe.PathResult result = payload.occlusion().toPathResult();
+        REMOTE_OCCLUSION.put(key, result);
+        Side side = SIDES.get(key);
+        Group group = side == null ? null : GROUPS.get(side);
+        if (group != null) {
+            SpatialAudioMixer.VirtualSpeaker sp = group.spatialSpeakers.get(payload.pos());
+            if (sp != null) {
+                sp.setServerOcclusion(result);
+            }
+        }
+    }
+
     public static void sync(StreamPackets.SyncAtBlock payload) {
         Side side = SIDES.get(new StreamPackets.Target.Block(payload.pos(), payload.source()));
         Group group = side == null ? null : GROUPS.get(side);
@@ -662,6 +685,7 @@ public final class ClientStreams {
     public static void stop(StreamPackets.StopAtBlock payload) {
         StreamPackets.Target.Block emitter = new StreamPackets.Target.Block(payload.pos(), payload.source());
         RANGES.remove(emitter);
+        REMOTE_OCCLUSION.remove(emitter);
         Side side = SIDES.remove(emitter);
         if (side != null) {
             leave(side, payload.pos());
@@ -763,6 +787,7 @@ public final class ClientStreams {
                         StreamPackets.Target.Block emitter = new StreamPackets.Target.Block(pos, slot.side.source());
                         SIDES.remove(emitter, slot.side);
                         RANGES.remove(emitter);
+                        REMOTE_OCCLUSION.remove(emitter);
                     });
                 }
             }

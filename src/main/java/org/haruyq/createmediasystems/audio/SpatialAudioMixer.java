@@ -78,6 +78,14 @@ public final class SpatialAudioMixer {
         long sectionKey = Long.MIN_VALUE;
         /** Cached 3-band occlusion & doorway diffraction path (scheduler thread only). */
         PathResult cachedPath = PathResult.CLEAR;
+        /** Last path computed when every chunk along the ray was loaded locally (scheduler thread only). */
+        @Nullable
+        PathResult lastCompletePath;
+        /** Authoritative server-computed occlusion when speaker/path extends past client render distance. */
+        @Nullable
+        volatile PathResult serverOcclusion;
+        @Nullable
+        PathResult lastSeenServerOcclusion;
         long pathTick = Long.MIN_VALUE;
         Vec3 lastPathSpeaker = Vec3.ZERO;
         Vec3 lastPathListener = Vec3.ZERO;
@@ -139,6 +147,10 @@ public final class SpatialAudioMixer {
 
         public void setSpatialAcoustics(boolean spatialAcoustics) {
             this.spatialAcoustics = spatialAcoustics;
+        }
+
+        public void setServerOcclusion(@Nullable PathResult serverOcclusion) {
+            this.serverOcclusion = serverOcclusion;
         }
     }
 
@@ -634,10 +646,13 @@ public final class SpatialAudioMixer {
             VirtualSpeaker sp = c.speaker;
             PathResult path = evaluatePath(world, sp, ear, blocksChanged);
 
-            float directGain = c.effectiveGain * path.directMid();
-            float portalGain = c.effectiveGain * path.portalMid();
-            if (c.acousticGain * path.directMid() < CULL_GAIN_THRESHOLD
-                    && c.acousticGain * path.portalMid() < CULL_GAIN_THRESHOLD) {
+            // Drive the 1-pole occlusion LPF at directLow gain and solve fc from [directLow, directMid, directHigh]
+            // so mids/highs are NEVER double-attenuated and bass leaks naturally through closed studio doors & walls!
+            float directGain = c.effectiveGain * path.directLow();
+            float portalPreTrans = path.portalLow() > 0f ? path.portalLow() : path.portalMid();
+            float portalGain = c.effectiveGain * portalPreTrans;
+            if (c.acousticGain * path.directLow() < CULL_GAIN_THRESHOLD
+                    && c.acousticGain * portalPreTrans < CULL_GAIN_THRESHOLD) {
                 culled++;
                 continue;
             }
@@ -651,31 +666,31 @@ public final class SpatialAudioMixer {
                     ? Math.clamp(20_000f - 10_500f * ((-fwdDot - 0.25f) / 0.75f), 9_500f, 20_000f)
                     : 20_000f;
 
-            // Realistic obstacle lowpass muffling: unoccluded -> 20 kHz bypass; 1-block wood -> ~1.9 kHz; stone -> ~1.0 kHz
-            float occCutoff;
-            if (path.occlusionFactor() > 0.02f) {
-                float highRatio = Math.clamp(path.directHigh() / Math.max(0.004f, path.directMid()), 0.03f, 1.0f);
-                float baseCut = 12_000f * (float) Math.pow(highRatio, 1.35f) * (float) Math.pow(1.0f - Math.min(0.95f, path.occlusionFactor()), 1.45f);
-                occCutoff = Math.clamp(baseCut + 280f, 280f, 14_000f);
-            } else {
-                occCutoff = 20_000f;
-            }
+            // Physically matched 1-pole LPF cutoff: unoccluded -> 20 kHz bypass; closed soundproof door -> ~575 Hz;
+            // wood wall -> ~645 Hz; stone wall -> ~475 Hz; double wall -> 240 Hz (zero double-attenuation!)
+            float occCutoff = path.occlusionFactor() > 0.02f
+                    ? solveOcclusionCutoffHz(path.directLow(), path.directMid(), path.directHigh())
+                    : 20_000f;
             float directCutoff = Math.min(Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), backCutoff), occCutoff);
 
             float portalPan = portalGain > 1e-4f
                     ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
                     : pan;
             float portalDelaySec = propagationDelayEnabled ? (delaySec + path.portalExtraDelaySec()) : 0f;
-            // Nearby open doorways pass bright highs; deeper around-the-corner detours roll off smoothly
+            // Open doorways pass bright highs; closed-door leak portals apply their door's muffled LPF cutoff!
             float extraMeters = path.portalExtraDelaySec() * AcousticProbe.SPEED_OF_SOUND;
             float naturalPortalCut = Math.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
-            float portalCutoff = Math.min(c.airCutoffHz, naturalPortalCut);
+            float portalOccCut = (path.portalLow() > 1e-4f && path.portalHigh() / path.portalLow() < 0.65f)
+                    ? solveOcclusionCutoffHz(path.portalLow(), path.portalMid(), path.portalHigh())
+                    : 20_000f;
+            float portalCutoff = Math.min(Math.min(c.airCutoffHz, naturalPortalCut), portalOccCut);
 
             // True critical-distance Direct-to-Reverb perspective:
-            // Close to a speaker (1-2 m) stays intimate & dry; stepping back across a 10x10 room or hall shifts
-            // smoothly toward lush 3D early wall reflections & room body (and drops cleanly when occluded or outdoors!)
+            // Scale wet reverb send by mid-band transmission so muffled bass leaks stay localized to the door/wall!
             float distPerspective = 0.55f + 0.13f * Math.min(c.distance, 14.0f);
-            float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.15f) * distPerspective : 0f;
+            float midDirect = c.effectiveGain * path.directMid();
+            float midPortal = c.effectiveGain * path.portalMid();
+            float wetBase = sp.spatialAcoustics ? (midDirect + midPortal * 1.15f) * distPerspective : 0f;
             float earlySend = wetBase * 0.85f;
             float lateSend = wetBase * 0.58f;
 
@@ -708,7 +723,8 @@ public final class SpatialAudioMixer {
                 ClusterAccum acc = clusters.computeIfAbsent(ck, k -> new ClusterAccum(k.source, k.channel));
                 // Evaluate cached obstacle occlusion on Tier 3 speakers too so walled-off arrays never leak through!
                 PathResult t3Path = evaluatePath(world, sp, ear, blocksChanged);
-                float t3Trans = Math.max(t3Path.directMid(), t3Path.portalMid());
+                float t3Portal = t3Path.portalLow() > 0f ? t3Path.portalLow() : t3Path.portalMid();
+                float t3Trans = Math.max(t3Path.directLow(), t3Portal);
                 if (c.acousticGain * t3Trans < CULL_GAIN_THRESHOLD) {
                     culled++;
                     continue;
@@ -724,9 +740,9 @@ public final class SpatialAudioMixer {
                 acc.dz += p * c.toSpeakerNorm.z;
                 acc.delaySum += p * computeDelaySeconds(c.distance, sp);
                 float t3Cut = t3Path.occlusionFactor() > 0.02f
-                        ? Math.clamp(8000f * (1f - t3Path.occlusionFactor()) + 350f, 350f, 8000f)
+                        ? solveOcclusionCutoffHz(t3Path.directLow(), t3Path.directMid(), t3Path.directHigh())
                         : Math.min(c.airCutoffHz, c.dirCutoffHz);
-                acc.cutoffSum += p * t3Cut;
+                acc.cutoffSum += p * Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), t3Cut);
                 if (sp.spatialAcoustics) {
                     acc.earlySum += p * 0.55;
                     acc.lateSum += p * 0.45;
@@ -798,17 +814,46 @@ public final class SpatialAudioMixer {
         return Math.min(delaySec, AudioSourceNode.MAX_DELAY_SAMPLES / (float) AcousticDsp.SAMPLE_RATE);
     }
 
+    /**
+     * Solves the exact 1-pole lowpass cutoff (Hz) matching the mid (1 kHz) and high (4 kHz) attenuation
+     * relative to low-band transmission {@code low}, eliminating double-attenuation through the LPF.
+     */
+    static float solveOcclusionCutoffHz(float low, float mid, float high) {
+        if (low <= 1e-5f) return 240f;
+        float midRatio = Math.clamp(mid / low, 0.02f, 0.995f);
+        float highRatio = Math.clamp(high / low, 0.005f, 0.995f);
+        if (midRatio >= 0.98f && highRatio >= 0.95f) return 20_000f;
+        double fcMid = 1000.0 / Math.sqrt(Math.max(1e-4, 1.0 / (midRatio * midRatio) - 1.0));
+        double fcHigh = 4000.0 / Math.sqrt(Math.max(1e-4, 1.0 / (highRatio * highRatio) - 1.0));
+        return (float) Math.clamp(Math.sqrt(fcMid * fcHigh), 240.0, 16_000.0);
+    }
+
     private PathResult evaluatePath(@Nullable VoxelWorld world, VirtualSpeaker sp, Vec3 ear, boolean blocksChanged) {
         if (world == null || !sp.spatialAcoustics) {
             sp.cachedPath = PathResult.CLEAR;
             return PathResult.CLEAR;
         }
+        PathResult remote = sp.serverOcclusion;
         boolean stale = blocksChanged
+                || remote != sp.lastSeenServerOcclusion
                 || scheduleTick - sp.pathTick >= 5
                 || sp.position.distanceToSqr(sp.lastPathSpeaker) > 0.25
                 || ear.distanceToSqr(sp.lastPathListener) > 0.25;
         if (stale) {
-            sp.cachedPath = AcousticProbe.tracePath(world, sp.position, ear);
+            AcousticProbe.CheckedPath checked = AcousticProbe.tracePathChecked(world, sp.position, ear);
+            if (!checked.hitUnloaded()) {
+                sp.lastCompletePath = checked.path();
+                sp.cachedPath = checked.path();
+            } else if (remote != null) {
+                // Combine immediate local loaded walls near listener with authoritative server remote walls
+                sp.cachedPath = AcousticProbe.combineMoreOccluded(checked.path(), remote);
+            } else if (sp.lastCompletePath != null) {
+                sp.cachedPath = AcousticProbe.combineMoreOccluded(checked.path(), sp.lastCompletePath);
+            } else {
+                // Unverified unloaded chunk with no server confirmation -> never bleed through placed blocks!
+                sp.cachedPath = PathResult.BLOCKED;
+            }
+            sp.lastSeenServerOcclusion = remote;
             sp.pathTick = scheduleTick;
             sp.lastPathSpeaker = sp.position;
             sp.lastPathListener = ear;

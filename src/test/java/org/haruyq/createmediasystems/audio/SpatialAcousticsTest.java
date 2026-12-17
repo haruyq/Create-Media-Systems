@@ -226,11 +226,13 @@ final class SpatialAcousticsTest {
                 doorway.directLow(), doorway.directMid(), doorway.directHigh(), doorway.portalMid(),
                 doorway.portalDirX(), doorway.portalDirY(), doorway.portalDirZ(), doorway.portalExtraDelaySec() * 1000f);
 
-        // Sealed soundproof wall: heavy attenuation, bass transmits more than treble, no portal
-        assertTrue(sealed.directMid() < 0.08f, "Soundproof wall should strongly attenuate mids: " + sealed);
-        assertTrue(sealed.directHigh() < sealed.directLow(), "Wall should muffle highs more than lows");
+        // Sealed 1-layer soundproof wall/door: strongly muffles mids & highs while letting warm bass leak naturally
+        assertTrue(sealed.directMid() < 0.14f, "Soundproof wall should strongly attenuate mids: " + sealed);
+        assertTrue(sealed.directLow() >= 0.18f && sealed.directLow() <= 0.32f,
+                "Single soundproof layer should leak realistic muffled bass (-12 dB), not dead silence: " + sealed);
+        assertTrue(sealed.directHigh() < sealed.directLow() * 0.25f, "Wall should muffle highs far more than lows");
         assertEquals(0f, sealed.portalMid(), 1e-5f, "Sealed wall must have no doorway portal");
-        assertTrue(sealed.occlusionFactor() > 0.7f);
+        assertTrue(sealed.occlusionFactor() > 0.5f);
 
         // Open doorway offset to +Z: direct ray is still blocked, but portal diffraction bends around the doorway!
         assertTrue(doorway.portalMid() > sealed.directMid() * 3.0f && doorway.portalMid() > 0.15f,
@@ -753,6 +755,186 @@ final class SpatialAcousticsTest {
         assertTrue(pWood.directMid() < 0.22f && pWood.directHigh() < 0.08f, "1-block wood wall must attenuate & muffle");
         assertTrue(pStone.directMid() < 0.08f && pStone.directHigh() < 0.025f, "1-block stone wall must heavily block");
         assertTrue(pThick.directMid() < 0.008f, "2-block stone wall must nearly silence speaker");
+    }
+
+    @Test
+    void closedSoundproofDoorLeaksWarmBassAndDoubleLayerIsolates() {
+        // 1. Single closed SoundproofDoorBlock: warm bass (200 Hz) & muffled mids (1 kHz) must audibly leak out,
+        //    while highs (4 kHz) are heavily damped (NOT completely silent!).
+        VoxelWorld oneDoor = singleWall(Material.SOUNDPROOF, 1);
+        VoxelWorld twoDoors = singleWall(Material.SOUNDPROOF, 2);
+        double open200 = measureToneRms(6.0, null, 200.0);
+        double open1k = measureToneRms(6.0, null, 1000.0);
+        double open4k = measureToneRms(6.0, null, 4000.0);
+        double door200 = measureToneRms(6.0, oneDoor, 200.0);
+        double door1k = measureToneRms(6.0, oneDoor, 1000.0);
+        double door4k = measureToneRms(6.0, oneDoor, 4000.0);
+        double dbl200 = measureToneRms(6.0, twoDoors, 200.0);
+        double dbl1k = measureToneRms(6.0, twoDoors, 1000.0);
+
+        double dbDoor200 = 20.0 * Math.log10(door200 / open200);
+        double dbDoor1k = 20.0 * Math.log10(door1k / open1k);
+        double dbDoor4k = 20.0 * Math.log10(door4k / open4k);
+        double dbDbl200 = 20.0 * Math.log10(dbl200 / open200);
+        double dbDbl1k = 20.0 * Math.log10(dbl1k / open1k);
+        System.out.printf("Closed soundproof door: 200Hz=%+.1fdB, 1kHz=%+.1fdB, 4kHz=%+.1fdB | 2-layer: 200Hz=%+.1fdB, 1kHz=%+.1fdB%n",
+                dbDoor200, dbDoor1k, dbDoor4k, dbDbl200, dbDbl1k);
+
+        assertTrue(dbDoor200 > -16.5 && dbDoor200 < -9.5,
+                "Closed soundproof door must leak audible warm bass (~-12.5 dB), not complete silence: " + dbDoor200);
+        assertTrue(dbDoor1k > -22.5 && dbDoor1k < -15.0,
+                "Closed soundproof door must muffle mids cleanly (~-18.5 dB): " + dbDoor1k);
+        assertTrue(dbDoor4k < -26.0, "Closed soundproof door must strongly seal high treble: " + dbDoor4k);
+        assertTrue(dbDbl200 < -23.0 && dbDbl1k < -33.0,
+                "Two stacked soundproof doors (airlock) must achieve heavy isolation: " + dbDbl200 + " / " + dbDbl1k);
+
+        // 2. Closed soundproof door embedded in a heavy concrete+sheet studio wall with off-axis speaker:
+        //    warm muffled sound must leak specifically through the closed door portal!
+        Material sheetedConcrete = AcousticProbe.combineWithSheet(Material.CONCRETE);
+        VoxelWorld studioWithClosedDoor = new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) { return x == 0; }
+            @Override public boolean isDoor(int x, int y, int z) { return x == 0 && z == 0 && y >= 0 && y <= 2; }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return x == 0 && !isDoor(x, y, z); }
+            @Override public Material materialAt(int x, int y, int z) {
+                if (x != 0) return Material.DEFAULT;
+                return isDoor(x, y, z) ? Material.SOUNDPROOF : sheetedConcrete;
+            }
+        };
+        PathResult offAxisDoor = AcousticProbe.tracePath(studioWithClosedDoor,
+                new Vec3(-3.5, 1.5, 3.5), new Vec3(2.5, 1.5, 0.5));
+        System.out.printf("Off-axis closed door in sheeted concrete wall: directLow=%.4f portalLow=%.4f portalHigh=%.4f%n",
+                offAxisDoor.directLow(), offAxisDoor.portalLow(), offAxisDoor.portalHigh());
+        assertTrue(offAxisDoor.portalLow() > offAxisDoor.directLow() * 4.0f && offAxisDoor.portalLow() > 0.12f,
+                "Closed soundproof door in heavier studio wall must leak muffled bass from the door: " + offAxisDoor);
+        assertTrue(offAxisDoor.portalHigh() < offAxisDoor.portalLow() * 0.25f,
+                "Closed door leak portal must stay muffled (NOT open-door bright): " + offAxisDoor);
+    }
+
+    @Test
+    void unloadedChunksOutsideRenderDistanceNeverPenetratePlacedBlocks() {
+        // Server has ALL blocks loaded: a sealed stone wall at z == -110 right in front of a speaker at z == -120.
+        VoxelWorld serverFullWorld = new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) { return z <= -109 && z >= -111; }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
+            @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? Material.STONE : Material.DEFAULT; }
+        };
+        // Client render distance is 6 chunks (96 blocks): chunks with z < -96 are UNLOADED on the client!
+        VoxelWorld clientTruncatedWorld = new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isChunkLoaded(int x, int z) { return z >= -96; }
+            @Override public boolean isOpaque(int x, int y, int z) { return isChunkLoaded(x, z) && serverFullWorld.isOpaque(x, y, z); }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
+            @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? Material.STONE : Material.DEFAULT; }
+        };
+        // Client truncated world ALSO has a local stone wall at z == -5 right next to the player
+        VoxelWorld clientWithLocalWall = new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isChunkLoaded(int x, int z) { return z >= -96; }
+            @Override public boolean isOpaque(int x, int y, int z) { return z == -5; }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return false; }
+            @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? Material.STONE : Material.DEFAULT; }
+        };
+
+        Vec3 remoteSpeaker = new Vec3(0, 1.5, -120);
+        Vec3 listener = new Vec3(0, 1.5, 0);
+
+        // 1. Client ray crossing unloaded chunk MUST report hitUnloaded == true
+        AcousticProbe.CheckedPath clientCheck = AcousticProbe.tracePathChecked(clientTruncatedWorld, remoteSpeaker, listener);
+        assertTrue(clientCheck.hitUnloaded(), "Ray into unloaded chunk past render distance must set hitUnloaded");
+
+        // 2. Without server confirmation, mixer MUST block unverified unloaded chunks (zero block penetration!)
+        double unverifiedRms = measureRemoteSpeakerRms(clientTruncatedWorld, remoteSpeaker, null);
+        assertEquals(0.0, unverifiedRms, 1e-5,
+                "Unloaded chunk without server occlusion confirmation must never bleed through placed blocks");
+
+        // 3. With server authoritative occlusion (3-block stone building in ServerLevel), sound MUST stay blocked!
+        AcousticProbe.CheckedPath serverCheck = AcousticProbe.tracePathChecked(serverFullWorld, remoteSpeaker, listener);
+        assertFalse(serverCheck.hitUnloaded(), "Server full world has all chunks loaded");
+        double serverBlockedRms = measureRemoteSpeakerRms(clientTruncatedWorld, remoteSpeaker, serverCheck.path());
+        double openAirRms = measureRemoteSpeakerRms(clientTruncatedWorld, remoteSpeaker, PathResult.CLEAR);
+        System.out.printf("Remote 120m speaker: openAir=%.5f, unverified=%.5f, remoteStoneWall=%.5f%n",
+                openAirRms, unverifiedRms, serverBlockedRms);
+        assertTrue(openAirRms > 0.01, "Open-air speaker at 120m with server CLEAR confirmation must be audible: " + openAirRms);
+        assertTrue(serverBlockedRms < openAirRms * 0.02,
+                "Placed stone wall in unloaded chunk must block remote speaker cleanly: " + serverBlockedRms);
+
+        // 4. Even when server reports CLEAR (open air remotely), a local loaded stone wall next to the player blocks immediately!
+        double localBlockedRms = measureRemoteSpeakerRms(clientWithLocalWall, remoteSpeaker, PathResult.CLEAR);
+        assertTrue(localBlockedRms < openAirRms * 0.12,
+                "Local loaded wall next to player must immediately occlude remote speaker: " + localBlockedRms);
+    }
+
+    private static double measureToneRms(double dist, VoxelWorld world, double freqHz) {
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(16, 4, false, 40f, 0f);
+        mixer.setListenerPose(new Vec3(0, 1.5, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
+        mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
+        final double[] ph = {0.0};
+        AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * freqHz / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(ph[0]) * 0.5f;
+                ph[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+        mixer.addSpeaker(src, new Vec3(0, 1.5, -dist), new Vec3(0, 0, 1), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, world != null, false, true);
+        mixer.updateSchedule(world, true);
+        float[] l = new float[480], r = new float[480];
+        double sum = 0;
+        int n = 0;
+        for (int b = 0; b < 24; b++) {
+            mixer.renderBlock(l, r, 480);
+            if (b >= 12) {
+                for (int i = 0; i < 480; i++) {
+                    sum += l[i] * l[i] + r[i] * r[i];
+                    n += 2;
+                }
+            }
+        }
+        src.close();
+        return Math.sqrt(sum / n);
+    }
+
+    private static double measureRemoteSpeakerRms(VoxelWorld clientWorld, Vec3 spPos, PathResult serverOcc) {
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(16, 4, false, 40f, 0f);
+        mixer.setListenerPose(new Vec3(0, 1.5, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
+        mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
+        final double[] ph = {0.0};
+        AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 1000.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(ph[0]) * 0.5f;
+                ph[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+        SpatialAudioMixer.VirtualSpeaker sp = mixer.addSpeaker(src, spPos, new Vec3(0, 0, 1), Directivity.OMNI,
+                Speakers.Channel.MIX, SoundSource.RECORDS, 1.0f, 256f, true, false, true);
+        sp.setServerOcclusion(serverOcc);
+        mixer.updateSchedule(clientWorld, true);
+        float[] l = new float[480], r = new float[480];
+        double sum = 0;
+        int n = 0;
+        for (int b = 0; b < 20; b++) {
+            mixer.renderBlock(l, r, 480);
+            if (b >= 10) {
+                for (int i = 0; i < 480; i++) {
+                    sum += l[i] * l[i] + r[i] * r[i];
+                    n += 2;
+                }
+            }
+        }
+        src.close();
+        return Math.sqrt(sum / n);
     }
 
     private static VoxelWorld singleWall(Material mat, int thickness) {

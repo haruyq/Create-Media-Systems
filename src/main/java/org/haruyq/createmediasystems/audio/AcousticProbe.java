@@ -93,6 +93,16 @@ public final class AcousticProbe {
             return isOpaque(x, y, z) ? 1.0f : 0.0f;
         }
 
+        /** Whether the chunk containing {@code (x, z)} is currently loaded and readable. */
+        default boolean isChunkLoaded(int x, int z) {
+            return true;
+        }
+
+        /** Whether {@code (x, y, z)} is a door block (used to let closed studio doors leak realistically vs thick walls). */
+        default boolean isDoor(int x, int y, int z) {
+            return false;
+        }
+
         /**
          * Exact ray-vs-voxel-shape transmission coverage (0..1) along segment {@code from -> to}.
          * Allows open soundproof doors and thin wall-mounted acoustic panels to pass unobstructed rays cleanly.
@@ -140,7 +150,12 @@ public final class AcousticProbe {
     ) {
         public static final PathResult CLEAR = new PathResult(
                 1f, 1f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+        public static final PathResult BLOCKED = new PathResult(
+                0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f);
     }
+
+    /** Occlusion path paired with whether the ray traversed any unloaded chunk. */
+    public record CheckedPath(PathResult path, boolean hitUnloaded) {}
 
     private record RayHit(boolean hit, float distance, int bx, int by, int bz,
                           int nx, int ny, int nz, Material material) {
@@ -185,6 +200,20 @@ public final class AcousticProbe {
         @Override
         public boolean isInBounds(int x, int y, int z) {
             return y >= minY && y <= maxY;
+        }
+
+        @Override
+        public boolean isChunkLoaded(int x, int z) {
+            return chunk(x, z) != null;
+        }
+
+        @Override
+        public boolean isDoor(int x, int y, int z) {
+            if (y < minY || y > maxY) return false;
+            LevelChunk c = chunk(x, z);
+            if (c == null) return false;
+            scratch.set(x, y, z);
+            return c.getBlockState(scratch).getBlock() instanceof DoorBlock;
         }
 
         @Override
@@ -555,19 +584,30 @@ public final class AcousticProbe {
 
     /**
      * Traces 3-band occlusion along the direct path from {@code speaker} to {@code listener},
-     * and when occluded searches nearby open doorway/corridor portals on the blocking wall plane
-     * for 1st-order diffraction (correctly supporting even 1-block-wide Minecraft doors at oblique angles).
+     * and when occluded searches nearby open doorway/corridor portals (and closed studio doors when
+     * embedded in heavier soundproofed walls) on the blocking wall plane.
      */
     public static PathResult tracePath(VoxelWorld world, Vec3 speaker, Vec3 listener) {
+        return tracePathChecked(world, speaker, listener).path();
+    }
+
+    /**
+     * Same as {@link #tracePath}, additionally reporting whether the ray crossed any unloaded chunk
+     * so callers can combine with server-authoritative remote occlusion and never bleed through unloaded walls.
+     */
+    public static CheckedPath tracePathChecked(VoxelWorld world, Vec3 speaker, Vec3 listener) {
         int[] firstHit = new int[] { Integer.MIN_VALUE, 0, 0 };
-        float[] directDb = traceSegmentDb(world, speaker, listener, true, firstHit);
+        boolean[] directUnloaded = new boolean[] { false };
+        float[] directDb = traceSegmentDb(world, speaker, listener, true, firstHit, directUnloaded);
         float dLow = dbToGain(-directDb[0]);
         float dMid = dbToGain(-directDb[1]);
         float dHigh = dbToGain(-directDb[2]);
         float occFactor = Mth.clamp(directDb[1] / 36.0f, 0f, 1f);
 
         if (directDb[1] < 6.0f) {
-            return new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor);
+            return new CheckedPath(
+                    new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor),
+                    directUnloaded[0]);
         }
 
         // Anchor portal search directly on the blocking wall block and sweep every 1-block step along the
@@ -603,6 +643,8 @@ public final class AcousticProbe {
         int[] lateralOffsets = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8 };
         int[] verticalOffsets = { 0, 1, -1, 2, 4 };
         int portalsTested = 0;
+        boolean allowClosedDoorLeak = directDb[1] >= 22.0f;
+        boolean[] portalUnloaded = new boolean[1];
         for (int lat : lateralOffsets) {
             for (int vIdx = 0; vIdx < verticalOffsets.length; vIdx++) {
                 int vert = verticalOffsets[vIdx];
@@ -616,7 +658,15 @@ public final class AcousticProbe {
                 } else {
                     wx = hitX + lat; wy = hitY; wz = hitZ + vert;
                 }
-                if (!world.isInBounds(wx, wy, wz) || world.isOpaque(wx, wy, wz)) continue;
+                if (!world.isInBounds(wx, wy, wz) || !world.isChunkLoaded(wx, wz)) continue;
+                boolean closedDoor = false;
+                if (world.isOpaque(wx, wy, wz)) {
+                    if (allowClosedDoorLeak && world.isDoor(wx, wy, wz)) {
+                        closedDoor = true;
+                    } else {
+                        continue;
+                    }
+                }
                 if (++portalsTested > 20) break;
 
                 Vec3 wp = new Vec3(wx + 0.5, wy + 0.5, wz + 0.5);
@@ -625,15 +675,25 @@ public final class AcousticProbe {
                 int ex1 = Mth.floor(entry.x), ey1 = Mth.floor(entry.y), ez1 = Mth.floor(entry.z);
                 int ex2 = Mth.floor(exit.x), ey2 = Mth.floor(exit.y), ez2 = Mth.floor(exit.z);
                 if (world.isOpaque(ex1, ey1, ez1) || world.isOpaque(ex2, ey2, ez2)) {
+                    if (closedDoor) continue;
                     entry = wp;
                     exit = wp;
                 }
-                float[] segA = traceSegmentDb(world, speaker, entry, true, null);
-                if (segA[1] >= directDb[1] - 3.0f) continue;
-                float[] segB = traceSegmentDb(world, exit, listener, false, null);
-                float totalDbL = segA[0] + segB[0];
-                float totalDbM = segA[1] + segB[1];
-                float totalDbH = segA[2] + segB[2];
+                portalUnloaded[0] = false;
+                float[] segA = traceSegmentDb(world, speaker, entry, true, null, portalUnloaded);
+                if (portalUnloaded[0] || segA[1] >= directDb[1] - 3.0f) continue;
+                float[] segB = traceSegmentDb(world, exit, listener, false, null, portalUnloaded);
+                if (portalUnloaded[0]) continue;
+                float doorL = 0f, doorM = 0f, doorH = 0f;
+                if (closedDoor) {
+                    Material dm = world.materialAt(wx, wy, wz);
+                    doorL = dm.transmissionDbLow();
+                    doorM = dm.transmissionDbMid();
+                    doorH = dm.transmissionDbHigh();
+                }
+                float totalDbL = segA[0] + segB[0] + doorL;
+                float totalDbM = segA[1] + segB[1] + doorM;
+                float totalDbH = segA[2] + segB[2] + doorH;
                 if (totalDbM >= directDb[1] - 3.0f) continue;
 
                 double detourDist = speaker.distanceTo(wp) + wp.distanceTo(listener);
@@ -641,9 +701,10 @@ public final class AcousticProbe {
                 float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
                 float gL = dbToGain(-totalDbL) * detourAtten * 0.94f;
                 float gM = dbToGain(-totalDbM) * detourAtten * 0.84f;
-                float gH = dbToGain(-totalDbH) * detourAtten * 0.62f;
-                if (gM > bestPortalScore) {
-                    bestPortalScore = gM;
+                float gH = dbToGain(-totalDbH) * detourAtten * (closedDoor ? 0.62f : 0.74f);
+                float score = 0.65f * gM + 0.35f * gL;
+                if (score > bestPortalScore) {
+                    bestPortalScore = score;
                     bestPortal = wp;
                     bestPL = gL;
                     bestPM = gM;
@@ -666,11 +727,13 @@ public final class AcousticProbe {
                 int wx = Mth.floor(listener.x + off[0]);
                 int wy = Mth.floor(listener.y + off[1]);
                 int wz = Mth.floor(listener.z + off[2]);
-                if (!world.isInBounds(wx, wy, wz) || world.isOpaque(wx, wy, wz)) continue;
+                if (!world.isInBounds(wx, wy, wz) || !world.isChunkLoaded(wx, wz) || world.isOpaque(wx, wy, wz)) continue;
                 Vec3 wp = new Vec3(wx + 0.5, wy + 0.5, wz + 0.5);
-                float[] segA = traceSegmentDb(world, speaker, wp, true, null);
-                if (segA[1] >= directDb[1] - 3.0f) continue;
-                float[] segB = traceSegmentDb(world, wp, listener, false, null);
+                portalUnloaded[0] = false;
+                float[] segA = traceSegmentDb(world, speaker, wp, true, null, portalUnloaded);
+                if (portalUnloaded[0] || segA[1] >= directDb[1] - 3.0f) continue;
+                float[] segB = traceSegmentDb(world, wp, listener, false, null, portalUnloaded);
+                if (portalUnloaded[0]) continue;
                 float totalDbL = segA[0] + segB[0];
                 float totalDbM = segA[1] + segB[1];
                 float totalDbH = segA[2] + segB[2];
@@ -681,9 +744,10 @@ public final class AcousticProbe {
                 float detourAtten = 1.0f / (1.0f + extraDist * 0.24f);
                 float gL = dbToGain(-totalDbL) * detourAtten * 0.92f;
                 float gM = dbToGain(-totalDbM) * detourAtten * 0.80f;
-                float gH = dbToGain(-totalDbH) * detourAtten * 0.55f;
-                if (gM > bestPortalScore) {
-                    bestPortalScore = gM;
+                float gH = dbToGain(-totalDbH) * detourAtten * 0.68f;
+                float score = 0.65f * gM + 0.35f * gL;
+                if (score > bestPortalScore) {
+                    bestPortalScore = score;
                     bestPortal = wp;
                     bestPL = gL;
                     bestPM = gM;
@@ -693,8 +757,10 @@ public final class AcousticProbe {
             }
         }
 
-        if (bestPortal == null || bestPortalScore <= dMid * 0.35f) {
-            return new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor);
+        if (bestPortal == null || (bestPM <= dMid * 0.35f && bestPL <= dLow * 0.35f)) {
+            return new CheckedPath(
+                    new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor),
+                    directUnloaded[0]);
         }
 
         Vec3 toPortal = bestPortal.subtract(listener);
@@ -705,18 +771,57 @@ public final class AcousticProbe {
             pdy = (float) (toPortal.y / len);
             pdz = (float) (toPortal.z / len);
         }
+        return new CheckedPath(
+                new PathResult(
+                        dLow, dMid, dHigh,
+                        bestPL, bestPM, bestPH,
+                        pdx, pdy, pdz,
+                        bestExtraDist / SPEED_OF_SOUND,
+                        occFactor
+                ),
+                directUnloaded[0]);
+    }
+
+    /**
+     * Combines local client occlusion (immediate loaded blocks near the player) with authoritative
+     * server remote occlusion (placed blocks in client-unloaded chunks), taking the more occluded result
+     * so neither local walls nor remote buildings can ever be bypassed.
+     */
+    public static PathResult combineMoreOccluded(PathResult local, PathResult remote) {
+        float dL = Math.min(local.directLow(), remote.directLow());
+        float dM = Math.min(local.directMid(), remote.directMid());
+        float dH = Math.min(local.directHigh(), remote.directHigh());
+        float occ = Math.max(local.occlusionFactor(), remote.occlusionFactor());
+        // If remote server occlusion is heavier, adopt its portal (if any) attenuated by any local blocking wall
+        if (remote.occlusionFactor() >= local.occlusionFactor()) {
+            float localDirectRatioL = Math.min(1f, local.directLow());
+            float localDirectRatioM = Math.min(1f, local.directMid());
+            float localDirectRatioH = Math.min(1f, local.directHigh());
+            return new PathResult(
+                    dL, dM, dH,
+                    remote.portalLow() * localDirectRatioL,
+                    remote.portalMid() * localDirectRatioM,
+                    remote.portalHigh() * localDirectRatioH,
+                    remote.portalDirX(), remote.portalDirY(), remote.portalDirZ(),
+                    remote.portalExtraDelaySec(), occ);
+        }
         return new PathResult(
-                dLow, dMid, dHigh,
-                bestPL, bestPM, bestPH,
-                pdx, pdy, pdz,
-                bestExtraDist / SPEED_OF_SOUND,
-                occFactor
-        );
+                dL, dM, dH,
+                local.portalLow() * Math.min(1f, remote.directLow()),
+                local.portalMid() * Math.min(1f, remote.directMid()),
+                local.portalHigh() * Math.min(1f, remote.directHigh()),
+                local.portalDirX(), local.portalDirY(), local.portalDirZ(),
+                local.portalExtraDelaySec(), occ);
     }
 
     /** 3D Amanatides-Woo DDA transmission loss trace returning [dbLow, dbMid, dbHigh]. */
     static float[] traceSegmentDb(VoxelWorld world, Vec3 from, Vec3 to, boolean skipStartBlock,
                                   @Nullable int[] firstHitOut) {
+        return traceSegmentDb(world, from, to, skipStartBlock, firstHitOut, null);
+    }
+
+    static float[] traceSegmentDb(VoxelWorld world, Vec3 from, Vec3 to, boolean skipStartBlock,
+                                  @Nullable int[] firstHitOut, @Nullable boolean[] hitUnloadedOut) {
         double dx = to.x - from.x;
         double dy = to.y - from.y;
         double dz = to.z - from.z;
@@ -752,6 +857,9 @@ public final class AcousticProbe {
 
         for (int s = 0; s < maxSteps; s++) {
             boolean isEnd = (x == endX && y == endY && z == endZ);
+            if (hitUnloadedOut != null && !world.isChunkLoaded(x, z)) {
+                hitUnloadedOut[0] = true;
+            }
             if (!(first && skipStartBlock) && !isEnd && world.isInBounds(x, y, z)) {
                 float cov = world.rayTransmissionCoverage(x, y, z, from, to);
                 if (cov > 0.01f) {
