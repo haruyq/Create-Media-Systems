@@ -275,15 +275,15 @@ public final class SpatialAudioMixer {
     private record SourceChannelKey(AudioSourceNode source, Speakers.Channel channel) {}
 
     /**
-     * Physical ISO 9613-2 free-field distance attenuation (inverse-distance geometric spreading
-     * plus realistic atmospheric & ground excess absorption), with a gentle smoothstep taper ONLY
-     * in the outer 15% of {@code maxRange} where natural level is already faint.
+     * Physical ISO 9613-2 free-field distance attenuation calibrated for full, present listening
+     * loudness indoors and in front of stages (unity to 3 m, -2.6 dB at 8 m, -7.3 dB at 20 m,
+     * -17.1 dB at 64 m, -28.4 dB at 150 m) with a gentle smoothstep taper only in the outer 15% of {@code maxRange}.
      */
     public static float physicalDistanceGain(float dist, float maxRange) {
         if (dist >= maxRange) return 0f;
-        float d = Math.max(0f, dist - 1.5f);
-        float invLaw = 1.0f / (1.0f + d / 6.0f);
-        float airGround = (float) Math.exp(-0.011f * d);
+        float d = Math.max(0f, dist - 3.0f);
+        float invLaw = 1.0f / (1.0f + d / 16.0f);
+        float airGround = (float) Math.exp(-0.0065f * d);
         float taperWidth = Math.max(4.0f, maxRange * 0.15f);
         float edge = Math.clamp((maxRange - dist) / taperWidth, 0f, 1f);
         float smoothEdge = edge * edge * (3f - 2f * edge);
@@ -1002,10 +1002,10 @@ public final class SpatialAudioMixer {
             if (acc == null || acc[2] <= 1.5 || acc[1] <= 1e-6) continue;
             double powerAmp = Math.sqrt(acc[0]);
             double linearAmp = acc[1];
-            // 100% linear below 0.60 (full wall occlusion & distance falloff); smooth hyperbolic knee above 0.60 -> 0.94
-            double desiredAmp = powerAmp <= 0.60
+            // 100% linear below 0.82 (full listening volume & wall occlusion); smooth hyperbolic knee 0.82 -> 1.04
+            double desiredAmp = powerAmp <= 0.82
                     ? powerAmp
-                    : 0.60 + 0.34 * Math.tanh((powerAmp - 0.60) / 0.85);
+                    : 0.82 + 0.22 * Math.tanh((powerAmp - 0.82) / 1.10);
             if (linearAmp > desiredAmp) {
                 float scale = (float) (desiredAmp / linearAmp);
                 targets.set(i, new VoiceTarget(

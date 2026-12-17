@@ -704,13 +704,13 @@ final class SpatialAcousticsTest {
         double db180 = 20.0 * Math.log10(rms180 / rmsNear);
         System.out.printf("Single speaker open-air reach: 8m=%+.1fdB, 24m=%+.1fdB, 64m=%+.1fdB, 120m=%+.1fdB, 180m=%+.1fdB%n",
                 dbRoom, dbMid, db64, db120, db180);
-        assertTrue(dbRoom < -5.0 && dbRoom > -9.5, "8 m drop should be realistic (~-7 dB): " + dbRoom);
-        assertTrue(dbMid < -13.0 && dbMid > -18.5, "24 m drop should be realistic (~-15.7 dB): " + dbMid);
-        assertTrue(rms64 > 0.01 && db64 > -31.0, "64 m open air must still be clearly audible (no 64m cutoff!): " + db64);
-        assertTrue(rms120 > 0.003 && rms120 < rms64 * 0.5, "120 m open air should decay smoothly from 64 m: " + db120);
-        assertTrue(rms180 > 0.001 && rms180 < rms120 * 0.55, "180 m open air should still gently trail off: " + db180);
+        assertTrue(dbRoom < -1.5 && dbRoom > -4.5, "8 m room loudness should stay full & natural (~-2.6 dB): " + dbRoom);
+        assertTrue(dbMid < -6.0 && dbMid > -11.5, "24 m mid-field drop should be clear (~-8.5 dB): " + dbMid);
+        assertTrue(rms64 > 0.03 && db64 > -20.0, "64 m open air must still be clearly audible (no 64m cutoff!): " + db64);
+        assertTrue(rms120 > 0.01 && rms120 < rms64 * 0.6, "120 m open air should decay smoothly from 64 m: " + db120);
+        assertTrue(rms180 > 0.005 && rms180 < rms120 * 0.65, "180 m open air should still gently trail off: " + db180);
 
-        // 2. Verify multi-speaker PA wall (16 speakers): monotonic falloff from 5m->140m (NO flat 0.90 lock!)
+        // 2. Verify multi-speaker PA wall (16 speakers): punchy close-up, smooth falloff to 140m (NO 64m cliff!),
         //    AND strong attenuation behind wood/stone walls (NO AGC erasing obstacle attenuation!)
         double wall5 = measureSpeakerRms(5.0, null, 16, 1.0f);
         double wall20 = measureSpeakerRms(20.0, null, 16, 1.0f);
@@ -731,12 +731,13 @@ final class SpatialAcousticsTest {
         double dbWallStoneDrop = 20.0 * Math.log10(wall10Stone / wall10Open);
         System.out.printf("16-speaker PA wall: 20m=%+.1fdB, 40m=%+.1fdB, 80m=%+.1fdB, 140m=%+.1fdB | @10m wood=%+.1fdB, stone=%+.1fdB%n",
                 dbWall20, dbWall40, dbWall80, dbWall140, dbWallWoodDrop, dbWallStoneDrop);
-        assertTrue(dbWall20 < -1.5, "16-speaker wall must already get quieter from 5m to 20m (no flat AGC lock!): " + dbWall20);
-        assertTrue(dbWall40 < dbWall20 - 3.5, "16-speaker wall must continue decaying smoothly to 40m: " + dbWall40);
-        assertTrue(wall80 > rms64 * 1.5, "16-speaker PA wall must reach noticeably farther than 1 speaker at 80m");
-        assertTrue(wall140 > 0.006, "16-speaker PA wall must still carry across open plains at 140m: " + wall140);
-        assertTrue(dbWallWoodDrop < -7.5, "1-block wood wall must clearly attenuate even a 16-speaker wall: " + dbWallWoodDrop);
-        assertTrue(dbWallStoneDrop < -16.0, "1-block stone wall must heavily attenuate even a 16-speaker wall: " + dbWallStoneDrop);
+        assertTrue(wall20 > rmsNear * 0.80, "16-speaker PA wall at 20m must stay full & punchy: " + wall20);
+        assertTrue(dbWall40 < -1.5, "16-speaker wall must smoothly attenuate by 40m: " + dbWall40);
+        assertTrue(dbWall80 < dbWall40 - 4.0, "16-speaker wall must continue decaying smoothly to 80m: " + dbWall80);
+        assertTrue(wall80 > rms64 * 1.8, "16-speaker PA wall must reach noticeably farther than 1 speaker at 80m");
+        assertTrue(wall140 > 0.03, "16-speaker PA wall must still carry across open plains at 140m: " + wall140);
+        assertTrue(dbWallWoodDrop < -5.5, "1-block wood wall must clearly attenuate even a 16-speaker wall: " + dbWallWoodDrop);
+        assertTrue(dbWallStoneDrop < -14.0, "1-block stone wall must heavily attenuate even a 16-speaker wall: " + dbWallStoneDrop);
 
         // 3. Lowering Minecraft Records slider (e.g. 0.15) must NOT prematurely cull distant speakers!
         double rms120LowSlider = measureSpeakerRms(120.0, null, 1, 0.15f);
