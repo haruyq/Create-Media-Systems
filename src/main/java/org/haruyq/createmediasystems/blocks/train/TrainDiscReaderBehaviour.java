@@ -54,7 +54,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * On a train: plays the stored announcement schedule through the train's {@link TrainSpeakerBlock}s, each heard only
+ * On a train: plays the stored announcement schedule through the train's Train Speakers (of Create: Train Controlling Systems), each heard only
  * in its own carriage (the client picks the speaker). Whoever boards while one plays (seated or standing) gets it
  * from where it is now, and whoever gets off stops hearing it.
  */
