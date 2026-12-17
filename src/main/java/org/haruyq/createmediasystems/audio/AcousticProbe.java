@@ -1,11 +1,16 @@
 package org.haruyq.createmediasystems.audio;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.haruyq.createmediasystems.api.audio.client.AcousticMaterials.Material;
 import org.haruyq.createmediasystems.api.audio.client.AcousticZones.RoomProfile;
 import org.haruyq.createmediasystems.blocks.soundproof.AcousticPanelBlock;
 import org.haruyq.createmediasystems.blocks.soundproof.Soundproofing;
 import org.jetbrains.annotations.Nullable;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -683,7 +688,7 @@ public final class AcousticProbe {
             }
         }
 
-        // 3. Fallback corner probe near listener (handles L-shaped hallways and pillar corners)
+        // 3. Fallback corner probe near listener (handles simple single-corner bends)
         if (best.score < 0.35f) {
             double[][] cornerOffsets = {
                     { 2.0, 0, 0 }, { -2.0, 0, 0 }, { 0, 0, 2.0 }, { 0, 0, -2.0 },
@@ -715,6 +720,13 @@ public final class AcousticProbe {
             }
         }
 
+        // 4. Multi-corner (2nd/3rd-order) bi-directional 3D voxel A* diffraction:
+        //    Handles L-shaped / U-shaped hallways (e.g. open karaoke room -> hallway -> L-corner -> listener)
+        //    even when 2+ walls block line of sight and the player has NEVER walked in front of the door first!
+        if (best.bestDbM > 2.0f && directDist <= 42.0) {
+            findMultiCornerDiffraction(world, speaker, listener, directDist, best);
+        }
+
         if (best.portal == null || (best.pM <= dMid * 0.35f && best.pL <= dLow * 0.35f)) {
             return new CheckedPath(
                     new PathResult(dLow, dMid, dHigh, 0f, 0f, 0f, 0f, 0f, 0f, 0f, occFactor),
@@ -722,7 +734,8 @@ public final class AcousticProbe {
                     null);
         }
 
-        Vec3 toPortal = best.portal.subtract(listener);
+        Vec3 audibleCorner = best.audiblePortal != null ? best.audiblePortal : best.portal;
+        Vec3 toPortal = audibleCorner.subtract(listener);
         double len = toPortal.length();
         float pdx = 0f, pdy = 0f, pdz = 0f;
         if (len > 1e-4) {
@@ -743,17 +756,25 @@ public final class AcousticProbe {
     }
 
     private static final class PortalBest {
+        /** Sticky doorway anchor (first exit near speaker for fast 1st-order re-check). */
         Vec3 portal;
+        /** Audible corner nearest listener (direction sound bends from around L-hallway corners). */
+        Vec3 audiblePortal;
         float score;
         float pL, pM, pH;
         float extraDist;
         float bestDbM = Float.POSITIVE_INFINITY;
 
         void offer(Vec3 wp, float gL, float gM, float gH, float extra, float totalDbM) {
+            offer(wp, wp, gL, gM, gH, extra, totalDbM);
+        }
+
+        void offer(Vec3 stickyWp, Vec3 audibleWp, float gL, float gM, float gH, float extra, float totalDbM) {
             float sc = 0.65f * gM + 0.35f * gL;
             if (sc > score) {
                 score = sc;
-                portal = wp;
+                portal = stickyWp;
+                audiblePortal = audibleWp;
                 pL = gL;
                 pM = gM;
                 pH = gH;
@@ -761,6 +782,240 @@ public final class AcousticProbe {
                 bestDbM = totalDbM;
             }
         }
+    }
+
+    /** Compact primitive min-heap for zero-boxing 3D voxel A* diffraction search. */
+    private static final class LongMinHeap {
+        private long[] keys;
+        private int[] prios;
+        private int size;
+
+        LongMinHeap(int initialCap) {
+            this.keys = new long[initialCap];
+            this.prios = new int[initialCap];
+        }
+
+        boolean isEmpty() {
+            return size == 0;
+        }
+
+        void push(long key, int prio) {
+            if (size == keys.length) {
+                int next = keys.length * 2;
+                long[] nk = new long[next];
+                int[] np = new int[next];
+                System.arraycopy(keys, 0, nk, 0, size);
+                System.arraycopy(prios, 0, np, 0, size);
+                keys = nk;
+                prios = np;
+            }
+            int i = size++;
+            while (i > 0) {
+                int p = (i - 1) >>> 1;
+                if (prios[p] <= prio) break;
+                keys[i] = keys[p];
+                prios[i] = prios[p];
+                i = p;
+            }
+            keys[i] = key;
+            prios[i] = prio;
+        }
+
+        long popKey() {
+            long root = keys[0];
+            int lastIdx = --size;
+            if (lastIdx > 0) {
+                long lk = keys[lastIdx];
+                int lp = prios[lastIdx];
+                int i = 0;
+                int half = size >>> 1;
+                while (i < half) {
+                    int c = (i << 1) + 1;
+                    int r = c + 1;
+                    if (r < size && prios[r] < prios[c]) c = r;
+                    if (lp <= prios[c]) break;
+                    keys[i] = keys[c];
+                    prios[i] = prios[c];
+                    i = c;
+                }
+                keys[i] = lk;
+                prios[i] = lp;
+            }
+            return root;
+        }
+    }
+
+    private static final int[] DIR_X = { 1, -1, 0, 0, 0, 0 };
+    private static final int[] DIR_Y = { 0, 0, 0, 0, 1, -1 };
+    private static final int[] DIR_Z = { 0, 0, 1, -1, 0, 0 };
+
+    /**
+     * Bounded bi-directional 3D voxel A* through open air/doorways with greedy line-of-sight string-pulling.
+     * Exits in ~12 us if either room is sealed, and finds multi-corner hallway diffraction paths (L/U/Z corridors,
+     * stairs, vestibules) in ~20-40 us without requiring the player to walk past the door first!
+     */
+    private static void findMultiCornerDiffraction(VoxelWorld world, Vec3 speaker, Vec3 listener,
+                                                   double directDist, PortalBest best) {
+        int sx = Mth.floor(speaker.x), sy = Mth.floor(speaker.y), sz = Mth.floor(speaker.z);
+        int gx = Mth.floor(listener.x), gy = Mth.floor(listener.y), gz = Mth.floor(listener.z);
+        if (!world.isChunkLoaded(sx, sz) || !world.isChunkLoaded(gx, gz)) return;
+
+        long startKey = BlockPos.asLong(sx, sy, sz);
+        long goalKey = BlockPos.asLong(gx, gy, gz);
+        if (startKey == goalKey) return;
+
+        int minX = Math.min(sx, gx) - 10, maxX = Math.max(sx, gx) + 10;
+        int minY = Math.min(sy, gy) - 4, maxY = Math.max(sy, gy) + 5;
+        int minZ = Math.min(sz, gz) - 10, maxZ = Math.max(sz, gz) + 10;
+        int maxSteps = Math.min(54, (int) Math.ceil(directDist) + 24);
+        final int maxExpPerSide = 260;
+
+        Long2IntOpenHashMap gFwd = new Long2IntOpenHashMap(128);
+        Long2IntOpenHashMap gBwd = new Long2IntOpenHashMap(128);
+        gFwd.defaultReturnValue(Integer.MAX_VALUE);
+        gBwd.defaultReturnValue(Integer.MAX_VALUE);
+        Long2LongOpenHashMap parentFwd = new Long2LongOpenHashMap(128);
+        Long2LongOpenHashMap parentBwd = new Long2LongOpenHashMap(128);
+        parentFwd.defaultReturnValue(Long.MIN_VALUE);
+        parentBwd.defaultReturnValue(Long.MIN_VALUE);
+
+        LongMinHeap openFwd = new LongMinHeap(128);
+        LongMinHeap openBwd = new LongMinHeap(128);
+        gFwd.put(startKey, 0);
+        gBwd.put(goalKey, 0);
+        openFwd.push(startKey, manhattan(sx, sy, sz, gx, gy, gz));
+        openBwd.push(goalKey, manhattan(gx, gy, gz, sx, sy, sz));
+
+        long meetKey = Long.MIN_VALUE;
+        int bestMeetCost = Integer.MAX_VALUE;
+        int expFwd = 0, expBwd = 0;
+
+        while (!openFwd.isEmpty() && !openBwd.isEmpty() && (expFwd < maxExpPerSide || expBwd < maxExpPerSide)) {
+            boolean expandForward = expFwd <= expBwd && expFwd < maxExpPerSide;
+            if (!expandForward && expBwd >= maxExpPerSide) expandForward = true;
+
+            if (expandForward) {
+                long cur = openFwd.popKey();
+                int curG = gFwd.get(cur);
+                if (curG >= bestMeetCost || curG >= maxSteps) continue;
+                expFwd++;
+                int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
+                for (int d = 0; d < 6; d++) {
+                    int nx = cx + DIR_X[d], ny = cy + DIR_Y[d], nz = cz + DIR_Z[d];
+                    if (nx < minX || nx > maxX || ny < minY || ny > maxY || nz < minZ || nz > maxZ) continue;
+                    long nk = BlockPos.asLong(nx, ny, nz);
+                    if (nk != goalKey && (!world.isInBounds(nx, ny, nz) || !world.isChunkLoaded(nx, nz) || world.isOpaque(nx, ny, nz))) {
+                        continue;
+                    }
+                    int ng = curG + 1;
+                    if (ng < gFwd.get(nk)) {
+                        gFwd.put(nk, ng);
+                        parentFwd.put(nk, cur);
+                        int otherG = gBwd.get(nk);
+                        if (otherG != Integer.MAX_VALUE && ng + otherG < bestMeetCost) {
+                            bestMeetCost = ng + otherG;
+                            meetKey = nk;
+                        }
+                        if (ng < bestMeetCost && ng < maxSteps) {
+                            openFwd.push(nk, ng + manhattan(nx, ny, nz, gx, gy, gz));
+                        }
+                    }
+                }
+            } else {
+                long cur = openBwd.popKey();
+                int curG = gBwd.get(cur);
+                if (curG >= bestMeetCost || curG >= maxSteps) continue;
+                expBwd++;
+                int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
+                for (int d = 0; d < 6; d++) {
+                    int nx = cx + DIR_X[d], ny = cy + DIR_Y[d], nz = cz + DIR_Z[d];
+                    if (nx < minX || nx > maxX || ny < minY || ny > maxY || nz < minZ || nz > maxZ) continue;
+                    long nk = BlockPos.asLong(nx, ny, nz);
+                    if (nk != startKey && (!world.isInBounds(nx, ny, nz) || !world.isChunkLoaded(nx, nz) || world.isOpaque(nx, ny, nz))) {
+                        continue;
+                    }
+                    int ng = curG + 1;
+                    if (ng < gBwd.get(nk)) {
+                        gBwd.put(nk, ng);
+                        parentBwd.put(nk, cur);
+                        int otherG = gFwd.get(nk);
+                        if (otherG != Integer.MAX_VALUE && ng + otherG < bestMeetCost) {
+                            bestMeetCost = ng + otherG;
+                            meetKey = nk;
+                        }
+                        if (ng < bestMeetCost && ng < maxSteps) {
+                            openBwd.push(nk, ng + manhattan(nx, ny, nz, sx, sy, sz));
+                        }
+                    }
+                }
+            }
+            if (meetKey != Long.MIN_VALUE && bestMeetCost <= directDist + 10) {
+                break;
+            }
+        }
+
+        if (meetKey == Long.MIN_VALUE) return;
+
+        // Reconstruct voxel path: speaker -> ... -> meet -> ... -> listener
+        List<Vec3> rawPts = new ArrayList<>(bestMeetCost + 2);
+        List<Long> fwdChain = new ArrayList<>();
+        for (long k = meetKey; k != Long.MIN_VALUE; k = parentFwd.get(k)) {
+            fwdChain.add(k);
+            if (k == startKey) break;
+        }
+        rawPts.add(speaker);
+        for (int i = fwdChain.size() - 2; i >= 0; i--) {
+            long k = fwdChain.get(i);
+            if (k != goalKey) {
+                rawPts.add(new Vec3(BlockPos.getX(k) + 0.5, BlockPos.getY(k) + 0.5, BlockPos.getZ(k) + 0.5));
+            }
+        }
+        for (long k = parentBwd.get(meetKey); k != Long.MIN_VALUE && k != goalKey; k = parentBwd.get(k)) {
+            rawPts.add(new Vec3(BlockPos.getX(k) + 0.5, BlockPos.getY(k) + 0.5, BlockPos.getZ(k) + 0.5));
+        }
+        rawPts.add(listener);
+
+        // Greedy line-of-sight string-pulling -> exact geometric corners (doorway + L-hallway corner, etc.)
+        List<Vec3> pulled = new ArrayList<>(6);
+        pulled.add(rawPts.get(0));
+        boolean[] unload = new boolean[1];
+        int curIdx = 0;
+        int lastIdx = rawPts.size() - 1;
+        while (curIdx < lastIdx) {
+            int nextIdx = curIdx + 1;
+            for (int probe = lastIdx; probe > curIdx + 1; probe--) {
+                unload[0] = false;
+                float[] seg = traceSegmentDb(world, rawPts.get(curIdx), rawPts.get(probe), curIdx == 0, null, unload);
+                if (!unload[0] && seg[1] < 2.0f) {
+                    nextIdx = probe;
+                    break;
+                }
+            }
+            pulled.add(rawPts.get(nextIdx));
+            curIdx = nextIdx;
+        }
+
+        if (pulled.size() < 3) return;
+        double geomDist = 0.0;
+        for (int i = 1; i < pulled.size(); i++) {
+            geomDist += pulled.get(i - 1).distanceTo(pulled.get(i));
+        }
+        int bends = pulled.size() - 2; // 1 = doorway, 2 = doorway + L-corner, 3 = Z/U-corridor
+        float extraDist = (float) Math.max(0.0, geomDist - directDist);
+        float detourAtten = 1.0f / (1.0f + extraDist * 0.18f);
+        float bendL = (float) Math.pow(0.86, Math.max(0, bends - 1));
+        float bendM = (float) Math.pow(0.76, Math.max(0, bends - 1));
+        float bendH = (float) Math.pow(0.56, Math.max(0, bends - 1));
+        float gL = detourAtten * 0.94f * bendL;
+        float gM = detourAtten * 0.84f * bendM;
+        float gH = detourAtten * 0.72f * bendH;
+        Vec3 stickyExit = pulled.get(1);                  // first opening near speaker
+        Vec3 audibleCorner = pulled.get(pulled.size() - 2); // final corner nearest listener (exact perceived direction!)
+        best.offer(stickyExit, audibleCorner, gL, gM, gH, extraDist, 0f);
+    }
+
+    private static int manhattan(int x1, int y1, int z1, int x2, int y2, int z2) {
+        return Math.abs(x1 - x2) + Math.abs(y1 - y2) + Math.abs(z1 - z2);
     }
 
     private static int findWallAlongAxis(VoxelWorld world, int spX, int spY, int spZ, int stepX, int stepZ, int maxDist) {

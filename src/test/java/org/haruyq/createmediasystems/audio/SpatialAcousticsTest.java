@@ -1034,6 +1034,97 @@ final class SpatialAcousticsTest {
         src.close();
     }
 
+    @Test
+    void lShapedHallwayTwoWallsAroundCornerPlaysWithoutWalkingPastDoorFirst() {
+        // Exact geometry of an L-shaped karaoke corridor:
+        // - Private Room 1 at x in [-6, -1], z in [-2, 2], open doorway at (0, 0..1, 0)
+        // - Main hallway runs along x in [1, 3], z in [-4, 10]
+        // - Side corridor branches +X at z in [10, 12], x in [1, 8] (so x >= 4, z < 10 is solid corner wall!)
+        // - Standing at (6, 1.62, 11) puts TWO solid walls between listener and Room 1 AND hides the open door!
+        Material sheetedConcrete = AcousticProbe.combineWithSheet(Material.CONCRETE);
+        VoxelWorld lHallwayOpen = buildLHallway(true, sheetedConcrete);
+        VoxelWorld lHallwayClosed = buildLHallway(false, sheetedConcrete);
+        Vec3 speaker = new Vec3(-3.5, 2.0, 0.5);
+        Vec3 aroundCorner = new Vec3(6.5, 1.62, 11.5); // behind L-corner, 2 walls in between, NEVER visited door!
+
+        // 1. Cold-start around the L-corner (stickyPortalHint == null!): MUST immediately hear the open room!
+        AcousticProbe.CheckedPath coldCorner = AcousticProbe.tracePathChecked(lHallwayOpen, speaker, aroundCorner, null);
+        PathResult pCorner = coldCorner.path();
+        System.out.printf("L-hallway cold-start around 2-wall corner: directLow=%.4f portal=(%.3f, %.3f, %.3f) dir=(%.2f,%.2f,%.2f)%n",
+                pCorner.directLow(), pCorner.portalLow(), pCorner.portalMid(), pCorner.portalHigh(),
+                pCorner.portalDirX(), pCorner.portalDirY(), pCorner.portalDirZ());
+        assertTrue(pCorner.directLow() < 0.05f, "Direct path must be blocked by 2 walls: " + pCorner);
+        assertTrue(pCorner.portalLow() > 0.25f && pCorner.portalMid() > 0.18f,
+                "Open room around L-corner must play smoothly even without walking past door first: " + pCorner);
+        assertTrue(pCorner.portalDirX() < -0.5f,
+                "Perceived sound direction must bend from the hallway corner (-X): " + pCorner);
+        assertTrue(pCorner.portalHigh() < pCorner.portalLow() * 0.65f,
+                "2nd-order corner diffraction should naturally warm/soften treble around the bend: " + pCorner);
+
+        // 2. Walk smoothly from behind the L-corner -> around the corner -> down hallway -> open door: ZERO cutout!
+        Vec3[] walkPath = {
+                new Vec3(6.5, 1.62, 11.5), new Vec3(5.5, 1.62, 11.5), new Vec3(4.5, 1.62, 11.5),
+                new Vec3(3.5, 1.62, 11.5), new Vec3(2.5, 1.62, 11.5), new Vec3(2.0, 1.62, 10.5),
+                new Vec3(2.0, 1.62, 9.0),  new Vec3(2.0, 1.62, 7.0),  new Vec3(2.0, 1.62, 5.0),
+                new Vec3(2.0, 1.62, 3.0),  new Vec3(2.0, 1.62, 1.5),  new Vec3(2.0, 1.62, 0.5)
+        };
+        Vec3 sticky = null;
+        double prevEff = -1;
+        double maxStepDb = 0.0;
+        for (Vec3 pos : walkPath) {
+            AcousticProbe.CheckedPath c = AcousticProbe.tracePathChecked(lHallwayOpen, speaker, pos, sticky);
+            if (c.portalPos() != null) sticky = c.portalPos();
+            double eff = Math.max(c.path().directLow(), Math.max(c.path().portalLow(), c.path().portalMid()));
+            if (prevEff > 0) {
+                double stepDb = Math.abs(20.0 * Math.log10(Math.max(1e-5, eff) / Math.max(1e-5, prevEff)));
+                if (stepDb > maxStepDb) maxStepDb = stepDb;
+            }
+            prevEff = eff;
+        }
+        System.out.printf("L-hallway continuous walk around corner -> open door: maxStep=%.2fdB%n", maxStepDb);
+        assertTrue(maxStepDb < 4.5, "Stepping around L-corner must transition smoothly with zero cutout: " + maxStepDb + " dB");
+
+        // 3. With the room door CLOSED, bi-directional A* exits early with ZERO false open-air leak!
+        long t0 = System.nanoTime();
+        AcousticProbe.CheckedPath closedCorner = null;
+        for (int i = 0; i < 50; i++) {
+            closedCorner = AcousticProbe.tracePathChecked(lHallwayClosed, speaker, aroundCorner, null);
+        }
+        double avgMicrosClosed = (System.nanoTime() - t0) / 1000.0 / 50.0;
+        long t1 = System.nanoTime();
+        for (int i = 0; i < 50; i++) {
+            AcousticProbe.tracePathChecked(lHallwayOpen, speaker, aroundCorner, null);
+        }
+        double avgMicrosOpen = (System.nanoTime() - t1) / 1000.0 / 50.0;
+        System.out.printf("L-hallway bi-directional A* speed: open=%.1fus, closed=%.1fus | closedPortal=%.4f%n",
+                avgMicrosOpen, avgMicrosClosed, closedCorner.path().portalLow());
+        assertTrue(closedCorner.path().portalLow() < 0.05f,
+                "Closed room behind 2 walls must NOT falsely leak open air: " + closedCorner.path());
+        assertTrue(avgMicrosOpen < 1500.0 && avgMicrosClosed < 1500.0,
+                "Bi-directional A* must remain fast (< 1.5 ms even cold): open=" + avgMicrosOpen + "us, closed=" + avgMicrosClosed + "us");
+    }
+
+    private static VoxelWorld buildLHallway(boolean doorOpen, Material wallMat) {
+        return new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) {
+                if (y < 0 || y >= 3) return true;
+                // Room 1 interior: x in [-6,-1], z in [-2, 2]
+                if (x >= -6 && x <= -1 && z >= -2 && z <= 2) return false;
+                // Room 1 doorway at (0, 0..1, 0)
+                if (x == 0 && z == 0 && (y == 0 || y == 1)) return !doorOpen;
+                // Main hallway: x in [1, 3], z in [-4, 12]
+                if (x >= 1 && x <= 3 && z >= -4 && z <= 12) return false;
+                // Branch hallway turning +X around the L-corner: x in [4, 8], z in [10, 12]
+                if (x >= 4 && x <= 8 && z >= 10 && z <= 12) return false;
+                return true;
+            }
+            @Override public boolean isDoor(int x, int y, int z) { return x == 0 && z == 0 && (y == 0 || y == 1); }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return isOpaque(x, y, z); }
+            @Override public Material materialAt(int x, int y, int z) { return isOpaque(x, y, z) ? wallMat : Material.DEFAULT; }
+        };
+    }
+
     private static double measureToneRms(double dist, VoxelWorld world, double freqHz) {
         SpatialAudioMixer mixer = new SpatialAudioMixer();
         mixer.configure(16, 4, false, 40f, 0f);
