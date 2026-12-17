@@ -208,6 +208,107 @@ final class SpatialAcousticsTest {
     }
 
     @Test
+    void openSoundproofDoorPassesAudioAndLoudOutdoorWallDoesNotDuckStudio() {
+        // Studio behind x == 0 soundproof wall with an OPEN 1-block soundproof door at (0, 1..2, 0):
+        // rayTransmissionCoverage returns 0 for the open doorway (matching SoundproofDoorBlock OPEN=true)
+        // and 1 for closed walls.
+        VoxelWorld openDoorWorld = new VoxelWorld() {
+            @Override public boolean isInBounds(int x, int y, int z) { return y >= -8 && y <= 32; }
+            @Override public boolean isOpaque(int x, int y, int z) {
+                if (x == 0 && !(z == 0 && y >= 0 && y <= 2)) return true;
+                return false;
+            }
+            @Override public boolean isSoundproofSheeted(int x, int y, int z) { return isOpaque(x, y, z); }
+            @Override public Material materialAt(int x, int y, int z) { return Material.SOUNDPROOF; }
+            @Override public float rayTransmissionCoverage(int x, int y, int z, Vec3 from, Vec3 to) {
+                return isOpaque(x, y, z) ? 1.0f : 0.0f;
+            }
+        };
+
+        // Direct ray through open soundproof doorway must have 0 dB loss
+        PathResult directOpen = AcousticProbe.tracePath(openDoorWorld, new Vec3(-3.5, 1.5, 0.5), new Vec3(3.5, 1.5, 0.5));
+        assertEquals(1.0f, directOpen.directMid(), 1e-4f, "Open soundproof doorway must pass unobstructed direct rays");
+
+        // Oblique ray slightly past doorway edge (blocked by jamb wall 1 block away) must find the open 1-block door!
+        PathResult obliqueOpen = AcousticProbe.tracePath(openDoorWorld, new Vec3(-3.5, 1.5, 1.5), new Vec3(3.5, 1.5, 1.5));
+        assertTrue(obliqueOpen.portalMid() > 0.40f,
+                "1-block adjacent open soundproof doorway must diffract loudly: " + obliqueOpen);
+
+        // Steep diagonal ray (speaker 4 blocks to the side inside the studio, listener outside across the doorway)
+        PathResult diagonalOpen = AcousticProbe.tracePath(openDoorWorld, new Vec3(-4.0, 1.5, 4.5), new Vec3(3.5, 1.5, -1.0));
+        assertTrue(diagonalOpen.portalMid() > 0.35f,
+                "Steep diagonal ray must still find the 1-block open doorway along the wall plane: " + diagonalOpen);
+
+        // Now place a 56-speaker loud outdoor wall (exceeding Tier 2 cap of 48!) playing a 220 Hz outdoor source
+        // alongside 1 studio speaker inside the open doorway playing a 1000 Hz tone at moderate volume.
+        SpatialAudioMixer mixer = new SpatialAudioMixer();
+        mixer.configure(48, 12, false, 40f, 0f);
+        mixer.setListenerPose(new Vec3(3.5, 1.5, 0.5), new Vec3(-1, 0, 0), new Vec3(0, 0, -1));
+        mixer.setAcousticSnapshot(new Snapshot(new Vec3(3.5, 1.5, 0.5), RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
+
+        final double[] phOut = {0.0};
+        AudioSourceNode outdoorSource = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 220.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(phOut[0]) * 0.5f;
+                phOut[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+        final double[] phStudio = {0.0};
+        AudioSourceNode studioSource = AudioSourceNode.callback((interleaved, frames) -> {
+            double step = 2.0 * Math.PI * 1000.0 / AcousticDsp.SAMPLE_RATE;
+            for (int i = 0; i < frames; i++) {
+                float v = (float) Math.sin(phStudio[0]) * 0.45f;
+                phStudio[0] += step;
+                interleaved[i * 2] = v;
+                interleaved[i * 2 + 1] = v;
+            }
+            return frames;
+        });
+
+        // 56 loud outdoor speakers right nearby on the +X side (volume=1.0)
+        for (int i = 0; i < 56; i++) {
+            mixer.addSpeaker(outdoorSource, new Vec3(8.0 + (i % 7), 1.5 + (i / 14), -4.0 + (i % 8)),
+                    new Vec3(-1, 0, 0), Directivity.OMNI, Speakers.Channel.MIX,
+                    SoundSource.RECORDS, 1.0f, 64f, true, false, true);
+        }
+        // 1 quieter studio speaker inside the open doorway (volume=0.55)
+        mixer.addSpeaker(studioSource, new Vec3(-3.5, 1.5, 1.5),
+                new Vec3(1, 0, 0), Directivity.OMNI, Speakers.Channel.MIX,
+                SoundSource.RECORDS, 0.55f, 64f, true, false, true);
+
+        mixer.updateSchedule(openDoorWorld, true);
+
+        // Measure 1000 Hz (studio) Goertzel amplitude in the rendered master mix to prove it isn't crushed or starved!
+        int block = MasterAudioOutput.BLOCK_FRAMES;
+        float[] outL = new float[block], outR = new float[block];
+        double cosSum = 0, sinSum = 0;
+        int totalSamples = 0;
+        for (int b = 0; b < 30; b++) {
+            mixer.renderBlock(outL, outR, block);
+            if (b >= 10) {
+                for (int i = 0; i < block; i++) {
+                    double s = 0.5 * (outL[i] + outR[i]);
+                    double angle = 2.0 * Math.PI * 1000.0 * totalSamples / AcousticDsp.SAMPLE_RATE;
+                    cosSum += s * Math.cos(angle);
+                    sinSum += s * Math.sin(angle);
+                    totalSamples++;
+                }
+            }
+        }
+        double studio1kHzAmp = 2.0 * Math.hypot(cosSum, sinSum) / totalSamples;
+        System.out.printf("Studio 1 kHz tone behind open door alongside 56 loud outdoor speakers: amp=%.4f%n", studio1kHzAmp);
+        assertTrue(studio1kHzAmp > 0.06,
+                "Studio speaker through open door must stay clearly audible alongside 56 loud outdoor speakers (amp=" + studio1kHzAmp + ")");
+
+        outdoorSource.close();
+        studioSource.close();
+    }
+
+    @Test
     void fdnReverbMeasuredRt60StabilityAndClickFreeCrossfade() {
         float rtStudio = measureFdnRt60(RoomProfile.STUDIO, 2.5f);
         float rtHall = measureFdnRt60(RoomProfile.CONCERT_HALL, 5.0f);

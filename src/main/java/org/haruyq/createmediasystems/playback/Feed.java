@@ -297,6 +297,15 @@ final class Feed {
             }
         }
 
+        /** Non-blocking cursor advance used by spatial clock re-synchronization. */
+        void advanceNonBlocking(long bytes) {
+            if (bytes <= 0) return;
+            synchronized (Feed.this) {
+                position += bytes;
+                Feed.this.notifyAll();
+            }
+        }
+
         /** Waits until {@code bytes} past here are downloaded, at most until {@code deadline} (currentTimeMillis). */
         void prebuffer(int bytes, long deadline) {
             synchronized (Feed.this) {

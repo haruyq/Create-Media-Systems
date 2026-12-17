@@ -28,8 +28,11 @@ public final class SpatialStreamFeeder {
     private static final int TARGET_QUEUE_FRAMES = 2880;
     /** Chunk read size (~20 ms mono = 1920 bytes, stereo = 3840 bytes). */
     private static final int CHUNK_FRAMES = 960;
-    /** Pipeline lead time reported to VlcAudio (FIFO ~50ms + OpenAL master queue ~30ms = 80ms). */
-    private static final long VLC_LEAD_MICROS = 80_000L;
+    /** Master output sink queue latency (3x10ms OpenAL buffers = 30 ms; DirectLine = 15 ms). */
+    private static final long OPENAL_LATENCY_MICROS = 30_000L;
+    private static final long DIRECT_LINE_LATENCY_MICROS = 15_000L;
+    /** Maximum chunks pumped per wake cycle so newly resumed streams fill smoothly on the first wakeup. */
+    private static final int MAX_CHUNKS_PER_PUMP = 3;
 
     public static final class Session {
         final StreamSound sound;
@@ -38,6 +41,7 @@ public final class SpatialStreamFeeder {
         @Nullable
         private volatile AudioStream opened;
         private volatile boolean ended;
+        private boolean wasVirtualized;
         private byte[] transfer = new byte[CHUNK_FRAMES * 4];
 
         Session(StreamSound sound, AudioSourceNode node) {
@@ -53,7 +57,8 @@ public final class SpatialStreamFeeder {
                     return;
                 }
                 if (stream instanceof CmsStream cms) {
-                    cms.setSpatialLeadMicros(VLC_LEAD_MICROS);
+                    long outLat = outputLatencyMicros();
+                    cms.setSpatialLeadMicros(outLat + TARGET_QUEUE_FRAMES * 1_000_000L / AcousticDsp.SAMPLE_RATE);
                 }
                 this.opened = stream;
             });
@@ -79,45 +84,67 @@ public final class SpatialStreamFeeder {
             }
             AudioStream stream = opened;
             if (stream == null) return;
-            // Tier 0 virtualization: pause pulling non-video streams when all speakers are out of range / sealed.
+            // Tier 0 virtualization: pause pulling non-video streams when all speakers are out of range / sealed,
+            // discarding stale buffered chunks so resuming snaps back in 0-sample sync with sibling channels.
             if (node.isVirtualized() && !node.hasVideo()) {
+                if (!wasVirtualized) {
+                    wasVirtualized = true;
+                    node.flush();
+                    if (stream instanceof CmsStream cms) {
+                        cms.onSpatialVirtualized();
+                    }
+                }
                 return;
             }
-            int queued = node.queuedFrames();
-            if (queued >= TARGET_QUEUE_FRAMES) {
-                return;
+            if (wasVirtualized) {
+                wasVirtualized = false;
+                node.flush();
             }
             int channels = Math.max(1, stream.getFormat().getChannels());
             int wantBytes = CHUNK_FRAMES * channels * 2;
-            try {
-                ByteBuffer buf = stream.read(wantBytes);
-                if (buf == null || !buf.hasRemaining()) {
-                    // Check if stream finished naturally
-                    if (sound.isUnderlyingDone()) {
-                        ended = true;
-                        close();
-                    }
+            long outLatency = outputLatencyMicros();
+            SpatialAudioMixer mixer = SpatialAudioClient.mixer();
+
+            for (int c = 0; c < MAX_CHUNKS_PER_PUMP; c++) {
+                int queued = node.queuedFrames();
+                if (queued >= TARGET_QUEUE_FRAMES) {
                     return;
                 }
-                buf.order(ByteOrder.LITTLE_ENDIAN);
-                int bytes = buf.remaining();
-                int frameBytes = channels * 2;
-                int frames = bytes / frameBytes;
-                if (frames <= 0) return;
-                int copyBytes = frames * frameBytes;
-                if (transfer.length < copyBytes) {
-                    transfer = new byte[copyBytes];
+                long playFrame = node.nextWriteMasterFrame(mixer.masterRenderedFrames());
+                long masterFrame = Math.max(0L, playFrame - queued);
+                if (stream instanceof CmsStream cms) {
+                    cms.setSpatialClock(masterFrame, queued, outLatency);
                 }
-                buf.get(transfer, 0, copyBytes);
-                if (channels == 1) {
-                    node.pushMonoS16(transfer, 0, frames);
-                } else {
-                    node.pushStereoS16(transfer, 0, frames);
+                try {
+                    ByteBuffer buf = stream.read(wantBytes);
+                    if (buf == null || !buf.hasRemaining()) {
+                        if (sound.isUnderlyingDone()) {
+                            ended = true;
+                            close();
+                        }
+                        return;
+                    }
+                    buf.order(ByteOrder.LITTLE_ENDIAN);
+                    int bytes = buf.remaining();
+                    int frameBytes = channels * 2;
+                    int frames = bytes / frameBytes;
+                    if (frames <= 0) return;
+                    int copyBytes = frames * frameBytes;
+                    if (transfer.length < copyBytes) {
+                        transfer = new byte[copyBytes];
+                    }
+                    buf.get(transfer, 0, copyBytes);
+                    if (channels == 1) {
+                        node.pushMonoS16(transfer, 0, frames);
+                    } else {
+                        node.pushStereoS16(transfer, 0, frames);
+                    }
+                } catch (IOException | RuntimeException e) {
+                    LogUtils.getLogger().debug("SpatialStreamFeeder closed stream after error: {}", e.getMessage());
+                    ended = true;
+                    close();
+                    return;
                 }
-            } catch (IOException | RuntimeException e) {
-                LogUtils.getLogger().debug("SpatialStreamFeeder closed stream after error: {}", e.getMessage());
-                ended = true;
-                close();
             }
         }
 
@@ -143,10 +170,17 @@ public final class SpatialStreamFeeder {
 
     public static Session start(StreamSound sound) {
         AudioSourceNode node = AudioSourceNode.pushStream(sound.hasVideo());
+        SpatialAudioClient.output().ensureRunning();
         Session session = new Session(sound, node);
         SESSIONS.add(session);
         ensureThread();
         return session;
+    }
+
+    private static long outputLatencyMicros() {
+        return SpatialAudioClient.output().backend() == MasterAudioOutput.Backend.DIRECT_LINE
+                ? DIRECT_LINE_LATENCY_MICROS
+                : OPENAL_LATENCY_MICROS;
     }
 
     public static void stopAll() {

@@ -543,6 +543,8 @@ public final class StreamSound extends AbstractTickableSoundInstance {
         /** When to start, to line up with the others of its playback; null for at once. */
         @Nullable
         private SyncClock.Start start;
+        private boolean spatialAttached;
+        private volatile boolean spatialNeedsResync;
 
         PcmStream(Feed.Reader feed, @Nullable BlockPos playback, Streams.Channel channel, @Nullable String track,
                   boolean followsClock) {
@@ -648,9 +650,39 @@ public final class StreamSound extends AbstractTickableSoundInstance {
 
         @Override
         public synchronized void setSpatialLeadMicros(long leadMicros) {
-            heard.attachSpatial(Math.max(0L, leadMicros) * 1000L);
-            taps.clear();
-            analyzedPosition = -1;
+            long leadNanos = Math.max(0L, leadMicros) * 1000L;
+            if (!spatialAttached || spatialNeedsResync) {
+                spatialAttached = true;
+                spatialNeedsResync = false;
+                heard.attachSpatial(leadNanos);
+                taps.clear();
+                analyzedPosition = -1;
+                resyncSpatialToClock(leadNanos);
+            }
+        }
+
+        @Override
+        public void onSpatialVirtualized() {
+            spatialNeedsResync = true;
+        }
+
+        private void resyncSpatialToClock(long leadNanos) {
+            if (start == null || closed) return;
+            double targetSec = start.positionAt(System.nanoTime() + leadNanos);
+            double currentSec = feed.mediaSeconds(feed.position()) - silenceBytes / (double) Pcm.BYTES_PER_SECOND;
+            double diffSec = targetSec - currentSec;
+            if (Math.abs(diffSec) < 0.015) return;
+            long diffBytes = Pcm.bytes(diffSec);
+            if (diffBytes > 0) {
+                long consumeSilence = Math.min(silenceBytes, diffBytes);
+                silenceBytes -= consumeSilence;
+                long skipFeed = diffBytes - consumeSilence;
+                if (skipFeed > 0) {
+                    feed.advanceNonBlocking(skipFeed);
+                }
+            } else if (diffBytes < 0) {
+                silenceBytes += -diffBytes;
+            }
         }
 
         boolean isDone() {

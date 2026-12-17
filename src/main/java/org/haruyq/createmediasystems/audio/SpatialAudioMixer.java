@@ -310,6 +310,8 @@ public final class SpatialAudioMixer {
     private float[] wetLateR = new float[MasterAudioOutput.BLOCK_FRAMES];
     private volatile float lastBlockMicros;
     private long renderBlockSeq;
+    /** Monotonic 48 kHz master rendered sample counter shared by all streams for sample-exact L/R sync. */
+    private final AtomicLong masterRenderedFrames = new AtomicLong();
 
     // Telemetry
     private volatile Stats latestStats = Stats.EMPTY;
@@ -387,6 +389,11 @@ public final class SpatialAudioMixer {
 
     public int registeredSpeakerCount() {
         return allSpeakers.size();
+    }
+
+    /** Total 48 kHz frames rendered by the master mixer so far (shared monotonic audio clock). */
+    public long masterRenderedFrames() {
+        return masterRenderedFrames.get();
     }
 
     public Stats stats() {
@@ -548,13 +555,42 @@ public final class SpatialAudioMixer {
         audible.removeIf(c -> !allowedSources.contains(c.speaker.source));
         audible.sort(Comparator.comparingDouble((Candidate c) -> c.priorityScore).reversed());
 
+        // Fair per-source Tier 2 voice reservation: guarantee every active source gets at least its top 2
+        // speakers in Tier 2 (full occlusion + doorway portal diffraction) so a large outdoor speaker wall
+        // can never crowd out an indoor studio speaker into Tier 3!
         int individualCap = Math.min(maxIndividualVoices, audible.size());
+        List<Candidate> tier2Candidates = new ArrayList<>(individualCap);
+        List<Candidate> tier3Candidates = new ArrayList<>(Math.max(0, audible.size() - individualCap));
+        if (audible.size() <= individualCap) {
+            tier2Candidates.addAll(audible);
+        } else {
+            Map<AudioSourceNode, Integer> reservedPerSource = new IdentityHashMap<>();
+            boolean[] picked = new boolean[audible.size()];
+            for (int i = 0; i < audible.size() && tier2Candidates.size() < individualCap; i++) {
+                Candidate c = audible.get(i);
+                int count = reservedPerSource.getOrDefault(c.speaker.source, 0);
+                if (count < 2) {
+                    reservedPerSource.put(c.speaker.source, count + 1);
+                    tier2Candidates.add(c);
+                    picked[i] = true;
+                }
+            }
+            for (int i = 0; i < audible.size(); i++) {
+                if (picked[i]) continue;
+                if (tier2Candidates.size() < individualCap) {
+                    tier2Candidates.add(audible.get(i));
+                } else {
+                    tier3Candidates.add(audible.get(i));
+                }
+            }
+        }
+
         List<VoiceTarget> targets = new ArrayList<>(individualCap + MAX_CLUSTER_VOICES);
         Set<AudioSourceNode> activeNodeSet = ConcurrentHashMap.newKeySet();
 
-        // Tier 2: Individual high-precision 3D voices (top K audible speakers)
-        for (int i = 0; i < individualCap; i++) {
-            Candidate c = audible.get(i);
+        // Tier 2: Individual high-precision 3D voices (top K audible speakers + per-source reserved slots)
+        for (int i = 0; i < tier2Candidates.size(); i++) {
+            Candidate c = tier2Candidates.get(i);
             VirtualSpeaker sp = c.speaker;
             PathResult path = evaluatePath(world, sp, ear, blocksChanged);
 
@@ -580,7 +616,10 @@ public final class SpatialAudioMixer {
                     ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
                     : pan;
             float portalDelaySec = delaySec + path.portalExtraDelaySec();
-            float portalCutoff = Math.min(c.airCutoffHz, 3200f);
+            // Nearby open doorways pass bright highs; deeper around-the-corner detours roll off smoothly
+            float extraMeters = path.portalExtraDelaySec() * AcousticProbe.SPEED_OF_SOUND;
+            float naturalPortalCut = Math.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
+            float portalCutoff = Math.min(c.airCutoffHz, naturalPortalCut);
 
             // Wet send: unoccluded or doorway-diffracted energy excites room reflections & late tail
             float wetBase = sp.spatialAcoustics ? (directGain + portalGain * 1.15f) : 0f;
@@ -602,10 +641,10 @@ public final class SpatialAudioMixer {
 
         // Tier 3: Spatial Cluster Voices for any remaining audible speakers beyond top K
         int clusteredCount = 0;
-        if (audible.size() > individualCap) {
+        if (!tier3Candidates.isEmpty()) {
             Map<ClusterKey, ClusterAccum> clusters = new HashMap<>();
-            for (int i = individualCap; i < audible.size(); i++) {
-                Candidate c = audible.get(i);
+            for (int i = 0; i < tier3Candidates.size(); i++) {
+                Candidate c = tier3Candidates.get(i);
                 VirtualSpeaker sp = c.speaker;
                 // Coarse 8x8x8 spatial cell key
                 long cellKey = BlockPosKey.pack(
@@ -665,6 +704,11 @@ public final class SpatialAudioMixer {
                 clusteredCount++;
             }
         }
+
+        // Per-source coherent/power gain normalization (matches CMS ClientStreams.Mix loudness physics):
+        // Prevents a 20-50 speaker wall playing one loud outdoor source from summing to +25 dB and slamming
+        // the master limiter into ducking quieter separate sources (such as an indoor studio through an open door).
+        normalizePerSourceHeadroom(targets);
 
         scheduledTargets = targets.toArray(new VoiceTarget[0]);
         scheduledSources = activeNodeSet.toArray(new AudioSourceNode[0]);
@@ -769,18 +813,20 @@ public final class SpatialAudioMixer {
         reconcileVoices(targets);
 
         // 2. Prepare each unique active or fading-out source ONCE into its shared delay history ring
+        long blockEndFrame = masterRenderedFrames.get() + frames;
         for (AudioSourceNode src : sources) {
             if (src.lastPreparedBlock != seq) {
                 src.lastPreparedBlock = seq;
-                src.prepareBlock(frames);
+                src.prepareBlock(frames, blockEndFrame);
             }
         }
         for (VoiceSlot v : voices) {
             if (v.active && v.source != null && v.source.lastPreparedBlock != seq) {
                 v.source.lastPreparedBlock = seq;
-                v.source.prepareBlock(frames);
+                v.source.prepareBlock(frames, blockEndFrame);
             }
         }
+        masterRenderedFrames.lazySet(blockEndFrame);
 
         // 3. Mix all active voices (individual + clustered + fading-out)
         boolean anyWet = false;
@@ -873,6 +919,41 @@ public final class SpatialAudioMixer {
         // 5. Master DC block + transparent soft-knee peak limiter
         limiter.processBlock(outL, outR, frames);
         lastBlockMicros = (System.nanoTime() - t0) / 1000.0f;
+    }
+
+    /**
+     * Normalizes stacked voices sharing the same {@link AudioSourceNode} + {@link Speakers.Channel} so their
+     * combined acoustic loudness stays within natural headroom (~1.15x unity), preserving exact 3D panning,
+     * ITD, propagation delay, and relative balance between individual speakers without ducking other sources.
+     */
+    private static void normalizePerSourceHeadroom(List<VoiceTarget> targets) {
+        if (targets.size() <= 1) return;
+        final float maxPerSourceAmplitude = 1.15f;
+        Map<AudioSourceNode, double[]> sumBySource = new IdentityHashMap<>();
+        for (VoiceTarget t : targets) {
+            double[] acc = sumBySource.computeIfAbsent(t.source(), k -> new double[2]); // [0]=powerSum, [1]=ampSum
+            double amp = t.gain() + t.portalGain();
+            acc[0] += amp * amp;
+            acc[1] += amp;
+        }
+        for (int i = 0; i < targets.size(); i++) {
+            VoiceTarget t = targets.get(i);
+            double[] acc = sumBySource.get(t.source());
+            if (acc == null) continue;
+            // Blend RMS (incoherent/delayed speakers) & linear sum (coherent nearby speakers) conservatively
+            double effAmp = 0.55 * Math.sqrt(acc[0]) + 0.45 * acc[1];
+            if (effAmp > maxPerSourceAmplitude) {
+                float scale = (float) (maxPerSourceAmplitude / effAmp);
+                targets.set(i, new VoiceTarget(
+                        t.key(), t.source(), t.channel(),
+                        t.gain() * scale, t.pan(), t.spread(),
+                        t.delaySamples(), t.directCutoffHz(),
+                        t.earlySend() * scale, t.lateSend() * scale,
+                        t.portalGain() * scale, t.portalPan(),
+                        t.portalDelaySamples(), t.portalCutoffHz()
+                ));
+            }
+        }
     }
 
     private void reconcileVoices(VoiceTarget[] targets) {

@@ -48,6 +48,7 @@ public final class AudioSourceNode {
     private int histWrite;
     private int blockStart;
     long lastPreparedBlock = Long.MIN_VALUE;
+    private volatile long lastBlockEndFrame = Long.MIN_VALUE;
 
     // Lock-free SPSC incoming FIFO for push-based streams (VlcAudio / NativeAudio / PcmStream / LiveFeeds)
     private static final int FIFO_SIZE = 1 << 16; // 65,536 frames (~1.36 s)
@@ -124,6 +125,9 @@ public final class AudioSourceNode {
 
     public void setVirtualized(boolean v) {
         if (virtualized.getAndSet(v) != v) {
+            // Drop any stale buffered samples on both entering and exiting virtualization so resumed channels
+            // never play outdated audio and re-lock immediately to the live master clock.
+            flush();
             Runnable listener = virtualizationListener;
             if (listener != null) {
                 listener.run();
@@ -230,10 +234,26 @@ public final class AudioSourceNode {
     }
 
     /**
+     * Exact master mixer frame at which the next pushed sample will be consumed, using a lock-free
+     * atomic snapshot of {@code (queuedFrames, lastBlockEndFrame)} to guarantee 0-sample L/R lock.
+     */
+    public long nextWriteMasterFrame(long fallbackMasterFrame) {
+        int q;
+        long end;
+        int retries = 0;
+        do {
+            q = queuedFrames();
+            end = lastBlockEndFrame;
+        } while (q != queuedFrames() && ++retries < 4);
+        long base = end != Long.MIN_VALUE ? Math.max(end, fallbackMasterFrame) : fallbackMasterFrame;
+        return base + q;
+    }
+
+    /**
      * Advances this source once for the current audio block of {@code frames} samples, populating the
      * shared history ring. Called strictly on the audio render thread once per active source per block.
      */
-    void prepareBlock(int frames) {
+    void prepareBlock(int frames, long blockEndFrame) {
         blockStart = histWrite;
         if (closed.get() || virtualized.get()) {
             // Write silence into history ring so any fading voice decays cleanly
@@ -243,6 +263,7 @@ public final class AudioSourceNode {
                 histR[idx] = 0f;
             }
             histWrite = (histWrite + frames) & RING_MASK;
+            lastBlockEndFrame = blockEndFrame;
             return;
         }
 
@@ -324,6 +345,7 @@ public final class AudioSourceNode {
             }
         }
         histWrite = (histWrite + frames) & RING_MASK;
+        lastBlockEndFrame = blockEndFrame;
     }
 
     /**
