@@ -49,6 +49,11 @@ final class SyncClock {
         long playAt(long deviceNow) {
             return deviceNow == 0 ? 0 : clock.onDevice(readyAt, deviceNow) + DeviceClock.START_DELAY_NANOS;
         }
+
+        /** Target track position (seconds) at {@code now} (System.nanoTime) for spatial clock re-sync. */
+        double positionAt(long now) {
+            return clock.positionAt(now);
+        }
     }
 
     private SyncClock() {

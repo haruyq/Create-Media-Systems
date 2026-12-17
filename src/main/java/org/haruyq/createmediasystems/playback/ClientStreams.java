@@ -8,6 +8,13 @@ import java.util.Map;
 import java.util.Set;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
+import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AcousticProbe;
+import org.haruyq.createmediasystems.audio.AudioSourceNode;
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
+import org.haruyq.createmediasystems.audio.SpatialAudioMixer;
+import org.haruyq.createmediasystems.audio.SpatialStreamFeeder;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastOcclusion;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.createmediasystems.blocks.broadcast.client.BroadcastAudioStream;
@@ -53,6 +60,8 @@ public final class ClientStreams {
      * it without restarting the audio.
      */
     private static final Map<StreamPackets.Target.Block, EmitterRange> RANGES = new HashMap<>();
+    /** Server-authoritative 3-band occlusion for speakers near/outside client render distance. */
+    private static final Map<StreamPackets.Target.Block, AcousticProbe.PathResult> REMOTE_OCCLUSION = new HashMap<>();
     private static final Map<Side, Group> GROUPS = new HashMap<>();
     private static final Map<StreamPackets.Target.Block, Side> SIDES = new HashMap<>();
 
@@ -76,6 +85,10 @@ public final class ClientStreams {
         private final Side side;
         @Nullable
         private StreamSound sound;
+        @Nullable
+        private SpatialStreamFeeder.Session spatialSession;
+        @Nullable
+        private SpatialAudioMixer.VirtualSpeaker portableSpeaker;
 
         /** A slot of its own, known in the log as {@code name}. */
         public Slot(String name) {
@@ -90,13 +103,56 @@ public final class ClientStreams {
         public void play(StreamSound next) {
             var sounds = Minecraft.getInstance().getSoundManager();
             StreamSound previous = sound;
+            SpatialStreamFeeder.Session previousSpatial = spatialSession;
+            SpatialAudioMixer.VirtualSpeaker previousPortable = portableSpeaker;
             sound = next;
+            spatialSession = null;
+            portableSpeaker = null;
             PLAYING.add(this);
-            if (previous != null) {
+            releasePrevious(sounds, previous, previousSpatial, previousPortable);
+            if (SpatialAudioClient.isActive() && !next.isRelative()) {
+                SpatialStreamFeeder.Session session = SpatialStreamFeeder.start(next);
+                spatialSession = session;
+                if (side != null) {
+                    if (side.channel() == Streams.Channel.MIX || SpatialAudioClient.mediaSource(side.source()) == null) {
+                        SpatialAudioClient.registerMediaSource(side.source(), session.node());
+                    }
+                } else {
+                    SpatialAudioMixer.VirtualSpeaker sp = SpatialAudioClient.addInternalSpeaker(
+                            session.node(),
+                            new Vec3(next.getX(), next.getY(), next.getZ()),
+                            new Vec3(0, 0, 1),
+                            SpatialAudio.Directivity.OMNI,
+                            Speakers.Channel.MIX,
+                            next.category(),
+                            1f,
+                            96f,
+                            true,
+                            true,
+                            true);
+                    sp.setCustomDistanceGain(next.getVolume());
+                    portableSpeaker = sp;
+                }
+            } else {
+                sounds.play(next);
+            }
+        }
+
+        private void releasePrevious(net.minecraft.client.sounds.SoundManager sounds, @Nullable StreamSound previous,
+                                     @Nullable SpatialStreamFeeder.Session previousSpatial,
+                                     @Nullable SpatialAudioMixer.VirtualSpeaker previousPortable) {
+            if (previousPortable != null) {
+                SpatialAudioClient.removeInternalSpeaker(previousPortable);
+            }
+            if (previousSpatial != null) {
+                if (side != null) {
+                    SpatialAudioClient.unregisterMediaSource(side.source(), previousSpatial.node());
+                }
+                previousSpatial.close();
+            } else if (previous != null) {
                 sounds.stop(previous);
                 previous.release();
             }
-            sounds.play(next);
         }
 
         /** Whether a stream plays here, including while it loads or waits for a channel. */
@@ -104,12 +160,50 @@ public final class ClientStreams {
             return sound != null;
         }
 
+        boolean isActive(net.minecraft.client.sounds.SoundManager sounds) {
+            if (sound == null) return false;
+            return spatialSession != null ? spatialSession.isActive() : sounds.isActive(sound);
+        }
+
+        void tickSpatial() {
+            StreamSound current = sound;
+            if (spatialSession == null || current == null) return;
+            current.tick();
+            SpatialAudioMixer.VirtualSpeaker sp = portableSpeaker;
+            if (sp != null) {
+                sp.setPosition(new Vec3(current.getX(), current.getY(), current.getZ()));
+                sp.setCustomDistanceGain(current.getVolume());
+                sp.setEnabled(!current.isStopped());
+            }
+        }
+
         public void stop() {
             StreamSound current = sound;
+            SpatialStreamFeeder.Session currentSpatial = spatialSession;
+            SpatialAudioMixer.VirtualSpeaker currentPortable = portableSpeaker;
             sound = null;
+            spatialSession = null;
+            portableSpeaker = null;
             PLAYING.remove(this);
-            if (current != null) {
-                Minecraft.getInstance().getSoundManager().stop(current);
+            releasePrevious(Minecraft.getInstance().getSoundManager(), current, currentSpatial, currentPortable);
+        }
+
+        void cleanupFinished() {
+            StreamSound current = sound;
+            SpatialStreamFeeder.Session currentSpatial = spatialSession;
+            SpatialAudioMixer.VirtualSpeaker currentPortable = portableSpeaker;
+            sound = null;
+            spatialSession = null;
+            portableSpeaker = null;
+            if (currentPortable != null) {
+                SpatialAudioClient.removeInternalSpeaker(currentPortable);
+            }
+            if (currentSpatial != null) {
+                if (side != null) {
+                    SpatialAudioClient.unregisterMediaSource(side.source(), currentSpatial.node());
+                }
+                currentSpatial.close();
+            } else if (current != null) {
                 current.release();
             }
         }
@@ -137,6 +231,10 @@ public final class ClientStreams {
         final Slot slot;
         final BroadcastProfile profile;
         final Map<BlockPos, Streams.Sound> emitters = new LinkedHashMap<>();
+        /** Individual virtual speakers when playing through CMS's built-in spatial mixer (unlimited count). */
+        final Map<BlockPos, SpatialAudioMixer.VirtualSpeaker> spatialSpeakers = new LinkedHashMap<>();
+        @Nullable
+        private AudioSourceNode spatialBoundNode;
         boolean present;
         boolean nearby;
         double gain;
@@ -175,7 +273,7 @@ public final class ClientStreams {
                 Streams.Sound sound = emitter.getValue();
                 Vec3 world = toWorld(pos, sound.origin());
                 first = first == null ? world : first;
-                if (!sound.profile().outdoor() && !blockPresent(pos)) {
+                if (!sound.profile().outdoor() && !blockPresentOrUnloaded(pos)) {
                     continue;
                 }
                 present = true;
@@ -192,6 +290,87 @@ public final class ClientStreams {
             tracedFrom = mix.loudest() != null ? mix.loudest() : at;
             if (profile.outdoor() && tracedFrom != null) updatePath(camera, tracedFrom);
             radius = heard != null ? mix.radius() : 0;
+            syncSpatialSpeakers(camera);
+        }
+
+        void syncSpatialSpeakers(Vec3 camera) {
+            SpatialStreamFeeder.Session session = slot.spatialSession;
+            if (session == null) {
+                if (!spatialSpeakers.isEmpty()) clearSpatialSpeakers();
+                return;
+            }
+            AudioSourceNode node = session.node();
+            if (spatialBoundNode != node) {
+                clearSpatialSpeakers();
+                spatialBoundNode = node;
+            }
+            spatialSpeakers.entrySet().removeIf(entry -> {
+                if (emitters.containsKey(entry.getKey())) return false;
+                SpatialAudioClient.removeInternalSpeaker(entry.getValue());
+                return true;
+            });
+            for (var emitter : emitters.entrySet()) {
+                BlockPos pos = emitter.getKey();
+                Streams.Sound sound = emitter.getValue();
+                boolean outdoor = sound.profile().outdoor();
+                boolean active = outdoor || blockPresentOrUnloaded(pos);
+                EmitterRange range = RANGES.getOrDefault(new StreamPackets.Target.Block(pos, sound.source()),
+                        EmitterRange.DEFAULT);
+                boolean speakerNearby = inRange(range, pos, sound.origin());
+                Vec3 world = toWorld(pos, sound.origin());
+                Vec3 dir = sound.aim().map(a -> worldAim(pos, sound.origin(), a)).orElse(new Vec3(0, 0, 1));
+                Vec3 ear = toBlockSpace(pos, camera);
+                float maxRange;
+                float distGain;
+                if (outdoor) {
+                    maxRange = Math.max(64f, (float) sound.profile().reach);
+                    distGain = (float) (range.volume() * sound.directivity(ear) * path.transmission());
+                } else if (range.area().isPresent()) {
+                    // Explicit Range Quill box: physical distance falloff inside, smooth fade at box edge
+                    maxRange = 512f;
+                    float rangeGain = range.gain(pos, sound.origin(), ear);
+                    double dist = ear.distanceTo(sound.origin());
+                    float physical = SpatialAudioMixer.physicalDistanceGain((float) dist, maxRange);
+                    float edgeFactor = range.volume() > 1e-4f
+                            ? Mth.clamp(rangeGain / range.volume(), 0f, 1f)
+                            : 0f;
+                    float edgeSmooth = Math.min(1f, edgeFactor * 4.0f);
+                    edgeSmooth = edgeSmooth * edgeSmooth * (3f - 2f * edgeSmooth);
+                    distGain = range.volume() * physical * edgeSmooth;
+                } else {
+                    // Unconstrained speaker (or explicit radius): pure physical ISO 9613-2 distance decay
+                    // with NO artificial 43..64 block fadeout cliff; obstacle occlusion determines true reach!
+                    float acousticHorizon = range.radius() > 0
+                            ? (float) range.radius()
+                            : (float) EmitterRange.PHYSICAL_REACH;
+                    maxRange = acousticHorizon + (float) EmitterRange.DROP_MARGIN;
+                    double dist = ear.distanceTo(sound.origin());
+                    distGain = range.volume() * SpatialAudioMixer.physicalDistanceGain((float) dist, acousticHorizon);
+                }
+                SpatialAudio.Directivity dirProfile = outdoor
+                        ? SpatialAudio.Directivity.OMNI
+                        : (sound.aim().isPresent() ? SpatialAudio.Directivity.PA_SPEAKER : SpatialAudio.Directivity.OMNI);
+                SpatialAudioMixer.VirtualSpeaker sp = spatialSpeakers.get(pos);
+                if (sp == null) {
+                    sp = SpatialAudioClient.addInternalSpeaker(
+                            node, world, dir, dirProfile, Speakers.Channel.MIX, SoundSource.RECORDS,
+                            1f, maxRange, !outdoor, !outdoor, active && speakerNearby);
+                    spatialSpeakers.put(pos, sp);
+                } else {
+                    sp.updateTransform(world, dir);
+                    sp.setDirectivity(dirProfile);
+                    sp.setMaxRange(maxRange);
+                    sp.setEnabled(active && speakerNearby);
+                }
+                sp.setCustomDistanceGain(distGain);
+                sp.setServerOcclusion(REMOTE_OCCLUSION.get(new StreamPackets.Target.Block(pos, sound.source())));
+            }
+        }
+
+        void clearSpatialSpeakers() {
+            spatialSpeakers.values().forEach(SpatialAudioClient::removeInternalSpeaker);
+            spatialSpeakers.clear();
+            spatialBoundNode = null;
         }
 
         private void updatePath(Vec3 camera, Vec3 from) {
@@ -351,6 +530,11 @@ public final class ClientStreams {
             public void stop(StreamPackets.StopAtBlock payload) {
                 ClientStreams.stop(payload);
             }
+
+            @Override
+            public void occlusion(StreamPackets.OcclusionAtBlock payload) {
+                ClientStreams.occlusion(payload);
+            }
         });
         modBus.addListener((FMLClientSetupEvent event) -> {
             // Loading Vlc downloads it the first time, so its class is first touched on a thread of its own.
@@ -359,13 +543,25 @@ public final class ClientStreams {
             if (ClientConfig.YOUTUBE_COOKIES.get()) {
                 CookieReceiver.start();
             }
+            if (SpatialAudioClient.isActive()) {
+                LogUtils.getLogger().info("CMS built-in spatial acoustics engine enabled (unlimited speakers, 16ch FDN hall reverb)");
+            } else if (SoundPhysicsCompat.available()) {
+                LogUtils.getLogger().info("Sound Physics Remastered found: CMS streams get occlusion and reverb");
+            }
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ExtensionUrls.refresh());
         NeoForge.EVENT_BUS.addListener(ClientStreams::muteVanillaJukeboxSound);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> GROUPS.forEach((side, group) -> {
-            group.update();
-            group.spread(group.slot.sound);
-        }));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> {
+            GROUPS.forEach((side, group) -> {
+                group.update();
+                if (group.slot.spatialSession == null) {
+                    group.spread(group.slot.sound);
+                }
+            });
+            for (Slot slot : List.copyOf(PLAYING)) {
+                slot.tickSpatial();
+            }
+        });
         // Every playback here plays through the tone of what shows or plays it here now (see Playback#equalize).
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             var level = Minecraft.getInstance().level;
@@ -381,9 +577,6 @@ public final class ClientStreams {
         NeoForge.EVENT_BUS.addListener(ClientStreams::releaseFinished);
         NeoForge.EVENT_BUS.addListener(ClientStreams::resolveNext);
         NeoForge.EVENT_BUS.addListener(ClientStreams::reportDownloads);
-        if (SoundPhysicsCompat.available()) {
-            LogUtils.getLogger().info("Sound Physics Remastered found: CMS streams get occlusion and reverb");
-        }
     }
 
     /**
@@ -410,6 +603,7 @@ public final class ClientStreams {
         Group fresh = new Group(playback, group != null ? group.slot : new Slot(side.toString(), side), side.profile());
         if (group != null) {
             fresh.emitters.putAll(group.emitters);
+            group.clearSpatialSpeakers();
         }
         fresh.emitters.put(pos, sound);
         fresh.update();
@@ -431,6 +625,7 @@ public final class ClientStreams {
             spec = spec.decorated(opened -> BroadcastAudioStream.wrap(opened, side.profile(), () -> fresh.path));
         }
         fresh.slot.play(new StreamSound(spec));
+        fresh.syncSpatialSpeakers(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
     }
 
     /**
@@ -439,19 +634,40 @@ public final class ClientStreams {
      * that follows (see Streams#started).
      */
     public static void drop(String track) {
-        GROUPS.values().stream().filter(group -> group.playback.track().equals(track)).forEach(group -> group.slot.stop());
+        GROUPS.values().stream().filter(group -> group.playback.track().equals(track)).forEach(group -> {
+            group.clearSpatialSpeakers();
+            group.slot.stop();
+        });
     }
 
     private static void leave(Side side, BlockPos pos) {
         Group group = GROUPS.get(side);
-        if (group != null && group.emitters.remove(pos) != null && group.emitters.isEmpty()) {
-            GROUPS.remove(side);
-            group.slot.stop();
+        if (group != null && group.emitters.remove(pos) != null) {
+            SpatialAudioClient.removeInternalSpeaker(group.spatialSpeakers.remove(pos));
+            if (group.emitters.isEmpty()) {
+                GROUPS.remove(side);
+                group.clearSpatialSpeakers();
+                group.slot.stop();
+            }
         }
     }
 
     public static void retune(StreamPackets.RetuneAtBlock payload) {
         RANGES.put(new StreamPackets.Target.Block(payload.pos(), payload.source()), payload.range());
+    }
+
+    public static void occlusion(StreamPackets.OcclusionAtBlock payload) {
+        StreamPackets.Target.Block key = new StreamPackets.Target.Block(payload.pos(), payload.source());
+        AcousticProbe.PathResult result = payload.occlusion().toPathResult();
+        REMOTE_OCCLUSION.put(key, result);
+        Side side = SIDES.get(key);
+        Group group = side == null ? null : GROUPS.get(side);
+        if (group != null) {
+            SpatialAudioMixer.VirtualSpeaker sp = group.spatialSpeakers.get(payload.pos());
+            if (sp != null) {
+                sp.setServerOcclusion(result);
+            }
+        }
     }
 
     public static void sync(StreamPackets.SyncAtBlock payload) {
@@ -469,6 +685,7 @@ public final class ClientStreams {
     public static void stop(StreamPackets.StopAtBlock payload) {
         StreamPackets.Target.Block emitter = new StreamPackets.Target.Block(payload.pos(), payload.source());
         RANGES.remove(emitter);
+        REMOTE_OCCLUSION.remove(emitter);
         Side side = SIDES.remove(emitter);
         if (side != null) {
             leave(side, payload.pos());
@@ -538,7 +755,7 @@ public final class ClientStreams {
         var sounds = Minecraft.getInstance().getSoundManager();
         for (Slot slot : List.copyOf(PLAYING)) {
             StreamSound sound = slot.sound;
-            if (sounds.isActive(sound)) {
+            if (slot.isActive(sounds)) {
                 continue;
             }
             // As things are now, not as of this tick's start: leaving the world (the server closing, a kick) stops
@@ -551,22 +768,26 @@ public final class ClientStreams {
             if (sound.wantsRestart()) {
                 LogUtils.getLogger().info("The sound engine dropped CMS stream {} as its audio ran dry; starting it again", slot);
                 slot.play(sound.again());
-            } else if (sound.waitingForChannel() && sound.retryChannelNow()) {
+                if (group != null) {
+                    group.syncSpatialSpeakers(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                }
+            } else if (slot.spatialSession == null && sound.waitingForChannel() && sound.retryChannelNow()) {
                 // Never started, so the same sound: it still joins its playback where it is now (see NativeAudio).
                 sounds.play(sound);
             }
         }
         PLAYING.removeIf(slot -> {
-            boolean finished = !sounds.isActive(slot.sound) && !slot.sound.waitingForChannel();
+            boolean finished = !slot.isActive(sounds) && (slot.spatialSession != null || !slot.sound.waitingForChannel());
             if (finished) {
-                slot.sound.release();
-                slot.sound = null;
+                slot.cleanupFinished();
                 Group group = slot.side == null ? null : GROUPS.remove(slot.side);
                 if (group != null) {
+                    group.clearSpatialSpeakers();
                     group.emitters.keySet().forEach(pos -> {
                         StreamPackets.Target.Block emitter = new StreamPackets.Target.Block(pos, slot.side.source());
                         SIDES.remove(emitter, slot.side);
                         RANGES.remove(emitter);
+                        REMOTE_OCCLUSION.remove(emitter);
                     });
                 }
             }
@@ -574,22 +795,36 @@ public final class ClientStreams {
         });
     }
 
-    /** The emitter is still there (the server stops its stream once it stops playing). */
-    private static boolean blockPresent(BlockPos pos) {
+    /** The emitter is still there, or outside client render distance (server sends StopAtBlock if removed). */
+    private static boolean blockPresentOrUnloaded(BlockPos pos) {
         var level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(pos) != null;
+        if (level == null) return false;
+        if (SpatialAudioClient.isActive() && !level.isLoaded(pos)) return true;
+        return level.getBlockEntity(pos) != null;
     }
 
     /** Within the range past which the server stops tracking us (it resends on return): the server's own check. */
     private static boolean inRange(EmitterRange range, BlockPos pos, Vec3 origin) {
         var player = Minecraft.getInstance().player;
-        return player != null && range.hears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN);
+        if (player == null) return false;
+        return SpatialAudioClient.isActive()
+                ? range.streamHears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN)
+                : range.hears(player.level(), pos, origin, player.position(), EmitterRange.DROP_MARGIN);
     }
 
     /** Where the block-space position {@code local} is in the world now (see SableCompat). */
     private static Vec3 toWorld(BlockPos anchor, Vec3 local) {
         var level = Minecraft.getInstance().level;
         return level == null ? local : SableCompat.toWorld(level, anchor, local);
+    }
+
+    /** Block-space unit direction {@code aim} transformed into world space (handles rotating Sable structures). */
+    private static Vec3 worldAim(BlockPos anchor, Vec3 origin, Vec3 aim) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return aim;
+        Vec3 diff = SableCompat.toWorld(level, anchor, origin.add(aim))
+                .subtract(SableCompat.toWorld(level, anchor, origin));
+        return diff.lengthSqr() > 1e-6 ? diff.normalize() : aim;
     }
 
     /** {@code global} as seen from {@code pos}, which may be on a moving structure (see SableCompat). */

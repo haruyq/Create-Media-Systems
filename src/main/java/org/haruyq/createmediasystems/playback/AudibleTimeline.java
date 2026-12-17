@@ -31,6 +31,9 @@ public final class AudibleTimeline {
     private final float rate;
     private int source;
     private long startAt;
+    private boolean spatial;
+    private long spatialLeadNanos;
+    private long spatialNextAt;
     private boolean closed;
 
     /** For audio of {@code rate} frames a second. */
@@ -42,12 +45,32 @@ public final class AudibleTimeline {
     public synchronized void attach(int source, long startAt) {
         this.source = source;
         this.startAt = startAt;
+        this.spatial = false;
+        queued.clear();
+    }
+
+    /** Plays through CMS's built-in spatial mixer with {@code leadNanos} queue latency instead of an OpenAL source. */
+    public synchronized void attachSpatial(long leadNanos) {
+        this.source = 0;
+        this.spatial = true;
+        this.spatialLeadNanos = Math.max(0L, leadNanos);
+        this.spatialNextAt = 0L;
         queued.clear();
     }
 
     /** On the sound thread: the source was handed {@code frames} frames of media from {@code seconds} on (see Heard). */
     public synchronized void queue(double seconds, int frames) {
-        if (source == 0 || frames <= 0 || closed) {
+        if (frames <= 0 || closed) {
+            return;
+        }
+        if (spatial) {
+            long now = System.nanoTime();
+            long at = Math.max(now + spatialLeadNanos, spatialNextAt);
+            note(at, seconds, frames, 1f);
+            spatialNextAt = at + Math.round(frames * 1e9 / rate);
+            return;
+        }
+        if (source == 0) {
             return;
         }
         int count = DeviceClock.queuedBuffers(source);

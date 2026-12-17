@@ -14,6 +14,11 @@ import java.util.stream.Stream;
 import javax.sound.sampled.AudioFormat;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
+import org.haruyq.createmediasystems.api.media.Speakers;
+import org.haruyq.createmediasystems.audio.AudioSourceNode;
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
+import org.haruyq.createmediasystems.audio.SpatialAudioMixer;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.Controller;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.KeyboardFeature;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.KeyboardPackets;
@@ -191,6 +196,7 @@ public final class KeyboardAudio {
                 return false;
             }
             instance.sounds.values().forEach(sound -> end(mc, sound));
+            instance.closeSpatial();
             return true;
         });
         for (MidiKeyboardBlock.Entity keyboard : loaded.values()) {
@@ -211,7 +217,10 @@ public final class KeyboardAudio {
 
     static void clear() {
         var mc = Minecraft.getInstance();
-        PLAYING.values().forEach(instance -> instance.sounds.values().forEach(sound -> end(mc, sound)));
+        PLAYING.values().forEach(instance -> {
+            instance.sounds.values().forEach(sound -> end(mc, sound));
+            instance.closeSpatial();
+        });
         PLAYING.clear();
         PERFORMANCES.clear();
         near = Map.of();
@@ -272,6 +281,8 @@ public final class KeyboardAudio {
         final Performance performance;
         final Tap tap;
         final Map<BlockPos, LiveSound> sounds = new HashMap<>();
+        @Nullable AudioSourceNode spatialNode;
+        final Map<BlockPos, SpatialAudioMixer.VirtualSpeaker> spatialSpeakers = new HashMap<>();
 
         Instance(MidiKeyboardBlock.Entity keyboard, Performance performance) {
             this.keyboard = keyboard;
@@ -279,8 +290,90 @@ public final class KeyboardAudio {
             tap = new Tap(performance);
         }
 
+        void closeSpatial() {
+            spatialSpeakers.values().forEach(SpatialAudioClient::removeInternalSpeaker);
+            spatialSpeakers.clear();
+            if (spatialNode != null) {
+                spatialNode.close();
+                spatialNode = null;
+            }
+        }
+
         void follow(Minecraft mc, Vec3 ear) {
             Level level = keyboard.getLevel();
+            if (SpatialAudioClient.isActive()) {
+                if (!sounds.isEmpty()) {
+                    sounds.values().forEach(sound -> end(mc, sound));
+                    sounds.clear();
+                }
+                if (spatialNode == null) {
+                    float[] mixL = new float[Synth.BLOCK];
+                    float[] mixR = new float[Synth.BLOCK];
+                    spatialNode = AudioSourceNode.callback((interleaved, frames) -> {
+                        var parts = performance.synths;
+                        int offset = 0;
+                        while (offset + Synth.BLOCK <= frames) {
+                            for (int i = 0; i < Synth.BLOCK; i++) {
+                                interleaved[(offset + i) * 2] = 0f;
+                                interleaved[(offset + i) * 2 + 1] = 0f;
+                            }
+                            for (var synth : parts) {
+                                synth.render(mixL, mixR, 0, 1);
+                                for (int i = 0; i < Synth.BLOCK; i++) {
+                                    interleaved[(offset + i) * 2] += mixL[i];
+                                    interleaved[(offset + i) * 2 + 1] += mixR[i];
+                                }
+                            }
+                            offset += Synth.BLOCK;
+                        }
+                        for (int i = offset; i < frames; i++) {
+                            interleaved[i * 2] = 0f;
+                            interleaved[i * 2 + 1] = 0f;
+                        }
+                        return frames;
+                    });
+                }
+                // Unlimited linked speakers (no MAX_OUTPUTS = 6 cap when using CMS spatial acoustics!)
+                List<Heard> wanted = heard(keyboard, ear, EmitterRange.DROP_MARGIN).toList();
+                Map<BlockPos, Heard> wantedByPos = new HashMap<>(wanted.size() * 2);
+                for (Heard h : wanted) wantedByPos.put(h.pos, h);
+                spatialSpeakers.entrySet().removeIf(entry -> {
+                    if (wantedByPos.containsKey(entry.getKey())) return false;
+                    SpatialAudioClient.removeInternalSpeaker(entry.getValue());
+                    return true;
+                });
+                for (Heard h : wanted) {
+                    Vec3 world = SableCompat.toWorld(level, h.pos, h.origin);
+                    Vec3 dir = h.aim.map(a -> {
+                        Vec3 diff = SableCompat.toWorld(level, h.pos, h.origin.add(a)).subtract(world);
+                        return diff.lengthSqr() > 1e-6 ? diff.normalize() : a;
+                    }).orElse(new Vec3(0, 0, 1));
+                    SpatialAudio.Directivity dirProfile = h.aim.isPresent()
+                            ? SpatialAudio.Directivity.PA_SPEAKER : SpatialAudio.Directivity.OMNI;
+                    Speakers.Channel channel = switch (h.side) {
+                        case LEFT -> Speakers.Channel.LEFT;
+                        case RIGHT -> Speakers.Channel.RIGHT;
+                        case MIX -> Speakers.Channel.MIX;
+                    };
+                    double dist = h.distance(level, ear);
+                    float distGain = h.volume * SpatialAudioMixer.physicalDistanceGain((float) dist, (float) h.reach);
+                    SpatialAudioMixer.VirtualSpeaker sp = spatialSpeakers.get(h.pos);
+                    if (sp == null) {
+                        sp = SpatialAudioClient.addInternalSpeaker(
+                                spatialNode, world, dir, dirProfile, channel, SoundSource.RECORDS,
+                                1f, (float) h.reach + 8f, true, true, true);
+                        spatialSpeakers.put(h.pos, sp);
+                    } else {
+                        sp.updateTransform(world, dir);
+                        sp.setDirectivity(dirProfile);
+                        sp.setChannel(channel);
+                        sp.setMaxRange((float) h.reach + 8f);
+                    }
+                    sp.setCustomDistanceGain(distGain);
+                }
+                return;
+            }
+            closeSpatial();
             List<Heard> wanted = heard(keyboard, ear, EmitterRange.DROP_MARGIN)
                     .sorted(Comparator.comparingDouble(heard -> heard.distance(level, ear))).limit(MAX_OUTPUTS).toList();
             sounds.values().removeIf(sound -> {

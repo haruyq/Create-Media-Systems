@@ -25,6 +25,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public record EmitterRange(Optional<BoundingBox> area, float volume, int radius) {
     public static final double DEFAULT_RANGE = 64;
+    /**
+     * Physical acoustic streaming horizon (blocks) for unconstrained speakers when CMS's spatial
+     * acoustics engine computes continuous ISO 9613-2 distance & obstacle attenuation.
+     */
+    public static final double PHYSICAL_REACH = 256;
     /** Listeners are dropped this far outside the range; the gap keeps the edge from flapping. */
     public static final double DROP_MARGIN = 8;
     public static final EmitterRange DEFAULT = new EmitterRange(Optional.empty(), 1);
@@ -65,6 +70,19 @@ public record EmitterRange(Optional<BoundingBox> area, float volume, int radius)
     public boolean inRange(BlockPos emitter, Vec3 origin, Vec3 listener, double margin) {
         return areaAt(emitter).map(box -> box.inflate(margin).contains(listener))
                 .orElseGet(() -> listener.distanceTo(origin) <= reach() + margin);
+    }
+
+    /**
+     * Streaming range check that honors explicit {@code area} boxes (Range Quill) and explicit {@code radius}
+     * (outdoor broadcast towers), while allowing unconstrained default speakers/emitters to stream out to
+     * {@link #PHYSICAL_REACH} so physical distance falloff & obstacle occlusion never hit an artificial 64-block wall.
+     */
+    public boolean streamHears(Level level, BlockPos emitter, Vec3 origin, Vec3 listener, double margin) {
+        if (area.isPresent() || radius > 0) {
+            return hears(level, emitter, origin, listener, margin);
+        }
+        Vec3 local = SableCompat.toBlockSpace(level, emitter, listener);
+        return local.distanceTo(origin) <= PHYSICAL_REACH + margin;
     }
 
     public float gain(BlockPos emitter, Vec3 origin, Vec3 listener) {

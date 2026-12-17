@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.LongSupplier;
 import javax.sound.sampled.AudioFormat;
 
 import org.haruyq.createmediasystems.stream.Streams;
@@ -51,6 +52,7 @@ final class VlcAudio {
     final Equalizer equalizer = new Equalizer();
     /** The player's taps, offered what it plays as heard, after its tone. */
     private final MediaTaps taps;
+    private final LongSupplier clockMicros;
     volatile long lastSamples;
     /** Held by the player: VLC calls them as long as it plays, so they must outlive no reference. */
     final Vlc.AudioPlay play = (opaque, samples, count, pts) -> play(samples, count, pts);
@@ -62,6 +64,9 @@ final class VlcAudio {
      */
     private long anchorDevice;
     private long anchorVlc;
+    /** Shared spatial mixer clock anchor across every stream of this player (LEFT / RIGHT / MIX stay 0-sample locked). */
+    private long spatialAnchorFrame = Long.MIN_VALUE;
+    private long spatialAnchorVlc;
     /**
      * VLC's audio as one seamless run: when its current run of samples started (VLC's clock, µs) and how many have
      * come since; on VLC's audio thread.
@@ -70,7 +75,12 @@ final class VlcAudio {
     private long runSamples;
 
     VlcAudio(MediaTaps taps) {
+        this(taps, () -> Vlc.LIB.libvlc_clock());
+    }
+
+    VlcAudio(MediaTaps taps, LongSupplier clockMicros) {
         this.taps = taps;
+        this.clockMicros = clockMicros;
     }
 
     /** Whether a stream from {@link #open} has played all it was given (the player waits for that before EOF). */
@@ -110,6 +120,28 @@ final class VlcAudio {
             anchorVlc = Vlc.LIB.libvlc_clock() + nowAndLatency[1] / 1000;
         }
         return anchorVlc + (device - anchorDevice) / 1000;
+    }
+
+    /**
+     * Maps a spatial mixer sample position ({@code masterFrame + queuedFrames}) onto VLC's clock (µs) using
+     * one shared anchor for every channel of this player, keeping L/R stereo phase-locked to 0 samples even
+     * when one speaker loads late or resumes from virtualization.
+     */
+    synchronized long onSpatialVlcClock(long masterFrame, long queuedFrames, long outputLatencyMicros) {
+        long liveNow = clockMicros.getAsLong() + outputLatencyMicros;
+        if (spatialAnchorFrame == Long.MIN_VALUE) {
+            spatialAnchorFrame = masterFrame;
+            spatialAnchorVlc = liveNow;
+        } else {
+            long mappedNow = spatialAnchorVlc + (masterFrame - spatialAnchorFrame) * 1_000_000L / Pcm.RATE;
+            // Re-anchor all channels together only if audio device clock drifted > 60 ms (e.g., pause/lag stall)
+            if (Math.abs(mappedNow - liveNow) > 60_000L) {
+                spatialAnchorFrame = masterFrame;
+                spatialAnchorVlc = liveNow;
+            }
+        }
+        long playFrame = masterFrame + queuedFrames;
+        return spatialAnchorVlc + (playFrame - spatialAnchorFrame) * 1_000_000L / Pcm.RATE;
     }
 
     private void play(Pointer samples, int sampleCount, long pts) {
@@ -167,6 +199,29 @@ final class VlcAudio {
         /** The OpenAL source it plays on and when that starts (device clock, ns; 0 if it can't tell); see attach. */
         private int source;
         private long startAt;
+        /** When > 0, pulled directly by SpatialAudioMixer with this pipeline lead time (microseconds). */
+        private volatile long spatialLeadMicros = -1;
+        private volatile long spatialMasterFrame = Long.MIN_VALUE;
+        private volatile long spatialQueuedFrames;
+        private volatile long spatialOutputLatencyMicros;
+
+        @Override
+        public void setSpatialLeadMicros(long leadMicros) {
+            this.spatialLeadMicros = leadMicros;
+        }
+
+        @Override
+        public void setSpatialClock(long masterFrame, long queuedFrames, long outputLatencyMicros) {
+            this.spatialMasterFrame = masterFrame;
+            this.spatialQueuedFrames = queuedFrames;
+            this.spatialOutputLatencyMicros = outputLatencyMicros;
+            this.spatialLeadMicros = outputLatencyMicros + queuedFrames * 1_000_000L / Pcm.RATE;
+        }
+
+        @Override
+        public void onSpatialVirtualized() {
+            clear();
+        }
 
         private record Chunk(byte[] pcm, long pts) {
         }
@@ -261,6 +316,21 @@ final class VlcAudio {
          */
         @Override
         public ByteBuffer read(int size) {
+            long master = spatialMasterFrame;
+            long lead = spatialLeadMicros;
+            if (master != Long.MIN_VALUE || lead >= 0) {
+                int chunkSize = size > 0 ? Math.min(size, CHUNK_BYTES) & ~1 : CHUNK_BYTES;
+                ByteBuffer out = ByteBuffer.allocateDirect(chunkSize);
+                if (closed) {
+                    return out.flip();
+                }
+                long playsAt = master != Long.MIN_VALUE
+                        ? audio.onSpatialVlcClock(master, spatialQueuedFrames, spatialOutputLatencyMicros)
+                        : audio.clockMicros.getAsLong() + lead;
+                // Sample-exact alignment: never tolerate up to 1s stale lag across stereo channels!
+                fill(out, playsAt, true);
+                return out.clear();
+            }
             ByteBuffer out = ByteBuffer.allocateDirect(CHUNK_BYTES);
             if (closed) {
                 return out.flip();

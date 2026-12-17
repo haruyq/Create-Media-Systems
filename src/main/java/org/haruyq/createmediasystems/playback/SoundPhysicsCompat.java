@@ -5,6 +5,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
 import org.haruyq.createmediasystems.stream.StreamFeature;
 
 import org.jetbrains.annotations.Nullable;
@@ -68,7 +69,7 @@ public final class SoundPhysicsCompat {
     }
 
     static boolean available() {
-        return PROCESS_SOUND != null && !failed;
+        return !SpatialAudioClient.isActive() && PROCESS_SOUND != null && !failed;
     }
 
     /**

@@ -3,6 +3,7 @@ package org.haruyq.createmediasystems.mod;
 import java.util.List;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.audio.SpatialAudioClient;
 import org.haruyq.createmediasystems.blocks.audio.AudioClient;
 import org.haruyq.createmediasystems.blocks.broadcast.client.BroadcastClient;
 import org.haruyq.createmediasystems.blocks.boombox.zsrs81bt.client.BoomboxClient;
@@ -93,6 +94,7 @@ public final class CreateMediaSystemsClient {
         TabSections.register();
         WorldEvents.register();
         BlockMeshCache.register(modBus);
+        SpatialAudioClient.register(modBus);
         PointLights.register(modBus);
         modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new PonderPlugin() {
             @Override

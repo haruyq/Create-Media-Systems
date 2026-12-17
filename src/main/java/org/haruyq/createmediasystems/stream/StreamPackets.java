@@ -8,6 +8,7 @@ import org.haruyq.createmediasystems.blocks.radio.RadioPackets;
 import java.util.Optional;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.audio.AcousticProbe;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +39,9 @@ public final class StreamPackets {
         void sync(SyncAtBlock payload);
 
         void stop(StopAtBlock payload);
+
+        default void occlusion(OcclusionAtBlock payload) {
+        }
     }
 
     public static void client(Client handler) {
@@ -232,6 +236,84 @@ public final class StreamPackets {
         }
     }
 
+    /** Compact wire form of {@link AcousticProbe.PathResult} for speakers outside client render distance. */
+    public record PathOcclusion(
+            float directLow, float directMid, float directHigh,
+            float portalLow, float portalMid, float portalHigh,
+            float portalDirX, float portalDirY, float portalDirZ,
+            float portalExtraDelaySec, float occlusionFactor
+    ) {
+        public static final PathOcclusion BLOCKED = from(AcousticProbe.PathResult.BLOCKED);
+        public static final StreamCodec<ByteBuf, PathOcclusion> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeFloat(p.directLow);
+                    buf.writeFloat(p.directMid);
+                    buf.writeFloat(p.directHigh);
+                    buf.writeFloat(p.portalLow);
+                    buf.writeFloat(p.portalMid);
+                    buf.writeFloat(p.portalHigh);
+                    buf.writeFloat(p.portalDirX);
+                    buf.writeFloat(p.portalDirY);
+                    buf.writeFloat(p.portalDirZ);
+                    buf.writeFloat(p.portalExtraDelaySec);
+                    buf.writeFloat(p.occlusionFactor);
+                },
+                buf -> new PathOcclusion(
+                        buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                        buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                        buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                        buf.readFloat(), buf.readFloat()
+                )
+        );
+
+        public static PathOcclusion from(AcousticProbe.PathResult r) {
+            return new PathOcclusion(
+                    r.directLow(), r.directMid(), r.directHigh(),
+                    r.portalLow(), r.portalMid(), r.portalHigh(),
+                    r.portalDirX(), r.portalDirY(), r.portalDirZ(),
+                    r.portalExtraDelaySec(), r.occlusionFactor()
+            );
+        }
+
+        public AcousticProbe.PathResult toPathResult() {
+            return new AcousticProbe.PathResult(
+                    directLow, directMid, directHigh,
+                    portalLow, portalMid, portalHigh,
+                    portalDirX, portalDirY, portalDirZ,
+                    portalExtraDelaySec, occlusionFactor
+            );
+        }
+
+        public boolean approxEquals(@Nullable PathOcclusion other) {
+            if (other == null) return false;
+            return Math.abs(directLow - other.directLow) < 0.02f
+                    && Math.abs(directMid - other.directMid) < 0.02f
+                    && Math.abs(directHigh - other.directHigh) < 0.02f
+                    && Math.abs(portalLow - other.portalLow) < 0.02f
+                    && Math.abs(portalMid - other.portalMid) < 0.02f
+                    && Math.abs(occlusionFactor - other.occlusionFactor) < 0.03f;
+        }
+    }
+
+    /**
+     * Server → client: authoritative 3-band occlusion & portal attenuation computed in ServerLevel
+     * when a speaker or its path extends near/past the player's client render distance, so placed walls
+     * in client-unloaded chunks never become acoustically transparent.
+     */
+    public record OcclusionAtBlock(BlockPos pos, BlockPos source, PathOcclusion occlusion) implements CustomPacketPayload {
+        public static final Type<OcclusionAtBlock> TYPE = new Type<>(CreateMediaSystems.id("occlusion_at_block"));
+        public static final StreamCodec<ByteBuf, OcclusionAtBlock> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, OcclusionAtBlock::pos,
+                BlockPos.STREAM_CODEC, OcclusionAtBlock::source,
+                PathOcclusion.CODEC, OcclusionAtBlock::occlusion,
+                OcclusionAtBlock::new);
+
+        @Override
+        public Type<OcclusionAtBlock> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Client → server: {@code downloaded} (0..1) of the video {@code url} the source at {@code pos} plays is kept on
      * that client (see VideoSource#downloaded).
@@ -255,6 +337,7 @@ public final class StreamPackets {
         registrar.playToClient(RetuneAtBlock.TYPE, RetuneAtBlock.CODEC, (payload, context) -> client.retune(payload));
         registrar.playToClient(SyncAtBlock.TYPE, SyncAtBlock.CODEC, (payload, context) -> client.sync(payload));
         registrar.playToClient(StopAtBlock.TYPE, StopAtBlock.CODEC, (payload, context) -> client.stop(payload));
+        registrar.playToClient(OcclusionAtBlock.TYPE, OcclusionAtBlock.CODEC, (payload, context) -> client.occlusion(payload));
         registrar.playToServer(Started.TYPE, Started.CODEC,
                 (payload, context) -> Streams.started((ServerPlayer) context.player(), payload.target(), payload.duration()));
         registrar.playToServer(DownloadedAtBlock.TYPE, DownloadedAtBlock.CODEC,

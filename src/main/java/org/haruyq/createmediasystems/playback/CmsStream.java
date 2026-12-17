@@ -33,6 +33,23 @@ public interface CmsStream extends AudioStream {
         return false;
     }
 
+    /** Configures direct spatial mixer lead time (µs) when pulled by SpatialStreamFeeder instead of OpenAL. */
+    default void setSpatialLeadMicros(long leadMicros) {
+    }
+
+    /**
+     * Supplies the exact shared spatial master clock position ({@code masterFrame} currently rendering,
+     * {@code queuedFrames} buffered ahead in this stream's FIFO, and {@code outputLatencyMicros}) so every
+     * channel of one playback (LEFT / RIGHT / MIX) stays sample-locked even across late joins or virtualization.
+     */
+    default void setSpatialClock(long masterFrame, long queuedFrames, long outputLatencyMicros) {
+        setSpatialLeadMicros(outputLatencyMicros + queuedFrames * 1_000_000L / Pcm.RATE);
+    }
+
+    /** Called when Tier 0 virtualization pauses pulling this stream so stale buffered audio is discarded. */
+    default void onSpatialVirtualized() {
+    }
+
     /** A stream that changes the samples of {@code source} (a decorator): timed as that one is. */
     abstract class Wrapper implements CmsStream {
         protected final AudioStream source;
@@ -64,6 +81,27 @@ public interface CmsStream extends AudioStream {
         @Override
         public boolean advancesWhilePaused() {
             return source instanceof CmsStream cms && cms.advancesWhilePaused();
+        }
+
+        @Override
+        public void setSpatialLeadMicros(long leadMicros) {
+            if (source instanceof CmsStream cms) {
+                cms.setSpatialLeadMicros(leadMicros);
+            }
+        }
+
+        @Override
+        public void setSpatialClock(long masterFrame, long queuedFrames, long outputLatencyMicros) {
+            if (source instanceof CmsStream cms) {
+                cms.setSpatialClock(masterFrame, queuedFrames, outputLatencyMicros);
+            }
+        }
+
+        @Override
+        public void onSpatialVirtualized() {
+            if (source instanceof CmsStream cms) {
+                cms.onSpatialVirtualized();
+            }
         }
 
         @Override
