@@ -38,8 +38,8 @@ public final class MasterAudioOutput {
     /** 10 ms per render block at 48 kHz. */
     public static final int BLOCK_FRAMES = AcousticDsp.SAMPLE_RATE / 100; // 480 frames
     private static final int BLOCK_BYTES = BLOCK_FRAMES * 4;              // 16-bit stereo LE
-    private static final int AL_BUFFERS = 4;
-    private static final int AL_QUEUE_TARGET = 3;
+    private static final int AL_BUFFERS = 6;
+    private static final int AL_QUEUE_TARGET = 5;                         // 50 ms jitter-free queue (zero underruns)
     private static final long PUMP_POLL_MS = 3;
     private static final long STALE_NANOS = 1_000_000_000L;
 

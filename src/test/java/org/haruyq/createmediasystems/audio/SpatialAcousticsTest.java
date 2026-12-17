@@ -589,6 +589,71 @@ final class SpatialAcousticsTest {
         src.close();
     }
 
+    @Test
+    void hifiStereoPairFrequencyFlatnessAndLowThd() {
+        // Standing 8 blocks in front of a stereo L/R PA speaker pair (4m apart, slightly off-axis):
+        // Verify bit-transparent flat response across 200 Hz, 2.2 kHz (no ITD comb notch!), 10 kHz, and 16 kHz,
+        // and verify ultra-low THD (< 0.2%) at normal playback level!
+        double[] freqs = { 200.0, 2200.0, 10_000.0, 16_000.0 };
+        double[] amps = new double[freqs.length];
+        for (int fIdx = 0; fIdx < freqs.length; fIdx++) {
+            double f = freqs[fIdx];
+            SpatialAudioMixer mixer = new SpatialAudioMixer();
+            mixer.configure(16, 4, false, 40f, 0f);
+            mixer.setListenerPose(new Vec3(0, 1.7, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0));
+            mixer.setAcousticSnapshot(new Snapshot(Vec3.ZERO, RoomProfile.OUTDOOR, new AcousticProbe.EarlyTap[0], 0));
+
+            final double[] ph = {0.0};
+            AudioSourceNode src = AudioSourceNode.callback((interleaved, frames) -> {
+                double step = 2.0 * Math.PI * f / AcousticDsp.SAMPLE_RATE;
+                for (int i = 0; i < frames; i++) {
+                    float v = (float) Math.sin(ph[0]) * 0.45f;
+                    ph[0] += step;
+                    interleaved[i * 2] = v;
+                    interleaved[i * 2 + 1] = v;
+                }
+                return frames;
+            });
+            // Stereo PA pair 8 blocks ahead, ±2.5 blocks left/right, facing listener (+Z)
+            mixer.addSpeaker(src, new Vec3(-2.5, 1.7, -8.0), new Vec3(0, 0, 1), Directivity.PA_SPEAKER,
+                    Speakers.Channel.LEFT, SoundSource.RECORDS, 0.8f, 64f, false, false, true);
+            mixer.addSpeaker(src, new Vec3(2.5, 1.7, -8.0), new Vec3(0, 0, 1), Directivity.PA_SPEAKER,
+                    Speakers.Channel.RIGHT, SoundSource.RECORDS, 0.8f, 64f, false, false, true);
+            mixer.updateSchedule(null, true);
+
+            int block = MasterAudioOutput.BLOCK_FRAMES;
+            float[] outL = new float[block], outR = new float[block];
+            float[] mono = new float[block * 20];
+            int idx = 0;
+            for (int b = 0; b < 30; b++) {
+                mixer.renderBlock(outL, outR, block);
+                if (b >= 10) {
+                    for (int i = 0; i < block; i++) {
+                        mono[idx++] = 0.5f * (outL[i] + outR[i]);
+                    }
+                }
+            }
+            amps[fIdx] = goertzel(mono, idx, f);
+            if (fIdx == 1) { // Measure 2nd & 3rd harmonic THD at 2.2 kHz
+                double h2 = goertzel(mono, idx, f * 2.0);
+                double h3 = goertzel(mono, idx, f * 3.0);
+                double thd = Math.hypot(h2, h3) / Math.max(1e-9, amps[fIdx]);
+                System.out.printf("Hi-Fi stereo pair THD @ 2.2 kHz: %.5f%%%n", thd * 100.0);
+                assertTrue(thd < 0.002, "Normal stereo playback must be distortion-free (THD=" + thd + ")");
+            }
+            src.close();
+        }
+        double ref = amps[0];
+        double db2k2 = 20.0 * Math.log10(amps[1] / ref);
+        double db10k = 20.0 * Math.log10(amps[2] / ref);
+        double db16k = 20.0 * Math.log10(amps[3] / ref);
+        System.out.printf("Hi-Fi stereo pair response rel 200Hz: 2.2kHz=%+.2fdB, 10kHz=%+.2fdB, 16kHz=%+.2fdB%n",
+                db2k2, db10k, db16k);
+        assertTrue(Math.abs(db2k2) < 0.5, "2.2 kHz must have zero ITD comb notch: " + db2k2 + " dB");
+        assertTrue(Math.abs(db10k) < 0.5, "10 kHz must stay flat: " + db10k + " dB");
+        assertTrue(Math.abs(db16k) < 0.5, "16 kHz must stay bit-transparent flat: " + db16k + " dB");
+    }
+
     private static double goertzel(float[] samples, int count, double freqHz) {
         double cos = 0, sin = 0;
         double step = 2.0 * Math.PI * freqHz / AcousticDsp.SAMPLE_RATE;

@@ -40,9 +40,6 @@ public final class SpatialAudioMixer {
     private static final int TOTAL_VOICE_SLOTS = MAX_INDIVIDUAL_VOICES_LIMIT + MAX_CLUSTER_VOICES;
     private static final float CULL_GAIN_THRESHOLD = 0.001f;       // -60 dB (Tier 1)
     private static final float VIRTUALIZE_GAIN_THRESHOLD = 0.00025f; // -72 dB (Tier 0)
-    private static final float MAX_ITD_SAMPLES = 18.0f;            // +/- 0.375 ms natural head width at 48 kHz
-    private static final int ITD_RING = 64;
-    private static final int ITD_MASK = ITD_RING - 1;
     /** Pitch-free delay crossfade duration (~48 ms) used only when optional propagation delay is enabled. */
     private static final int DELAY_XFADE_SAMPLES = 2304;
     /** Precomputed 257-entry equal-power pan LUT (exact to < 0.002 dB, ~25x faster than Math.sin/cos per sample). */
@@ -187,12 +184,9 @@ public final class SpatialAudioMixer {
         int portalDelayXfadePos = DELAY_XFADE_SAMPLES;
         float portalCutoffHz = 2400f, targetPortalCutoffHz = 2400f;
 
-        // Per-voice lightweight filters & 64-sample ITD micro-delay ring
+        // Per-voice lightweight occlusion & portal diffraction filters
         final AcousticDsp.OnePoleLowpass directLp = new AcousticDsp.OnePoleLowpass();
-        final AcousticDsp.OnePoleLowpass farEarShadow = new AcousticDsp.OnePoleLowpass();
         final AcousticDsp.OnePoleLowpass portalLp = new AcousticDsp.OnePoleLowpass();
-        final float[] itdRing = new float[ITD_RING];
-        int itdWrite;
 
         void assign(VoiceTarget t, boolean fresh) {
             this.active = true;
@@ -228,10 +222,7 @@ public final class SpatialAudioMixer {
                 this.portalDelayXfadePos = DELAY_XFADE_SAMPLES;
                 this.portalCutoffHz = t.portalCutoffHz;
                 this.directLp.reset();
-                this.farEarShadow.reset();
                 this.portalLp.reset();
-                Arrays.fill(itdRing, 0f);
-                itdWrite = 0;
             } else {
                 // Only update fixed delay taps via pitch-free crossfade when distance shifted > ~1.5 ms
                 if (this.delayXfadePos >= DELAY_XFADE_SAMPLES && Math.abs(t.delaySamples - this.delaySamples) > 72f) {
@@ -547,8 +538,10 @@ public final class SpatialAudioMixer {
                 continue;
             }
 
-            // Natural distance air absorption (high frequencies roll off smoothly over 30-120 blocks)
-            float airCutoff = Math.clamp(20_000f / (1.0f + dist * 0.032f), 1400f, 20_000f);
+            // Gentle air absorption ONLY past 24 blocks so close/mid-field music stays 100% full-bandwidth hi-fi!
+            float airCutoff = dist <= 24f
+                    ? 20_000f
+                    : Math.clamp(20_000f / (1.0f + (dist - 24f) * 0.018f), 2800f, 20_000f);
             audible.add(new Candidate(sp, dist, preGain, preGain, dirCutoff, airCutoff, toSpNorm));
         }
 
@@ -857,9 +850,6 @@ public final class SpatialAudioMixer {
             if (!v.active || v.source == null) continue;
             v.directLp.setCutoff(v.targetDirectCutoffHz);
             v.portalLp.setCutoff(v.targetPortalCutoffHz);
-            // Far-ear head shadow cutoff (~2.6 kHz on fully contralateral side)
-            float farCutoff = 20_000f - 17_000f * Math.abs(v.targetPan) * (1.0f - v.targetSpread);
-            v.farEarShadow.setCutoff(Math.max(2600f, farCutoff));
 
             boolean hasPortal = v.portalGain > 1e-4f || v.targetPortalGain > 1e-4f;
             boolean hasWet = v.earlySend > 1e-4f || v.targetEarlySend > 1e-4f
@@ -886,29 +876,15 @@ public final class SpatialAudioMixer {
                 }
                 float shaped = v.directLp.process(raw);
 
-                // Binaural ITD + ILD + far-ear head shadow (equal-power pan via LUT)
+                // Phase-pure equal-power stereo panning (zero cross-ear ITD comb-filtering on stereo L/R speaker pairs!)
                 float effPan = v.pan * (1.0f - 0.65f * v.spread);
                 int panIdx = Math.clamp((int) ((effPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
                 float panL = PAN_COS[panIdx];
                 float panR = PAN_SIN[panIdx];
 
-                // Write shaped sample into 64-sample ITD micro-delay ring
-                v.itdRing[v.itdWrite] = shaped;
-                int itdOffset = Math.round(Math.abs(effPan) * MAX_ITD_SAMPLES);
-                int delayedIdx = (v.itdWrite - itdOffset) & ITD_MASK;
-                float farSample = v.farEarShadow.process(v.itdRing[delayedIdx]);
-                v.itdWrite = (v.itdWrite + 1) & ITD_MASK;
-
-                float sampleL, sampleR;
-                if (effPan >= 0f) {
-                    // Sound on right: left ear is shadowed & delayed by ITD
-                    sampleL = farSample * panL * v.gain;
-                    sampleR = shaped * panR * v.gain;
-                } else {
-                    // Sound on left: right ear is shadowed & delayed by ITD
-                    sampleL = shaped * panL * v.gain;
-                    sampleR = farSample * panR * v.gain;
-                }
+                float g = shaped * v.gain;
+                float sampleL = g * panL;
+                float sampleR = g * panR;
 
                 // Doorway / corridor portal diffraction secondary path (pitch-free crossfaded delay)
                 if (hasPortal) {
@@ -965,7 +941,7 @@ public final class SpatialAudioMixer {
      */
     private static void normalizePerSourceHeadroom(List<VoiceTarget> targets) {
         if (targets.size() <= 1) return;
-        final float maxPerSourceAmplitude = 1.15f;
+        final float maxPerSourceAmplitude = 0.90f;
         Map<AudioSourceNode, double[]> sumBySource = new IdentityHashMap<>();
         for (VoiceTarget t : targets) {
             double[] acc = sumBySource.computeIfAbsent(t.source(), k -> new double[2]); // [0]=powerSum, [1]=ampSum

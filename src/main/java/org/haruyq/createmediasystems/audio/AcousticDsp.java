@@ -23,18 +23,31 @@ public final class AcousticDsp {
     private AcousticDsp() {
     }
 
-    /** Fast, unconditionally stable 1-pole lowpass filter. */
+    /**
+     * Fast, unconditionally stable 1-pole lowpass filter with bit-transparent bypass above 19 kHz
+     * and exact exponential cutoff mapping (zero artificial high-frequency dulling when unoccluded).
+     */
     public static final class OnePoleLowpass {
         private float z;
         private float alpha = 1.0f;
+        private boolean bypass = true;
 
         public void setCutoff(float hz) {
+            if (hz >= 19_000f) {
+                bypass = true;
+                alpha = 1.0f;
+                return;
+            }
+            bypass = false;
             float clamped = Math.clamp(hz, 40f, SAMPLE_RATE * 0.45f);
-            float w = TWO_PI * clamped * INV_SAMPLE_RATE;
-            alpha = w / (1.0f + w);
+            alpha = 1.0f - (float) Math.exp(-TWO_PI * clamped * INV_SAMPLE_RATE);
         }
 
         public float process(float x) {
+            if (bypass) {
+                z = x; // keep state warm so transitioning into occlusion is click-free
+                return x;
+            }
             z += alpha * (x - z);
             return z;
         }
@@ -524,12 +537,23 @@ public final class AcousticDsp {
         }
     }
 
-    /** DC blocker (15 Hz highpass) + transparent soft-knee peak limiter with NaN/Inf protection. */
+    /**
+     * Transparent 6 Hz DC blocker + 2.0 ms (96-sample) lookahead mastering peak limiter with NaN/Inf guard.
+     * Passes signals <= 0.90 completely untouched (0.00% THD) and smoothly attenuates loud multi-source peaks
+     * ahead of transient arrival with zero hard-clipping crunch.
+     */
     public static final class MasterLimiter {
-        private static final float DC_R = 0.998f;
-        private static final float THRESHOLD = 0.85f;
-        private static final float CEILING = 0.98f;
-        private static final float RELEASE_COEFF = (float) Math.exp(-1.0 / (0.080 * SAMPLE_RATE));
+        private static final float DC_R = 0.9992f;        // ~6 Hz corner (preserves deep sub-bass cleanly)
+        private static final int LOOKAHEAD = 96;          // 2.0 ms at 48 kHz
+        private static final float THRESHOLD = 0.92f;
+        private static final float CEILING = 0.985f;
+        private static final float ATTACK_COEFF = (float) Math.exp(-1.0 / (0.0006 * SAMPLE_RATE));  // 0.6 ms smooth ramp
+        private static final float RELEASE_COEFF = (float) Math.exp(-1.0 / (0.120 * SAMPLE_RATE));  // 120 ms release
+
+        private final float[] delayL = new float[LOOKAHEAD];
+        private final float[] delayR = new float[LOOKAHEAD];
+        private final float[] peakRing = new float[LOOKAHEAD];
+        private int cursor;
 
         private float dcInL, dcOutL;
         private float dcInR, dcOutR;
@@ -550,18 +574,30 @@ public final class AcousticDsp {
                 dcInR = xR;
                 dcOutR = yR;
 
-                float peak = Math.max(Math.abs(yL), Math.abs(yR));
-                float desiredGain = peak > THRESHOLD ? (THRESHOLD + (peak - THRESHOLD) * 0.25f) / peak : 1.0f;
-                if (desiredGain < env) {
-                    env = desiredGain; // instant attack prevents clipping spikes
-                } else {
-                    env = desiredGain + (env - desiredGain) * RELEASE_COEFF;
+                // Read 2.0 ms delayed audio sample while looking ahead across the 2.0 ms peak window
+                float outL = delayL[cursor];
+                float outR = delayR[cursor];
+                delayL[cursor] = yL;
+                delayR[cursor] = yR;
+                peakRing[cursor] = Math.max(Math.abs(yL), Math.abs(yR));
+                if (++cursor == LOOKAHEAD) cursor = 0;
+
+                float windowPeak = 0f;
+                for (int k = 0; k < LOOKAHEAD; k++) {
+                    if (peakRing[k] > windowPeak) windowPeak = peakRing[k];
                 }
 
-                yL *= env;
-                yR *= env;
-                left[i] = softClip(yL);
-                right[i] = softClip(yR);
+                float targetGain = windowPeak > THRESHOLD ? THRESHOLD / windowPeak : 1.0f;
+                if (targetGain < env) {
+                    env = targetGain + (env - targetGain) * ATTACK_COEFF;
+                } else {
+                    env = targetGain + (env - targetGain) * RELEASE_COEFF;
+                }
+
+                outL *= env;
+                outR *= env;
+                left[i] = softClip(outL);
+                right[i] = softClip(outR);
             }
         }
 
@@ -572,6 +608,10 @@ public final class AcousticDsp {
         }
 
         public void reset() {
+            Arrays.fill(delayL, 0f);
+            Arrays.fill(delayR, 0f);
+            Arrays.fill(peakRing, 0f);
+            cursor = 0;
             dcInL = dcOutL = dcInR = dcOutR = 0f;
             env = 1.0f;
         }

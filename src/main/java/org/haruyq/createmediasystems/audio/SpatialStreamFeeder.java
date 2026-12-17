@@ -24,15 +24,15 @@ import net.minecraft.client.sounds.AudioStream;
  * fully soundproofed automatically pause pulling until a listener approaches.</p>
  */
 public final class SpatialStreamFeeder {
-    /** Target FIFO queue depth (~60 ms at 48 kHz) balancing resilience against low video-sync latency. */
-    private static final int TARGET_QUEUE_FRAMES = 2880;
+    /** Target FIFO queue depth (~90 ms at 48 kHz) resilient against Windows 15.6 ms timer sleep jitter. */
+    private static final int TARGET_QUEUE_FRAMES = 4320;
     /** Chunk read size (~20 ms mono = 1920 bytes, stereo = 3840 bytes). */
     private static final int CHUNK_FRAMES = 960;
-    /** Master output sink queue latency (3x10ms OpenAL buffers = 30 ms; DirectLine = 15 ms). */
-    private static final long OPENAL_LATENCY_MICROS = 30_000L;
+    /** Master output sink queue latency (5x10ms OpenAL buffers = 50 ms; DirectLine = 15 ms). */
+    private static final long OPENAL_LATENCY_MICROS = 50_000L;
     private static final long DIRECT_LINE_LATENCY_MICROS = 15_000L;
     /** Maximum chunks pumped per wake cycle so newly resumed streams fill smoothly on the first wakeup. */
-    private static final int MAX_CHUNKS_PER_PUMP = 3;
+    private static final int MAX_CHUNKS_PER_PUMP = 5;
 
     public static final class Session {
         final StreamSound sound;
