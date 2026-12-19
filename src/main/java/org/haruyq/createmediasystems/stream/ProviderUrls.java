@@ -5,11 +5,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** The pages the API resolves to their media (see CMS-API); does not grant access outside the server allow-list. */
+/** The pages CMS resolves to their media on each client; does not grant access outside the server allow-list. */
 public final class ProviderUrls {
     private static final Pattern CCTV = Pattern.compile("(?:[a-z0-9-]+\\.)*(?:cctv\\.com|cntv\\.cn|cntv\\.com)");
     private static final Set<String> BILIBILI = Set.of("bilibili.com", "www.bilibili.com", "m.bilibili.com");
-    /** The TVer URLs the API resolves; keep in step with its tver.py. */
+    /** The TVer URLs CMS's built-in client resolver handles (see TverResolver). */
     private static final Pattern TVER = Pattern.compile(
             "https?://(?:www\\.)?tver\\.jp/(?:episodes?/ep[a-zA-Z0-9]+|live/(ntv|ex|tbs|tx|cx|(?:simul|special)/le[a-zA-Z0-9]+))/*(?:[?#].*)?");
 

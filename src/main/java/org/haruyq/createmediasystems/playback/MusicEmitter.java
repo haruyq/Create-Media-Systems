@@ -69,11 +69,6 @@ public interface MusicEmitter {
     /** How many emitters of its kind play at once here, the nearest first. */
     int cap();
 
-    /** Whether its link streams from the API even where the native player could play it. */
-    default boolean viaApi() {
-        return false;
-    }
-
     /** How much of its sound reaches {@code distance} blocks away: half at {@code half}, and less on. */
     static double falloff(double distance, double half) {
         double d = Math.max(0, distance) / half;

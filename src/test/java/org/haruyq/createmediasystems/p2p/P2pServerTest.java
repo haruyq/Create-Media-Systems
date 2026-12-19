@@ -7,8 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,198 +15,170 @@ import org.junit.jupiter.api.Test;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** The server's side of hosting, joining and leaving, with the API's answers held back to come when each test says. */
+/** The server's NeoForge-native P2P room manager and signaling router. */
 class P2pServerTest {
     static final UUID HOST = P2pTest.HOST;
     static final UUID VIEWER = P2pTest.VIEWER;
+    static final String HOST_CAND = "candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host generation 0";
+    static final String RELAY_CAND = "candidate:3 1 udp 41885439 198.51.100.7 3478 typ relay raddr 192.168.1.2 rport 54321";
 
-    record Call(String method, String path, CompletableFuture<P2p.Answer> answer) {
-    }
-
-    final List<Call> calls = new CopyOnWriteArrayList<>();
-    final List<CustomPacketPayload> host = new ArrayList<>();
-    final List<CustomPacketPayload> viewer = new ArrayList<>();
+    final List<CustomPacketPayload> hostOut = new ArrayList<>();
+    final List<CustomPacketPayload> viewerOut = new ArrayList<>();
+    final AtomicLong now = new AtomicLong(1_000_000_000L);
 
     @BeforeEach
-    void api() {
-        P2p.api = (method, path, body) -> {
-            CompletableFuture<P2p.Answer> answer = new CompletableFuture<>();
-            calls.add(new Call(method, path, answer));
-            return answer;
-        };
+    void setup() {
+        P2p.stunUrls = () -> List.of(Protocol.DEFAULT_STUN_URL);
+        P2p.clock = now::get;
+        P2p.start();
     }
 
     @AfterEach
     void reset() {
-        while (!pending().isEmpty()) {
-            calls.forEach(c -> c.answer().complete(new P2p.Answer(204, "")));
-        }
-        P2p.api = (method, path, body) -> CompletableFuture.completedFuture(new P2p.Answer(204, ""));
         P2p.stop();
         P2p.start();
+        P2p.stunUrls = P2pFeature::stunUrls;
+        P2p.clock = System::nanoTime;
     }
 
     @Test
-    void hostingAgainIgnoresTheOldSessionsLeave() {
-        host(1, "session_one_0000");
-        P2p.request(player(HOST, host), new P2p.Request(P2p.Action.HOST, 2, ""), null);
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000"), pending(), "the new room waits for the old one's DELETE");
-        // The API closed the old session for that DELETE; its client says so, with the old request's number.
-        P2p.leave(HOST, 1);
-        answer(1, 204, "");
-        answer(2, 200, ticket("host", HOST, "session_two_0000"));
-        assertEquals(List.of(), pending(), "the new room is kept");
-        assertEquals(2, ((P2p.Ticket) host.getLast()).request());
+    void opensRoomBroadcastsReadyPeersAndForwardsValidSignalsOnly() {
+        P2p.Session hostSession = host(1);
+        assertEquals(List.of(Protocol.DEFAULT_STUN_URL), hostSession.session().stunUrls());
+        long sid = hostSession.session().sessionId();
+
+        P2p.Session viewerSession = join(1);
+        assertEquals(sid, viewerSession.session().sessionId());
+        assertEquals(HOST, viewerSession.session().hostId());
+
+        // Host becomes ready before viewer: sees empty viewers list.
+        P2p.ready(HOST, new P2p.Ready(sid, HOST));
+        assertEquals(new P2p.Peers(sid, HOST, List.of()), hostOut.getLast());
+
+        // Viewer becomes ready: host learns viewer, viewer only learns room is live (never other viewers).
+        P2p.ready(VIEWER, new P2p.Ready(sid, HOST));
+        assertEquals(new P2p.Peers(sid, HOST, List.of(VIEWER)), hostOut.getLast());
+        assertEquals(new P2p.Peers(sid, HOST, List.of()), viewerOut.getLast());
+
+        // Host sends OFFER -> viewer receives it.
+        P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, VIEWER, P2p.SignalKind.OFFER, "v=0\r\n", "", 0));
+        assertEquals(new P2p.ServerSignal(sid, HOST, HOST, P2p.SignalKind.OFFER, "v=0\r\n", "", 0), viewerOut.getLast());
+
+        // Viewer sends ANSWER -> host receives it.
+        P2p.signal(VIEWER, new P2p.ClientSignal(sid, HOST, HOST, P2p.SignalKind.ANSWER, "v=0\r\n", "", 0));
+        assertEquals(new P2p.ServerSignal(sid, HOST, VIEWER, P2p.SignalKind.ANSWER, "v=0\r\n", "", 0), hostOut.getLast());
+
+        // Direct ICE candidate forwarded; relay candidate and wrong-direction messages dropped.
+        int beforeViewer = viewerOut.size();
+        int beforeHost = hostOut.size();
+        P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, VIEWER, P2p.SignalKind.ICE, HOST_CAND, "0", 0));
+        assertEquals(beforeViewer + 1, viewerOut.size());
+        P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, VIEWER, P2p.SignalKind.ICE, RELAY_CAND, "0", 0));
+        assertEquals(beforeViewer + 1, viewerOut.size(), "relay candidate must be dropped");
+        P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, VIEWER, P2p.SignalKind.ANSWER, "v=0\r\n", "", 0));
+        assertEquals(beforeViewer + 1, viewerOut.size(), "host cannot send answer");
+        P2p.signal(VIEWER, new P2p.ClientSignal(sid, HOST, HOST, P2p.SignalKind.OFFER, "v=0\r\n", "", 0));
+        assertEquals(beforeHost, hostOut.size(), "viewer cannot send offer");
+
+        // Viewer cannot signal another viewer.
+        UUID third = new UUID(0, 3);
+        List<CustomPacketPayload> thirdOut = new ArrayList<>();
+        P2p.request(player(third, thirdOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
+        P2p.ready(third, new P2p.Ready(sid, HOST));
+        int beforeThird = thirdOut.size();
+        P2p.signal(VIEWER, new P2p.ClientSignal(sid, HOST, third, P2p.SignalKind.ICE, HOST_CAND, "0", 0));
+        assertEquals(beforeThird, thirdOut.size(), "viewers never signal each other");
     }
 
     @Test
-    void rejoiningTheSameRoomWaitsForTheOldSeatsDelete() {
-        host(1, "session_one_0000");
+    void hostingAgainClosesOldRoomAndIgnoresOldLeave() {
+        P2p.Session first = host(1);
         join(1);
-        answer(1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        join(2);
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000/peers/" + VIEWER), pending());
-        answer(2, 204, "");
-        assertEquals(List.of("POST p2p/sessions/session_one_0000/peers"), pending());
-        answer(3, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertEquals(List.of(), pending());
-        assertEquals(2, ((P2p.Ticket) viewer.getLast()).request());
-        List<CustomPacketPayload> other = new ArrayList<>();
-        P2p.request(player(UUID.randomUUID(), other), new P2p.Request(P2p.Action.JOIN, 1, "Viewer"), VIEWER);
-        assertInstanceOf(P2p.Notice.class, other.getFirst(), "a viewer hosts no room");
-        assertEquals(1, ((P2p.Notice) other.getFirst()).request(), "told which request it was");
+        P2p.Session second = host(2);
+        assertTrue(second.session().sessionId() > first.session().sessionId());
+        assertInstanceOf(P2p.Closed.class, viewerOut.getLast(), "viewer of old room is told it closed");
+        assertEquals(first.session().sessionId(), ((P2p.Closed) viewerOut.getLast()).sessionId());
+
+        // Old leave does not affect the new room.
+        int countBefore = hostOut.size();
+        P2p.leave(HOST, 1);
+        assertEquals(countBefore, hostOut.size(), "old request's leave leaves new room untouched");
+        // Another viewer can still join the new room.
+        P2p.Session rejoined = join(2);
+        assertEquals(second.session().sessionId(), rejoined.session().sessionId());
     }
 
     @Test
     void aHostJoinsAnothersRoomAndKeepsItsOwn() {
-        host(1, "session_one_0000");
-        P2p.request(player(VIEWER, viewer), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-        answer(calls.size() - 1, 200, ticket("host", VIEWER, "session_two_0000").replace("\"host_id\":\"" + HOST, "\"host_id\":\"" + VIEWER));
-        // Each sharing a disc, each watches the other's.
-        join(2);
-        assertEquals(List.of("POST p2p/sessions/session_one_0000/peers"), pending(), "its own room is not closed for it");
-        answer(calls.size() - 1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        P2p.request(player(HOST, host), new P2p.Request(P2p.Action.JOIN, 2, "Viewer"), VIEWER);
-        assertEquals(List.of("POST p2p/sessions/session_two_0000/peers"), pending());
-        answer(calls.size() - 1, 200, ticket("viewer", HOST, "session_two_0000").replace("\"host_id\":\"" + HOST, "\"host_id\":\"" + VIEWER));
-        assertEquals(List.of(1, 2), viewer.stream().map(t -> ((P2p.Ticket) t).request()).toList());
-        assertEquals(List.of(1, 2), host.stream().map(t -> ((P2p.Ticket) t).request()).toList());
-        // Leaving the room it joined is that seat alone; its own room goes with its host's request.
+        P2p.Session hostRoom = host(1);
+        P2p.request(player(VIEWER, viewerOut), new P2p.Request(P2p.Action.HOST, 1, ""), null);
+        P2p.Session viewerRoom = (P2p.Session) viewerOut.getLast();
+
+        // Mutual joining: each hosts their own room and views the other's.
+        P2p.Session viewerInHost = join(2);
+        assertEquals(hostRoom.session().sessionId(), viewerInHost.session().sessionId());
+        P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.JOIN, 2, "Viewer"), VIEWER);
+        P2p.Session hostInViewer = (P2p.Session) hostOut.getLast();
+        assertEquals(viewerRoom.session().sessionId(), hostInViewer.session().sessionId());
+
+        // Leaving joined room leaves own hosted room alive.
         P2p.leave(VIEWER, 2);
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000/peers/" + VIEWER), pending());
-        answer(calls.size() - 1, 204, "");
-        P2p.leave(VIEWER, 1);
-        assertEquals(List.of("DELETE p2p/sessions/session_two_0000"), pending());
-        P2p.logout(HOST);
-        assertTrue(pending().contains("DELETE p2p/sessions/session_one_0000"), "logging out ends every seat");
-    }
+        P2p.ready(HOST, new P2p.Ready(viewerRoom.session().sessionId(), VIEWER));
+        P2p.ready(VIEWER, new P2p.Ready(viewerRoom.session().sessionId(), VIEWER));
+        assertEquals(new P2p.Peers(viewerRoom.session().sessionId(), VIEWER, List.of(HOST)), viewerOut.getLast());
 
-    @Test
-    void aTicketForALeftRequestIsRevokedNotSent() {
-        host(1, "session_one_0000");
-        join(1);
-        P2p.leave(VIEWER, 1);
-        answer(1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000/peers/" + VIEWER), pending());
-        assertEquals(List.of(), viewer);
-        join(2);
-        assertEquals(1, pending().size(), "the next join waits for that DELETE");
-        answer(2, 204, "");
-        assertEquals(List.of("POST p2p/sessions/session_one_0000/peers"), pending());
-    }
-
-    @Test
-    void aJoinWhoseHostLeftIsToldAndRevoked() {
-        UUID third = new UUID(0, 3);
-        List<CustomPacketPayload> other = new ArrayList<>();
-        host(1, "session_one_0000");
-        join(1);
-        P2p.request(player(third, other), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
-        P2p.leave(HOST, 1);
-        answer(1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        answer(2, 404, "{\"detail\":\"Unknown room\"}");
-        assertInstanceOf(P2p.Notice.class, viewer.getFirst());
-        assertInstanceOf(P2p.Notice.class, other.getFirst());
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000", "DELETE p2p/sessions/session_one_0000/peers/" + VIEWER),
-                pending(), "the room and the unused seat are revoked");
-    }
-
-    @Test
-    void aLateFailureOfAReplacedRequestSaysNothing() {
-        host(1, "session_one_0000");
-        join(1);
-        join(2);
-        calls.get(1).answer().completeExceptionally(new RuntimeException("timed out"));
-        assertEquals(List.of(), viewer);
-        answer(2, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertEquals(1, viewer.size());
-        assertEquals(2, ((P2p.Ticket) viewer.getFirst()).request());
-    }
-
-    @Test
-    void loggingOutRevokesWhatComesLateAndReloggingWaitsForIt() {
-        host(1, "session_one_0000");
-        join(1);
+        // Logging out closes own room and leaves joined rooms.
         P2p.logout(VIEWER);
-        answer(1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertEquals(List.of("DELETE p2p/sessions/session_one_0000/peers/" + VIEWER), pending());
-        List<CustomPacketPayload> relogged = new ArrayList<>();
-        P2p.request(player(VIEWER, relogged), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
-        answer(2, 204, "");
-        answer(3, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertEquals(List.of(), viewer);
-        assertInstanceOf(P2p.Ticket.class, relogged.getFirst());
+        assertInstanceOf(P2p.Closed.class, hostOut.getLast());
     }
 
     @Test
-    void stoppingRevokesEveryRoomAndPendingTicket() throws Exception {
-        host(1, "session_one_0000");
+    void rateLimitKicksAbusiveSignaler() {
+        long sid = host(1).session().sessionId();
         join(1);
-        Thread stopping = Thread.ofPlatform().start(P2p::stop);
-        await(() -> pending().contains("DELETE p2p/sessions/session_one_0000"));
-        answer(1, 200, ticket("viewer", VIEWER, "session_one_0000"));
-        assertTrue(pending().contains("DELETE p2p/sessions/session_one_0000/peers/" + VIEWER));
-        assertTrue(stopping.isAlive(), "waits for the revocations");
-        for (int i = 0; i < calls.size(); i++) {
-            calls.get(i).answer().complete(new P2p.Answer(204, ""));
+        P2p.ready(HOST, new P2p.Ready(sid, HOST));
+        P2p.ready(VIEWER, new P2p.Ready(sid, HOST));
+        for (int i = 0; i <= P2p.RATE_MESSAGES; i++) {
+            P2p.signal(VIEWER, new P2p.ClientSignal(sid, HOST, HOST, P2p.SignalKind.ICE, HOST_CAND, "0", 0));
         }
-        stopping.join(5000);
-        assertEquals(List.of(), viewer);
-        host.clear();
-        P2p.request(player(HOST, host), new P2p.Request(P2p.Action.HOST, 2, ""), null);
-        assertInstanceOf(P2p.Notice.class, host.getFirst(), "nothing opens while stopping");
+        assertInstanceOf(P2p.Closed.class, viewerOut.getLast(), "viewer exceeding rate limit is removed");
+        assertEquals(new P2p.Peers(sid, HOST, List.of()), hostOut.getLast(), "host sees kicked viewer removed");
     }
 
-    private void host(int request, String session) {
-        P2p.request(player(HOST, host), new P2p.Request(P2p.Action.HOST, request, ""), null);
-        answer(calls.size() - 1, 200, ticket("host", HOST, session));
+    @Test
+    void usesOverriddenStunUrlsAndAllowsEmptyForLan() {
+        P2p.stunUrls = () -> List.of("stun:custom.example.com:3478", "turn:bad.example.com:3478");
+        P2p.Session custom = host(1);
+        assertEquals(List.of("stun:custom.example.com:3478"), custom.session().stunUrls());
+
+        P2p.stunUrls = List::of;
+        P2p.Session lan = host(2);
+        assertEquals(List.of(), lan.session().stunUrls());
     }
 
-    private void join(int request) {
-        P2p.request(player(VIEWER, viewer), new P2p.Request(P2p.Action.JOIN, request, "Host"), HOST);
+    @Test
+    void stoppingClosesRoomsAndRefusesNewOnes() {
+        long sid = host(1).session().sessionId();
+        join(1);
+        P2p.stop();
+        assertInstanceOf(P2p.Closed.class, viewerOut.getLast());
+        assertEquals(sid, ((P2p.Closed) viewerOut.getLast()).sessionId());
+        hostOut.clear();
+        P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, 2, ""), null);
+        assertInstanceOf(P2p.Notice.class, hostOut.getFirst(), "nothing opens while stopping");
+    }
+
+    private P2p.Session host(int request) {
+        P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, request, ""), null);
+        return (P2p.Session) hostOut.getLast();
+    }
+
+    private P2p.Session join(int request) {
+        P2p.request(player(VIEWER, viewerOut), new P2p.Request(P2p.Action.JOIN, request, "Host"), HOST);
+        return (P2p.Session) viewerOut.getLast();
     }
 
     private static P2p.Player player(UUID id, List<CustomPacketPayload> sent) {
         return new P2p.Player(id, () -> false, sent::add);
-    }
-
-    private void answer(int call, int status, String body) {
-        calls.get(call).answer().complete(new P2p.Answer(status, body));
-    }
-
-    /** The calls not answered yet, as "METHOD path". */
-    private List<String> pending() {
-        return calls.stream().filter(c -> !c.answer().isDone()).map(c -> c.method() + " " + c.path()).toList();
-    }
-
-    private static String ticket(String role, UUID peer, String session) {
-        return P2pTest.ticket(role, peer, "").replace("abcdefgh12345678", session);
-    }
-
-    private static void await(java.util.function.BooleanSupplier condition) throws InterruptedException {
-        for (int i = 0; !condition.getAsBoolean(); i++) {
-            assertTrue(i < 250, "timed out");
-            Thread.sleep(20);
-        }
     }
 }

@@ -1,11 +1,13 @@
 package org.haruyq.createmediasystems.playback;
 
+import java.net.URI;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.api.audio.client.SpatialAudio;
@@ -19,12 +21,12 @@ import org.haruyq.createmediasystems.blocks.broadcast.BroadcastOcclusion;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.createmediasystems.blocks.broadcast.client.BroadcastAudioStream;
 import org.haruyq.createmediasystems.client.ClientConfig;
-import org.haruyq.createmediasystems.client.Reports;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.MediaSource;
 import org.haruyq.createmediasystems.stream.StreamFeature;
 import org.haruyq.createmediasystems.stream.StreamPackets;
 import org.haruyq.createmediasystems.stream.Streams;
+import org.haruyq.createmediasystems.stream.TitleCache;
 import org.haruyq.createmediasystems.stream.Tone;
 
 import org.jetbrains.annotations.Nullable;
@@ -55,6 +57,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class ClientStreams {
     private static final Set<Slot> PLAYING = new LinkedHashSet<>();
+    /** Bounds concurrent local yt-dlp/TVer title lookups when a playlist tooltip misses the server SQLite cache. */
+    private static final Semaphore TITLE_LOOKUPS = new Semaphore(2);
     /**
      * Live range per emitter block and source it plays (one linked to a mixer plays several); RetuneAtBlock updates
      * it without restarting the audio.
@@ -536,6 +540,68 @@ public final class ClientStreams {
                 ClientStreams.occlusion(payload);
             }
         });
+        TitleCache.client(response ->
+                Streams.receiveTitle(response.url(), response.title(), response.found(), response.allowed()));
+        Streams.clientTitles(new Streams.ClientTitles() {
+            @Override
+            public void query(String url) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null && mc.getConnection() != null) {
+                    mc.execute(() -> {
+                        if (mc.getConnection() != null) {
+                            PacketDistributor.sendToServer(new TitleCache.Query(url));
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void report(String url, String title, @Nullable Double duration) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null && mc.getConnection() != null) {
+                    float seconds = duration != null && Double.isFinite(duration) && duration > 0
+                            ? duration.floatValue() : 0f;
+                    mc.execute(() -> {
+                        if (mc.getConnection() != null) {
+                            PacketDistributor.sendToServer(new TitleCache.Report(url, title, seconds));
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void resolve(String url) {
+                Thread.ofVirtual().name("CMS title lookup").start(() -> {
+                    try {
+                        TITLE_LOOKUPS.acquire();
+                        try {
+                            URI uri = URI.create(url);
+                            YtDlp.Metadata meta;
+                            if (TverResolver.matches(uri)) {
+                                meta = TverResolver.metadata(uri);
+                            } else if (CctvLiveResolver.matches(uri)) {
+                                String liveTitle = CctvLiveResolver.title(uri);
+                                meta = liveTitle == null ? null : new YtDlp.Metadata(liveTitle, null);
+                            } else {
+                                meta = YtDlp.metadata(uri);
+                            }
+                            if (meta != null && meta.title() != null && !meta.title().isBlank()) {
+                                Streams.foundTitle(url, meta.title(), meta.duration());
+                            } else {
+                                Streams.titleFailed(url);
+                            }
+                        } finally {
+                            TITLE_LOOKUPS.release();
+                        }
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        Streams.titleFailed(url);
+                    } catch (Exception failed) {
+                        Streams.titleFailed(url);
+                    }
+                });
+            }
+        });
         modBus.addListener((FMLClientSetupEvent event) -> {
             // Loading Vlc downloads it the first time, so its class is first touched on a thread of its own.
             Thread.ofPlatform().daemon().name("CMS VLC loader").start(Vlc::preload);
@@ -549,7 +615,7 @@ public final class ClientStreams {
                 LogUtils.getLogger().info("Sound Physics Remastered found: CMS streams get occlusion and reverb");
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ExtensionUrls.refresh());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> Streams.clearClientTitles());
         NeoForge.EVENT_BUS.addListener(ClientStreams::muteVanillaJukeboxSound);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> {
             GROUPS.forEach((side, group) -> {
@@ -690,15 +756,6 @@ public final class ClientStreams {
         if (side != null) {
             leave(side, payload.pos());
         }
-    }
-
-    /** A playing stream broke off: posted to chat, unless {@code sound} was already replaced or stopped. */
-    static void interrupted(StreamSound sound, String reason) {
-        Minecraft.getInstance().execute(() -> {
-            if (PLAYING.stream().anyMatch(slot -> slot.sound == sound)) {
-                Reports.show(Component.translatable("create_media_systems.stream.interrupted", reason), false);
-            }
-        });
     }
 
     /**

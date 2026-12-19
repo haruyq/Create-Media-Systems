@@ -18,7 +18,6 @@ import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.haruyq.createmediasystems.items.megaphone.megaphone30.*;
 import org.haruyq.createmediasystems.playback.*;
-import org.haruyq.createmediasystems.stream.MediaKind;
 import org.haruyq.createmediasystems.stream.PortablePlaylist;
 
 public final class MegaphoneClient {
@@ -46,7 +45,6 @@ public final class MegaphoneClient {
             return MegaphoneAcoustics.gain(offset.length(),MegaphoneData.volume(item()),beam);}
         @Override public List<UnaryOperator<AudioStream>> decorators(){
             return List.of(pcm->new MegaphoneAudioStream(pcm,()->MegaphoneData.drive(item()),()->MegaphoneData.volume(item())));}
-        @Override public boolean viaApi(){return MediaKind.of(url()) == MediaKind.WEB;}
     }
     private MegaphoneClient(){}
     /** The arm of each hand holding a playing megaphone held up before the face, following the head. */

@@ -13,12 +13,11 @@ import org.junit.jupiter.api.Test;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** The client's requests and tickets, with sessions that fail to open when each test says. */
+/** The client's requests and session lifecycle, with opens held back until each test releases them. */
 class P2pClientTest {
     final List<CustomPacketPayload> sent = new CopyOnWriteArrayList<>();
     final List<CompletableFuture<Void>> opening = new CopyOnWriteArrayList<>();
     final AtomicInteger ran = new AtomicInteger();
-    final List<String> origins = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void client() {
@@ -27,33 +26,30 @@ class P2pClientTest {
             ran.incrementAndGet();
         };
         P2pClient.server = sent::add;
-        // Every open fails, once its test lets it.
-        P2pClient.api = () -> "https://a.example";
-        P2pClient.open = (api, ticket, listener) -> {
+        P2pClient.open = (session, listener, signal) -> {
             CompletableFuture<Void> failure = new CompletableFuture<>();
             opening.add(failure);
             failure.join();
-            origins.add(api);
             throw new IllegalStateException("no natives here");
         };
         P2pClient.logout();
     }
 
     @Test
-    void aTicketForALeftRequestIsNotOpened() {
+    void aSessionForALeftRequestIsNotOpened() {
         int request = host();
         P2pClient.leave();
         assertEquals(List.of(request), leaves());
-        P2pClient.ticket(ticket(request));
+        P2pClient.session(hostSession(1, request));
         assertEquals(List.of(), opening);
     }
 
     @Test
     void aReplacedSessionFailingLateLeavesNothing() throws Exception {
         int first = host();
-        P2pClient.ticket(ticket(first));
+        P2pClient.session(hostSession(1, first));
         int second = host();
-        P2pClient.ticket(ticket(second));
+        P2pClient.session(hostSession(2, second));
         await(() -> opening.size() == 2);
         fail(0);
         assertEquals(List.of(), leaves(), "the second session is not left for the first's failure");
@@ -64,13 +60,12 @@ class P2pClientTest {
     @Test
     void anOldSessionEndingWhileANewRequestIsPendingLeavesOnlyItself() throws Exception {
         int first = host();
-        P2pClient.ticket(ticket(first));
+        P2pClient.session(hostSession(1, first));
         int second = host();
         await(() -> opening.size() == 1);
-        // The server ended the first session for the second request: its leave names the first, which the server ignores.
         fail(0);
         assertEquals(List.of(first), leaves());
-        P2pClient.ticket(ticket(second));
+        P2pClient.session(hostSession(2, second));
         await(() -> opening.size() == 2);
         fail(1);
         assertEquals(List.of(first, second), leaves());
@@ -79,25 +74,23 @@ class P2pClientTest {
     @Test
     void loggingOutDropsWhatIsInFlight() throws Exception {
         int request = host();
-        P2pClient.ticket(ticket(request));
+        P2pClient.session(hostSession(1, request));
         await(() -> opening.size() == 1);
         P2pClient.logout();
         fail(0);
-        P2pClient.ticket(ticket(request));
+        P2pClient.session(hostSession(1, request));
         assertEquals(List.of(), leaves());
         assertEquals(1, opening.size());
     }
 
     @Test
     void aRoomOfItsOwnAndAnothersOpenSideBySide() throws Exception {
-        // This client is the viewer of the tickets: it hosts a room of its own and joins the host's.
         P2pClient.request(P2p.Action.HOST, P2pTest.VIEWER, "");
         int own = ((P2p.Request) sent.getLast()).id();
         P2pClient.request(P2p.Action.JOIN, P2pTest.HOST, "Host");
         int joined = ((P2p.Request) sent.getLast()).id();
-        P2pClient.ticket(new P2p.Ticket(Protocol.Ticket.parse(P2pTest.ticket("host", P2pTest.VIEWER, "")
-                .replace("\"host_id\":\"" + P2pTest.HOST, "\"host_id\":\"" + P2pTest.VIEWER)), own));
-        P2pClient.ticket(new P2p.Ticket(Protocol.Ticket.parse(P2pTest.ticket("viewer", P2pTest.VIEWER, "")), joined));
+        P2pClient.session(new P2p.Session(new Protocol.Session(1, P2pTest.VIEWER, P2pTest.VIEWER, true, List.of()), own));
+        P2pClient.session(new P2p.Session(new Protocol.Session(2, P2pTest.VIEWER, P2pTest.HOST, false, List.of()), joined));
         await(() -> opening.size() == 2);
         fail(1);
         assertEquals(List.of(joined), leaves(), "the joined room ending leaves the one it hosts alone");
@@ -111,21 +104,21 @@ class P2pClientTest {
         int refused = ((P2p.Request) sent.getLast()).id();
         int own = hostOwn();
         P2pClient.notice(net.minecraft.network.chat.Component.empty(), refused);
-        P2pClient.ticket(new P2p.Ticket(Protocol.Ticket.parse(P2pTest.ticket("viewer", P2pTest.VIEWER, "")), refused));
-        assertEquals(List.of(), opening, "its ticket, were one to come, opens nothing");
+        P2pClient.session(new P2p.Session(new Protocol.Session(1, P2pTest.VIEWER, P2pTest.HOST, false, List.of()), refused));
+        assertEquals(List.of(), opening, "its session, were one to come, opens nothing");
         P2pClient.leave();
         assertEquals(List.of(own), leaves(), "and there is nothing of it to leave");
     }
 
     @Test
-    void aTicketOpensAtItsOwnServersApiOnly() throws Exception {
+    void closedWhileOpeningFreesTheSeat() throws Exception {
         int request = host();
-        P2pClient.ticket(ticket(request));
+        P2pClient.session(hostSession(5, request));
         await(() -> opening.size() == 1);
-        // Joined another server, with another API, while natives were still unpacking.
-        P2pClient.api = () -> "https://b.example";
+        P2pClient.closed(new P2p.Closed(5, P2pTest.HOST, "The host left"));
+        assertEquals(List.of(request), leaves());
         fail(0);
-        assertEquals(List.of("https://a.example"), origins);
+        assertEquals(List.of(request), leaves(), "failing after close sends no second leave");
     }
 
     private int host() {
@@ -138,8 +131,8 @@ class P2pClientTest {
         return ((P2p.Request) sent.getLast()).id();
     }
 
-    private static P2p.Ticket ticket(int request) {
-        return new P2p.Ticket(Protocol.Ticket.parse(P2pTest.ticket("host", P2pTest.HOST, "")), request);
+    private static P2p.Session hostSession(long id, int request) {
+        return new P2p.Session(new Protocol.Session(id, P2pTest.HOST, P2pTest.HOST, true, List.of()), request);
     }
 
     /** Lets the {@code i}th open fail, and waits for its outcome on the game thread. */
@@ -150,7 +143,8 @@ class P2pClientTest {
     }
 
     private List<Integer> leaves() {
-        return sent.stream().map(p -> (P2p.Request) p).filter(r -> r.action() == P2p.Action.LEAVE).map(P2p.Request::id).toList();
+        return sent.stream().filter(P2p.Request.class::isInstance).map(P2p.Request.class::cast)
+                .filter(r -> r.action() == P2p.Action.LEAVE).map(P2p.Request::id).toList();
     }
 
     private static void await(java.util.function.BooleanSupplier condition) throws InterruptedException {

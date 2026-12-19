@@ -9,7 +9,6 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
-import org.haruyq.createmediasystems.ApiHttp;
 import org.haruyq.createmediasystems.stream.Streams;
 
 import org.jetbrains.annotations.Nullable;
@@ -23,13 +22,13 @@ import net.minecraft.world.phys.Vec3;
  * What a {@link StreamSound} plays and how it is heard: its track from {@code startSeconds} in, on {@code channel},
  * from {@code emitter}; {@code started} is told (from the loader thread) once the audio is loaded and lined up to
  * play, with the track's length in seconds as the native player sees it (0 if unknown or live). The rest is set by
- * the methods below: what plays it on the server, a moving disc's clock, the PCM decorators its samples go through
- * (in order), and whether it streams from the API even where the native player could play it.
+ * the methods below: what plays it on the server, a moving disc's clock, and the PCM decorators its samples go through
+ * (in order).
  */
 public record StreamSpec(String track, double startSeconds, Streams.Channel channel, SoundSource category,
                          Emitter emitter, DoubleConsumer started, @Nullable BlockPos source, long load,
                          @Nullable Streams.Video video, @Nullable DiscClock disc,
-                         List<UnaryOperator<AudioStream>> decorators, boolean apiOnly) {
+                         List<UnaryOperator<AudioStream>> decorators) {
 
     /**
      * Where it is heard from and whether. {@code position} is where it plays from now, asked every tick (null: at the
@@ -66,7 +65,7 @@ public record StreamSpec(String track, double startSeconds, Streams.Channel chan
     /** A stream played at once, by nothing on the server: an announcement, a portable emitter. */
     public StreamSpec(String track, double startSeconds, Streams.Channel channel, SoundSource category,
                       Emitter emitter, DoubleConsumer started) {
-        this(track, startSeconds, channel, category, emitter, started, null, 0, null, null, List.of(), false);
+        this(track, startSeconds, channel, category, emitter, started, null, 0, null, null, List.of());
     }
 
     /**
@@ -76,7 +75,7 @@ public record StreamSpec(String track, double startSeconds, Streams.Channel chan
      */
     public StreamSpec from(BlockPos source, long load, @Nullable Streams.Video video) {
         return new StreamSpec(track, startSeconds, channel, category, emitter, started, source.immutable(), load,
-                video, disc, decorators, apiOnly);
+                video, disc, decorators);
     }
 
     /** A moving disc's: a playback of its own ({@code id}), held to {@code seconds}, the server's clock of it. */
@@ -86,7 +85,7 @@ public record StreamSpec(String track, double startSeconds, Streams.Channel chan
 
     public StreamSpec movingDisc(UUID id, int revision, DoubleSupplier seconds) {
         return new StreamSpec(track, startSeconds, channel, category, emitter, started, source, load, video,
-                new DiscClock(id, revision, seconds), decorators, apiOnly);
+                new DiscClock(id, revision, seconds), decorators);
     }
 
     /** Its samples also go through {@code decorator} (an emitter's own sound: bass, a horn), after those before. */
@@ -94,38 +93,19 @@ public record StreamSpec(String track, double startSeconds, Streams.Channel chan
         List<UnaryOperator<AudioStream>> all = new ArrayList<>(decorators);
         all.add(decorator);
         return new StreamSpec(track, startSeconds, channel, category, emitter, started, source, load, video, disc,
-                List.copyOf(all), apiOnly);
-    }
-
-    /** Streamed from the API even where the native player could play it. */
-    public StreamSpec viaApi() {
-        return new StreamSpec(track, startSeconds, channel, category, emitter, started, source, load, video, disc,
-                decorators, true);
+                List.copyOf(all));
     }
 
     /** The same, from {@code seconds} into its track: a stream started again where it was. */
     StreamSpec startingAt(double seconds) {
         return new StreamSpec(track, seconds, channel, category, emitter, started, source, load, video, disc,
-                decorators, apiOnly);
+                decorators);
     }
 
     /** The playback it plays, asked for at {@code requestedAt} (System.nanoTime). */
     PlaybackId playback(long requestedAt) {
         return PlaybackId.of(track, source, load, disc == null ? null : disc.id(),
                 disc == null ? 0 : disc.revision(), startSeconds, requestedAt);
-    }
-
-    /** The API's stream of it (see ApiHttp#streamUrl), from {@code offset} seconds past its start. */
-    String request(String apiBase, double offset) {
-        return ApiHttp.streamUrl(apiBase, track, startSeconds + offset, channel.api);
-    }
-
-    /**
-     * Which download it reads (see Feed): the request from the top of its track, the same for every stream of it on
-     * this channel whatever its start, so the speakers of one source share one download.
-     */
-    String feedKey(String apiBase) {
-        return ApiHttp.streamUrl(apiBase, track, 0, channel.api);
     }
 
     AudioStream decorate(AudioStream opened) {

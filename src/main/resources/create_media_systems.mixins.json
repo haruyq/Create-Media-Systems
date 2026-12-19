@@ -4,8 +4,7 @@
   "package": "org.haruyq.createmediasystems.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockEntityMixin",
-    "ConfigSyncMixin"
+    "BlockEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

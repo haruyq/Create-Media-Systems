@@ -102,7 +102,7 @@ public final class PortablePlaylist {
             PlaybackClock.Drain drain, long now, int track, int energy, double rate) {
         while (clock.running()) {
             String url = url(disc, track);
-            if (!playable(disc, track) || url != null && clock.length() <= 0 && Streams.refused(url)) {
+            if (!playable(disc, track)) {
                 int next = find(disc, track + 1, 1);
                 if (next < 0) return finish(clock, drain, now, energy, disc);
                 track = next;

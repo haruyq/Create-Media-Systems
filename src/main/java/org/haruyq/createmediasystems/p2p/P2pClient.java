@@ -12,11 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
-import org.haruyq.createmediasystems.ApiHttp;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import org.haruyq.createmediasystems.ServerConfig;
 import org.haruyq.createmediasystems.client.ClientFiles;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -29,32 +26,30 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * {@code /cms p2p}: this client's side of direct P2P (see P2p). host, join and leave ask the server, which hands
- * back a ticket; status, ping and debug (see P2pOverlay) report on the sessions, whose connections measure themselves
- * (see LinkRate). Game thread only, but for the Transports', which come back to it.
+ * {@code /cms p2p}: this client's side of direct P2P (see P2p). Signaling runs over NeoForge packets through the
+ * Minecraft server; media travels directly over WebRTC DataChannels and RTP tracks (see Transport). Game thread only,
+ * except for Transport's callbacks which bounce back to it.
  * <p>
  * A client has a seat in each room it is in: its own, which it hosts, and every host's it joined, each with a session
- * of its own. One session for all of them left a player sharing a disc with nothing of anyone else's: joining
- * another's room closed their own, and with it every viewer's connection.
- * <p>
- * Each host or join is a numbered request, and its ticket, session and leave carry that number: whatever comes
- * for a request this client no longer wants is dropped, and the server ignores a leave for one it replaced.
+ * of its own.
  */
 public final class P2pClient {
     /** This client's seat in one host's room. */
     private static final class Seat {
-        /** The latest host or join for it; 0 once left. */
+        /** The latest host or join request number for it; 0 once left. */
         volatile int wanted;
-        /** The request whose ticket opened {@link #transport} (or is opening it); 0 if none. */
+        /** The request whose session opened {@link #transport} (or is opening it); 0 if none. */
         volatile int session;
+        /** Server-assigned monotonic session id for {@link #transport}; 0 if none. */
+        volatile long sessionId;
         volatile Transport transport;
     }
 
@@ -64,21 +59,24 @@ public final class P2pClient {
     private static BiConsumer<UUID, Transport> changed = (host, session) -> {};
     /** Numbers are never reused, not even on another server. */
     private static int requests;
-    /** The game thread, the server, its API, and how a ticket's session opens there; other in tests. */
+    /** The game thread, the server, and how a session's Transport opens; overridden in tests. */
     static Executor game = task -> Minecraft.getInstance().execute(task);
-    static Consumer<CustomPacketPayload> server = PacketDistributor::sendToServer;
-    static Supplier<String> api = ServerConfig.API_URL::get;
-    static Opener open = (api, ticket, listener) -> {
+    static Consumer<CustomPacketPayload> server = payload -> {
+        if (Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(payload);
+        }
+    };
+    static Opener open = (session, listener, signal) -> {
         try {
             Transport.loadNatives(ClientFiles.DIR.resolve("webrtc"));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return Transport.open(api, ticket, listener);
+        return Transport.open(session, listener, signal);
     };
 
     interface Opener {
-        Transport open(String api, Protocol.Ticket ticket, Transport.Listener listener);
+        Transport open(Protocol.Session session, Transport.Listener listener, Consumer<Transport.Signal> signal);
     }
 
     private P2pClient() {
@@ -174,7 +172,7 @@ public final class P2pClient {
 
     /**
      * Asks the server to host, or to join {@code host}'s room, {@code name}'s. That room's session stays until the
-     * server ends it for this request, so a refused one (cooldown, no such room) keeps it.
+     * server answers for this request, so a refused one (cooldown, no such room) keeps it.
      */
     static int request(P2p.Action action, UUID host, String name) {
         if (name.length() > P2p.MAX_HOST_NAME) {
@@ -225,19 +223,18 @@ public final class P2pClient {
         return 1;
     }
 
-    /** The server's ticket for this player: opens its room's session in place of the one before, if its request is still wanted. */
-    static void ticket(P2p.Ticket ticket) {
-        int request = ticket.request();
-        UUID host = ticket.ticket().hostId();
+    /** The server's session assignment: opens its Transport in place of any earlier one, if still wanted. */
+    static void session(P2p.Session packet) {
+        int request = packet.request();
+        Protocol.Session assigned = packet.session();
+        UUID host = assigned.hostId();
         Seat seat = SEATS.get(host);
         if (seat == null || request != seat.wanted) {
-            // Left or asked again since: the server revoked it.
             return;
         }
         close(host, seat);
         seat.session = request;
-        // The API of the server that gave the ticket: it goes nowhere else, even if this client moves on while it opens.
-        String origin = api.get();
+        seat.sessionId = assigned.sessionId();
         Transport.Listener listener = new Transport.Listener() {
             @Override
             public void data(UUID from, byte[] payload) {
@@ -269,22 +266,62 @@ public final class P2pClient {
                 });
             }
         };
-        CompletableFuture.supplyAsync(() -> open.open(origin, ticket.ticket(), listener)).whenComplete((opened, error) -> game.execute(() -> {
-            if (seat.session != request) {
+        Consumer<Transport.Signal> signalSink = outgoing -> game.execute(() -> {
+            if (seat.session == request && seat.sessionId == assigned.sessionId()) {
+                server.accept(new P2p.ClientSignal(assigned.sessionId(), host, outgoing.peer(),
+                        outgoing.kind(), outgoing.data(), outgoing.sdpMid(), outgoing.sdpMlineIndex()));
+            }
+        });
+        CompletableFuture.supplyAsync(() -> open.open(assigned, listener, signalSink)).whenComplete((opened, error) -> game.execute(() -> {
+            if (seat.session != request || seat.sessionId != assigned.sessionId()) {
                 // Left, logged out or replaced while it opened.
                 if (opened != null) {
                     opened.close();
                 }
             } else if (error != null) {
-                say(Component.translatable("create_media_systems.p2p.natives_failed", ApiHttp.reason(error)), true);
+                say(Component.translatable("create_media_systems.p2p.natives_failed", Protocol.reason(error)), true);
                 ended(host, seat, request);
             } else if (opened.state() == Transport.State.CLOSED) {
                 ended(host, seat, request);
             } else {
                 seat.transport = opened;
                 changed.accept(host, opened);
+                server.accept(new P2p.Ready(assigned.sessionId(), host));
             }
         }));
+    }
+
+    static void peers(P2p.Peers packet) {
+        Transport transport = transportFor(packet.hostId(), packet.sessionId());
+        if (transport != null) {
+            transport.peers(packet.viewers());
+        }
+    }
+
+    static void signal(P2p.ServerSignal packet) {
+        Transport transport = transportFor(packet.hostId(), packet.sessionId());
+        if (transport != null) {
+            transport.signal(new Transport.Signal(packet.kind(), packet.from(), packet.data(),
+                    packet.sdpMid(), packet.sdpMlineIndex()));
+        }
+    }
+
+    static void closed(P2p.Closed packet) {
+        Seat seat = SEATS.get(packet.hostId());
+        if (seat == null || seat.sessionId != packet.sessionId()) {
+            return;
+        }
+        if (seat.transport != null) {
+            seat.transport.closed(packet.reason());
+        } else if (seat.session != 0) {
+            // Closed while natives were still loading.
+            ended(packet.hostId(), seat, seat.session);
+        }
+    }
+
+    private static Transport transportFor(UUID hostId, long sessionId) {
+        Seat seat = SEATS.get(hostId);
+        return seat != null && seat.sessionId == sessionId ? seat.transport : null;
     }
 
     /** Request {@code request}'s session is over: the server frees this player's seat, unless it has a later request for it. */
@@ -312,6 +349,7 @@ public final class P2pClient {
 
     private static void close(UUID host, Seat seat) {
         seat.session = 0;
+        seat.sessionId = 0;
         Transport open = seat.transport;
         if (open != null) {
             open.close();

@@ -59,7 +59,7 @@ final class Tools {
             try {
                 ensure();
             } catch (IOException e) {
-                LogUtils.getLogger().warn("yt-dlp could not be set up; displays play only what the API resolves: {}",
+                LogUtils.getLogger().warn("yt-dlp could not be set up; only direct media, TVer and CCTV streams can play: {}",
                         e.getMessage());
             }
         });

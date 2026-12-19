@@ -34,8 +34,7 @@ class PreparedMediaTest {
         assertTrue(response.has("video"), "the API's reply is left as it was");
     }
 
-    @Test void leavesTheExtensionRelayAtVlcsDefaults() {
-        assertTrue(NativeMediaResolver.Prepared.relay(URI.create("https://api.test/video?url=page&session=s")).options().isEmpty());
+    @Test void defaultsIncludeHighestAdaptiveLogic() {
         assertTrue(new NativeMediaResolver.Prepared(URI.create("https://cdn.test/v.mp4"), false).options()
                 .contains(":adaptive-logic=highest"));
     }

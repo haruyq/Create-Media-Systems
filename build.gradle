@@ -119,6 +119,15 @@ dependencies {
         transitive = false
     }
 
+    // Server-side SQLite cache for custom disc and video titles (see stream/TitleCache).
+    jarJar(implementation("org.xerial:sqlite-jdbc")) {
+        version { strictly "[${sqlite_jdbc_version},)"; prefer sqlite_jdbc_version }
+        transitive = false
+    }
+    additionalRuntimeClasspath("org.xerial:sqlite-jdbc:${sqlite_jdbc_version}") {
+        transitive = false
+    }
+
     if (sableTests) {
         implementation('maven.modrinth:sable:2.0.6+mc1.21.1') { transitive = false }
     }
@@ -172,17 +181,6 @@ neoForge.runs.benchClient {
     systemProperty 'cms.bench.width', providers.gradleProperty('benchWidth').getOrElse('1280')
     systemProperty 'cms.bench.height', providers.gradleProperty('benchHeight').getOrElse('720')
     systemProperty 'cms.bench.worldSrc', providers.gradleProperty('benchWorldSrc').getOrElse('')
-}
-// Game tests never ask a CMS API that happens to run on this computer (one refuses their made-up tracks, which then end
-// at once): their server's apiUrl is one nothing listens on, so a track's length stays unknown, as with no API at all.
-tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst {
-        def config = neoForge.runs.gameTestServer.gameDirectory.get().file('config/cms-server.toml').asFile
-        def line = 'apiUrl = "http://127.0.0.1:1"'
-        def text = config.exists() ? config.text : ''
-        config.parentFile.mkdirs()
-        config.text = text =~ /(?m)^apiUrl = / ? text.replaceAll(/(?m)^apiUrl = .*$/, line) : line + '\n' + text
-    }
 }
 
 // Minecraft 26.1's note samples, verified against Mojang's asset index.

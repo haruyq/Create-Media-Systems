@@ -3,8 +3,6 @@ package org.haruyq.createmediasystems.p2p;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.WebSocket;
-import java.net.http.WebSocketHandshakeException;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
@@ -22,9 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -36,14 +31,9 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.haruyq.createmediasystems.ApiHttp;
 import org.haruyq.createmediasystems.Downloads;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import dev.onvoid.webrtc.CreateSessionDescriptionObserver;
 import dev.onvoid.webrtc.PeerConnectionFactory;
@@ -80,9 +70,9 @@ import dev.onvoid.webrtc.media.video.VideoTrack;
 import dev.onvoid.webrtc.media.video.VideoTrackSink;
 
 /**
- * A client's direct P2P session (see P2p): signals through the API's WebSocket with its ticket, then holds a WebRTC
- * DataChannel to each viewer (as host) or to the host (as viewer), over direct ICE candidates only: no TURN, no relay.
- * The host measures each viewer's connection as it opens, by sending as much as it takes for a moment (see
+ * A client's direct P2P session (see P2p): signals over NeoForge packets through the Minecraft server, then holds a
+ * WebRTC DataChannel to each viewer (as host) or to the host (as viewer), over direct ICE candidates only: no TURN, no
+ * relay. The host measures each viewer's connection as it opens, by sending as much as it takes for a moment (see
  * LinkRate), then sends payloads to each paced at what it measured. Client only: it loads native WebRTC.
  * <p>
  * Everything runs on the session's own thread; native callbacks only hand work to it, and nothing runs once the
@@ -96,9 +86,6 @@ public final class Transport implements AutoCloseable {
     /** Most received bytes waiting for the listener, each frame counted {@link #FRAME_COST} more. */
     static final long MAX_INBOUND = 4L << 20;
     static final int FRAME_COST = 256;
-    private static final int MAX_SIGNAL = 64 * 1024;
-    private static final int MAX_SDP = 48 * 1024;
-    private static final int MAX_CANDIDATE = 2048;
     private static final int MAX_PENDING = 64;
     private static final long CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(30);
     private static final long TICK_MILLIS = 10;
@@ -108,6 +95,9 @@ public final class Transport implements AutoCloseable {
     private static final int PROBE_FRAME = 16 * 1024;
     private static final int PROBE_BUFFER = 512 * 1024;
     private static final Pattern CANDIDATE_TYPE = Pattern.compile(" typ (\\S+)");
+    /** Used only to download webrtc-java natives from Maven Central. */
+    private static final HttpClient DOWNLOAD_HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10)).build();
     /** webrtc-java's version, as gradle.properties' webrtc_version (P2pTest checks the jar's own). */
     static final String WEBRTC_VERSION = "1.0.0";
     /** The SHA-256 of each of its native jars on Maven Central (as published beside them), by platform. */
@@ -135,9 +125,13 @@ public final class Transport implements AutoCloseable {
         void status(String message);
     }
 
-    private final Protocol.Ticket ticket;
+    /** One typed WebRTC signaling message (outbound: {@code peer} is destination; inbound: {@code peer} is sender). */
+    public record Signal(P2p.SignalKind kind, UUID peer, String data, String sdpMid, int sdpMlineIndex) {
+    }
+
+    private final Protocol.Session session;
     private final Listener listener;
-    private final Consumer<String> signal;
+    private final Consumer<Signal> signal;
     private final Runnable onClose;
     private final ScheduledExecutorService thread;
     final AtomicLong inbound = new AtomicLong();
@@ -165,11 +159,10 @@ public final class Transport implements AutoCloseable {
     private final Set<AudioTrackSink> sounds = ConcurrentHashMap.newKeySet();
 
     /**
-     * A session signalling with {@code signal}, which delivers the API's messages to {@link #signal(String)}, and
-     * running {@code onClose} once it closes, however early.
+     * A session signaling with {@code signal} and running {@code onClose} once it closes, however early.
      */
-    Transport(Protocol.Ticket ticket, Listener listener, Consumer<String> signal, Runnable onClose) {
-        this.ticket = ticket;
+    Transport(Protocol.Session session, Listener listener, Consumer<Signal> signal, Runnable onClose) {
+        this.session = session;
         this.listener = listener;
         this.signal = signal;
         this.onClose = onClose;
@@ -182,17 +175,10 @@ public final class Transport implements AutoCloseable {
     }
 
     /**
-     * Connects to the API's signaling at {@code apiBase} with {@code ticket}, which goes in a header, never the URL.
-     * Natives must be loaded ({@link #loadNatives}).
+     * Opens a session using NeoForge packet signaling via {@code signal}. Natives must be loaded ({@link #loadNatives}).
      */
-    public static Transport open(String apiBase, Protocol.Ticket ticket, Listener listener) {
-        URI uri = Protocol.endpoint(apiBase, "p2p/sessions/" + ticket.sessionId() + "/signal", true);
-        Socket socket = new Socket(P2p.HTTP, uri, ticket.token());
-        Transport transport = new Transport(ticket, listener, socket::send, socket::close);
-        socket.signal = transport::signal;
-        socket.fail = transport::fail;
-        socket.connect();
-        return transport;
+    public static Transport open(Protocol.Session session, Listener listener, Consumer<Signal> signal) {
+        return new Transport(session, listener, signal, () -> { });
     }
 
     /**
@@ -285,7 +271,7 @@ public final class Transport implements AutoCloseable {
                 + "/webrtc-java-" + WEBRTC_VERSION + "-" + platform + ".jar");
         LOGGER.info("Downloading native WebRTC from {}", uri);
         var jar = new java.io.ByteArrayOutputStream();
-        Downloads.verified(P2p.HTTP, uri, jar, NATIVES.get(platform), 128 * 1024 * 1024, Duration.ofMinutes(30), "Native WebRTC", null);
+        Downloads.verified(DOWNLOAD_HTTP, uri, jar, NATIVES.get(platform), 128 * 1024 * 1024, Duration.ofMinutes(30), "Native WebRTC", null);
         return jar.toByteArray();
     }
 
@@ -326,11 +312,11 @@ public final class Transport implements AutoCloseable {
     }
 
     public boolean host() {
-        return ticket.host();
+        return session.host();
     }
 
     public UUID hostId() {
-        return ticket.hostId();
+        return session.hostId();
     }
 
     /**
@@ -364,7 +350,7 @@ public final class Transport implements AutoCloseable {
 
     public synchronized List<LinkInfo> links() {
         return links.values().stream().map(l -> new LinkInfo(l.peer, l.open, l.route, l.rttNanos,
-                ticket.host() ? l.rate.bps() : budgetBps, ticket.host() ? l.rate.measured() : l.probeEnded, l.backlog,
+                session.host() ? l.rate.bps() : budgetBps, session.host() ? l.rate.measured() : l.probeEnded, l.backlog,
                 l.openedAt)).toList();
     }
 
@@ -382,7 +368,7 @@ public final class Transport implements AutoCloseable {
             throw new IllegalArgumentException("Payload over " + MAX_PAYLOAD + " bytes");
         }
         List<Link> open = links.values().stream().filter(l -> l.open).toList();
-        if (state == State.CLOSED || !ticket.host() || open.isEmpty()
+        if (state == State.CLOSED || !session.host() || open.isEmpty()
                 || open.stream().anyMatch(l -> l.queued + payload.length + 1 > MAX_QUEUED)) {
             return false;
         }
@@ -398,7 +384,7 @@ public final class Transport implements AutoCloseable {
         if (payload.length > MAX_PAYLOAD) {
             throw new IllegalArgumentException("Payload too large");
         }
-        return ticket.host() && queue(peer, DATA, payload);
+        return session.host() && queue(peer, DATA, payload);
     }
 
     public synchronized boolean control(UUID peer, byte[] payload) {
@@ -413,7 +399,7 @@ public final class Transport implements AutoCloseable {
      * ScreenShare): {@code rtp} is its RTP time (90 kHz). A viewer takes frames from its first key frame on.
      */
     public synchronized void video(ByteBuffer frame, long rtp, boolean key, int width, int height) {
-        if (state == State.CLOSED || !ticket.host()) {
+        if (state == State.CLOSED || !session.host()) {
             return;
         }
         for (Link link : links.values()) {
@@ -503,55 +489,40 @@ public final class Transport implements AutoCloseable {
         post(() -> shutDown(null));
     }
 
-    void fail(String reason) {
-        post(() -> shutDown(reason));
+    void closed(String reason) {
+        post(() -> shutDown(reason == null || reason.isBlank() ? "The session closed." : "The session closed: " + reason));
     }
 
-    void signal(String text) {
+    void peers(List<UUID> viewers) {
         post(() -> {
-            JsonObject message;
-            try {
-                message = JsonParser.parseString(text).getAsJsonObject();
-                handle(message);
-            } catch (RuntimeException e) {
-                shutDown("The API sent a signaling message this client does not understand.");
+            state = State.CONNECTED;
+            if (session.host()) {
+                Set<UUID> current = new HashSet<>(viewers);
+                current.remove(session.peerId());
+                for (UUID gone : List.copyOf(links.keySet())) {
+                    if (!current.contains(gone)) {
+                        drop(links.get(gone), null);
+                    }
+                }
+                tried.retainAll(current);
+                for (UUID viewer : current) {
+                    if (tried.add(viewer)) {
+                        offer(viewer);
+                    }
+                }
             }
         });
     }
 
-    private void handle(JsonObject message) {
-        String type = message.get("type").getAsString();
-        switch (type) {
-            case "peers" -> {
-                if (!UUID.fromString(message.get("host_id").getAsString()).equals(ticket.hostId())) {
-                    throw new IllegalArgumentException();
-                }
-                state = State.CONNECTED;
-                if (ticket.host()) {
-                    Set<UUID> viewers = new HashSet<>();
-                    for (JsonElement peer : message.getAsJsonArray("peers")) {
-                        JsonObject p = peer.getAsJsonObject();
-                        UUID id = UUID.fromString(p.get("peer_id").getAsString());
-                        if ("viewer".equals(p.get("role").getAsString()) && !id.equals(ticket.peerId())) {
-                            viewers.add(id);
-                        }
-                    }
-                    for (UUID gone : List.copyOf(links.keySet())) {
-                        if (!viewers.contains(gone)) {
-                            drop(links.get(gone), null);
-                        }
-                    }
-                    tried.retainAll(viewers);
-                    for (UUID viewer : viewers) {
-                        if (tried.add(viewer)) {
-                            offer(viewer);
-                        }
-                    }
-                }
-            }
-            case "offer" -> {
-                UUID from = UUID.fromString(message.get("from").getAsString());
-                if (ticket.host() || !from.equals(ticket.hostId())) {
+    void signal(Signal message) {
+        post(() -> handle(message));
+    }
+
+    private void handle(Signal message) {
+        switch (message.kind()) {
+            case OFFER -> {
+                UUID from = message.peer();
+                if (session.host() || !from.equals(session.hostId()) || !Protocol.isValidSdp(message.data())) {
                     return;
                 }
                 Link old = links.remove(from);
@@ -559,46 +530,37 @@ public final class Transport implements AutoCloseable {
                     old.close();
                 }
                 Link link = new Link(from);
-                link.describe(new RTCSessionDescription(RTCSdpType.OFFER, sdp(message)), () ->
-                        link.pc.createAnswer(new RTCAnswerOptions(), link.created("answer")));
+                link.describe(new RTCSessionDescription(RTCSdpType.OFFER, message.data()), () ->
+                        link.pc.createAnswer(new RTCAnswerOptions(), link.created(P2p.SignalKind.ANSWER)));
             }
-            case "answer" -> {
-                Link link = links.get(UUID.fromString(message.get("from").getAsString()));
-                if (!ticket.host() || link == null || link.remoteSet) {
+            case ANSWER -> {
+                Link link = links.get(message.peer());
+                if (!session.host() || link == null || link.remoteSet || !Protocol.isValidSdp(message.data())) {
                     return;
                 }
-                link.describe(new RTCSessionDescription(RTCSdpType.ANSWER, sdp(message)), () -> { });
+                link.describe(new RTCSessionDescription(RTCSdpType.ANSWER, message.data()), () -> { });
             }
-            case "ice" -> {
-                Link link = links.get(UUID.fromString(message.get("from").getAsString()));
-                String candidate = message.get("candidate").getAsString();
-                if (link == null || candidate.length() > MAX_CANDIDATE || !direct(candidate)) {
+            case ICE -> {
+                Link link = links.get(message.peer());
+                String candidate = message.data();
+                if (link == null || !Protocol.isDirectCandidate(candidate)
+                        || !Protocol.isValidSdpMid(message.sdpMid())
+                        || !Protocol.isValidMlineIndex(message.sdpMlineIndex())) {
                     return;
                 }
-                RTCIceCandidate ice = new RTCIceCandidate(message.get("sdp_mid").getAsString(),
-                        message.get("sdp_mline_index").getAsInt(), candidate);
+                RTCIceCandidate ice = new RTCIceCandidate(message.sdpMid(), message.sdpMlineIndex(), candidate);
                 if (link.remoteSet) {
                     link.pc.addIceCandidate(ice);
                 } else if (link.pending.size() < MAX_PENDING) {
                     link.pending.add(ice);
                 }
             }
-            case "error" -> listener.status("Signaling: " + message.get("message").getAsString());
-            case "closed" -> shutDown("The session closed: " + message.get("message").getAsString());
-            default -> {
-            }
         }
-    }
-
-    private static String sdp(JsonObject message) {
-        String sdp = message.get("sdp").getAsString();
-        return sdp.length() > MAX_SDP ? "" : sdp;
     }
 
     /** Whether {@code candidate} is a direct one (host, server or peer reflexive), never a relay. */
     static boolean direct(String candidate) {
-        Matcher type = CANDIDATE_TYPE.matcher(candidate);
-        return type.find() && Set.of("host", "srflx", "prflx").contains(type.group(1));
+        return Protocol.isDirectCandidate(candidate);
     }
 
     private void offer(UUID viewer) {
@@ -606,7 +568,7 @@ public final class Transport implements AutoCloseable {
         RTCDataChannelInit init = new RTCDataChannelInit();
         link.attach(link.pc.createDataChannel("cms", init));
         link.screen();
-        link.pc.createOffer(new RTCOfferOptions(), link.created("offer"));
+        link.pc.createOffer(new RTCOfferOptions(), link.created(P2p.SignalKind.OFFER));
     }
 
     /**
@@ -616,7 +578,7 @@ public final class Transport implements AutoCloseable {
     public void delivered(UUID peer, long bytes, long nanos) {
         post(() -> {
             Link link = links.get(peer);
-            if (ticket.host() && link != null && link.open && link.rate.measured()
+            if (session.host() && link != null && link.open && link.rate.measured()
                     && System.nanoTime() - nanos - link.probedAt >= 0) {
                 link.rate.delivered(bytes, nanos);
             }
@@ -635,7 +597,7 @@ public final class Transport implements AutoCloseable {
                 }
                 continue;
             }
-            if (ticket.host() && !probe(link, now)) {
+            if (session.host() && !probe(link, now)) {
                 continue;
             }
             slowest = slowest == 0 ? link.rate.bps() : Math.min(slowest, link.rate.bps());
@@ -658,7 +620,7 @@ public final class Transport implements AutoCloseable {
             }
         }
         backlog = most;
-        if (ticket.host()) {
+        if (session.host()) {
             budgetBps = slowest;
         }
     }
@@ -700,7 +662,7 @@ public final class Transport implements AutoCloseable {
                 }
             }
             case DATA -> {
-                if (!ticket.host() && link.peer.equals(ticket.hostId())) {
+                if (!session.host() && link.peer.equals(session.hostId())) {
                     byte[] payload = new byte[frame.length - 1];
                     System.arraycopy(frame, 1, payload, 0, payload.length);
                     received += payload.length;
@@ -708,12 +670,12 @@ public final class Transport implements AutoCloseable {
                 }
             }
             case PROBE -> {
-                if (!ticket.host() && link.peer.equals(ticket.hostId()) && !link.probeEnded) {
+                if (!session.host() && link.peer.equals(session.hostId()) && !link.probeEnded) {
                     probed(link, frame);
                 }
             }
             case PROBE_REPORT -> {
-                if (ticket.host() && link.probeEnded && !link.rate.measured() && frame.length == 17) {
+                if (session.host() && link.probeEnded && !link.rate.measured() && frame.length == 17) {
                     ByteBuffer report = ByteBuffer.wrap(frame, 1, 16);
                     link.rate.probed(report.getLong(), report.getLong());
                     link.probedAt = System.nanoTime();
@@ -773,7 +735,7 @@ public final class Transport implements AutoCloseable {
         }
         link.close();
         links.remove(link.peer, link);
-        if (!ticket.host()) {
+        if (!session.host()) {
             shutDown(reason != null ? reason : "Lost the direct connection to the host.");
         } else if (reason != null) {
             listener.status(reason);
@@ -850,22 +812,17 @@ public final class Transport implements AutoCloseable {
                 task.run();
             } catch (RuntimeException | LinkageError e) {
                 LOGGER.warn("Direct P2P failed", e);
-                shutDown("Direct P2P failed: " + ApiHttp.reason(e));
+                shutDown("Direct P2P failed: " + Protocol.reason(e));
             }
         }
     }
 
-    private void send(JsonObject message) {
-        String text = message.toString();
-        if (text.length() > MAX_SIGNAL) {
-            shutDown("A signaling message came out too large.");
-            return;
-        }
-        signal.accept(text);
+    private void send(Signal message) {
+        signal.accept(message);
     }
 
     private String name(UUID peer) {
-        return peer.equals(ticket.hostId()) ? "the host" : "viewer " + peer;
+        return peer.equals(session.hostId()) ? "the host" : "viewer " + peer;
     }
 
     final class Link {
@@ -874,7 +831,7 @@ public final class Transport implements AutoCloseable {
         final long createdAt = System.nanoTime();
         final List<RTCIceCandidate> pending = new ArrayList<>();
         /** This side's candidates, held until its offer or answer is signalled, which they must not overtake. */
-        final List<JsonObject> held = new ArrayList<>();
+        final List<Signal> held = new ArrayList<>();
         final ArrayDeque<byte[]> queue = new ArrayDeque<>();
         RTCDataChannel channel;
         boolean remoteSet, signalled, open, closed;
@@ -897,7 +854,7 @@ public final class Transport implements AutoCloseable {
         Link(UUID peer) {
             this.peer = peer;
             RTCConfiguration config = new RTCConfiguration();
-            for (String url : ticket.stunUrls()) {
+            for (String url : session.stunUrls()) {
                 RTCIceServer server = new RTCIceServer();
                 server.urls.add(url);
                 config.iceServers.add(server);
@@ -907,11 +864,11 @@ public final class Transport implements AutoCloseable {
                 @Override
                 public void onIceCandidate(RTCIceCandidate candidate) {
                     later(() -> {
-                        if (candidate.sdp.length() <= MAX_CANDIDATE && candidate.sdpMid != null && direct(candidate.sdp)) {
-                            JsonObject ice = message("ice");
-                            ice.addProperty("candidate", candidate.sdp);
-                            ice.addProperty("sdp_mid", candidate.sdpMid);
-                            ice.addProperty("sdp_mline_index", candidate.sdpMLineIndex);
+                        if (Protocol.isDirectCandidate(candidate.sdp)
+                                && Protocol.isValidSdpMid(candidate.sdpMid)
+                                && Protocol.isValidMlineIndex(candidate.sdpMLineIndex)) {
+                            Signal ice = new Signal(P2p.SignalKind.ICE, peer, candidate.sdp,
+                                    candidate.sdpMid, candidate.sdpMLineIndex);
                             if (signalled) {
                                 send(ice);
                             } else if (held.size() < MAX_PENDING) {
@@ -948,7 +905,7 @@ public final class Transport implements AutoCloseable {
                 /** The host's screen share (viewer): handed on to what watches it, from WebRTC's threads. */
                 @Override
                 public void onTrack(RTCRtpTransceiver transceiver) {
-                    if (ticket.host()) {
+                    if (session.host()) {
                         return;
                     }
                     MediaStreamTrack track = transceiver.getReceiver().getTrack();
@@ -974,7 +931,7 @@ public final class Transport implements AutoCloseable {
                     handed.add(dataChannel);
                     post(() -> {
                         handed.remove(dataChannel);
-                        if (closed || ticket.host() || channel != null) {
+                        if (closed || session.host() || channel != null) {
                             release(dataChannel::close);
                             release(dataChannel::dispose);
                         } else {
@@ -1116,7 +1073,7 @@ public final class Transport implements AutoCloseable {
             });
         }
 
-        CreateSessionDescriptionObserver created(String type) {
+        CreateSessionDescriptionObserver created(P2p.SignalKind kind) {
             return new CreateSessionDescriptionObserver() {
                 @Override
                 public void onSuccess(RTCSessionDescription created) {
@@ -1125,13 +1082,11 @@ public final class Transport implements AutoCloseable {
                         @Override
                         public void onSuccess() {
                             later(() -> {
-                                if (description.sdp.length() > MAX_SDP) {
-                                    drop(Link.this, "The session description came out too large.");
+                                if (!Protocol.isValidSdp(description.sdp)) {
+                                    drop(Link.this, "The session description came out too large or invalid.");
                                     return;
                                 }
-                                JsonObject sdp = message(type);
-                                sdp.addProperty("sdp", description.sdp);
-                                send(sdp);
+                                send(new Signal(kind, peer, description.sdp, "", 0));
                                 signalled = true;
                                 held.forEach(Transport.this::send);
                                 held.clear();
@@ -1150,13 +1105,6 @@ public final class Transport implements AutoCloseable {
                     later(() -> drop(Link.this, "Could not set up the connection to " + name(peer) + "."));
                 }
             };
-        }
-
-        JsonObject message(String type) {
-            JsonObject message = new JsonObject();
-            message.addProperty("type", type);
-            message.addProperty("to", peer.toString());
-            return message;
         }
 
         /** Hands {@code frame} to WebRTC now; false (and the link dropped) if it can't take it. */
@@ -1192,161 +1140,5 @@ public final class Transport implements AutoCloseable {
     private static String type(String candidate) {
         Matcher type = CANDIDATE_TYPE.matcher(candidate);
         return type.find() ? type.group(1) : "?";
-    }
-
-    /**
-     * The JDK WebSocket to the API's signaling: text in, at most {@link #MAX_SIGNAL} per message, in order out. One
-     * lost after it opened is opened again with the same ticket, for as long as the API keeps the ticket's seat: a
-     * proxy in front of the API cuts these sockets, while the direct connections they set up carry on without them.
-     */
-    static final class Socket implements WebSocket.Listener {
-        /** The API keeps a lost socket's seat for 120 s: one not back shortly before that is given up. */
-        private static final long RETURN_NANOS = TimeUnit.SECONDS.toNanos(110);
-        private final HttpClient http;
-        private final URI uri;
-        private final String token;
-        private final StringBuilder partial = new StringBuilder();
-        /** What the API sent, and why this gave up: the session's {@link Transport#signal} and {@link Transport#fail}. */
-        Consumer<String> signal, fail;
-        /** How long after a socket is lost, or could not be opened again, the next is tried. */
-        long retryMillis = 2_000;
-        private WebSocket ws;
-        private CompletableFuture<?> sending = CompletableFuture.completedFuture(null);
-        private int outstanding;
-        private boolean opened, closed;
-        private long lostAt;
-
-        Socket(HttpClient http, URI uri, String token) {
-            this.http = http;
-            this.uri = uri;
-            this.token = token;
-        }
-
-        synchronized void connect() {
-            if (closed) {
-                return;
-            }
-            http.newWebSocketBuilder().header("Authorization", "Bearer " + token)
-                    .connectTimeout(Duration.ofSeconds(10)).buildAsync(uri, this)
-                    .whenComplete((socket, error) -> {
-                        if (error != null) {
-                            unreachable(error);
-                        }
-                    });
-        }
-
-        private synchronized void unreachable(Throwable error) {
-            if (closed) {
-                return;
-            }
-            Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            if (!opened) {
-                fail.accept("Could not reach the API's signaling: " + ApiHttp.reason(error));
-            } else if (cause instanceof WebSocketHandshakeException refused) {
-                // The API answered and refused: the ticket's seat is gone (its room closed, or the API restarted).
-                fail.accept("The API ended this P2P session (HTTP " + refused.getResponse().statusCode() + ").");
-            } else if (System.nanoTime() - lostAt > RETURN_NANOS) {
-                fail.accept("Lost signaling with the API: " + ApiHttp.reason(error));
-            } else {
-                retry();
-            }
-        }
-
-        /** {@code socket} is gone: another is opened, unless this is closed or already has one in its place. */
-        private synchronized void lost(WebSocket socket, String how) {
-            if (closed || socket != ws) {
-                return;
-            }
-            ws = null;
-            lostAt = System.nanoTime();
-            LOGGER.info("Lost P2P signaling ({}); connecting again", how);
-            retry();
-        }
-
-        private void retry() {
-            CompletableFuture.delayedExecutor(retryMillis, TimeUnit.MILLISECONDS).execute(this::connect);
-        }
-
-        @Override
-        public synchronized void onOpen(WebSocket webSocket) {
-            if (closed) {
-                webSocket.abort();
-                return;
-            }
-            if (opened) {
-                LOGGER.info("P2P signaling is back");
-            }
-            opened = true;
-            ws = webSocket;
-            partial.setLength(0);
-            sending = CompletableFuture.completedFuture(null);
-            webSocket.request(1);
-        }
-
-        @Override
-        public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
-            partial.append(data);
-            if (partial.length() > MAX_SIGNAL) {
-                webSocket.abort();
-                fail.accept("The API sent a signaling message over 64 KiB.");
-                return null;
-            }
-            if (last) {
-                signal.accept(partial.toString());
-                partial.setLength(0);
-            }
-            webSocket.request(1);
-            return null;
-        }
-
-        @Override
-        public CompletionStage<?> onBinary(WebSocket webSocket, ByteBuffer data, boolean last) {
-            webSocket.abort();
-            fail.accept("The API sent binary data over signaling.");
-            return null;
-        }
-
-        /** Also for a socket cut without a Close frame, which the JDK reports as closed with 1006. */
-        @Override
-        public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-            lost(webSocket, "closed with " + statusCode + (reason.isBlank() ? "" : ": " + reason));
-            return null;
-        }
-
-        @Override
-        public void onError(WebSocket webSocket, Throwable error) {
-            lost(webSocket, ApiHttp.reason(error));
-        }
-
-        synchronized void send(String text) {
-            WebSocket socket = ws;
-            if (socket == null) {
-                // ponytail: what is signalled while the socket is away is dropped. That is only an offer or candidate
-                // made in the moment it was lost, whose connection then times out; queue them if that ever shows.
-                return;
-            }
-            if (++outstanding > 256) {
-                socket.abort();
-                fail.accept("Signaling could not keep up.");
-                return;
-            }
-            sending = sending.thenCompose(v -> socket.sendText(text, true)).whenComplete((v, e) -> {
-                synchronized (this) {
-                    outstanding--;
-                }
-            });
-        }
-
-        synchronized void close() {
-            closed = true;
-            WebSocket socket = ws;
-            // The client is P2p's shared one (its API calls, the natives' download, later sessions): never shut down here.
-            if (socket == null) {
-                return;
-            }
-            sending.thenCompose(v -> socket.sendClose(WebSocket.NORMAL_CLOSURE, ""))
-                    .orTimeout(2, TimeUnit.SECONDS)
-                    .whenComplete((v, e) -> socket.abort());
-        }
     }
 }

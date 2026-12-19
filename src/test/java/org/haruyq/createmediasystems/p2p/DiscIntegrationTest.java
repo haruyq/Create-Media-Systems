@@ -19,8 +19,6 @@ import org.haruyq.createmediasystems.playback.DiscPlaybackProbe;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
-import com.google.gson.JsonParser;
-
 @EnabledIfEnvironmentVariable(named = "CMS_DISC_FIXTURE", matches = ".+")
 class DiscIntegrationTest {
     @Test
@@ -35,23 +33,19 @@ class DiscIntegrationTest {
         for (int i = 0; i < 2; i++) {
             int side = i;
             UUID self = i == 0 ? hostId : viewerId;
-            peers[i] = new Transport(Protocol.Ticket.parse(P2pTest.ticket(i == 0 ? "host" : "viewer", self, "")),
+            peers[i] = new Transport(new Protocol.Session(1, self, hostId, i == 0, List.of()),
                     new Transport.Listener() {
                         @Override public void status(String message) { log.add(message); }
                         @Override public void control(UUID from, byte[] bytes) { if (streams[side] != null) streams[side].control(from, bytes); }
                         @Override public void data(UUID from, byte[] bytes) { if (streams[side] != null) streams[side].data(from, bytes); }
-                    }, text -> {
-                        var signal = JsonParser.parseString(text).getAsJsonObject();
-                        signal.remove("to");
-                        signal.addProperty("from", self.toString());
-                        peers[1 - side].signal(signal.toString());
-                    }, () -> {});
+                    }, sig -> peers[1 - side].signal(new Transport.Signal(sig.kind(), self, sig.data(), sig.sdpMid(), sig.sdpMlineIndex())),
+                    () -> {});
         }
         try (DiscStream host = streams[0] = new DiscStream(peers[0], id, source, log::add);
              DiscStream viewer = streams[1] = new DiscStream(peers[1], id, null, log::add);
              HttpClient http = HttpClient.newHttpClient()) {
-            peers[1].signal(members());
-            peers[0].signal(members());
+            peers[1].peers(List.of());
+            peers[0].peers(List.of(viewerId));
             URI remote = viewer.prepare(0);
             URI local = host.prepare(0);
             byte[] first = get(http, remote.resolve("0.ts"));
@@ -122,11 +116,4 @@ class DiscIntegrationTest {
         assertEquals(0, process.waitFor(), result);
         return result;
     }
-
-    private static String members() {
-        return "{\"type\":\"peers\",\"host_id\":\"" + P2pTest.HOST + "\",\"budget_bps\":0,\"peers\":["
-                + "{\"peer_id\":\"" + P2pTest.HOST + "\",\"role\":\"host\"},"
-                + "{\"peer_id\":\"" + P2pTest.VIEWER + "\",\"role\":\"viewer\"}]}";
-    }
-
 }

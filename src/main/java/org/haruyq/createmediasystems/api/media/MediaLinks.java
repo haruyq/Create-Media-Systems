@@ -7,7 +7,7 @@ import org.haruyq.createmediasystems.stream.UrlPolicy;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-/** The links CMS plays: whether this server allows one, and what CMS's media API knows of it. */
+/** The links CMS plays: whether this server allows one, and what its title/duration cache knows of it. */
 @ApiStatus.Experimental
 public final class MediaLinks {
     /** The longest link, in characters. */
@@ -16,7 +16,7 @@ public final class MediaLinks {
     private MediaLinks() {
     }
 
-    /** What the media API knows of a track: its length (seconds) and title, each null where it doesn't know. */
+    /** What the server's SQLite cache knows of a track: its length (seconds) and title, each null where unknown. */
     public record Info(@Nullable Double seconds, @Nullable String title) {
     }
 
@@ -29,9 +29,8 @@ public final class MediaLinks {
     }
 
     /**
-     * Asks the media API about {@code url}, off the calling thread: failed if it isn't a link, or the API can't play
-     * it (with its reason as the message). The future completes on another thread: hand its result to the server
-     * thread (MinecraftServer#execute) before touching the level.
+     * Looks up cached metadata for {@code url} in the server's SQLite title/duration cache: fails if it isn't a valid
+     * link.
      */
     public static CompletableFuture<Info> info(String url) {
         return Streams.info(url).thenApply(info -> new Info(info.duration(), info.title()));

@@ -156,7 +156,7 @@ public final class EmitterAudioManager {
                 spec = spec.decorated(decorator);
             }
             ClientStreams.Slot slot = new ClientStreams.Slot("emitter " + emitter.id());
-            slot.play(new StreamSound(emitter.viaApi() ? spec.viaApi() : spec));
+            slot.play(new StreamSound(spec));
             return new Playing(emitter, revision, ticks, slot, null);
         }
         return MediaItem.song(media, mc.level.registryAccess()).map(song -> {
