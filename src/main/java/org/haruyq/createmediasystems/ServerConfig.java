@@ -3,8 +3,8 @@ package org.haruyq.createmediasystems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+
+import org.haruyq.createmediasystems.p2p.Protocol;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.FileNotFoundAction;
@@ -36,14 +36,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
- * The server config, synced to clients (they stream from the API it points them at) but for its secrets, and
- * {@code /cms config ...}, with which operators read, change and reload it without restarting.
+ * The server config, synced to clients, and {@code /cms config ...}, with which operators read, change and reload it
+ * without restarting.
  */
 public final class ServerConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
-    public static final ModConfigSpec.ConfigValue<String> API_URL = BUILDER
-            .comment("Base URL of the audio API (CMS-API). Clients stream from it; the server asks it for track lengths.")
-            .define("apiUrl", "http://127.0.0.1:8000", o -> o instanceof String base && ApiHttp.isBase(base));
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOWED_HOSTS = BUILDER
             .comment("Hosts (and their subdomains) a disc, announcement or image viewer may link to.")
             .defineListAllowEmpty("allowedHosts",
@@ -51,8 +48,8 @@ public final class ServerConfig {
                     () -> "", o -> o instanceof String);
     private static ModConfigSpec spec;
     private static final List<IntSetting> INT_SETTINGS = new ArrayList<>();
-    private static final Set<String> SECRETS = ConcurrentHashMap.newKeySet();
-    /** The file's name, which NeoForge also sends players by (see ConfigSyncMixin). */
+    private static final List<StunSetting> STUN_SETTINGS = new ArrayList<>();
+    /** The file's name. */
     public static final String FILE = "cms-server.toml";
 
     private ServerConfig() {
@@ -66,10 +63,14 @@ public final class ServerConfig {
         return value;
     }
 
-    /** A text setting players never receive: emptied in what they get of this file (see {@link #withoutSecrets}). */
-    public static ModConfigSpec.ConfigValue<String> secret(String key, String comment) {
-        SECRETS.add(key);
-        return BUILDER.comment(comment).define(key, "", o -> o instanceof String);
+    /** A list of {@code stun:} URLs for direct P2P, editable via {@code /cms config <key> ...}. */
+    public static ModConfigSpec.ConfigValue<List<? extends String>> stunUrls(String key, String comment,
+            List<String> defaultUrls) {
+        ModConfigSpec.ConfigValue<List<? extends String>> value = BUILDER.comment(comment)
+                .defineListAllowEmpty(key, defaultUrls, () -> Protocol.DEFAULT_STUN_URL,
+                        o -> o instanceof String url && Protocol.isValidStunUrl(url));
+        STUN_SETTINGS.add(new StunSetting(key, value, List.copyOf(defaultUrls)));
+        return value;
     }
 
     /** After every feature has added its settings. */
@@ -92,10 +93,6 @@ public final class ServerConfig {
     private static void registerCommand(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> config = Commands.literal("config")
                 .then(Commands.literal("reload").executes(c -> reload(c.getSource())))
-                .then(Commands.literal("apiUrl")
-                        .executes(c -> show(c, "apiUrl", API_URL.get()))
-                        .then(Commands.argument("url", StringArgumentType.greedyString())
-                                .executes(ServerConfig::setApiUrl)))
                 .then(Commands.literal("allowedHosts")
                         .executes(c -> show(c, "allowedHosts", String.join(", ", ALLOWED_HOSTS.get())))
                         .then(Commands.literal("add")
@@ -106,6 +103,22 @@ public final class ServerConfig {
                                         .suggests((c, builder) -> SharedSuggestionProvider.suggest(
                                                 ALLOWED_HOSTS.get().stream().map(String::valueOf), builder))
                                         .executes(c -> editHosts(c, false)))));
+        for (StunSetting setting : STUN_SETTINGS) {
+            config.then(Commands.literal(setting.key())
+                    .executes(c -> show(c, setting.key(), String.join(", ", setting.value().get())))
+                    .then(Commands.literal("add")
+                            .then(Commands.argument("url", StringArgumentType.greedyString())
+                                    .executes(c -> editStunUrls(c, setting, true))))
+                    .then(Commands.literal("remove")
+                            .then(Commands.argument("url", StringArgumentType.greedyString())
+                                    .suggests((c, builder) -> SharedSuggestionProvider.suggest(
+                                            setting.value().get().stream().map(String::valueOf), builder))
+                                    .executes(c -> editStunUrls(c, setting, false))))
+                    .then(Commands.literal("clear")
+                            .executes(c -> setStunUrls(c, setting, List.of())))
+                    .then(Commands.literal("reset")
+                            .executes(c -> setStunUrls(c, setting, setting.defaults()))));
+        }
         for (IntSetting setting : INT_SETTINGS) {
             config.then(Commands.literal(setting.key())
                     .executes(c -> show(c, setting.key(), setting.value().get()))
@@ -141,13 +154,36 @@ public final class ServerConfig {
         return 1;
     }
 
-    private static int setApiUrl(CommandContext<CommandSourceStack> context) {
+    private static int editStunUrls(CommandContext<CommandSourceStack> context, StunSetting setting, boolean add) {
         String url = StringArgumentType.getString(context, "url").trim();
-        if (!ApiHttp.isBase(url)) {
-            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.api_url.invalid", url));
+        if (add && !Protocol.isValidStunUrl(url)) {
+            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun.invalid", url));
             return 0;
         }
-        return set(context, API_URL, "apiUrl", url);
+        List<String> urls = new ArrayList<>(setting.value().get());
+        if (add && urls.size() >= Protocol.MAX_STUN_URLS && !urls.contains(url)) {
+            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun.full",
+                    Protocol.MAX_STUN_URLS));
+            return 0;
+        }
+        boolean changed = add ? !urls.contains(url) && urls.add(url) : urls.remove(url);
+        String result = (add ? "added" : "removed") + (changed ? "" : ".unchanged");
+        if (!changed) {
+            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun." + result, url));
+            return 0;
+        }
+        setting.value().set(urls);
+        saved();
+        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.stun." + result, url), true);
+        return 1;
+    }
+
+    private static int setStunUrls(CommandContext<CommandSourceStack> context, StunSetting setting, List<String> urls) {
+        setting.value().set(new ArrayList<>(urls));
+        saved();
+        String shown = urls.isEmpty() ? "(none)" : String.join(", ", urls);
+        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.set", setting.key(), shown), true);
+        return 1;
     }
 
     private static int editHosts(CommandContext<CommandSourceStack> context, boolean add) {
@@ -194,30 +230,7 @@ public final class ServerConfig {
 
     private static void sync() {
         PacketDistributor.sendToAllPlayers(new Changed(
-                withoutSecrets(TomlFormat.instance().createWriter().writeToString(file().getLoadedConfig().config()))));
-    }
-
-    /**
-     * {@code toml} (this file's) as players may have it: every {@link #secret} emptied, not removed, so it stays a
-     * valid config for them. Nothing at all if it can't be read, as then the secrets can't be found to empty.
-     */
-    public static String withoutSecrets(String toml) {
-        CommentedConfig config;
-        try {
-            config = TomlFormat.instance().createParser().parse(toml);
-        } catch (RuntimeException unreadable) {
-            return "";
-        }
-        for (String secret : SECRETS) {
-            if (config.contains(secret)) {
-                config.set(secret, "");
-            }
-        }
-        return TomlFormat.instance().createWriter().writeToString(config);
-    }
-
-    public static byte[] withoutSecrets(byte[] toml) {
-        return withoutSecrets(new String(toml, java.nio.charset.StandardCharsets.UTF_8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                TomlFormat.instance().createWriter().writeToString(file().getLoadedConfig().config())));
     }
 
     static ModConfig file() {
@@ -226,6 +239,9 @@ public final class ServerConfig {
     }
 
     private record IntSetting(String key, String argument, ModConfigSpec.IntValue value, int min, int max) {
+    }
+
+    private record StunSetting(String key, ModConfigSpec.ConfigValue<List<? extends String>> value, List<String> defaults) {
     }
 
     record Changed(String toml) implements CustomPacketPayload {

@@ -1,13 +1,8 @@
 package org.haruyq.createmediasystems.stream;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -18,27 +13,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
-import org.haruyq.createmediasystems.ApiHttp;
+import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.audio.AcousticProbe;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastProfile;
-import org.haruyq.createmediasystems.SableCompat;
-import org.haruyq.createmediasystems.ServerConfig;
 
 import org.jetbrains.annotations.Nullable;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.mojang.logging.LogUtils;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -100,6 +86,7 @@ public final class Streams {
     static void serverStopped() {
         LOADS.clear();
         RELAYS.clear();
+        DURATIONS.clear();
     }
 
     /**
@@ -211,18 +198,12 @@ public final class Streams {
         }
     }
 
-    // ponytail: never evicted, one double per distinct URL played since start; add an LRU if that grows.
+    /** Server-side cached durations (keyed by {@link TitleCache#key(String)}), backed by {@link TitleCache} SQLite DB. */
     private static final Map<String, Double> DURATIONS = new ConcurrentHashMap<>();
-    /** Tracks the API answered /info for with an error (see duration): they end at once, as nobody can play them. */
-    private static final Set<String> REFUSED = ConcurrentHashMap.newKeySet();
-    /** How long a track whose /info failed waits before it is asked about again (see duration). */
+    /** How long a failed client title lookup waits before it can be tried again. */
     static final long INFO_RETRY_SECONDS = 60;
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
 
-    /** What the API's /info says about a track. */
+    /** Known track metadata (length in seconds and title, each null where unknown). */
     public record TrackInfo(@Nullable Double duration, @Nullable String title) {
     }
 
@@ -546,26 +527,29 @@ public final class Streams {
     }
 
     /**
-     * A listener's VLC says {@code playing}'s track is {@code duration} seconds long (0 if it can't tell): that stands
-     * unless the API has told a length already. Also while its /info waits to be asked again (see duration).
+     * A listener's player reports {@code playing}'s track is {@code duration} seconds long (0 if it can't tell):
+     * remembered in memory and persisted into the server's SQLite title cache when an entry exists.
      */
     static void learnDuration(@Nullable Source playing, double duration) {
         if (playing != null && MediaItem.plausibleLength(duration)) {
-            DURATIONS.compute(playing.url(), (url, known) -> known != null && known > 0 ? known : duration);
+            cacheDuration(playing.url(), duration);
+            TitleCache.putDuration(playing.url(), duration);
+        }
+    }
+
+    static void cacheDuration(String url, double duration) {
+        String key = TitleCache.key(url);
+        if (!key.isEmpty() && MediaItem.plausibleLength(duration)) {
+            DURATIONS.compute(key, (k, known) -> known != null && known > 0 ? known : duration);
         }
     }
 
     /**
-     * Whether {@code url} has played past its length {@code ticks} in; false while that length is unknown. True for a
-     * track the API refused: no listener can load it either, so a deck or player moves on past it.
+     * Whether {@code url} has played past its length {@code ticks} in; false while that length is unknown.
      */
     public static boolean endedAt(String url, long ticks) {
         double duration = duration(url);
-        return refused(url) || duration > 0 && ticks >= duration * PlaybackClock.TICKS_PER_SECOND;
-    }
-
-    static boolean refused(String url) {
-        return REFUSED.contains(url);
+        return duration > 0 && ticks >= duration * PlaybackClock.TICKS_PER_SECOND;
     }
 
     /**
@@ -809,86 +793,169 @@ public final class Streams {
         return Math.max(0, duration > 0 ? Math.min(to, (long) (duration * second) - second) : to);
     }
 
-    /**
-     * Client: each link's title from the API's /title, or none (an unknown source); a failed ask is dropped, to be
-     * asked again after INFO_RETRY_SECONDS.
-     */
-    // ponytail: never evicted, one entry per distinct link shown or resolved since start; add an LRU if that grows.
-    private static final Map<String, CompletableFuture<Optional<String>>> TITLES = new ConcurrentHashMap<>();
+    /** Client-side title lookup hooks (wired by ClientStreams so this package stays dedicated-server safe). */
+    public interface ClientTitles {
+        void query(String url);
 
-    /** Client: {@code url}'s title, or that it is an unknown source; null while the API is asked, or if it can't be. */
+        void report(String url, String title, @Nullable Double duration);
+
+        void resolve(String url);
+    }
+
+    private static volatile ClientTitles clientTitles = new ClientTitles() {
+        @Override
+        public void query(String url) {
+        }
+
+        @Override
+        public void report(String url, String title, @Nullable Double duration) {
+        }
+
+        @Override
+        public void resolve(String url) {
+        }
+    };
+
+    public static void clientTitles(ClientTitles handler) {
+        clientTitles = Objects.requireNonNull(handler);
+    }
+
+    /**
+     * Client: each link's title (keyed by {@link TitleCache#key(String)}), populated on demand from the server's
+     * SQLite cache or local yt-dlp/TVer/CCTV metadata resolution.
+     */
+    private static final Map<String, CompletableFuture<Optional<String>>> TITLES = new ConcurrentHashMap<>();
+    private static final Set<String> RESOLVING_TITLES = ConcurrentHashMap.newKeySet();
+
+    public static void clearClientTitles() {
+        TITLES.clear();
+        RESOLVING_TITLES.clear();
+    }
+
+    /** Client: {@code url}'s title, or that it is an unknown source; null while the server or client is resolving it. */
     @Nullable
     public static Component title(String url) {
-        Optional<String> title = TITLES.computeIfAbsent(url.strip(), Streams::askTitle).getNow(null);
-        return title == null ? null : title.<Component>map(Component::literal)
+        String trimmed = url == null ? "" : url.strip();
+        MediaKind kind = MediaKind.of(trimmed);
+        if (kind == null) {
+            return Component.translatable("create_media_systems.disc.unknown_source");
+        }
+        if (kind.title != null) {
+            return Component.literal(kind.title);
+        }
+        String key = TitleCache.key(trimmed);
+        if (key.isEmpty()) {
+            return Component.translatable("create_media_systems.disc.unknown_source");
+        }
+        CompletableFuture<Optional<String>> entry = TITLES.computeIfAbsent(key, k -> {
+            CompletableFuture<Optional<String>> pending = new CompletableFuture<>();
+            clientTitles.query(trimmed);
+            return pending;
+        });
+        Optional<String> resolved = entry.getNow(null);
+        return resolved == null ? null : resolved.<Component>map(Component::literal)
                 .orElseGet(() -> Component.translatable("create_media_systems.disc.unknown_source"));
     }
 
-    private static CompletableFuture<Optional<String>> askTitle(String url) {
-        MediaKind kind = MediaKind.of(url);
-        if (kind == null || kind.title != null) {
-            return CompletableFuture.completedFuture(Optional.ofNullable(kind == null ? null : kind.title));
+    /** Client: handles the server's {@link TitleCache.Response} for an on-demand query or disc write. */
+    public static void receiveTitle(String url, String title, boolean found, boolean allowed) {
+        String key = TitleCache.key(url);
+        if (key.isEmpty()) {
+            return;
         }
-        return CompletableFuture.completedFuture(url).thenCompose(link -> HTTP.sendAsync(
-                        HttpRequest.newBuilder(titleUri(link)).timeout(Duration.ofSeconds(120)).build(),
-                        HttpResponse.BodyHandlers.ofString()))
-                .thenApply(response -> switch (response.statusCode()) {
-                    case 200 -> Optional.ofNullable(optional(JsonParser.parseString(response.body()).getAsJsonObject(),
-                            "title", JsonElement::getAsString));
-                    case 403 -> Optional.<String>empty(); // a host the API doesn't play
-                    default -> throw new CompletionException(new IOException("HTTP " + response.statusCode()));
-                })
-                .exceptionally(error -> {
-                    CompletableFuture.delayedExecutor(INFO_RETRY_SECONDS, TimeUnit.SECONDS).execute(() -> TITLES.remove(url));
-                    return null;
-                });
+        if (found && title != null && !title.isBlank()) {
+            RESOLVING_TITLES.remove(key);
+            Optional<String> value = Optional.of(title.strip());
+            TITLES.compute(key, (k, existing) -> {
+                if (existing != null && !existing.isDone()) {
+                    existing.complete(value);
+                    return existing;
+                }
+                return CompletableFuture.completedFuture(value);
+            });
+            return;
+        }
+        if (!allowed) {
+            RESOLVING_TITLES.remove(key);
+            TITLES.compute(key, (k, existing) -> {
+                if (existing != null && !existing.isDone()) {
+                    existing.complete(Optional.empty());
+                    return existing;
+                }
+                return CompletableFuture.completedFuture(Optional.empty());
+            });
+            return;
+        }
+        // Server cache miss for an allowed link: resolve locally once and share back to the server SQLite DB.
+        if (RESOLVING_TITLES.add(key)) {
+            TITLES.computeIfAbsent(key, k -> new CompletableFuture<>());
+            clientTitles.resolve(url.strip());
+        }
     }
 
-    /** Client: the title this computer's yt-dlp found for {@code url}, shown here and kept by the API for the others. */
+    /** Client: local title resolution failed or found nothing; retry later if hovered again. */
+    public static void titleFailed(String url) {
+        String key = TitleCache.key(url);
+        if (key.isEmpty()) {
+            return;
+        }
+        RESOLVING_TITLES.remove(key);
+        CompletableFuture.delayedExecutor(INFO_RETRY_SECONDS, TimeUnit.SECONDS).execute(() ->
+                TITLES.computeIfPresent(key, (k, existing) -> existing.isDone() ? existing : null));
+    }
+
+    /** Client: the title this computer found for {@code url}, shown here and reported to the server's SQLite cache. */
     public static void foundTitle(String url, @Nullable String title) {
+        foundTitle(url, title, null);
+    }
+
+    /** Client: the title and optional duration (seconds) this computer found for {@code url}. */
+    public static void foundTitle(String url, @Nullable String title, @Nullable Double duration) {
         if (title == null || title.isBlank() || MediaKind.of(url) != MediaKind.WEB) {
             return;
         }
-        TITLES.put(url.strip(), CompletableFuture.completedFuture(Optional.of(title.strip())));
-        JsonObject body = new JsonObject();
-        body.addProperty("title", title.strip());
-        CompletableFuture.completedFuture(url).thenCompose(link -> HTTP.sendAsync(HttpRequest.newBuilder(titleUri(link))
-                .timeout(Duration.ofSeconds(30)).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.discarding()));
+        String trimmedUrl = url.strip();
+        String cleanTitle = TitleCache.sanitizeTitle(title);
+        if (cleanTitle.isEmpty()) {
+            return;
+        }
+        String key = TitleCache.key(trimmedUrl);
+        if (key.isEmpty()) {
+            return;
+        }
+        RESOLVING_TITLES.remove(key);
+        Optional<String> value = Optional.of(cleanTitle);
+        TITLES.compute(key, (k, existing) -> {
+            if (existing != null && !existing.isDone()) {
+                existing.complete(value);
+                return existing;
+            }
+            return CompletableFuture.completedFuture(value);
+        });
+        clientTitles.report(trimmedUrl, cleanTitle, duration);
     }
 
-    private static URI titleUri(String url) {
-        return URI.create(ApiHttp.endpoint(ServerConfig.API_URL.get(), "title",
-                ProviderUrls.canonical(URI.create(url.strip())).toString()));
-    }
-
-    /** Track length in seconds from the API; negative while loading or for live/unknown streams. */
+    /** Server: known track length in seconds (from clients or persisted SQLite cache); negative while unknown. */
     public static double duration(String url) {
-        Double cached = DURATIONS.putIfAbsent(url, UNKNOWN);
+        String key = TitleCache.key(url);
+        if (key.isEmpty()) {
+            return UNKNOWN;
+        }
+        Double cached = DURATIONS.get(key);
         if (cached != null) {
             return cached;
         }
-        info(url).exceptionally(e -> {
-            Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
-            boolean refused = cause instanceof Refused;
-            if (refused) {
-                REFUSED.add(url);
-            }
-            LogUtils.getLogger().warn("Audio API /info failed for {}: {}; {}asking again in {}s", url, cause.getMessage(),
-                    refused ? "skipping it, " : "", INFO_RETRY_SECONDS);
-            // Else a Blu-ray player, disc reader or jukebox waits on it forever, unless a listener tells its length.
-            CompletableFuture.delayedExecutor(INFO_RETRY_SECONDS, TimeUnit.SECONDS).execute(() -> {
-                REFUSED.remove(url);
-                DURATIONS.remove(url, UNKNOWN);
-            });
-            return null;
-        });
+        Optional<TitleCache.Entry> stored = TitleCache.get(url);
+        if (stored.isPresent() && stored.get().duration() != null && MediaItem.plausibleLength(stored.get().duration())) {
+            DURATIONS.putIfAbsent(key, stored.get().duration());
+            return stored.get().duration();
+        }
         return UNKNOWN;
     }
 
     /**
-     * Asks the API about {@code url}. Fails with the API's reason (its {@code detail}) when the URL can't be
-     * played, so a disc can be refused before it is written. Also fills the duration cache.
+     * Known metadata about {@code url} from this server's SQLite title/duration cache (never calls an external API).
+     * Fails with {@link IOException} when {@code url} is not a valid link.
      */
     public static CompletableFuture<TrackInfo> info(String url) {
         MediaKind kind = MediaKind.of(url);
@@ -898,36 +965,10 @@ public final class Streams {
         if (kind.title != null) {
             return CompletableFuture.completedFuture(new TrackInfo(null, kind.title));
         }
-        URI uri = URI.create(url.trim());
-        return HTTP.sendAsync(HttpRequest.newBuilder(URI.create(ApiHttp.endpoint(ServerConfig.API_URL.get(), "info", ProviderUrls.canonical(uri).toString())))
-                        .timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> {
-                    if (response.statusCode() != 200) {
-                        // Only the API's own answer refuses the link; a proxy's error page says the API is down.
-                        String detail = ApiHttp.detail(response.body());
-                        throw new CompletionException(detail != null ? new Refused(detail)
-                                : new IOException("HTTP " + response.statusCode()));
-                    }
-                    JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
-                    TrackInfo info = new TrackInfo(optional(body, "duration", JsonElement::getAsDouble),
-                            optional(body, "title", JsonElement::getAsString));
-                    if (info.duration() != null) {
-                        DURATIONS.put(url, info.duration());
-                    }
-                    return info;
-                });
-    }
-
-    /** The API answered, with an error: the host isn't allowed, or the track can't be played (see endedAt). */
-    public static final class Refused extends IOException {
-        Refused(String message) {
-            super(message);
-        }
-    }
-
-    @Nullable
-    private static <T> T optional(JsonObject object, String key, Function<JsonElement, T> read) {
-        JsonElement value = object.get(key);
-        return value == null || value.isJsonNull() ? null : read.apply(value);
+        Optional<TitleCache.Entry> stored = TitleCache.get(url);
+        double knownDuration = duration(url);
+        Double seconds = knownDuration > 0 ? knownDuration : stored.map(TitleCache.Entry::duration).orElse(null);
+        String title = stored.map(TitleCache.Entry::title).orElse(null);
+        return CompletableFuture.completedFuture(new TrackInfo(seconds, title));
     }
 }

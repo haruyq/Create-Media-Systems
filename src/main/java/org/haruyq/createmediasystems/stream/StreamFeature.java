@@ -13,6 +13,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -26,9 +28,13 @@ public final class StreamFeature implements Feature {
 
     @Override
     public void register(IEventBus modBus) {
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> TitleCache.serverStarting(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) ->
+                TitleCache.playerLoggedOut(event.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             Streams.serverStopped();
             AudioClips.serverStopped();
+            TitleCache.serverStopped();
         });
     }
 
@@ -37,5 +43,6 @@ public final class StreamFeature implements Feature {
         StreamPackets.registerPayloads(registrar);
         Portable.Length.register(registrar);
         AudioClips.registerPayloads(registrar);
+        TitleCache.registerPayloads(registrar);
     }
 }

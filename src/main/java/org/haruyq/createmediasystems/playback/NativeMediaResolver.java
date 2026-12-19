@@ -19,20 +19,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.haruyq.createmediasystems.ApiHttp;
-import org.haruyq.createmediasystems.ServerConfig;
 import org.haruyq.createmediasystems.stream.ProviderUrls;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
-/** The API resolves metadata only. VLC and bounded SIDX probes connect to the origin from this client. */
+/** Resolves media per-client (built-in TVer/CCTV resolvers and local yt-dlp); VLC connects directly to origin. */
 final class NativeMediaResolver {
-    /** The client's HTTP for resolving, caching and the API (StreamSound keeps its own, on HTTP/1.1). */
+    /** The client's HTTP client for resolving, caching, and bounded SIDX probes. */
     static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final int PROBE_LIMIT = 2 * 1024 * 1024;
@@ -58,11 +55,6 @@ final class NativeMediaResolver {
         static Prepared of(URI uri, boolean live, @Nullable Map<String, String> download, double duration,
                            List<String> resolved) {
             return new Prepared(uri, live, download, duration, defaults(resolved));
-        }
-
-        /** The API's relay of an extension's page, which plays with VLC's defaults. */
-        static Prepared relay(URI uri) {
-            return new Prepared(uri, true, null, 0, List.of());
         }
 
         /** An RTSP stream (see MediaKind#RTSP), live: over TCP, with little buffered, as a camera is watched. */
@@ -118,48 +110,26 @@ final class NativeMediaResolver {
     }
 
     /**
-     * A display's media comes from yt-dlp on this computer if it can, else from the API; a record's from the API (one
-     * file, which can be kept: see AudioCache), else from yt-dlp.
+     * Resolves {@code source} entirely on this client: built-in TVer/CCTV live resolvers where matched, else local
+     * yt-dlp. Never contacts an external CMS-API server.
      */
     private static Prepared fetch(URI source, boolean audioOnly, int maxHeight) {
-        if (!audioOnly) {
-            try {
-                return YtDlp.resolve(source, maxHeight);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Native media loading was interrupted");
-            } catch (IOException | RuntimeException failed) {
-                LogUtils.getLogger().warn("yt-dlp could not resolve {}: {}", source.getHost(), failed.getMessage());
-            }
-        }
+        URI canonical = ProviderUrls.canonical(source);
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(ApiHttp.endpoint(ServerConfig.API_URL.get(), "resolve",
-                    ProviderUrls.canonical(source).toString()))).timeout(Duration.ofSeconds(60))
-                    .header("Accept", "application/json").build();
-            HttpResponse<String> reply = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-            if (reply.statusCode() != 200) throw new IOException("Native URL resolution failed (HTTP " + reply.statusCode() + ")");
-            JsonObject response = JsonParser.parseString(reply.body()).getAsJsonObject();
-            if (!NativeMedia.text(response, "mode", "").equals("native")) throw new IOException("This source requires the extension relay");
-            return prepare(response, audioOnly);
-        } catch (InterruptedException error) {
+            if (TverResolver.matches(canonical)) {
+                return TverResolver.resolve(canonical, audioOnly ? 0 : maxHeight);
+            }
+            if (CctvLiveResolver.matches(canonical)) {
+                return CctvLiveResolver.resolve(canonical, audioOnly ? 0 : maxHeight);
+            }
+            return audioOnly ? YtDlp.resolveAudio(canonical) : YtDlp.resolve(canonical, maxHeight);
+        } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Native media loading was interrupted");
-        } catch (IOException | RuntimeException error) {
-            // A page, signed media URL or native exception may contain credentials. Do not attach it to log output.
-            if (audioOnly) {
-                // The API is down or refuses the track: a record or tape plays on from yt-dlp here, as a display does.
-                LogUtils.getLogger().warn("The API could not resolve {} ({}); trying yt-dlp", source.getHost(),
-                        error.getClass().getSimpleName());
-                try {
-                    return YtDlp.resolveAudio(source);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException("Native media loading was interrupted");
-                } catch (IOException | RuntimeException failed) {
-                    LogUtils.getLogger().warn("yt-dlp could not resolve {}: {}", source.getHost(), failed.getMessage());
-                }
-            }
-            throw new IllegalStateException("Native media could not be resolved; check the API and origin availability");
+        } catch (IOException | RuntimeException failed) {
+            // A page, signed media URL or exception may contain credentials. Do not attach it to log output.
+            LogUtils.getLogger().warn("Could not resolve {}: {}", canonical.getHost(), failed.getMessage());
+            throw new IllegalStateException("Native media could not be resolved; check origin availability");
         }
     }
 

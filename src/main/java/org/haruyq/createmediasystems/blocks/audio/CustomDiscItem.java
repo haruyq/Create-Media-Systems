@@ -1,15 +1,16 @@
 package org.haruyq.createmediasystems.blocks.audio;
 
 import java.util.List;
-import java.util.concurrent.CompletionException;
+import java.util.Optional;
 
-import org.haruyq.createmediasystems.ApiHttp;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.client.TextPromptScreen;
 import org.haruyq.createmediasystems.stream.DiscKind;
 import org.haruyq.createmediasystems.stream.MediaItem;
+import org.haruyq.createmediasystems.stream.MediaKind;
 import org.haruyq.createmediasystems.stream.StreamPackets;
 import org.haruyq.createmediasystems.stream.Streams;
+import org.haruyq.createmediasystems.stream.TitleCache;
 import org.haruyq.createmediasystems.stream.UrlPolicy;
 
 import io.netty.buffer.ByteBuf;
@@ -61,8 +62,13 @@ public class CustomDiscItem extends Item implements MediaItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         String url = stack.get(AudioFeature.URL.get());
         String title = stack.get(AudioFeature.TITLE.get());
-        if (title != null) {
+        if (title != null && !title.isBlank()) {
             tooltip.add(Component.literal(title).withStyle(ChatFormatting.WHITE));
+        } else if (url != null) {
+            Component cached = Streams.title(url);
+            if (cached != null) {
+                tooltip.add(cached.copy().withStyle(ChatFormatting.WHITE));
+            }
         }
         tooltip.add(url == null
                 ? Component.translatable("create_media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY)
@@ -82,46 +88,53 @@ public class CustomDiscItem extends Item implements MediaItem {
     }
 
     /**
-     * Writes {@code url} onto the custom disc in the player's hand once the API confirms it is playable (its metadata
-     * exists). If the API refuses it, the disc is left as it was and the player is told why. If the API can't be
-     * asked, the link is written unchecked and without a title: its listeners play it from yt-dlp (see
-     * NativeMediaResolver).
+     * Writes {@code url} onto the custom disc in the player's main hand, populating its title from the server's SQLite
+     * {@link TitleCache} when available or prompting the writing client to resolve and cache it locally.
      */
     static void writeDisc(ServerPlayer player, String url) {
-        if (!player.getMainHandItem().is(AudioFeature.CUSTOM_DISC.get())) {
+        ItemStack held = player.getMainHandItem();
+        if (!held.is(AudioFeature.CUSTOM_DISC.get())) {
             return;
         }
-        if (!UrlPolicy.isAllowed(url)) {
+        MediaKind kind = MediaKind.of(url);
+        if (kind == null || !UrlPolicy.isAllowed(url) || !MediaKind.writableBy(url, player.getUUID())) {
             player.displayClientMessage(Component.translatable("create_media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
             return;
         }
-        player.displayClientMessage(Component.translatable("create_media_systems.url.checking"), true);
-        Streams.info(url).whenComplete((info, error) -> player.server.execute(() -> {
-            Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            if (cause instanceof Streams.Refused) {
-                player.displayClientMessage(Component.translatable("create_media_systems.url.not_found", ApiHttp.reason(error))
-                        .withStyle(ChatFormatting.RED), false);
-                return;
-            }
-            ItemStack held = player.getMainHandItem();
-            if (!held.is(AudioFeature.CUSTOM_DISC.get())) {
-                return; // switched items while the API was checking
-            }
-            held.set(AudioFeature.URL.get(), url);
-            if (error != null) {
-                held.remove(AudioFeature.TITLE.get());
-                player.displayClientMessage(Component.translatable("create_media_systems.url.saved_unchecked", url)
-                        .withStyle(ChatFormatting.YELLOW), false);
-                return;
-            }
-            if (info.title() == null) {
-                held.remove(AudioFeature.TITLE.get());
-            } else {
-                held.set(AudioFeature.TITLE.get(), info.title());
-            }
-            player.displayClientMessage(Component.translatable("create_media_systems.url.saved",
-                    info.title() == null ? url : info.title()).withStyle(ChatFormatting.GREEN), true);
-        }));
+        held.set(AudioFeature.URL.get(), url);
+        if (kind.title != null) {
+            held.set(AudioFeature.TITLE.get(), kind.title);
+            player.displayClientMessage(Component.translatable("create_media_systems.url.saved", kind.title)
+                    .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+        Optional<TitleCache.Entry> cached = TitleCache.get(url);
+        if (cached.isPresent()) {
+            String title = cached.get().title();
+            held.set(AudioFeature.TITLE.get(), title);
+            player.displayClientMessage(Component.translatable("create_media_systems.url.saved", title)
+                    .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+        held.remove(AudioFeature.TITLE.get());
+        player.displayClientMessage(Component.translatable("create_media_systems.url.saved", url)
+                .withStyle(ChatFormatting.GREEN), true);
+        if (kind == MediaKind.WEB) {
+            // Ask the writing client to resolve metadata locally and populate the server SQLite cache.
+            PacketDistributor.sendToPlayer(player, new TitleCache.Response(url, "", false, true));
+        }
+    }
+
+    /** Backfills {@link AudioFeature#TITLE} if {@code player} is still holding the disc they just resolved a title for. */
+    static void onTitleCached(ServerPlayer player, String url, String title) {
+        ItemStack held = player.getMainHandItem();
+        if (!held.is(AudioFeature.CUSTOM_DISC.get()) || held.get(AudioFeature.TITLE.get()) != null) {
+            return;
+        }
+        String current = held.get(AudioFeature.URL.get());
+        if (current != null && TitleCache.key(current).equals(TitleCache.key(url))) {
+            held.set(AudioFeature.TITLE.get(), title);
+        }
     }
 
     public static void registerPayloads(PayloadRegistrar registrar) {

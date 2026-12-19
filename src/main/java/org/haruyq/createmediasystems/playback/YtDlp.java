@@ -51,6 +51,47 @@ public final class YtDlp {
     private YtDlp() {
     }
 
+    /** Title and optional finite duration (seconds) returned by client-side metadata lookup. */
+    public record Metadata(@Nullable String title, @Nullable Double duration) {
+    }
+
+    /** Lightweight client-side metadata lookup (title and duration) without resolving full media streams. */
+    @Nullable
+    public static Metadata metadata(URI page) throws IOException, InterruptedException {
+        URI canonical = ProviderUrls.canonical(page);
+        if (TverResolver.matches(canonical)) {
+            return TverResolver.metadata(canonical);
+        }
+        if (CctvLiveResolver.matches(canonical)) {
+            String title = CctvLiveResolver.title(canonical);
+            return title == null ? null : new Metadata(title, null);
+        }
+        String printed = run(canonical, 60, "--skip-download", "--print", "%(title)s\t%(duration)s");
+        String first = printed.lines().filter(line -> !line.isBlank()).findFirst().orElse("");
+        if (first.isEmpty()) {
+            return null;
+        }
+        String[] parts = first.split("\t", 2);
+        String title = parts[0].strip();
+        if (title.isEmpty() || "NA".equals(title)) {
+            title = null;
+        }
+        Double duration = null;
+        if (parts.length > 1) {
+            String raw = parts[1].strip();
+            if (!raw.isEmpty() && !"NA".equals(raw)) {
+                try {
+                    double d = Double.parseDouble(raw);
+                    if (Double.isFinite(d) && d > 0) {
+                        duration = d;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return title == null && duration == null ? null : new Metadata(title, duration);
+    }
+
     /** {@code page}'s media, at most {@code maxHeight} tall (0 for any); fails with yt-dlp's reason. */
     static NativeMediaResolver.Prepared resolve(URI page, int maxHeight) throws IOException, InterruptedException {
         String height = height(maxHeight);
@@ -64,8 +105,8 @@ public final class YtDlp {
     }
 
     /**
-     * {@code page}'s audio alone, for a record or tape the API can't resolve (see NativeMediaResolver#fetch): HLS
-     * first, as for a display (see the class comment); fails with yt-dlp's reason.
+     * {@code page}'s audio alone, for records and tapes (see NativeMediaResolver#fetch): HLS first, as for a display
+     * (see the class comment); fails with yt-dlp's reason.
      */
     static NativeMediaResolver.Prepared resolveAudio(URI page) throws IOException, InterruptedException {
         JsonObject info = JsonParser.parseString(run(page, TIMEOUT_SECONDS, "-J", "-f",
@@ -87,7 +128,13 @@ public final class YtDlp {
 
     private static void foundTitle(URI page, JsonObject info) {
         JsonElement title = info.get("title");
-        Streams.foundTitle(page.toString(), title == null || !title.isJsonPrimitive() ? null : title.getAsString());
+        boolean live = info.has("is_live") && !info.get("is_live").isJsonNull() && info.get("is_live").getAsBoolean();
+        Double duration = !live && info.has("duration") && info.get("duration").isJsonPrimitive()
+                ? info.get("duration").getAsDouble() : null;
+        if (duration != null && (!Double.isFinite(duration) || duration <= 0)) {
+            duration = null;
+        }
+        Streams.foundTitle(page.toString(), title == null || !title.isJsonPrimitive() ? null : title.getAsString(), duration);
     }
 
     /** What VLC opens for the one format yt-dlp's {@code -J} output picked as a page's audio: that format itself. */
@@ -96,7 +143,9 @@ public final class YtDlp {
         double duration = live || !info.has("duration") || info.get("duration").isJsonNull() ? 0
                 : info.get("duration").getAsDouble();
         JsonObject track = track(info, "audio");
-        return NativeMediaResolver.Prepared.of(NativeMedia.origin(track), live, null, duration,
+        Map<String, String> download = !live && protocol(info).equals("https")
+                ? NativeMedia.httpHeaders(List.of(track)) : null;
+        return NativeMediaResolver.Prepared.of(NativeMedia.origin(track), live, download, duration,
                 NativeMedia.httpOptions(List.of(track)));
     }
 

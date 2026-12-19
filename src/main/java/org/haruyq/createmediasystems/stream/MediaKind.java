@@ -45,9 +45,9 @@ public enum MediaKind {
     final boolean listedHost;
     /** How long a track of this kind waits for the rest of its listeners once one has it (see Streams#loading). */
     public final long barrierTicks;
-    /** What /info says it is without asking the API (no length: it has none, or a listener tells it); null to ask. */
+    /** Built-in display title for non-web media kinds; null when resolved per-URL via TitleCache. */
     @Nullable
-    final String title;
+    public final String title;
 
     MediaKind(boolean listedHost, long barrierTicks, @Nullable String title) {
         this.listedHost = listedHost;

@@ -41,7 +41,7 @@ class DiscServerTest {
     @BeforeEach
     void open() throws Exception {
         Transport.loadNatives(Path.of("build", "p2p-test-natives"));
-        transport = new Transport(Protocol.Ticket.parse(P2pTest.ticket("host", P2pTest.HOST, "")),
+        transport = new Transport(new Protocol.Session(1, P2pTest.HOST, P2pTest.HOST, true, List.of()),
                 message -> {}, message -> {}, () -> {});
         // 75 segments. Nothing reads it: the segments asked for are there already (see have).
         stream = new DiscStream(transport, UUID.randomUUID(), new DiscSource("unused", Path.of("."), true, 1, 300, null),

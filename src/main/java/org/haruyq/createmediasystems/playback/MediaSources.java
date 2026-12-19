@@ -7,12 +7,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.haruyq.createmediasystems.ApiHttp;
-import org.haruyq.createmediasystems.ServerConfig;
 import org.haruyq.createmediasystems.client.ClientConfig;
 import org.haruyq.createmediasystems.stream.MediaKind;
 import org.haruyq.createmediasystems.stream.ProviderUrls;
@@ -24,10 +21,9 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.Util;
 
 /**
- * What a player opens for a source URL, by its kind (see MediaKind): a web page resolved to its origin media by this
- * client (see NativeMediaResolver), one the API's extension plays through the API's relay, a media file as it is;
- * an RTSP stream as it is, over TCP with little buffering; and any other kind through the opener its feature gives
- * (a shared disc's, see DiscClient).
+ * What a player opens for a source URL, by its kind (see MediaKind): a web page resolved to its origin media on this
+ * client (see NativeMediaResolver), a media file as it is, an RTSP stream as it is over TCP with little buffering,
+ * and any other kind through the opener its feature gives (a shared disc's, see DiscClient).
  */
 public final class MediaSources {
     /** How long before a video ends the next is resolved (see resolveAhead): well inside a resolution's lifetime. */
@@ -60,15 +56,9 @@ public final class MediaSources {
         return MediaKind.of(url) == MediaKind.WEB && UrlPolicy.isAllowed(url) && asIs(uri) == null;
     }
 
-    /** What a player opens for the web link {@code uri} without the resolver (an extension's page, a media file); else null. */
+    /** What a player opens for the web link {@code uri} without the resolver (a direct media file); else null. */
     @Nullable
     private static NativeMediaResolver.Prepared asIs(URI uri) {
-        if (ExtensionUrls.matches(uri)) {
-            // The extension's relay is one continuous shared HLS stream, even for an on-demand program. Each opening
-            // gets its own /video session, which the API ties a live player to.
-            return NativeMediaResolver.Prepared.relay(URI.create(ApiHttp.endpoint(ServerConfig.API_URL.get(), "video",
-                    uri.toString()) + "&session=" + UUID.randomUUID()));
-        }
         return directMedia(uri) ? new NativeMediaResolver.Prepared(uri, false) : null;
     }
 
@@ -140,9 +130,6 @@ public final class MediaSources {
                 throw new IOException(failed.getMessage());
             }
         }
-        if (!ProviderUrls.matches(uri)) {
-            return new NativeMediaResolver.Prepared(uri, false);
-        }
         try {
             URI kept = AudioCache.get().lookup(uri);
             if (kept != null) {
@@ -154,6 +141,9 @@ public final class MediaSources {
             }
             return media;
         } catch (IllegalStateException failed) {
+            if (!ProviderUrls.matches(uri)) {
+                return new NativeMediaResolver.Prepared(uri, false);
+            }
             throw new IOException(failed.getMessage()); // the resolver's messages leave out the URLs
         }
     }

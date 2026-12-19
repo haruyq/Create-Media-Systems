@@ -51,7 +51,7 @@ public final class AudioFeature implements Feature {
 
     public static final Supplier<DataComponentType<String>> URL = COMPONENTS.registerComponentType("url",
             b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
-    /** The track's title from the API, shown on the disc. */
+    /** The track's cached title, shown on the disc. */
     public static final Supplier<DataComponentType<String>> TITLE = COMPONENTS.registerComponentType("title",
             b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
@@ -106,6 +106,11 @@ public final class AudioFeature implements Feature {
     public static final DeferredItem<?> LINE_MIXER_ITEM = ITEMS.registerSimpleBlockItem("line_mixer", LINE_MIXER);
     public static final Supplier<BlockEntityType<LineMixerBlock.Entity>> LINE_MIXER_ENTITY = BLOCK_ENTITIES.register(
             "line_mixer", () -> BlockEntityType.Builder.of(LineMixerBlock.Entity::new, LINE_MIXER.get()).build(null));
+
+    @Override
+    public void register(net.neoforged.bus.api.IEventBus modBus) {
+        org.haruyq.createmediasystems.stream.TitleCache.onStored(CustomDiscItem::onTitleCached);
+    }
 
     @Override
     public void registerPayloads(PayloadRegistrar registrar) {

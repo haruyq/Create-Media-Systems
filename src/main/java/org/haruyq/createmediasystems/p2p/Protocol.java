@@ -1,84 +1,116 @@
 package org.haruyq.createmediasystems.p2p;
 
-import java.net.URI;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
-import org.haruyq.createmediasystems.ApiHttp;
-
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-/** Direct P2P's protocol with the API (see P2p): its addresses, and the ticket it gives each peer. */
+/** Direct P2P's session metadata and signaling validation rules (see P2p). */
 public final class Protocol {
-    public static final int VERSION = 1;
+    /** Default public STUN server used when the server config does not override it. */
+    public static final String DEFAULT_STUN_URL = "stun:stun.cloudflare.com:3478";
     /** Most a connection is taken to carry, in bit/s: 100 Gbps. */
     public static final long MAX_BPS = 100_000_000_000L;
-    /** Longest session id, token, list of STUN servers and STUN URL a ticket holds (see Ticket). */
-    public static final int MAX_SESSION_ID = 128, MAX_TOKEN = 512, MAX_STUN_URLS = 16, MAX_STUN_URL = 256;
-    public static final Pattern SESSION_ID = Pattern.compile("[A-Za-z0-9_-]{8," + MAX_SESSION_ID + "}");
-    /** A secret the API takes: a ticket's token, and the server's own (see P2p). */
-    public static final Pattern TOKEN = Pattern.compile("[\\x21-\\x7e]{16," + MAX_TOKEN + "}");
+    /** Bounds on STUN lists and WebRTC signaling payloads. */
+    public static final int MAX_STUN_URLS = 16, MAX_STUN_URL = 256;
+    public static final int MAX_SDP = 48 * 1024, MAX_CANDIDATE = 2048, MAX_SDP_MID = 64, MAX_MLINE_INDEX = 1024;
+    private static final Set<String> DIRECT_TYPES = Set.of("host", "srflx", "prflx");
 
     private Protocol() {
     }
 
-    /**
-     * The API endpoint {@code path} under {@code apiBase}, keeping any prefix it has, as {@code ws(s)} if
-     * {@code websocket}. Only HTTPS, or HTTP to this computer, carries secrets and tickets.
-     */
-    public static URI endpoint(String apiBase, String path, boolean websocket) {
-        URI base = URI.create(apiBase.trim());
-        String scheme = base.getScheme() == null ? "" : base.getScheme().toLowerCase(Locale.ROOT);
-        if (base.getHost() == null || base.getRawUserInfo() != null || base.getRawQuery() != null
-                || base.getRawFragment() != null || !(scheme.equals("https") || scheme.equals("http") && loopback(base.getHost()))) {
-            throw new IllegalArgumentException("P2P needs an https:// API URL (or http:// to this computer)");
+    /** Whether {@code url} is a syntactically safe {@code stun:} URL (never TURN). */
+    public static boolean isValidStunUrl(String url) {
+        if (url == null) {
+            return false;
         }
-        String url = ApiHttp.api(base.toString(), path);
-        return URI.create(websocket ? (scheme.equals("https") ? "wss" : "ws") + url.substring(scheme.length()) : url);
+        String trimmed = url.trim();
+        if (trimmed.length() <= 5 || trimmed.length() > MAX_STUN_URL
+                || !trimmed.toLowerCase(Locale.ROOT).startsWith("stun:")) {
+            return false;
+        }
+        String rest = trimmed.substring(5);
+        if (rest.isEmpty() || rest.startsWith("/")) {
+            return false;
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c <= 0x20 || c >= 0x7f) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private static boolean loopback(String host) {
-        return host.equalsIgnoreCase("localhost") || host.matches("127(\\.\\d{1,3}){3}") || host.equals("[::1]");
+    /** Whether {@code candidate} is a direct ICE candidate (host, srflx or prflx), never a relay. */
+    public static boolean isDirectCandidate(String candidate) {
+        if (candidate == null || candidate.length() > MAX_CANDIDATE
+                || !candidate.startsWith("candidate:") || !isPrintable(candidate)) {
+            return false;
+        }
+        String[] parts = candidate.split("\\s+");
+        return parts.length >= 8 && "typ".equals(parts[6]) && DIRECT_TYPES.contains(parts[7]);
     }
 
-    /** A peer's own ticket to the API's signaling (see README). */
-    public record Ticket(String sessionId, UUID peerId, UUID hostId, boolean host, String token, List<String> stunUrls) {
-        public Ticket {
-            if (!SESSION_ID.matcher(sessionId).matches() || !TOKEN.matcher(token).matches() || stunUrls.size() > MAX_STUN_URLS
-                    || stunUrls.stream().anyMatch(u -> u.length() > MAX_STUN_URL || !u.toLowerCase(Locale.ROOT).startsWith("stun:"))) {
-                throw new IllegalArgumentException("Not a valid P2P ticket");
+    /** Whether {@code sdp} is a bounded ASCII SDP containing only direct ICE candidates (if any). */
+    public static boolean isValidSdp(String sdp) {
+        if (sdp == null || sdp.length() > MAX_SDP || !sdp.startsWith("v=0")) {
+            return false;
+        }
+        for (int i = 0; i < sdp.length(); i++) {
+            if (sdp.charAt(i) >= 0x80) {
+                return false;
+            }
+        }
+        for (String line : sdp.split("\\R")) {
+            if (line.startsWith("a=candidate:") && !isDirectCandidate(line.substring(2))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static boolean isValidSdpMid(String mid) {
+        return mid != null && mid.length() <= MAX_SDP_MID && isPrintable(mid);
+    }
+
+    public static boolean isValidMlineIndex(int index) {
+        return index >= 0 && index < MAX_MLINE_INDEX;
+    }
+
+    /** A readable cause for {@code error}; never null. */
+    public static String reason(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+    }
+
+    private static boolean isPrintable(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 0x20 || c == 0x7f) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A peer's session assignment from the Minecraft server. */
+    public record Session(long sessionId, UUID peerId, UUID hostId, boolean host, List<String> stunUrls) {
+        public Session {
+            if (sessionId <= 0 || peerId == null || hostId == null || stunUrls == null
+                    || stunUrls.size() > MAX_STUN_URLS
+                    || stunUrls.stream().anyMatch(u -> !isValidStunUrl(u))) {
+                throw new IllegalArgumentException("Not a valid P2P session");
             }
             stunUrls = List.copyOf(stunUrls);
         }
 
-        /** The API's ticket JSON; fails on anything else, a TURN server included. */
-        public static Ticket parse(String json) {
-            JsonObject o = JsonParser.parseString(json).getAsJsonObject();
-            if (o.get("protocol").getAsInt() != VERSION) {
-                throw new IllegalArgumentException("Unknown P2P protocol");
-            }
-            String role = o.get("role").getAsString();
-            if (!role.equals("host") && !role.equals("viewer")) {
-                throw new IllegalArgumentException("Unknown P2P role");
-            }
-            List<String> stun = new ArrayList<>();
-            JsonArray urls = o.getAsJsonArray("stun_urls");
-            for (JsonElement url : urls) {
-                stun.add(url.getAsString());
-            }
-            return new Ticket(o.get("session_id").getAsString(), UUID.fromString(o.get("peer_id").getAsString()),
-                    UUID.fromString(o.get("host_id").getAsString()), role.equals("host"), o.get("token").getAsString(), stun);
-        }
-
         @Override
         public String toString() {
-            return "Ticket[" + (host ? "host" : "viewer") + "]";
+            return "Session[" + (host ? "host" : "viewer") + ", id=" + sessionId + "]";
         }
     }
 }

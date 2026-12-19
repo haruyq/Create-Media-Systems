@@ -25,7 +25,7 @@ class DiscRequestTest {
         UUID sourceId = UUID.randomUUID();
         CountDownLatch blocked = new CountDownLatch(1);
         DiscSource source = new DiscSource("unused", Path.of("."), false, 1, 300, null);
-        try (Transport transport = new Transport(Protocol.Ticket.parse(P2pTest.ticket("host", P2pTest.HOST, "")),
+        try (Transport transport = new Transport(new Protocol.Session(1, P2pTest.HOST, P2pTest.HOST, true, java.util.List.of()),
                 message -> {}, message -> {}, () -> {});
              DiscStream stream = new DiscStream(transport, sourceId, source, message -> {})) {
             ThreadPoolExecutor encoder = (ThreadPoolExecutor) field(stream, "encoder");
