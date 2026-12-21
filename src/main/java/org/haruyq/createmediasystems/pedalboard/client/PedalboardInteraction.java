@@ -4,12 +4,12 @@ import com.simibubi.create.AllKeys;
 import java.util.ArrayList;
 import java.util.List;
 import net.createmod.catnip.outliner.Outliner;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -54,7 +54,8 @@ import org.jetbrains.annotations.Nullable;
  *   optional board waypoints / slat-gap under-routing -> click target jack (or floor for Waiting Shield Plug).
  * - Holding Guitar/Keytar: highlights all connectable AUDIO_IN ports & Waiting Shield Plugs; right-click to
  *   plug the 15m shield directly into your instrument without opening the keyboard UI.
- * - Empty hand: ControlDrag any knob (floor or board), click to stomp, Shift+Right-Click jack to unplug or pedal to unmount.
+ * - Empty hand: Right-Click any floor or board effector to open its Amp-Simulator control UI,
+ *   Shift+Right-Click jack to unplug or mounted pedal to unmount.
  */
 public final class PedalboardInteraction {
     public record PlacementPreview(BlockPos boardRoot, PedalSpec spec, float u, float v, float yawDeg,
@@ -206,7 +207,6 @@ public final class PedalboardInteraction {
                             var check = BoardGeometry.validatePlacement(board.size(), board.finish(),
                                     board.pedals(), board.cables(), spec, u, v, previewYaw, useUnder);
                             activePreview = new PlacementPreview(root, spec, u, v, previewYaw, useUnder, check);
-                            showPreviewHud(mc, activePreview, spec.underMountable && board.finish().slatted);
                         }
                     }
                 }
@@ -214,7 +214,7 @@ public final class PedalboardInteraction {
             return;
         }
 
-        // 2. Holding CableItem -> outline connectable ports via Create Outliner + clean hotbar status!
+        // 2. Holding CableItem -> outline connectable ports via Create Outliner (no action-bar clutter!)
         if (main.getItem() instanceof PedalCableItem cableItem) {
             PedalSpec.JackKind targetKind = pendingCable != null ? compatiblePartner(pendingCable.start.resolveKind(mc.level)) : null;
             boolean sneaking = player.isShiftKeyDown();
@@ -224,20 +224,6 @@ public final class PedalboardInteraction {
             }
             visibleJacks = collectVisibleCableJacks(mc.level, player, cableItem.kind, pendingCable, sneaking, hoveredJack);
             showJackOutlines(mc.level, visibleJacks, pendingCable);
-            if (hoveredJack != null) {
-                if (sneaking && isJackOccupied(mc.level, hoveredJack.address())) {
-                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
-                            hoveredJack.label()), true);
-                } else {
-                    player.displayClientMessage(hoveredJack.label(), true);
-                }
-            } else if (pendingCable != null) {
-                player.displayClientMessage(Component.translatable(
-                        pendingCable.kind == PedalCableItem.Kind.SHIELD
-                                ? "pedalboard.create_media_systems.routing.shield"
-                                : "pedalboard.create_media_systems.routing.patch",
-                        pendingCable.waypoints.size()), true);
-            }
             return;
         }
 
@@ -246,31 +232,18 @@ public final class PedalboardInteraction {
             GuitarTarget target = findGuitarTarget(mc);
             hoveredWaiting = target.waiting();
             hoveredJack = target.jack();
-            visibleJacks = collectVisibleGuitarJacks(mc.level, player, hoveredJack);
+            visibleJacks = collectVisibleGuitarJacks(mc.level, player, hoveredJack, target.occupiedBlocked());
             showJackOutlines(mc.level, visibleJacks, null);
             showWaitingOutlines(mc.level, player, hoveredWaiting);
-            if (hoveredWaiting != null) {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_waiting"), true);
-            } else if (hoveredJack != null) {
-                if (target.occupiedBlocked()) {
-                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                            .withStyle(ChatFormatting.RED), true);
-                } else {
-                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_jack",
-                            hoveredJack.label()), true);
-                }
-            }
             return;
         }
 
-        // 4. Empty hand -> when sneaking, outline occupied jacks & waiting plugs via Create Outliner for easy unplugging!
+        // 4. Empty hand -> when sneaking, outline occupied jacks via Create Outliner for easy unplugging!
         if (main.isEmpty() && player.getOffhandItem().isEmpty() && ControlDrag.held() == null) {
             if (player.isShiftKeyDown()) {
                 AimedJack jack = findAimedJack(mc, null, null, false, false);
                 if (jack != null && isJackOccupied(mc.level, jack.address())) {
                     hoveredJack = jack;
-                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
-                            jack.label()), true);
                 }
                 visibleJacks = collectOccupiedJacks(mc.level, player, hoveredJack);
                 showJackOutlines(mc.level, visibleJacks, null);
@@ -327,27 +300,6 @@ public final class PedalboardInteraction {
         return enlarged ? 0.060 : 0.042;
     }
 
-    private static void showPreviewHud(Minecraft mc, PlacementPreview p, boolean canUnder) {
-        Component msg;
-        if (p.check().valid()) {
-            String key = p.under() ? "pedalboard.create_media_systems.preview.under"
-                    : canUnder ? "pedalboard.create_media_systems.preview.can_under"
-                    : "pedalboard.create_media_systems.preview.valid";
-            msg = Component.translatable(key, Math.round(p.yawDeg()));
-        } else {
-            String errKey = switch (p.check().status()) {
-                case OUT_OF_BOUNDS -> "pedalboard.create_media_systems.preview.out_of_bounds";
-                case OVERLAPS_PEDAL -> "pedalboard.create_media_systems.preview.overlap";
-                case BLOCKS_JACK_PLUG -> "pedalboard.create_media_systems.preview.blocks_plug";
-                case NEEDS_SLATTED_BOARD -> "pedalboard.create_media_systems.preview.needs_slatted";
-                case NO_UNDER_CLEARANCE -> "pedalboard.create_media_systems.preview.no_under_room";
-                default -> "pedalboard.create_media_systems.preview.overlap";
-            };
-            msg = Component.translatable(errKey).withStyle(ChatFormatting.RED);
-        }
-        mc.gui.setOverlayMessage(msg, false);
-    }
-
     private static boolean onRightClick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.screen != null || mc.player.isSpectator()) return false;
@@ -384,8 +336,6 @@ public final class PedalboardInteraction {
             }
             if (target.jack() != null) {
                 if (target.occupiedBlocked()) {
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                            .withStyle(ChatFormatting.RED), false);
                     return true;
                 }
                 Vec3 dir = target.jack().worldDir();
@@ -397,7 +347,7 @@ public final class PedalboardInteraction {
             return false;
         }
 
-        // 4. Empty-hand direct interaction with Floor Pedals AND Pedalboards (knobs, stomps, unplug, unmount)!
+        // 4. Empty-hand direct interaction with Floor Pedals AND Pedalboards (Amp-Sim UI, Shift+unplug, Shift+unmount)!
         if (!main.isEmpty() || !player.getOffhandItem().isEmpty()) return false;
 
         // Shift + Right-click an occupied jack or floor waiting plug -> unplug and return cable!
@@ -418,25 +368,17 @@ public final class PedalboardInteraction {
         BlockPos hitPos = hit.getBlockPos();
         BlockState state = mc.level.getBlockState(hitPos);
 
-        // Floor 1.0x PedalBlock knob drag
-        if (state.getBlock() instanceof PedalBlock && mc.level.getBlockEntity(hitPos) instanceof PedalBlockEntity pedal) {
+        // Floor 1.0x PedalBlock -> right-click opens Amp-Simulator control UI!
+        if (!player.isShiftKeyDown() && state.getBlock() instanceof PedalBlock
+                && mc.level.getBlockEntity(hitPos) instanceof PedalBlockEntity pedal) {
             PedalSpec spec = pedal.spec();
-            if (spec == null || spec.controls.isEmpty()) return false;
-            var look = ControlDrag.look(hitPos);
-            var aimed = state.getShape(mc.level, hitPos).clip(look.eye(),
-                    look.eye().add(look.along().scale(player.blockInteractionRange() + .2)), hitPos);
-            if (aimed == null) return false;
-            Vec3 local = PedalSpec.floorModelPoint(hitPos, state.getValue(PedalBlock.FACING), aimed.getLocation());
-            PedalSpec.ControlSpec control = spec.controlAt(local);
-            if (control == null) return false;
-            if (mc.options.keyShift.isDown()) control = spec.controls.get(control.outerPartner());
-            var drag = new KnobDrag(hitPos, -1, spec, control, pedal.pedalState().value(control.index()), heading(look));
-            ControlDrag.hold(drag);
-            drag.readout(pedal.pedalState().value(control.index()));
-            return true;
+            if (spec != null && (!spec.controls.isEmpty() || spec.hasFootSwitch())) {
+                mc.setScreen(PedalControlScreen.forFloor(hitPos, spec));
+                return true;
+            }
         }
 
-        // Pedalboard mounted pedal knob drag / stomp / Shift+unmount
+        // Pedalboard mounted pedal -> right-click opens Amp-Simulator control UI; Shift+Right-click unmounts!
         if (state.getBlock() instanceof PedalboardBlock) {
             BlockPos root = PedalboardBlock.root(hitPos, state);
             if (!(mc.level.getBlockEntity(root) instanceof PedalboardBlockEntity board)) return false;
@@ -447,21 +389,12 @@ public final class PedalboardInteraction {
             MountedPedal unit = hitUnit.pedal;
             PedalSpec spec = hitUnit.spec;
 
-            if (player.isShiftKeyDown() && hitUnit.control == null) {
+            if (player.isShiftKeyDown()) {
                 PacketDistributor.sendToServer(new PedalboardPackets.UnmountPedal(root, unit.unitId()));
                 return true;
             }
-            if (hitUnit.control != null) {
-                PedalSpec.ControlSpec ctrl = hitUnit.control;
-                if (mc.options.keyShift.isDown()) ctrl = spec.controls.get(ctrl.outerPartner());
-                int initial = unit.state().value(ctrl.index());
-                var drag = new KnobDrag(root, unit.unitId(), spec, ctrl, initial, heading(look));
-                ControlDrag.hold(drag);
-                drag.readout(initial);
-                return true;
-            }
-            if (spec.hasFootSwitch()) {
-                PacketDistributor.sendToServer(new PedalboardPackets.ToggleBoardStomp(root, unit.unitId()));
+            if (!spec.controls.isEmpty() || spec.hasFootSwitch()) {
+                mc.setScreen(PedalControlScreen.forBoard(root, unit.unitId(), spec));
                 return true;
             }
         }
@@ -472,14 +405,13 @@ public final class PedalboardInteraction {
         PedalSpec.JackKind preferredKind = pendingCable != null ? compatiblePartner(pendingCable.start.resolveKind(mc.level)) : null;
         AimedJack target = findAimedJack(mc, cableItem.kind, preferredKind, pendingCable != null, false);
         if (target == null && pendingCable != null) {
-            // Also check if player clicked the same start jack to cancel, or an occupied/incompatible jack for clear feedback.
             target = findAimedJack(mc, cableItem.kind, null, false, false);
         }
 
         if (pendingCable != null && player.isShiftKeyDown() && target == null
                 && !(mc.hitResult instanceof BlockHitResult hit && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof PedalboardBlock)) {
             pendingCable = null;
-            mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.routing.cancelled"), false);
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.TRIPWIRE_DETACH, 1.0f, 0.25f));
             return true;
         }
 
@@ -489,16 +421,12 @@ public final class PedalboardInteraction {
             if (isJackOccupied(mc.level, target.address())) {
                 if (player.isShiftKeyDown()) {
                     PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(target.address()));
-                } else {
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                            .withStyle(ChatFormatting.RED), false);
                 }
                 return true;
             }
             pendingCable = new PendingCable(cableItem.kind, PedalCableItem.colorOf(stack), true,
                     target.address(), new ArrayList<>());
-            mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.routing.started",
-                    target.label()), false);
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.55f, 0.28f));
             return true;
         }
 
@@ -506,25 +434,19 @@ public final class PedalboardInteraction {
         if (target != null) {
             if (target.address().equals(pendingCable.start)) {
                 pendingCable = null;
-                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.routing.cancelled"), false);
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.TRIPWIRE_DETACH, 1.0f, 0.25f));
                 return true;
             }
             if (isJackOccupied(mc.level, target.address())) {
-                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                        .withStyle(ChatFormatting.RED), false);
                 return true;
             }
             var kindA = pendingCable.start.resolveKind(mc.level);
             var kindB = target.address().resolveKind(mc.level);
             if (kindA == null || kindB == null || !kindA.compatibleWith(kindB)) {
-                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
-                        .withStyle(ChatFormatting.RED), false);
                 return true;
             }
             if (pendingCable.start.pos().equals(target.address().pos())
                     && pendingCable.start.unitId() == target.address().unitId()) {
-                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
-                        .withStyle(ChatFormatting.RED), false);
                 return true;
             }
             if (pendingCable.kind != PedalCableItem.Kind.SHIELD
@@ -560,10 +482,7 @@ public final class PedalboardInteraction {
                         boolean under = board.finish().slatted && (player.isShiftKeyDown()
                                 || BoardGeometry.isInSlatGap(board.size(), board.finish(), v));
                         pendingCable.waypoints.add(new Waypoint(u, v, under));
-                        mc.gui.setOverlayMessage(Component.translatable(
-                                under ? "pedalboard.create_media_systems.routing.waypoint_under"
-                                        : "pedalboard.create_media_systems.routing.waypoint_top",
-                                pendingCable.waypoints.size()), false);
+                        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, under ? 1.25f : 1.7f, 0.22f));
                         return true;
                     }
                 }
@@ -713,12 +632,19 @@ public final class PedalboardInteraction {
         return out;
     }
 
-    private static List<VisibleJack> collectVisibleGuitarJacks(Level level, Player player, @Nullable AimedJack hovered) {
+    private static List<VisibleJack> collectVisibleGuitarJacks(Level level, Player player,
+                                                               @Nullable AimedJack hovered, boolean occupiedBlocked) {
         List<VisibleJack> out = new ArrayList<>();
         for (AimedJack j : scanNearbyJacks(level, player, 7.0, PedalCableItem.Kind.SHIELD)) {
             if (j.kind() != PedalSpec.JackKind.AUDIO_IN) continue;
-            if (!isConnectableForGuitar(level, j.address())) continue;
             boolean isHovered = hovered != null && hovered.address().equals(j.address());
+            if (!isConnectableForGuitar(level, j.address())) {
+                if (isHovered && occupiedBlocked) {
+                    out.add(new VisibleJack(j.address(), j.worldPos(), j.worldDir(), j.kind(),
+                            COLOR_UNPLUG, true, "×", true));
+                }
+                continue;
+            }
             out.add(new VisibleJack(j.address(), j.worldPos(), j.worldDir(), j.kind(),
                     COLOR_GUITAR_IN, true, "IN", isHovered));
         }
@@ -1010,70 +936,5 @@ public final class PedalboardInteraction {
         double t = v.dot(unitDir);
         if (t < 0 || t > maxDist) return Double.POSITIVE_INFINITY;
         return v.subtract(unitDir.scale(t)).lengthSqr();
-    }
-
-    private static float heading(ControlDrag.Look look) {
-        Vec3 dir = look.along();
-        return (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
-    }
-
-    /** Unified ControlDrag knob handler for BOTH floor pedals (unitId=-1) and mounted board pedals (unitId>=0). */
-    private static final class KnobDrag implements ControlDrag.Held {
-        private final BlockPos pos;
-        private final int unitId;
-        private final PedalSpec spec;
-        private final PedalSpec.ControlSpec control;
-        private final int initial;
-        private final float startHeading;
-        private int current;
-
-        KnobDrag(BlockPos pos, int unitId, PedalSpec spec, PedalSpec.ControlSpec control, int initial, float startHeading) {
-            this.pos = pos.immutable();
-            this.unitId = unitId;
-            this.spec = spec;
-            this.control = control;
-            this.initial = this.current = initial;
-            this.startHeading = startHeading;
-        }
-
-        @Override
-        public BlockPos pos() {
-            return pos;
-        }
-
-        @Override
-        public void drag(ControlDrag.Look look) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level == null) return;
-            int next = control.clamp(Math.round(initial + 2.3f * Mth.wrapDegrees(heading(look) - startHeading)));
-            if (next != current) {
-                current = next;
-                applyLocally(mc.level, next);
-            }
-            readout(current);
-        }
-
-        private void applyLocally(Level level, int value) {
-            if (unitId < 0 && level.getBlockEntity(pos) instanceof PedalBlockEntity pedal) {
-                pedal.setControl(control.index(), value);
-            } else if (unitId >= 0 && level.getBlockEntity(pos) instanceof PedalboardBlockEntity board) {
-                board.setControl(unitId, control.index(), value);
-            }
-        }
-
-        void readout(int value) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null) {
-                mc.player.displayClientMessage(spec.controlLabel(control).copy()
-                        .append("  " + control.readout().apply(value)), true);
-            }
-        }
-
-        @Override
-        public void release(boolean gone) {
-            if (!gone && current != initial) {
-                PacketDistributor.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, control.index(), current));
-            }
-        }
     }
 }

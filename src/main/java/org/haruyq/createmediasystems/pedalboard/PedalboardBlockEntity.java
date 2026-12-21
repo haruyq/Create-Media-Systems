@@ -262,19 +262,6 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
                             next.enabled() ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF,
                             SoundSource.BLOCKS, .30f, 1.20f);
                 }
-                if (player != null) {
-                    boolean powered = isUnitPowered(unitId);
-                    if (!powered && spec.requiresPower) {
-                        player.displayClientMessage(
-                                Component.translatable("pedalboard.create_media_systems.no_power", spec.displayName())
-                                        .withStyle(ChatFormatting.RED), true);
-                    } else {
-                        String key = next.enabled()
-                                ? "guitar_patch.create_media_systems.enabled"
-                                : "guitar_patch.create_media_systems.bypassed";
-                        player.displayClientMessage(Component.translatable(key, spec.displayName()), true);
-                    }
-                }
                 return true;
             }
         }

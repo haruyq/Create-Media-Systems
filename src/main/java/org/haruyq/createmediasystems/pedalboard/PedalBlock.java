@@ -3,7 +3,6 @@ package org.haruyq.createmediasystems.pedalboard;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -134,8 +133,6 @@ public final class PedalBlock extends Block implements EntityBlock, IWrenchable 
             level.blockEvent(pos, this, PedalBlockEntity.PRESS_EVENT, 0);
             level.playSound(null, pos, next ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF,
                     SoundSource.BLOCKS, .30f, 1.15f);
-            String key = next ? "guitar_patch.create_media_systems.enabled" : "guitar_patch.create_media_systems.bypassed";
-            player.displayClientMessage(Component.translatable(key, spec.displayName()), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -125,7 +125,7 @@ public final class PedalboardPonder {
             scene.world().modifyBlockEntity(root, PedalboardBlockEntity.class, b -> b.setControl(2, 5, val));
             scene.idle(3);
         }
-        say(scene, 130, mt2Knob, "With an empty hand, right-click a pedal to stomp bypass, or hold right-click on a knob and turn your view to dial it in. Sneak-right-click a pedal to unmount it.");
+        say(scene, 130, mt2Knob, "With an empty hand, right-click any effector pedal to open its amp-simulator control UI to dial knobs, switch pedals, or toggle stomp bypass. Sneak-right-click a pedal to unmount it.");
 
         ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
         scene.overlay().showControls(boardCenter, Pointing.DOWN, 55).rightClick().whileSneaking().withItem(wrench);

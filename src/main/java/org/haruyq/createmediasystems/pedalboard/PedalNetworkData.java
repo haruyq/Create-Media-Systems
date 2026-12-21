@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -82,28 +81,16 @@ public final class PedalNetworkData extends SavedData {
     public boolean connectWorld(ServerLevel level, PedalCableItem.Kind kind, CableColor color,
                                 JackAddress a, JackAddress b, @Nullable ServerPlayer player) {
         if (a.equals(b) || (a.pos().equals(b.pos()) && a.unitId() == b.unitId())) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
-                        .withStyle(ChatFormatting.RED), true);
-            }
             return false;
         }
         var kindA = a.resolveKind(level);
         var kindB = b.resolveKind(level);
         if (kindA == null || kindB == null || !kindA.compatibleWith(kindB)) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
-                        .withStyle(ChatFormatting.RED), true);
-            }
             return false;
         }
         if (kind == PedalCableItem.Kind.DC && !kindA.isDc()) return false;
         if (kind != PedalCableItem.Kind.DC && !kindA.isAudio()) return false;
         if (isJackOccupied(a) || isJackOccupied(b) || isInternalOccupied(level, a) || isInternalOccupied(level, b)) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                        .withStyle(ChatFormatting.RED), true);
-            }
             return false;
         }
 
@@ -111,10 +98,6 @@ public final class PedalNetworkData extends SavedData {
         Vec3 posB = b.worldPosition(level);
         if (posA == null || posB == null) return false;
         if (posA.distanceTo(posB) > kind.maxLength + 0.25) {
-            if (player != null) {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.cable_too_long",
-                        (int) kind.maxLength).withStyle(ChatFormatting.RED), true);
-            }
             return false;
         }
 
@@ -155,8 +138,6 @@ public final class PedalNetworkData extends SavedData {
         if (jackKind != PedalSpec.JackKind.AUDIO_IN) return false;
         Vec3 jackPos = anchor.worldPosition(level);
         if (jackPos == null || jackPos.distanceTo(player.position()) > MAX_SHIELD_LENGTH) {
-            player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.cable_too_long",
-                    (int) MAX_SHIELD_LENGTH).withStyle(ChatFormatting.RED), true);
             return false;
         }
 
@@ -186,8 +167,6 @@ public final class PedalNetworkData extends SavedData {
                 if (player.isCreative()) {
                     color = CableColor.BLACK;
                 } else {
-                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.needs_shield")
-                            .withStyle(ChatFormatting.RED), true);
                     return false;
                 }
             } else {
@@ -199,7 +178,6 @@ public final class PedalNetworkData extends SavedData {
         List<LiveOutputTracker.Output> directOutputs = resolveDirectOutputs(level, anchor);
         instruments.put(player.getUUID(), new InstrumentLink(player.getUUID(), color, anchor, rest, directOutputs));
         level.playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.5f, 1.35f);
-        player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.instrument_plugged"), true);
         setDirty();
         syncAll(level);
         return true;
@@ -219,7 +197,6 @@ public final class PedalNetworkData extends SavedData {
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(playerId);
         if (player != null) {
             level.playSound(null, player.blockPosition(), SoundEvents.TRIPWIRE_DETACH, SoundSource.PLAYERS, 0.45f, 0.9f);
-            if (reason != null) player.displayClientMessage(reason, true);
         }
         setDirty();
         syncAll(level);
@@ -368,8 +345,7 @@ public final class PedalNetworkData extends SavedData {
             }
         }
         for (UUID id : toWaitLength) {
-            unplugToWaiting(level, id, Component.translatable("pedalboard.create_media_systems.shield_pulled_out")
-                    .withStyle(ChatFormatting.YELLOW));
+            unplugToWaiting(level, id, null);
         }
         for (UUID id : toWaitStowed) {
             unplugToWaiting(level, id, null);

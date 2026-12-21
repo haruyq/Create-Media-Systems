@@ -2,9 +2,7 @@ package org.haruyq.createmediasystems.pedalboard;
 
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -255,9 +253,25 @@ public final class PedalboardPackets {
 
         registrar.playToServer(ToggleBoardStomp.TYPE, ToggleBoardStomp.CODEC, (p, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
-            var board = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 2, PedalboardBlockEntity.class);
-            if (board != null && player.level().mayInteract(player, p.boardRoot())) {
-                board.toggleStomp(p.unitId(), player);
+            if (!player.level().mayInteract(player, p.boardRoot())) return;
+            if (p.unitId() < 0) {
+                var pedal = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 1, PedalBlockEntity.class);
+                if (pedal != null) {
+                    PedalSpec spec = pedal.spec();
+                    if (spec != null && spec.hasFootSwitch()) {
+                        boolean next = !pedal.pedalState().enabled();
+                        pedal.setEnabled(next);
+                        player.level().blockEvent(p.boardRoot(), pedal.getBlockState().getBlock(), PedalBlockEntity.PRESS_EVENT, 0);
+                        player.level().playSound(null, p.boardRoot(),
+                                next ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF,
+                                SoundSource.BLOCKS, .30f, 1.15f);
+                    }
+                }
+            } else {
+                var board = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 2, PedalboardBlockEntity.class);
+                if (board != null) {
+                    board.toggleStomp(p.unitId(), player);
+                }
             }
         });
 
@@ -274,9 +288,6 @@ public final class PedalboardPackets {
                     p.toUnit(), p.toJack(), p.waypoints())) {
                 if (!player.isCreative()) stack.shrink(1);
                 player.level().playSound(null, p.boardRoot(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.45f, 1.4f);
-            } else {
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.cannot_plug")
-                        .withStyle(ChatFormatting.RED), true);
             }
         });
 
@@ -304,7 +315,6 @@ public final class PedalboardPackets {
             if (PedalNetworkData.get(serverLevel).placeWaitingShield(serverLevel, PedalCableItem.colorOf(stack), p.anchor(), p.restPos())) {
                 if (!player.isCreative()) stack.shrink(1);
                 serverLevel.playSound(null, p.anchor().pos(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.45f, 1.25f);
-                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.shield_waiting"), true);
             }
         });
 
@@ -334,8 +344,7 @@ public final class PedalboardPackets {
         registrar.playToServer(UnplugInstrument.TYPE, UnplugInstrument.CODEC, (p, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
-            PedalNetworkData.get(serverLevel).unplugToWaiting(serverLevel, player.getUUID(),
-                    Component.translatable("pedalboard.create_media_systems.instrument_unplugged"));
+            PedalNetworkData.get(serverLevel).unplugToWaiting(serverLevel, player.getUUID(), null);
         });
     }
 }
