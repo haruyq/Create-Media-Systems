@@ -157,9 +157,9 @@ public final class PedalControlScreen extends Screen {
         float lx = localX(mouseX, spec);
         float lz = localZ(mouseY, spec);
         var fs = spec.footSwitch;
-        // Include the entire lower hinged treadle plate (from hinge to bottom rubber pad)
+        // Include the entire lower hinged treadle or push-switch plate (from hinge/pivotZ to bottom edge)
         return lx >= fs.minX() - 0.15f && lx <= fs.maxX() + 0.15f
-                && lz >= Math.min(fs.minZ(), 5.5f) && lz <= fs.maxZ() + 0.35f;
+                && lz >= Math.min(fs.minZ(), fs.pivotZ()) - 0.10f && lz <= fs.maxZ() + 0.35f;
     }
 
     private boolean onPedalBody(double mouseX, double mouseY, PedalSpec spec) {

@@ -24,13 +24,19 @@ import java.util.TreeSet;
 import javax.imageio.ImageIO;
 
 /**
- * Generates museum-grade BOSS-compact NeoForge OBJ meshes & high-resolution TrueType silkscreen textures
- * matching {@code tools/instruments/metal_zone/generate.py} for all 5 compact effectors:
- *   1. auto_wah_pedal        (aw_3) - Dynamic Wah AW-3 (crimson red)
- *   2. auto_tremolo_pedal    (tr_2) - Tremolo TR-2 (emerald green, 3-knob triangle)
- *   3. auto_chorus_pedal     (ch_1) - Super Chorus CH-1 (sky metallic blue)
- *   4. auto_compressor_pedal (cs_3) - Compression Sustainer CS-3 (cobalt navy blue)
- *   5. pedal_tuner           (tu_3) - Chromatic Tuner TU-3 (ivory white, glossy recessed OLED window)
+ * Generates museum-grade NeoForge OBJ meshes & high-resolution TrueType silkscreen textures
+ * for all 11 compact effectors (10 BOSS-compact enclosures + bespoke Ibanez TS-9 Tube Screamer enclosure):
+ *   1.  auto_wah_pedal        (aw_3) - Auto Wah AW-2 (crimson red)
+ *   2.  auto_tremolo_pedal    (tr_2) - Tremolo TR-2 (emerald green)
+ *   3.  auto_chorus_pedal     (ch_1) - Super Chorus CH-1 (sky blue)
+ *   4.  auto_compressor_pedal (cs_3) - Compression CS-3 (cobalt navy)
+ *   5.  pedal_tuner           (tu_3) - Chromatic Tuner TU-3 (ivory white)
+ *   6.  dynamic_wah_pedal     (dw_3) - Dynamic Wah DW-3 (metallic magenta-plum, 4-mode AW-3 style)
+ *   7.  distortion_pedal      (ds_1) - Distortion DS-1 (iconic tangerine orange, 3-knob triangle)
+ *   8.  overdrive_pedal       (od_3) - OverDrive OD-3 (warm golden amber, 3-knob triangle)
+ *   9.  tube_screamer_pedal   (ts_9) - Tube Screamer TS-9 (bespoke Ibanez kelly-green enclosure + wide black push-plate)
+ *   10. super_overdrive_pedal (sd_1) - SUPER OverDrive SD-1 (iconic canary lemon yellow, 3-knob triangle)
+ *   11. flanger_pedal         (bf_3) - Flanger BF-3 (metallic deep violet-purple, 4-knob)
  *
  * Run from repository root:
  *   java tools/instruments/pedals/GenerateCompactPedals.java
@@ -44,7 +50,10 @@ public final class GenerateCompactPedals {
     private static Font fontBold;
     private static Font fontCond;
 
-    private record KnobDef(double x, double z, String topLabel, String leftMark, String rightMark, int defaultPos) {
+    private record KnobDef(double x, double z, String topLabel, String leftMark, String rightMark, int defaultPos, boolean small) {
+        KnobDef(double x, double z, String topLabel, String leftMark, String rightMark, int defaultPos) {
+            this(x, z, topLabel, leftMark, rightMark, defaultPos, false);
+        }
     }
 
     private record PedalVariant(
@@ -68,9 +77,9 @@ public final class GenerateCompactPedals {
 
     public static void main(String[] args) throws Exception {
         loadFonts();
-        List<PedalVariant> variants = List.of(
+        List<PedalVariant> bossVariants = List.of(
                 new PedalVariant(
-                        "auto_wah_pedal", "aw_3", "Dynamic Wah", "AW-3",
+                        "auto_wah_pedal", "aw_3", "Auto Wah", "AW-2",
                         0x942030, 0x222329, 0xF5E8EA, 0xF7E4E6,
                         0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
                         false,
@@ -122,13 +131,71 @@ public final class GenerateCompactPedals {
                         0x44FF77, 0x18BD48, 0x165E2B, 0x0D3B1B,
                         true,
                         List.of(), 405L
+                ),
+                new PedalVariant(
+                        "dynamic_wah_pedal", "dw_3", "Dynamic Wah", "DW-3",
+                        0x8E1E56, 0x1F1A22, 0xF7E6F0, 0xFCECF5,
+                        0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
+                        false,
+                        List.of(
+                                new KnobDef(5.05, 2.95, "DECAY", "FAST", "SLOW", 50),
+                                new KnobDef(7.02, 2.95, "MANUAL", "LOW", "HIGH", 45),
+                                new KnobDef(8.98, 2.95, "SENS", "MIN", "MAX", 65),
+                                new KnobDef(10.95, 2.95, "MODE", "UP", "HUM", 15)
+                        ), 406L
+                ),
+                new PedalVariant(
+                        "distortion_pedal", "ds_1", "Distortion", "DS-1",
+                        0xEA6A12, 0x191A1E, 0xF5F2EC, 0x17181B,
+                        0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
+                        false,
+                        List.of(
+                                new KnobDef(5.30, 2.85, "TONE", "MIN", "MAX", 45),
+                                new KnobDef(8.00, 3.85, "LEVEL", "MIN", "MAX", 65),
+                                new KnobDef(10.70, 2.85, "DIST", "MIN", "MAX", 70)
+                        ), 407L
+                ),
+                new PedalVariant(
+                        "overdrive_pedal", "od_3", "OverDrive", "OD-3",
+                        0xE09C14, 0x1B1A18, 0xF6F0E0, 0x191816,
+                        0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
+                        false,
+                        List.of(
+                                new KnobDef(5.30, 2.85, "LEVEL", "MIN", "MAX", 60),
+                                new KnobDef(8.00, 3.85, "TONE", "MIN", "MAX", 55),
+                                new KnobDef(10.70, 2.85, "DRIVE", "MIN", "MAX", 60)
+                        ), 408L
+                ),
+                new PedalVariant(
+                        "super_overdrive_pedal", "sd_1", "SUPER OverDrive", "SD-1",
+                        0xF2CF1A, 0x1A1A18, 0xFAF6E0, 0x181816,
+                        0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
+                        false,
+                        List.of(
+                                new KnobDef(5.30, 2.85, "LEVEL", "MIN", "MAX", 65),
+                                new KnobDef(8.00, 3.85, "TONE", "MIN", "MAX", 55),
+                                new KnobDef(10.70, 2.85, "DRIVE", "MIN", "MAX", 60)
+                        ), 409L
+                ),
+                new PedalVariant(
+                        "flanger_pedal", "bf_3", "Flanger", "BF-3",
+                        0x6F278E, 0x1D1924, 0xEFE6FA, 0xF3ECFC,
+                        0xFF4238, 0xCC1A18, 0x8C1418, 0x580C10,
+                        false,
+                        List.of(
+                                new KnobDef(5.05, 2.95, "MANUAL", "MIN", "MAX", 45),
+                                new KnobDef(7.02, 2.95, "DEPTH", "MIN", "MAX", 65),
+                                new KnobDef(8.98, 2.95, "RATE", "MIN", "MAX", 38),
+                                new KnobDef(10.95, 2.95, "RES", "MIN", "MAX", 65)
+                        ), 410L
                 )
         );
 
-        for (PedalVariant v : variants) {
-            buildVariant(v);
+        for (PedalVariant v : bossVariants) {
+            buildBossVariant(v);
         }
-        System.out.println("Generated all 5 BOSS-compact OBJ pedal models, silkscreen textures, blockstates, and item models.");
+        buildTubeScreamerTs9();
+        System.out.println("Generated all 11 compact pedal OBJ models (10 BOSS-compact + bespoke Ibanez TS-9), textures, blockstates, and item models.");
     }
 
     private static void loadFonts() {
@@ -158,13 +225,16 @@ public final class GenerateCompactPedals {
         return new Font("SansSerif", fallbackStyle, 16);
     }
 
-    private static void buildVariant(PedalVariant v) throws IOException {
+    // =========================================================================
+    // BOSS-Compact Variant Builder
+    // =========================================================================
+
+    private static void buildBossVariant(PedalVariant v) throws IOException {
         Path modelsDir = ASSETS.resolve("models/block/compact_pedal/" + v.dir);
         Path texDir = ASSETS.resolve("textures/block/compact_pedal/" + v.dir);
         Files.createDirectories(modelsDir);
         Files.createDirectories(texDir);
 
-        // 1. Material textures (matching metal_zone tactile quality!)
         savePng(texDir.resolve("cast.png"), noisy(32, 32, v.caseRgb, 6, v.seed + 1));
         savePng(texDir.resolve("seam.png"), noisy(16, 16, shade(v.caseRgb, 0.45f), 3, v.seed + 2));
         savePng(texDir.resolve("black.png"), noisy(16, 16, 0x0D0E10, 2, v.seed + 3));
@@ -178,21 +248,15 @@ public final class GenerateCompactPedals {
         savePng(texDir.resolve("lens_on.png"), noisy(16, 16, v.ledOnRgb, 4, v.seed + 11));
         savePng(texDir.resolve("lens_on_edge.png"), noisy(16, 16, v.ledOnEdgeRgb, 3, v.seed + 12));
 
-        // 2. High-resolution silkscreen faceplate, treadle, and embossed rubber pad PNGs (512px crisp TrueType!)
-        savePng(texDir.resolve("controls.png"), drawControlsPanel(v));
-        savePng(texDir.resolve("tread.png"), drawTreadPanel(v));
-        savePng(texDir.resolve("rubber.png"), drawRubberPad(v));
+        savePng(texDir.resolve("controls.png"), drawBossControlsPanel(v));
+        savePng(texDir.resolve("tread.png"), drawBossTreadPanel(v));
+        savePng(texDir.resolve("rubber.png"), drawBossRubberPad(v));
 
-        // 3. Exact BOSS-compact 3D OBJ parts (matching metal_zone/generate.py geometry & dimensions!)
-        Geometry body = bodyModel();
-        Geometry tread = treadModel();
-        Geometry knob = knobModel();
-        Geometry checkOn = lensModel(true);
-        Geometry checkOff = lensModel(false);
-
-        String texPrefix = MOD_ID + ":block/compact_pedal/" + v.dir + "/";
-        String modelPrefix = MOD_ID + ":models/block/compact_pedal/" + v.dir + "/";
-        String mtlName = v.dir + ".mtl";
+        Geometry body = bossBodyModel();
+        Geometry tread = bossTreadModel();
+        Geometry knob = knobModel(5.19, 0.74, 6.82);
+        Geometry checkOn = lensModel(Z_LAMP, 5.19, true);
+        Geometry checkOff = lensModel(Z_LAMP, 5.19, false);
 
         Map<String, Geometry> parts = new LinkedHashMap<>();
         parts.put("body", body);
@@ -203,13 +267,6 @@ public final class GenerateCompactPedals {
             parts.put("knob", knob);
         }
 
-        for (var e : parts.entrySet()) {
-            e.getValue().write(modelsDir.resolve(e.getKey() + ".obj"), mtlName);
-            Files.writeString(modelsDir.resolve(e.getKey() + ".json"),
-                    objModelJson(modelPrefix + e.getKey() + ".obj", texPrefix + "cast", null), StandardCharsets.UTF_8);
-        }
-
-        // Combined inventory OBJ with knobs at factory default positions
         Geometry inventory = new Geometry();
         inventory.extend(body, 0, 0, 0);
         inventory.extend(tread, 0, 0, 0);
@@ -217,9 +274,364 @@ public final class GenerateCompactPedals {
         for (KnobDef k : v.knobs) {
             inventory.extend(knob, k.x - 8.0, k.z - 8.0, 135.0 - 2.7 * k.defaultPos);
         }
+
+        writePedalOutputs(v.id, v.dir, modelsDir, parts, inventory);
+    }
+
+    // =========================================================================
+    // Bespoke Ibanez TS-9 Tube Screamer Enclosure Builder (ts_9)
+    // =========================================================================
+
+    private static void buildTubeScreamerTs9() throws IOException {
+        String id = "tube_screamer_pedal";
+        String dir = "ts_9";
+        Path modelsDir = ASSETS.resolve("models/block/compact_pedal/" + dir);
+        Path texDir = ASSETS.resolve("textures/block/compact_pedal/" + dir);
+        Files.createDirectories(modelsDir);
+        Files.createDirectories(texDir);
+
+        int tsGreen = 0x26A647;
+        long seed = 411L;
+
+        savePng(texDir.resolve("cast.png"), noisy(32, 32, tsGreen, 7, seed + 1));
+        savePng(texDir.resolve("seam.png"), noisy(16, 16, 0x165E28, 3, seed + 2));
+        savePng(texDir.resolve("black.png"), noisy(16, 16, 0x101214, 2, seed + 3));
+        savePng(texDir.resolve("steel.png"), noisy(16, 16, 0xB4BCC2, 7, seed + 4));
+        savePng(texDir.resolve("washer.png"), noisy(16, 16, 0x70767C, 5, seed + 5));
+        savePng(texDir.resolve("cap.png"), noisy(16, 16, 0x1C201E, 3, seed + 6));
+        savePng(texDir.resolve("cap_edge.png"), noisy(16, 16, 0x363D39, 4, seed + 7));
+        savePng(texDir.resolve("white_pointer.png"), noisy(16, 16, 0xF0F2EE, 1, seed + 8));
+        savePng(texDir.resolve("lens_dark.png"), noisy(16, 16, 0x8E1418, 4, seed + 9));
+        savePng(texDir.resolve("lens_dark_edge.png"), noisy(16, 16, 0x5A0C10, 4, seed + 10));
+        savePng(texDir.resolve("lens_on.png"), noisy(16, 16, 0xFF4238, 4, seed + 11));
+        savePng(texDir.resolve("lens_on_edge.png"), noisy(16, 16, 0xD21C18, 3, seed + 12));
+
+        List<KnobDef> knobs = List.of(
+                new KnobDef(5.45, 2.75, "DRIVE", "MIN", "MAX", 55, false),
+                new KnobDef(8.00, 4.15, "TONE", "MIN", "MAX", 55, true),
+                new KnobDef(10.55, 2.75, "LEVEL", "MIN", "MAX", 65, false)
+        );
+
+        savePng(texDir.resolve("controls.png"), drawTs9Faceplate(knobs, seed));
+        savePng(texDir.resolve("switch_plate.png"), drawTs9SwitchPlate(seed));
+
+        // Bespoke Ibanez TS-9 rounded die-cast shell (distinct silhouette from BOSS!)
+        Geometry body = new Geometry();
+        // Dark rubber base pad
+        deck(body, 4.20, 11.80, 0.80, 15.00, 0.55, new double[][]{{0.0, 0.14}, {0.20, 0.0}}, "black", "black");
+        // Smooth rounded metallic TS-9 green die-cast shell (wider corner radius, iconic sloped vintage look!)
+        deck(body, 4.08, 11.92, 0.62, 15.18, 0.68, new double[][]{
+                {0.18, 0.24}, {0.42, 0.04}, {0.65, 0.0}, {4.38, 0.0}, {4.65, 0.16}
+        }, "cast", "controls");
+        // Slight raised metallic surround lip around the square black footswitch cavity
+        deck(body, 4.58, 11.42, 7.62, 13.78, 0.34, new double[][]{{4.60, 0.04}, {4.72, 0.0}}, "seam", "black");
+
+        // Side 1/4" chrome input/output jack nuts (IN right +X, OUT left -X)
+        for (double[] side : new double[][]{{4.08, -1}, {11.92, 1}}) {
+            roundPart(body, side[0], 2.35, 5.95, side[1] > 0 ? "+x" : "-x", new Object[][]{
+                    {-0.02, 0.58, "washer"}, {0.09, 0.61, "washer"}, {0.19, 0.56, "steel"},
+                    {0.30, 0.49, "steel"}, {0.34, 0.39, "steel"}, {0.34, 0.29, "steel"},
+                    {0.20, 0.29, "washer"}
+            }, 16, "black", false);
+        }
+        // Rear 9V DC barrel socket
+        roundPart(body, 8.0, 2.70, 0.68, "-z", new Object[][]{
+                {0.02, 0.42, "seam"}, {0.11, 0.36, "seam"},
+                {0.14, 0.34, "washer"}, {0.14, 0.24, "washer"}, {0.09, 0.24, "black"}
+        }, 16, "black", false);
+        roundPart(body, 8.0, 2.70, 0.68, "-z", new Object[][]{
+                {0.086, 0.10, "washer"}, {0.138, 0.084, "washer"}
+        }, 12, "washer", false);
+
+        // Wide matte-black rectangular TS-9 spring push-switch plate (`tread.obj`)
+        Geometry tread = new Geometry();
+        deck(tread, 4.74, 11.26, 7.78, 13.62, 0.28, new double[][]{
+                {4.66, 0.08}, {4.78, 0.0}, {5.02, 0.0}, {5.12, 0.08}
+        }, "black", "switch_plate");
+
+        // Full-size TS-9 fluted knobs (`DRIVE`, `LEVEL`) + iconic smaller center `TONE` knob!
+        Geometry knob = knobModel(4.65, 0.74, 6.26);
+        Geometry knobSmall = knobModel(4.65, 0.56, 6.08);
+        Geometry checkOn = lensModel(6.48, 4.65, true);
+        Geometry checkOff = lensModel(6.48, 4.65, false);
+
+        Map<String, Geometry> parts = new LinkedHashMap<>();
+        parts.put("body", body);
+        parts.put("tread", tread);
+        parts.put("knob", knob);
+        parts.put("knob_small", knobSmall);
+        parts.put("check_on", checkOn);
+        parts.put("check_off", checkOff);
+
+        Geometry inventory = new Geometry();
+        inventory.extend(body, 0, 0, 0);
+        inventory.extend(tread, 0, 0, 0);
+        inventory.extend(checkOff, 0, 0, 0);
+        for (KnobDef k : knobs) {
+            inventory.extend(k.small ? knobSmall : knob, k.x - 8.0, k.z - 8.0, 135.0 - 2.7 * k.defaultPos);
+        }
+
+        writePedalOutputs(id, dir, modelsDir, parts, inventory);
+    }
+
+    private static BufferedImage drawTs9Faceplate(List<KnobDef> knobs, long seed) {
+        int w = 512, h = 960;
+        // Maps x in [4.08..11.92], z in [0.62..15.18]
+        double x0 = 4.08, x1 = 11.92, z0 = 0.62, z1 = 15.18;
+        BufferedImage img = noisy(w, h, 0x26A647, 7, seed + 21);
+        Graphics2D g = initG2(img);
+
+        // Subtle metallic green gradient & crisp vintage black outline frame
+        g.setPaint(new GradientPaint(0, 0, new Color(180, 255, 195, 28), 0, h, new Color(8, 50, 18, 42)));
+        g.fillRect(0, 0, w, h);
+
+        // Dark charcoal recessed control surround band at upper half (iconic TS-9 graphic!)
+        g.setColor(new Color(0x16381F));
+        g.fill(new RoundRectangle2D.Double(24, 34, w - 48, 294, 22, 22));
+        g.setColor(new Color(0xE6F5E8));
+        g.setStroke(new BasicStroke(3f));
+        g.draw(new RoundRectangle2D.Double(24, 34, w - 48, 294, 22, 22));
+
+        // 3 TS-9 Knobs: DRIVE (left), smaller TONE (center-lower), LEVEL (right)
+        for (KnobDef k : knobs) {
+            float cx = mapX(k.x, x0, x1, w);
+            float cy = mapZ(k.z, z0, z1, h);
+            double rTick = k.small ? 44.0 : 56.0;
+            g.setColor(new Color(0xEEF8F0));
+            g.setFont(fontCond.deriveFont(Font.BOLD, k.small ? 22f : 25f));
+            drawCentered(g, k.topLabel, cx, cy - (float) rTick - 14f);
+
+            for (int t = 0; t <= 10; t++) {
+                double rad = Math.toRadians(135.0 + t * 27.0);
+                double tx = cx + Math.cos(rad) * rTick;
+                double ty = cy + Math.sin(rad) * rTick;
+                double dotR = (t == 0 || t == 5 || t == 10) ? 3.2 : 1.9;
+                g.setColor(new Color(236, 248, 238, (t == 0 || t == 5 || t == 10) ? 240 : 155));
+                g.fill(new Ellipse2D.Double(tx - dotR, ty - dotR, dotR * 2, dotR * 2));
+            }
+            if (!k.small) {
+                g.setColor(new Color(0xD2EAD7));
+                g.setFont(fontCond.deriveFont(Font.BOLD, 16f));
+                drawCentered(g, k.leftMark, cx - 44f, cy + 58f);
+                drawCentered(g, k.rightMark, cx + 44f, cy + 58f);
+            }
+        }
+
+        // Crisp vector OUT / IN arrows & labels cleanly below the control surround, flanking the CHECK LED
+        float ledY = mapZ(6.48, z0, z1, h);
+        float arrowCy = ledY - 6f;
+        g.setColor(new Color(0x112416));
+        g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        drawLeftArrow(g, 28f, arrowCy, 24f, 10f);
+        drawLeftArrow(g, w - 52f, arrowCy, 24f, 10f);
+        g.setFont(fontCond.deriveFont(Font.BOLD, 26f));
+        g.drawString("OUT", 62f, arrowCy + 9f);
+        drawRight(g, "IN", w - 62f, arrowCy + 9f);
+
+        // Bottom vintage badge below switch plate (z = 14.35)
+        float botY = mapZ(14.42, z0, z1, h);
+        g.setColor(new Color(0x112416));
+        g.setFont(fontBold.deriveFont(Font.BOLD, 26f));
+        drawCentered(g, "TUBE SCREAMER · TS-9", w * 0.5f, botY);
+
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage drawTs9SwitchPlate(long seed) {
+        int w = 512, h = 460;
+        BufferedImage img = noisy(w, h, 0x16181A, 4, seed + 31);
+        Graphics2D g = initG2(img);
+
+        // Clean silver-green TS-9 switch border + iconic bold logo
+        g.setColor(new Color(0x0A0B0D));
+        g.setStroke(new BasicStroke(10f));
+        g.draw(new RoundRectangle2D.Double(6, 6, w - 12, h - 12, 24, 24));
+        g.setColor(new Color(0x2EA84E));
+        g.setStroke(new BasicStroke(3.5f));
+        g.draw(new RoundRectangle2D.Double(20, 20, w - 40, h - 40, 16, 16));
+
+        // Iconic silver/green TS-9 faceplate lettering right on the black push-switch!
+        g.setColor(new Color(0xE8ECE8));
+        g.setFont(fontCond.deriveFont(Font.BOLD, 30f));
+        drawCentered(g, "IBANEX", w * 0.5f, 84);
+
+        g.setColor(new Color(0x34C45A));
+        g.setFont(fontBold.deriveFont(Font.BOLD, 56f));
+        drawCentered(g, "TS-9", w * 0.5f, 162);
+
+        g.setColor(new Color(0xDCE4DE));
+        g.setFont(fontCond.deriveFont(Font.BOLD, 30f));
+        drawCentered(g, "TUBE SCREAMER", w * 0.5f, 212);
+
+        // Horizontal rubber grip treads on lower half of switch plate
+        for (int i = 0; i < 6; i++) {
+            int ry = 256 + i * 28;
+            g.setColor(new Color(0x0B0C0E));
+            g.fillRoundRect(46, ry, w - 92, 11, 5, 5);
+            g.setColor(new Color(0x2D3035));
+            g.fillRect(48, ry + 11, w - 96, 2);
+        }
+
+        g.dispose();
+        return img;
+    }
+
+    // =========================================================================
+    // BOSS-Compact High-Resolution Silkscreen Artwork (512px crisp TrueType)
+    // =========================================================================
+
+    private static BufferedImage drawBossControlsPanel(PedalVariant v) {
+        int w = 512, h = 256;
+        double x0 = 4.24, x1 = 11.76, z0 = 0.76, z1 = 5.39;
+        BufferedImage img = noisy(w, h, v.deckRgb, 3, v.seed + 21);
+        Graphics2D g = initG2(img);
+
+        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h, new Color(0, 0, 0, 26)));
+        g.fillRect(0, 0, w, h);
+        g.setColor(new Color(255, 255, 255, 58));
+        g.setStroke(new BasicStroke(2.5f));
+        g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 14, 14));
+
+        Color ink = new Color(v.inkRgb);
+        g.setColor(ink);
+        g.setFont(fontCond.deriveFont(Font.BOLD, 20f));
+        drawCentered(g, "CHECK", w * 0.5f, 24);
+
+        if (v.isTuner) {
+            g.setColor(new Color(8, 10, 14));
+            g.fill(new RoundRectangle2D.Double(22, 58, w - 44, h - 76, 10, 10));
+            g.setColor(new Color(85, 92, 108, 160));
+            g.setStroke(new BasicStroke(2f));
+            g.draw(new RoundRectangle2D.Double(22, 58, w - 44, h - 76, 10, 10));
+
+            g.setColor(new Color(175, 182, 196));
+            g.setFont(fontCond.deriveFont(Font.BOLD, 17f));
+            g.drawString("FLAT  b", 36, 80);
+            drawRight(g, "#  SHARP", w - 36, 80);
+            Path2D tri = new Path2D.Double();
+            tri.moveTo(w * 0.5 - 7, 68);
+            tri.lineTo(w * 0.5 + 7, 68);
+            tri.lineTo(w * 0.5, 79);
+            tri.closePath();
+            g.setColor(new Color(75, 240, 120));
+            g.fill(tri);
+            g.setColor(new Color(130, 138, 152));
+            g.setFont(fontCond.deriveFont(Font.BOLD, 14f));
+            drawCentered(g, "CHROMATIC · A = 440Hz", w * 0.5f, h - 26);
+        } else {
+            boolean triangle = v.knobs.size() == 3;
+            for (KnobDef k : v.knobs) {
+                float cx = mapX(k.x, x0, x1, w);
+                float cy = mapZ(k.z, z0, z1, h);
+                g.setColor(ink);
+                g.setFont(fontCond.deriveFont(Font.BOLD, triangle ? 22f : 19f));
+                drawCentered(g, k.topLabel, cx, cy - (triangle ? 54f : 52f));
+
+                double rTick = triangle ? 44.0 : 39.0;
+                for (int t = 0; t <= 10; t++) {
+                    double rad = Math.toRadians(135.0 + t * 27.0);
+                    double tx = cx + Math.cos(rad) * rTick;
+                    double ty = cy + Math.sin(rad) * rTick;
+                    double dotR = (t == 0 || t == 5 || t == 10) ? 2.8 : 1.7;
+                    g.setColor(new Color(ink.getRed(), ink.getGreen(), ink.getBlue(), (t == 0 || t == 5 || t == 10) ? 235 : 150));
+                    g.fill(new Ellipse2D.Double(tx - dotR, ty - dotR, dotR * 2, dotR * 2));
+                }
+
+                g.setColor(ink);
+                g.setFont(fontCond.deriveFont(Font.BOLD, 14f));
+                float markOffX = triangle ? 33f : 27f;
+                float markY = cy + (triangle ? 52f : 50f);
+                drawCentered(g, k.leftMark, cx - markOffX, markY);
+                drawCentered(g, k.rightMark, cx + markOffX, markY);
+            }
+        }
+
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage drawBossTreadPanel(PedalVariant v) {
+        int w = 512, h = 512;
+        BufferedImage img = noisy(w, h, v.caseRgb, 6, v.seed + 31);
+        Graphics2D g = initG2(img);
+
+        Color ink = new Color(v.treadInkRgb);
+        g.setColor(ink);
+        g.setStroke(new BasicStroke(5.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+
+        drawLeftArrow(g, 36, 36, 30, 14);
+        drawLeftArrow(g, 452, 36, 30, 14);
+
+        g.setFont(fontCond.deriveFont(Font.BOLD, 30f));
+        g.drawString("OUTPUT", 78, 47);
+        drawRight(g, "INPUT", 436, 47);
+
+        g.setColor(new Color(ink.getRed(), ink.getGreen(), ink.getBlue(), 95));
+        g.setStroke(new BasicStroke(2f));
+        g.drawLine(32, 66, w - 32, 66);
+
+        g.setColor(ink);
+        float titleSize = v.title.length() > 14 ? 44f : (v.title.length() > 12 ? 48f : 56f);
+        g.setFont(fontBold.deriveFont(Font.BOLD, titleSize));
+        drawCentered(g, v.title, w * 0.5f, 134);
+
+        g.setFont(fontCond.deriveFont(Font.BOLD, 42f));
+        drawRight(g, v.code, w - 42, 184);
+
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage drawBossRubberPad(PedalVariant v) {
+        int w = 512, h = 256;
+        BufferedImage img = noisy(w, h, 0x181A1C, 5, v.seed + 41);
+        Graphics2D g = initG2(img);
+
+        g.setColor(new Color(0x0D0E10));
+        g.setStroke(new BasicStroke(10f));
+        g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 22, 22));
+        g.setColor(new Color(0x2E3034));
+        g.setStroke(new BasicStroke(2.5f));
+        g.draw(new RoundRectangle2D.Double(12, 12, w - 24, h - 24, 16, 16));
+
+        g.setFont(fontBold.deriveFont(Font.BOLD, 54f));
+        g.setColor(new Color(0x0A0B0D));
+        drawCentered(g, "CMS", w * 0.5f + 3, 76 + 4);
+        g.setColor(new Color(0x36383E));
+        drawCentered(g, "CMS", w * 0.5f - 1, 76 - 1);
+        g.setColor(new Color(0x212327));
+        drawCentered(g, "CMS", w * 0.5f, 76);
+
+        for (int row = 0; row < 6; row++) {
+            int ry = 108 + row * 22;
+            g.setColor(new Color(0x0C0D0F));
+            g.fillRoundRect(34, ry, w - 68, 9, 4, 4);
+            g.setColor(new Color(0x292B2F));
+            g.fillRect(36, ry + 9, w - 72, 2);
+        }
+
+        g.dispose();
+        return img;
+    }
+
+    // =========================================================================
+    // Output Writer (OBJ + MTL + Blockstate + Baked Item JSON)
+    // =========================================================================
+
+    private static void writePedalOutputs(String id, String dir, Path modelsDir,
+                                          Map<String, Geometry> parts, Geometry inventory) throws IOException {
+        String texPrefix = MOD_ID + ":block/compact_pedal/" + dir + "/";
+        String modelPrefix = MOD_ID + ":models/block/compact_pedal/" + dir + "/";
+        String mtlName = dir + ".mtl";
+
+        for (var e : parts.entrySet()) {
+            e.getValue().write(modelsDir.resolve(e.getKey() + ".obj"), mtlName);
+            Files.writeString(modelsDir.resolve(e.getKey() + ".json"),
+                    objModelJson(modelPrefix + e.getKey() + ".obj", texPrefix + "cast", null), StandardCharsets.UTF_8);
+        }
         inventory.write(modelsDir.resolve("inventory.obj"), mtlName);
 
-        // MTL file listing every referenced material
         TreeSet<String> mats = new TreeSet<>();
         for (Geometry g : parts.values()) {
             for (Face f : g.faces) mats.add(f.material);
@@ -230,7 +642,6 @@ public final class GenerateCompactPedals {
         }
         Files.writeString(modelsDir.resolve(mtlName), mtl.toString().trim() + "\n", StandardCharsets.US_ASCII);
 
-        // Blockstate (4 horizontal facings, identical to boss_mt_2.json!)
         String blockstate = """
                 {
                   "variants": {
@@ -252,187 +663,29 @@ public final class GenerateCompactPedals {
                     }
                   }
                 }
-                """.formatted(MOD_ID, v.dir, MOD_ID, v.dir, MOD_ID, v.dir, MOD_ID, v.dir);
-        Files.writeString(ASSETS.resolve("blockstates/" + v.id + ".json"), blockstate, StandardCharsets.UTF_8);
+                """.formatted(MOD_ID, dir, MOD_ID, dir, MOD_ID, dir, MOD_ID, dir);
+        Files.writeString(ASSETS.resolve("blockstates/" + id + ".json"), blockstate, StandardCharsets.UTF_8);
 
-        // Baked NeoForge OBJ item model (identical display transforms to boss_mt_2.json!)
-        Files.writeString(ASSETS.resolve("models/item/" + v.id + ".json"),
+        Files.writeString(ASSETS.resolve("models/item/" + id + ".json"),
                 objModelJson(modelPrefix + "inventory.obj", texPrefix + "cast", "minecraft:block/block"),
                 StandardCharsets.UTF_8);
     }
 
     // =========================================================================
-    // High-Resolution Silkscreen Artwork (512px crisp TrueType)
+    // Exact BOSS-Compact 3D Geometry
     // =========================================================================
 
-    private static BufferedImage drawControlsPanel(PedalVariant v) {
-        int w = 512, h = 256;
-        // Control deck maps x in [4.24..11.76], z in [0.76..5.39]
-        double x0 = 4.24, x1 = 11.76, z0 = 0.76, z1 = 5.39;
-        BufferedImage img = noisy(w, h, v.deckRgb, 3, v.seed + 21);
-        Graphics2D g = initG2(img);
-
-        // Subtle satin sheen & hairline rounded bezel border
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h, new Color(0, 0, 0, 26)));
-        g.fillRect(0, 0, w, h);
-        g.setColor(new Color(255, 255, 255, 58));
-        g.setStroke(new BasicStroke(2.5f));
-        g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 14, 14));
-
-        Color ink = new Color(v.inkRgb);
-        g.setColor(ink);
-        g.setFont(fontCond.deriveFont(Font.BOLD, 20f));
-        drawCentered(g, "CHECK", w * 0.5f, 24);
-
-        if (v.isTuner) {
-            // Glossy recessed tuner meter bezel markings around the live LED bar & note window
-            g.setColor(new Color(8, 10, 14));
-            g.fill(new RoundRectangle2D.Double(22, 58, w - 44, h - 76, 10, 10));
-            g.setColor(new Color(85, 92, 108, 160));
-            g.setStroke(new BasicStroke(2f));
-            g.draw(new RoundRectangle2D.Double(22, 58, w - 44, h - 76, 10, 10));
-
-            g.setColor(new Color(175, 182, 196));
-            g.setFont(fontCond.deriveFont(Font.BOLD, 17f));
-            g.drawString("FLAT  b", 36, 80);
-            drawRight(g, "#  SHARP", w - 36, 80);
-            // Crisp vector center-tune triangle
-            Path2D tri = new Path2D.Double();
-            tri.moveTo(w * 0.5 - 7, 68);
-            tri.lineTo(w * 0.5 + 7, 68);
-            tri.lineTo(w * 0.5, 79);
-            tri.closePath();
-            g.setColor(new Color(75, 240, 120));
-            g.fill(tri);
-            g.setColor(new Color(130, 138, 152));
-            g.setFont(fontCond.deriveFont(Font.BOLD, 14f));
-            drawCentered(g, "CHROMATIC · A = 440Hz", w * 0.5f, h - 26);
-        } else {
-            boolean triangle = v.knobs.size() == 3;
-            for (KnobDef k : v.knobs) {
-                float cx = mapX(k.x, x0, x1, w);
-                float cy = mapZ(k.z, z0, z1, h);
-                // Label cleanly above knob
-                g.setColor(ink);
-                g.setFont(fontCond.deriveFont(Font.BOLD, triangle ? 22f : 19f));
-                drawCentered(g, k.topLabel, cx, cy - (triangle ? 54f : 52f));
-
-                // Radial calibration tick dots around the 270° knob arc
-                double rTick = triangle ? 44.0 : 39.0;
-                for (int t = 0; t <= 10; t++) {
-                    double rad = Math.toRadians(135.0 + t * 27.0);
-                    double tx = cx + Math.cos(rad) * rTick;
-                    double ty = cy + Math.sin(rad) * rTick;
-                    double dotR = (t == 0 || t == 5 || t == 10) ? 2.8 : 1.7;
-                    g.setColor(new Color(ink.getRed(), ink.getGreen(), ink.getBlue(), (t == 0 || t == 5 || t == 10) ? 235 : 150));
-                    g.fill(new Ellipse2D.Double(tx - dotR, ty - dotR, dotR * 2, dotR * 2));
-                }
-
-                // Bottom-left and bottom-right range marks cleanly BELOW the dots
-                g.setColor(ink);
-                g.setFont(fontCond.deriveFont(Font.BOLD, 14f));
-                float markOffX = triangle ? 33f : 27f;
-                float markY = cy + (triangle ? 52f : 50f);
-                drawCentered(g, k.leftMark, cx - markOffX, markY);
-                drawCentered(g, k.rightMark, cx + markOffX, markY);
-            }
-        }
-
-        g.dispose();
-        return img;
-    }
-
-    private static BufferedImage drawTreadPanel(PedalVariant v) {
-        int w = 512, h = 512;
-        BufferedImage img = noisy(w, h, v.caseRgb, 6, v.seed + 31);
-        Graphics2D g = initG2(img);
-
-        Color ink = new Color(v.treadInkRgb);
-        g.setColor(ink);
-        g.setStroke(new BasicStroke(5.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
-        // Left ← OUTPUT arrow & Right INPUT ← arrow (matching iconic BOSS MT-2 tread.png!)
-        drawLeftArrow(g, 36, 36, 30, 14);
-        drawLeftArrow(g, 452, 36, 30, 14);
-
-        g.setFont(fontCond.deriveFont(Font.BOLD, 30f));
-        g.drawString("OUTPUT", 78, 47);
-        drawRight(g, "INPUT", 436, 47);
-
-        // Subtle horizontal hairline divider
-        g.setColor(new Color(ink.getRed(), ink.getGreen(), ink.getBlue(), 95));
-        g.setStroke(new BasicStroke(2f));
-        g.drawLine(32, 66, w - 32, 66);
-
-        // Bold crisp model wordmark & model code (above the recessed rubber pad!)
-        g.setColor(ink);
-        float titleSize = v.title.length() > 13 ? 48f : 56f;
-        g.setFont(fontBold.deriveFont(Font.BOLD, titleSize));
-        drawCentered(g, v.title, w * 0.5f, 134);
-
-        g.setFont(fontCond.deriveFont(Font.BOLD, 42f));
-        drawRight(g, v.code, w - 42, 184);
-
-        g.dispose();
-        return img;
-    }
-
-    private static BufferedImage drawRubberPad(PedalVariant v) {
-        int w = 512, h = 256;
-        BufferedImage img = noisy(w, h, 0x181A1C, 5, v.seed + 41);
-        Graphics2D g = initG2(img);
-
-        // Outer beveled rubber frame
-        g.setColor(new Color(0x0D0E10));
-        g.setStroke(new BasicStroke(10f));
-        g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 22, 22));
-        g.setColor(new Color(0x2E3034));
-        g.setStroke(new BasicStroke(2.5f));
-        g.draw(new RoundRectangle2D.Double(12, 12, w - 24, h - 24, 16, 16));
-
-        // Embossed brand wordmark (subtle shadow + top highlight, identical tactile look to metal_zone/rubber.png!)
-        g.setFont(fontBold.deriveFont(Font.BOLD, 54f));
-        g.setColor(new Color(0x0A0B0D));
-        drawCentered(g, "CMS", w * 0.5f + 3, 76 + 4);
-        g.setColor(new Color(0x36383E));
-        drawCentered(g, "CMS", w * 0.5f - 1, 76 - 1);
-        g.setColor(new Color(0x212327));
-        drawCentered(g, "CMS", w * 0.5f, 76);
-
-        // Molded horizontal anti-slip rubber grip grooves across lower half
-        for (int row = 0; row < 6; row++) {
-            int ry = 108 + row * 22;
-            g.setColor(new Color(0x0C0D0F));
-            g.fillRoundRect(34, ry, w - 68, 9, 4, 4);
-            g.setColor(new Color(0x292B2F));
-            g.fillRect(36, ry + 9, w - 72, 2);
-        }
-
-        g.dispose();
-        return img;
-    }
-
-    // =========================================================================
-    // Exact BOSS-Compact 3D Geometry (matching tools/instruments/metal_zone/generate.py)
-    // =========================================================================
-
-    private static Geometry bodyModel() {
+    private static Geometry bossBodyModel() {
         Geometry mesh = new Geometry();
-        // Rubber base pad
         deck(mesh, 4.16, 11.84, 0.74, 15.05, 0.37, new double[][]{{0.0, 0.14}, {0.19, 0.0}}, "black", "black");
-        // Die-cast lower chassis
         deck(mesh, 4.10, 11.90, 0.57, 15.25, 0.43, new double[][]{
                 {0.16, 0.24}, {0.39, 0.04}, {0.58, 0.0}, {3.06, 0.0}, {3.31, 0.13}
         }, "cast", "cast");
-        // Elevated rear control deck housing
         deck(mesh, 4.12, 11.88, 0.61, 5.46, 0.42, new double[][]{
                 {3.20, 0.11}, {3.42, 0.0}, {4.96, 0.0}, {5.15, 0.13}
         }, "cast", "cast");
-        // Silkscreened control panel top plate
         deck(mesh, 4.24, 11.76, 0.76, 5.39, 0.24, new double[][]{{5.125, 0.01}, {5.19, 0.0}}, "seam", "controls");
-        // Recessed treadle hinge seam
         deck(mesh, 4.16, 11.84, 5.32, 14.97, 0.32, new double[][]{{3.285, 0.0}, {3.40, 0.11}}, "seam", "seam");
-        // Left (OUT) & Right (IN) 1/4" chrome jack nuts
         for (double[] side : new double[][]{{4.10, -1}, {11.90, 1}}) {
             roundPart(mesh, side[0], 2.39, 5.81, side[1] > 0 ? "+x" : "-x", new Object[][]{
                     {-0.02, 0.58, "washer"}, {0.09, 0.61, "washer"}, {0.19, 0.56, "steel"},
@@ -440,7 +693,6 @@ public final class GenerateCompactPedals {
                     {0.205, 0.30, "washer"}
             }, 16, "black", false);
         }
-        // Rear 9V DC barrel jack + center pin
         roundPart(mesh, 8.0, 2.84, 0.63, "-z", new Object[][]{
                 {0.02, 0.42, "seam"}, {0.11, 0.36, "seam"},
                 {0.14, 0.34, "washer"}, {0.14, 0.24, "washer"}, {0.092, 0.24, "black"}
@@ -448,14 +700,13 @@ public final class GenerateCompactPedals {
         roundPart(mesh, 8.0, 2.84, 0.63, "-z", new Object[][]{
                 {0.086, 0.10, "washer"}, {0.138, 0.084, "washer"}
         }, 12, "washer", false);
-        // Front knurled battery-compartment thumbscrew
         roundPart(mesh, 8.0, 1.36, 15.01, "z", new Object[][]{
                 {0.0, 0.44, "seam"}, {0.16, 0.43, "black"}, {0.43, 0.41, "black"}, {0.49, 0.34, "seam"}
         }, 32, "seam", true);
         return mesh;
     }
 
-    private static Geometry treadModel() {
+    private static Geometry bossTreadModel() {
         Geometry mesh = new Geometry();
         deck(mesh, 4.01, 11.99, 5.37, 15.01, 0.39, new double[][]{
                 {3.39, 0.13}, {3.51, 0.0}, {3.73, 0.0}, {3.88, 0.12}
@@ -466,27 +717,32 @@ public final class GenerateCompactPedals {
         return mesh;
     }
 
-    private static Geometry knobModel() {
+    private static Geometry knobModel(double baseY, double maxR, double topY) {
         Geometry mesh = new Geometry();
+        double h = topY - baseY;
         roundPart(mesh, 8.0, 0.0, 8.0, "y", new Object[][]{
-                {5.19, 0.64, "black"}, {5.34, 0.74, "cap_edge"}, {5.45, 0.75, "seam"},
-                {6.10, 0.73, "cap"}, {6.48, 0.64, "cap"}, {6.72, 0.52, "cap"}, {6.82, 0.41, "cap"}
+                {baseY, maxR * 0.86, "black"},
+                {baseY + h * 0.09, maxR, "cap_edge"},
+                {baseY + h * 0.16, maxR * 1.01, "seam"},
+                {baseY + h * 0.56, maxR * 0.98, "cap"},
+                {baseY + h * 0.79, maxR * 0.86, "cap"},
+                {baseY + h * 0.94, maxR * 0.70, "cap"},
+                {topY, maxR * 0.55, "cap"}
         }, 36, "cap", true);
-        // Crisp ivory pointer line pointing toward -Z (12 o'clock at rotation 0°)
-        double y = 6.825, tip = -0.385, start = -0.16, half = 0.055;
+        double y = topY + 0.005, tip = -maxR * 0.52, start = -maxR * 0.20, half = 0.052;
         mesh.face("white_pointer", new double[][]{
                 {8 - half, y, 8 + tip}, {8 - half, y, 8 + start}, {8 + half, y, 8 + start}, {8 + half, y, 8 + tip}
         }, null);
         return mesh;
     }
 
-    private static Geometry lensModel(boolean on) {
+    private static Geometry lensModel(double zLamp, double baseY, boolean on) {
         Geometry mesh = new Geometry();
         String edge = on ? "lens_on_edge" : "lens_dark_edge";
         String cap = on ? "lens_on" : "lens_dark";
-        roundPart(mesh, 8.0, 0.0, Z_LAMP, "y", new Object[][]{
-                {5.19, 0.26, "seam"}, {5.235, 0.255, "seam"},
-                {5.32, 0.218, edge}, {5.47, 0.20, edge}, {5.54, 0.137, cap}
+        roundPart(mesh, 8.0, 0.0, zLamp, "y", new Object[][]{
+                {baseY, 0.26, "seam"}, {baseY + 0.045, 0.255, "seam"},
+                {baseY + 0.13, 0.218, edge}, {baseY + 0.28, 0.20, edge}, {baseY + 0.35, 0.137, cap}
         }, 20, cap, false);
         return mesh;
     }
@@ -721,10 +977,6 @@ public final class GenerateCompactPedals {
                 }
                 """.formatted(objModel, particleTex, parent);
     }
-
-    // =========================================================================
-    // Image Helpers
-    // =========================================================================
 
     private static BufferedImage noisy(int w, int h, int baseRgb, int grain, long seed) {
         Random rng = new Random(seed);

@@ -1,9 +1,15 @@
 {
   "values": [
     "create_media_systems:auto_wah_pedal",
+    "create_media_systems:dynamic_wah_pedal",
     "create_media_systems:auto_tremolo_pedal",
     "create_media_systems:auto_chorus_pedal",
+    "create_media_systems:flanger_pedal",
     "create_media_systems:auto_compressor_pedal",
+    "create_media_systems:overdrive_pedal",
+    "create_media_systems:tube_screamer_pedal",
+    "create_media_systems:super_overdrive_pedal",
+    "create_media_systems:distortion_pedal",
     "create_media_systems:boss_mt_2",
     "create_media_systems:pedal_tuner",
     "create_media_systems:junction_box",

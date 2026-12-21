@@ -55,30 +55,38 @@ public final class PedalMeshRenderer {
     public static final List<ModelResourceLocation> PSU_PARTS = List.of(
             PSU_OJ5.body, PSU_OJ5.leds, PSU_VA08.body, PSU_VA08.leds, PSU_PP12.body, PSU_PP12.leds);
 
-    // High-detail BOSS-compact OBJ parts for AW-3, TR-2, CH-1, CS-3, and TU-3
+    // High-detail OBJ parts for all 11 compact pedals (10 BOSS-compact + bespoke Ibanez TS-9 with smaller center TONE knob)
     private record CompactObjParts(ModelResourceLocation body, ModelResourceLocation tread,
                                    @Nullable ModelResourceLocation knob,
+                                   @Nullable ModelResourceLocation knobSmall,
                                    ModelResourceLocation checkOn, ModelResourceLocation checkOff) {
     }
 
-    private static final Map<ResourceLocation, CompactObjParts> COMPACT_BY_ID = Map.of(
-            PedalRegistry.WAH_ID, compactParts("aw_3", true),
-            PedalRegistry.TREMOLO_ID, compactParts("tr_2", true),
-            PedalRegistry.CHORUS_ID, compactParts("ch_1", true),
-            PedalRegistry.COMPRESSOR_ID, compactParts("cs_3", true),
-            PedalRegistry.TUNER_ID, compactParts("tu_3", false));
+    private static final Map<ResourceLocation, CompactObjParts> COMPACT_BY_ID = Map.ofEntries(
+            Map.entry(PedalRegistry.WAH_ID, compactParts("aw_3", true, false)),
+            Map.entry(PedalRegistry.DYNAMIC_WAH_ID, compactParts("dw_3", true, false)),
+            Map.entry(PedalRegistry.TREMOLO_ID, compactParts("tr_2", true, false)),
+            Map.entry(PedalRegistry.CHORUS_ID, compactParts("ch_1", true, false)),
+            Map.entry(PedalRegistry.FLANGER_ID, compactParts("bf_3", true, false)),
+            Map.entry(PedalRegistry.COMPRESSOR_ID, compactParts("cs_3", true, false)),
+            Map.entry(PedalRegistry.OVERDRIVE_ID, compactParts("od_3", true, false)),
+            Map.entry(PedalRegistry.TUBE_SCREAMER_ID, compactParts("ts_9", true, true)),
+            Map.entry(PedalRegistry.SUPER_OVERDRIVE_ID, compactParts("sd_1", true, false)),
+            Map.entry(PedalRegistry.DISTORTION_ID, compactParts("ds_1", true, false)),
+            Map.entry(PedalRegistry.TUNER_ID, compactParts("tu_3", false, false)));
     public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
 
     private static ModelResourceLocation mt2Part(String name) {
         return ModelResourceLocation.standalone(CreateMediaSystems.id("block/metal_zone/" + name));
     }
 
-    private static CompactObjParts compactParts(String dir, boolean hasKnobs) {
+    private static CompactObjParts compactParts(String dir, boolean hasKnobs, boolean hasSmallKnob) {
         String p = "block/compact_pedal/" + dir + "/";
         return new CompactObjParts(
                 ModelResourceLocation.standalone(CreateMediaSystems.id(p + "body")),
                 ModelResourceLocation.standalone(CreateMediaSystems.id(p + "tread")),
                 hasKnobs ? ModelResourceLocation.standalone(CreateMediaSystems.id(p + "knob")) : null,
+                hasSmallKnob ? ModelResourceLocation.standalone(CreateMediaSystems.id(p + "knob_small")) : null,
                 ModelResourceLocation.standalone(CreateMediaSystems.id(p + "check_on")),
                 ModelResourceLocation.standalone(CreateMediaSystems.id(p + "check_off")));
     }
@@ -89,6 +97,7 @@ public final class PedalMeshRenderer {
             list.add(p.body);
             list.add(p.tread);
             if (p.knob != null) list.add(p.knob);
+            if (p.knobSmall != null) list.add(p.knobSmall);
             list.add(p.checkOn);
             list.add(p.checkOff);
         }
@@ -248,19 +257,23 @@ public final class PedalMeshRenderer {
             renderObjPart(parts.body, pose, buffers, light, overlay);
         }
         pose.pushPose();
-        pose.translate(0, 3.58f * UNIT, 5.48f * UNIT);
-        pose.mulPose(Axis.XP.rotationDegrees(pressAngle(pressedAt, now, 2.75f)));
-        pose.translate(0, -3.58f * UNIT, -5.48f * UNIT);
+        if (spec.footSwitch != null) {
+            pose.translate(0, spec.footSwitch.pivotY() * UNIT, spec.footSwitch.pivotZ() * UNIT);
+            pose.mulPose(Axis.XP.rotationDegrees(pressAngle(pressedAt, now, spec.footSwitch.pressDegrees())));
+            pose.translate(0, -spec.footSwitch.pivotY() * UNIT, -spec.footSwitch.pivotZ() * UNIT);
+        }
         renderObjPart(parts.tread, pose, buffers, light, overlay);
         pose.popPose();
 
         if (parts.knob != null) {
             for (var control : spec.controls) {
+                ModelResourceLocation cap = (parts.knobSmall != null && control.radius() < 0.65f)
+                        ? parts.knobSmall : parts.knob;
                 pose.pushPose();
                 pose.translate(control.x() * UNIT, 0, control.z() * UNIT);
                 pose.mulPose(Axis.YP.rotationDegrees(135f - 2.7f * state.value(control.index())));
                 pose.translate(-0.5f, 0, -0.5f);
-                renderObjPart(parts.knob, pose, buffers, light, overlay);
+                renderObjPart(cap, pose, buffers, light, overlay);
                 pose.popPose();
             }
         }

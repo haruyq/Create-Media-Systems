@@ -14,9 +14,15 @@ import org.haruyq.createmediasystems.pedalboard.PedalSpec.JackKind;
 import org.haruyq.createmediasystems.pedalboard.dsp.AutoWahDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.ChorusDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.CompressorDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.DistortionDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.DynamicWahDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.FlangerDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.MetalZoneDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.OverdriveDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.PassThroughDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.SuperOverdriveDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.TremoloDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.TubeScreamerDsp;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,6 +34,12 @@ public final class PedalRegistry {
 
     public static final ResourceLocation METAL_ZONE_ID = CreateMediaSystems.id("boss_mt_2");
     public static final ResourceLocation WAH_ID = CreateMediaSystems.id("auto_wah_pedal");
+    public static final ResourceLocation DYNAMIC_WAH_ID = CreateMediaSystems.id("dynamic_wah_pedal");
+    public static final ResourceLocation DISTORTION_ID = CreateMediaSystems.id("distortion_pedal");
+    public static final ResourceLocation OVERDRIVE_ID = CreateMediaSystems.id("overdrive_pedal");
+    public static final ResourceLocation TUBE_SCREAMER_ID = CreateMediaSystems.id("tube_screamer_pedal");
+    public static final ResourceLocation SUPER_OVERDRIVE_ID = CreateMediaSystems.id("super_overdrive_pedal");
+    public static final ResourceLocation FLANGER_ID = CreateMediaSystems.id("flanger_pedal");
     public static final ResourceLocation TREMOLO_ID = CreateMediaSystems.id("auto_tremolo_pedal");
     public static final ResourceLocation CHORUS_ID = CreateMediaSystems.id("auto_chorus_pedal");
     public static final ResourceLocation COMPRESSOR_ID = CreateMediaSystems.id("auto_compressor_pedal");
@@ -147,6 +159,88 @@ public final class PedalRegistry {
                 .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
                 .visuals(EnclosureStyle.BOSS_COMPACT, 0x214696, 0x171D2A, 0xE2EAFF, 0x1F2124)
                 .dsp(CompressorDsp::new)
+                .build());
+
+        // 5b. Dynamic Wah DW-3 (BOSS AW-3 style metallic magenta-plum 4-mode UP/DOWN/SHARP/HUMANIZER)
+        register(PedalSpec.builder(DYNAMIC_WAH_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("decay", 5.05f, 5.19f, 6.82f, 2.95f, 0.75f, 50, PedalRegistry::percent)
+                .knob("manual", 7.02f, 5.19f, 6.82f, 2.95f, 0.75f, 45, PedalRegistry::percent)
+                .knob("sens", 8.98f, 5.19f, 6.82f, 2.95f, 0.75f, 65, PedalRegistry::percent)
+                .knob("mode", 10.95f, 5.19f, 6.82f, 2.95f, 0.75f, 15, DynamicWahDsp::modeName)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x8E1E56, 0x1F1A22, 0xF7E6F0, 0x1F2124)
+                .dsp(DynamicWahDsp::new)
+                .build());
+
+        // 5c. Distortion DS-1 (iconic tangerine orange 3-knob triangle hard-clipping)
+        register(PedalSpec.builder(DISTORTION_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("tone", 5.30f, 5.19f, 6.82f, 2.85f, 0.75f, 45, PedalRegistry::percent)
+                .knob("level", 8.00f, 5.19f, 6.82f, 3.85f, 0.75f, 65, PedalRegistry::percent)
+                .knob("dist", 10.70f, 5.19f, 6.82f, 2.85f, 0.75f, 70, PedalRegistry::percent)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xEA6A12, 0x191A1E, 0xF5F2EC, 0x1F2124)
+                .dsp(DistortionDsp::new)
+                .build());
+
+        // 5d. OverDrive OD-3 (warm golden amber 3-knob dual-stage full-range overdrive)
+        register(PedalSpec.builder(OVERDRIVE_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("level", 5.30f, 5.19f, 6.82f, 2.85f, 0.75f, 60, PedalRegistry::percent)
+                .knob("tone", 8.00f, 5.19f, 6.82f, 3.85f, 0.75f, 55, PedalRegistry::percent)
+                .knob("drive", 10.70f, 5.19f, 6.82f, 2.85f, 0.75f, 60, PedalRegistry::percent)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xE09C14, 0x1B1A18, 0xF6F0E0, 0x1F2124)
+                .dsp(OverdriveDsp::new)
+                .build());
+
+        // 5e. Tube Screamer TS-9 (bespoke Ibanez kelly-green enclosure, smaller center TONE knob, 720 Hz mid-hump)
+        register(PedalSpec.builder(TUBE_SCREAMER_ID, Category.EFFECT)
+                .bounds(4.08f, 11.92f, 0.62f, 15.18f, 4.65f)
+                .jack("in", JackKind.AUDIO_IN, 12.12f, 2.35f, 5.95f, 1, 0, 0, 2.1f)
+                .jack("out", JackKind.AUDIO_OUT, 3.88f, 2.35f, 5.95f, -1, 0, 0, 2.1f)
+                .jack("dc", JackKind.DC_IN, 8.00f, 2.70f, 0.58f, 0, 0, -1, 1.4f)
+                .knob("drive", 5.45f, 4.65f, 6.26f, 2.75f, 0.75f, 55, PedalRegistry::percent)
+                .knob("tone", 8.00f, 4.65f, 6.08f, 4.15f, 0.58f, 55, PedalRegistry::percent)
+                .knob("level", 10.55f, 4.65f, 6.26f, 2.75f, 0.75f, 65, PedalRegistry::percent)
+                .footSwitch(4.74f, 11.26f, 7.78f, 13.62f, 5.12f, 4.80f, 7.78f, 1.8f)
+                .led(8.0f, 4.65f, 6.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x26A647, 0x16381F, 0xEEF8F0, 0x1C201E)
+                .dsp(TubeScreamerDsp::new)
+                .build());
+
+        // 5f. SUPER OverDrive SD-1 (canary lemon yellow 3-knob asymmetric diode overdrive)
+        register(PedalSpec.builder(SUPER_OVERDRIVE_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("level", 5.30f, 5.19f, 6.82f, 2.85f, 0.75f, 65, PedalRegistry::percent)
+                .knob("tone", 8.00f, 5.19f, 6.82f, 3.85f, 0.75f, 55, PedalRegistry::percent)
+                .knob("drive", 10.70f, 5.19f, 6.82f, 2.85f, 0.75f, 60, PedalRegistry::percent)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xF2CF1A, 0x1A1A18, 0xFAF6E0, 0x1F2124)
+                .dsp(SuperOverdriveDsp::new)
+                .build());
+
+        // 5g. Flanger BF-3 (metallic deep violet-purple 4-knob analog BBD stereo jet flanger)
+        register(PedalSpec.builder(FLANGER_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("manual", 5.05f, 5.19f, 6.82f, 2.95f, 0.75f, 45, PedalRegistry::percent)
+                .knob("depth", 7.02f, 5.19f, 6.82f, 2.95f, 0.75f, 65, PedalRegistry::percent)
+                .knob("rate", 8.98f, 5.19f, 6.82f, 2.95f, 0.75f, 38, v -> hz(FlangerDsp.rateHz(v)))
+                .knob("res", 10.95f, 5.19f, 6.82f, 2.95f, 0.75f, 65, PedalRegistry::percent)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x6F278E, 0x1D1924, 0xEFE6FA, 0x1F2124)
+                .dsp(FlangerDsp::new)
                 .build());
 
         // 6. Chromatic Pedal Tuner TU-3 (BOSS-compact ivory white OBJ + live 7-segment LED meter)

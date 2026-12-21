@@ -37,9 +37,15 @@ public final class PedalboardFeature implements Feature {
 
     // Unified Pedal & Utility Blocks (preserving legacy IDs for MT-2 and the 4 upgraded pedals)
     public static final DeferredBlock<PedalBlock> WAH = registerPedalBlock(PedalRegistry.WAH_ID);
+    public static final DeferredBlock<PedalBlock> DYNAMIC_WAH = registerPedalBlock(PedalRegistry.DYNAMIC_WAH_ID);
     public static final DeferredBlock<PedalBlock> TREMOLO = registerPedalBlock(PedalRegistry.TREMOLO_ID);
     public static final DeferredBlock<PedalBlock> CHORUS = registerPedalBlock(PedalRegistry.CHORUS_ID);
+    public static final DeferredBlock<PedalBlock> FLANGER = registerPedalBlock(PedalRegistry.FLANGER_ID);
     public static final DeferredBlock<PedalBlock> COMPRESSOR = registerPedalBlock(PedalRegistry.COMPRESSOR_ID);
+    public static final DeferredBlock<PedalBlock> OVERDRIVE = registerPedalBlock(PedalRegistry.OVERDRIVE_ID);
+    public static final DeferredBlock<PedalBlock> TUBE_SCREAMER = registerPedalBlock(PedalRegistry.TUBE_SCREAMER_ID);
+    public static final DeferredBlock<PedalBlock> SUPER_OVERDRIVE = registerPedalBlock(PedalRegistry.SUPER_OVERDRIVE_ID);
+    public static final DeferredBlock<PedalBlock> DISTORTION = registerPedalBlock(PedalRegistry.DISTORTION_ID);
     public static final DeferredBlock<PedalBlock> METAL_ZONE = registerPedalBlock(PedalRegistry.METAL_ZONE_ID);
     public static final DeferredBlock<PedalBlock> TUNER = registerPedalBlock(PedalRegistry.TUNER_ID);
     public static final DeferredBlock<PedalBlock> JUNCTION_BOX = registerPedalBlock(PedalRegistry.JUNCTION_BOX_ID);
@@ -49,13 +55,20 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredBlock<PedalBlock> RISER = registerPedalBlock(PedalRegistry.RISER_ID);
 
     public static final List<DeferredBlock<PedalBlock>> PEDAL_BLOCKS = List.of(
-            WAH, TREMOLO, CHORUS, COMPRESSOR, METAL_ZONE, TUNER, JUNCTION_BOX,
-            POWER_SUPPLY_SMALL, POWER_SUPPLY, POWER_SUPPLY_LARGE, RISER);
+            WAH, DYNAMIC_WAH, TREMOLO, CHORUS, FLANGER, COMPRESSOR,
+            OVERDRIVE, TUBE_SCREAMER, SUPER_OVERDRIVE, DISTORTION, METAL_ZONE,
+            TUNER, JUNCTION_BOX, POWER_SUPPLY_SMALL, POWER_SUPPLY, POWER_SUPPLY_LARGE, RISER);
 
     public static final DeferredItem<PedalItem> WAH_ITEM = registerPedalItem(WAH);
+    public static final DeferredItem<PedalItem> DYNAMIC_WAH_ITEM = registerPedalItem(DYNAMIC_WAH);
     public static final DeferredItem<PedalItem> TREMOLO_ITEM = registerPedalItem(TREMOLO);
     public static final DeferredItem<PedalItem> CHORUS_ITEM = registerPedalItem(CHORUS);
+    public static final DeferredItem<PedalItem> FLANGER_ITEM = registerPedalItem(FLANGER);
     public static final DeferredItem<PedalItem> COMPRESSOR_ITEM = registerPedalItem(COMPRESSOR);
+    public static final DeferredItem<PedalItem> OVERDRIVE_ITEM = registerPedalItem(OVERDRIVE);
+    public static final DeferredItem<PedalItem> TUBE_SCREAMER_ITEM = registerPedalItem(TUBE_SCREAMER);
+    public static final DeferredItem<PedalItem> SUPER_OVERDRIVE_ITEM = registerPedalItem(SUPER_OVERDRIVE);
+    public static final DeferredItem<PedalItem> DISTORTION_ITEM = registerPedalItem(DISTORTION);
     public static final DeferredItem<PedalItem> METAL_ZONE_ITEM = registerPedalItem(METAL_ZONE);
     public static final DeferredItem<PedalItem> TUNER_ITEM = registerPedalItem(TUNER);
     public static final DeferredItem<PedalItem> JUNCTION_BOX_ITEM = registerPedalItem(JUNCTION_BOX);
@@ -65,7 +78,8 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredItem<PedalItem> RISER_ITEM = registerPedalItem(RISER);
 
     public static final List<DeferredItem<PedalItem>> PEDAL_ITEMS = List.of(
-            WAH_ITEM, TREMOLO_ITEM, CHORUS_ITEM, COMPRESSOR_ITEM, METAL_ZONE_ITEM,
+            WAH_ITEM, DYNAMIC_WAH_ITEM, TREMOLO_ITEM, CHORUS_ITEM, FLANGER_ITEM, COMPRESSOR_ITEM,
+            OVERDRIVE_ITEM, TUBE_SCREAMER_ITEM, SUPER_OVERDRIVE_ITEM, DISTORTION_ITEM, METAL_ZONE_ITEM,
             TUNER_ITEM, JUNCTION_BOX_ITEM, POWER_SUPPLY_SMALL_ITEM, POWER_SUPPLY_ITEM, POWER_SUPPLY_LARGE_ITEM, RISER_ITEM);
 
     // Pedalboard Blocks (4 sizes × 5 finishes via BOARD_CONTENTS)

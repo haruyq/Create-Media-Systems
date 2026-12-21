@@ -56,7 +56,10 @@ class BlockResourcesTest {
             Map.entry("disc_drive_emulator", new Row(Tool.PICKAXE, false, true)),
             Map.entry("disc_reader", new Row(Tool.AXE, false, true)),
             Map.entry("display", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("distortion_pedal", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("dynamic_wah_pedal", new Row(Tool.PICKAXE, false, true)),
             Map.entry("equalizer", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("flanger_pedal", new Row(Tool.PICKAXE, false, true)),
             Map.entry("acoustic_panel", new Row(Tool.NONE, false, true)),
             Map.entry("grand_piano", new Row(Tool.AXE, false, true)),
             Map.entry("hifi_speaker", new Row(Tool.PICKAXE, false, true)),
@@ -69,6 +72,7 @@ class BlockResourcesTest {
             Map.entry("lighting_monitor", new Row(Tool.PICKAXE, false, true)),
             Map.entry("line_mixer", new Row(Tool.PICKAXE, false, true)),
             Map.entry("midi_keyboard", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("overdrive_pedal", new Row(Tool.PICKAXE, false, true)),
             Map.entry("pedal_riser", new Row(Tool.PICKAXE, false, true)),
             Map.entry("pedal_tuner", new Row(Tool.PICKAXE, false, true)),
             Map.entry("pedalboard_large", new Row(Tool.PICKAXE, false, true)),
@@ -103,9 +107,11 @@ class BlockResourcesTest {
             Map.entry("speaker_slope", new Row(Tool.AXE, false, true)),
             Map.entry("stage_light", new Row(Tool.PICKAXE, false, true)),
             Map.entry("strip_light", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("super_overdrive_pedal", new Row(Tool.PICKAXE, false, true)),
             Map.entry("train_detector", new Row(Tool.PICKAXE, false, true)),
             Map.entry("train_disc_reader", new Row(Tool.AXE, false, true)),
-            Map.entry("train_signal_receiver", new Row(Tool.PICKAXE, false, true))));
+            Map.entry("train_signal_receiver", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("tube_screamer_pedal", new Row(Tool.PICKAXE, false, true))));
 
     private static final String NS = CreateMediaSystems.MOD_ID;
     /** The mod's resources as built (tests don't run in the project folder). */
