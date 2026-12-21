@@ -63,7 +63,6 @@ public final class InstrumentClient {
     private InstrumentClient() {}
 
     public static void register(IEventBus bus) {
-        MetalZoneClient.register(bus);
         bus.addListener((RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((ResourceManagerReloadListener) InstrumentModel::reload));
         bus.addListener((EntityRenderersEvent.AddLayers event) -> {

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "create_media_systems:item/pedalboard/patch_cable_jacket",
+    "layer1": "create_media_systems:item/pedalboard/patch_cable_plugs"
+  }
+}

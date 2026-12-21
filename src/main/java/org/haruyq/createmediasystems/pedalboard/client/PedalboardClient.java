@@ -1,0 +1,58 @@
+package org.haruyq.createmediasystems.pedalboard.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.createmediasystems.client.ItemRenderers;
+import org.haruyq.createmediasystems.client.WorldEvents;
+import org.haruyq.createmediasystems.pedalboard.PedalCableItem;
+import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
+import org.haruyq.createmediasystems.pedalboard.PedalboardPackets;
+
+/** Registers all client-side pedalboard renderers, item tints, previews, controls, and network listeners. */
+public final class PedalboardClient {
+    private PedalboardClient() {
+    }
+
+    public static void register(IEventBus modBus) {
+        PedalboardPackets.client(PedalClientState::update);
+
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
+            event.registerBlockEntityRenderer(PedalboardFeature.PEDAL_ENTITY.get(), ctx -> new PedalboardRenderers.FloorPedalRenderer());
+            event.registerBlockEntityRenderer(PedalboardFeature.PEDALBOARD_ENTITY.get(), ctx -> new PedalboardRenderers.BoardRenderer());
+        });
+
+        modBus.addListener((ModelEvent.RegisterAdditional event) -> PedalMeshRenderer.MT2_PARTS.forEach(event::register));
+
+        modBus.addListener((RegisterClientExtensionsEvent event) -> {
+            List<Item> customItems = new ArrayList<>();
+            for (var item : PedalboardFeature.PEDAL_ITEMS) {
+                // Keep MT-2's standalone inventory OBJ; procedural pedals & all boards use dynamic 3D item rendering!
+                if (!item.getId().equals(PedalboardFeature.METAL_ZONE_ITEM.getId())) {
+                    customItems.add(item.get());
+                }
+            }
+            for (var item : PedalboardFeature.BOARD_ITEMS) {
+                customItems.add(item.get());
+            }
+            ItemRenderers.register(event, PedalboardRenderers.ItemRenderer::new, customItems.toArray(Item[]::new));
+        });
+
+        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(
+                (stack, tintIndex) -> tintIndex == 0 ? (0xFF000000 | PedalCableItem.colorOf(stack).color) : 0xFFFFFFFF,
+                PedalboardFeature.SHIELD_CABLE.get(), PedalboardFeature.PATCH_CABLE.get()));
+
+        PedalboardInteraction.register();
+        NeoForge.EVENT_BUS.addListener(PedalboardRenderers::renderWorldCables);
+        WorldEvents.onLevelChanged(() -> {
+            PedalClientState.clear();
+            PedalboardInteraction.clear();
+        });
+    }
+}

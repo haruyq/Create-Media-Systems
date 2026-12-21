@@ -22,6 +22,7 @@ import org.haruyq.createmediasystems.blocks.component.m700.HifiFeature;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.KeyboardFeature;
 import org.haruyq.createmediasystems.items.instrument.InstrumentFeature;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
+import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.items.megaphone.megaphone30.MegaphoneFeature;
@@ -54,7 +55,7 @@ public final class CreateMediaSystemsMod {
     private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(), new MegaphoneFeature(),
             new PartyBoxFeature(), new LauncherFeature(), new AudioFeature(), new TrainFeature(), new DiscFeature(), new VideoFeature(),
             new DisplayFeature(), new LightingFeature(), new HifiFeature(), new P2pFeature(), new BroadcastFeature(),
-            new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new SteelpanFeature(),
+            new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new SteelpanFeature(),
             new StageCustomFeature(), new ScreenFeature(),
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
             new TurntableFeature(), new Speaker301vFeature());
@@ -69,6 +70,7 @@ public final class CreateMediaSystemsMod {
                 items.forEach(item -> {
                     output.accept(item);
                     if (item == WearableInstruments.KEYTAR.get()) WearableInstruments.addKeytarFinishes(output);
+                    PedalboardFeature.addCreativeVariants(item, output);
                 });
             })
             .build());
@@ -94,7 +96,9 @@ public final class CreateMediaSystemsMod {
                 SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM,
                 WearableInstruments.KEYTAR, WearableInstruments.MELODICA));
         instruments.addAll(InstrumentFeature.ITEMS);
-        instruments.addAll(InstrumentFeature.PEDALS);
+        instruments.addAll(PedalboardFeature.BOARD_ITEMS);
+        instruments.addAll(PedalboardFeature.PEDAL_ITEMS);
+        instruments.addAll(PedalboardFeature.CABLE_ITEMS);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
                 PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
                 LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));

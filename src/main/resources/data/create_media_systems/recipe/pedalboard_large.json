@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "III",
+    "I I"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:black_carpet"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "create_media_systems:pedalboard_large",
+    "count": 1
+  }
+}

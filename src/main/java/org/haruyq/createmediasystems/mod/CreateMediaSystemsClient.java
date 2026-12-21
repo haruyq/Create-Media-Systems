@@ -25,6 +25,8 @@ import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client.KeyboardClie
 import org.haruyq.createmediasystems.items.instrument.client.InstrumentClient;
 import org.haruyq.createmediasystems.items.instrument.client.InstrumentPonder;
 import org.haruyq.createmediasystems.items.instrument.client.WearableClient;
+import org.haruyq.createmediasystems.pedalboard.client.PedalboardClient;
+import org.haruyq.createmediasystems.pedalboard.client.PedalboardPonder;
 import org.haruyq.createmediasystems.items.launcher.client.LauncherClient;
 import org.haruyq.createmediasystems.lighting.LightingClient;
 import org.haruyq.createmediasystems.items.megaphone.megaphone30.client.MegaphoneClient;
@@ -72,8 +74,11 @@ public final class CreateMediaSystemsClient {
             ClientFeature.withPonder(PartyBoxClient::register, PartyBoxPonder::register),
             ClientFeature.withPonder(MegaphoneClient::register, MegaphonePonder::register),
             EmitterAudioManager::register, ClientStreams::register,
-            // Before AudioClient: the 301V's own scene is shown before the speakers' scene.
-            ClientFeature.withPonder(modBus -> { }, Speaker301vPonder::register), new AudioClient(),
+            // Before AudioClient: the 301V's own scene is shown before the speakers' scene,
+            // and pedalboard/shield interactions win over line-mixer fader drags.
+            ClientFeature.withPonder(modBus -> { }, Speaker301vPonder::register),
+            ClientFeature.withPonder(PedalboardClient::register, PedalboardPonder::register),
+            new AudioClient(),
             PxS1100Client.INSTANCE, new DisplayClient(),
             new VideoClient(), new HifiClient(), new TrainClient(), new LightingClient(), P2pClient::register,
             ClientFeature.withPonder(DiscClient::register, DrivePonder::register),

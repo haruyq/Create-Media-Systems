@@ -73,7 +73,7 @@ public final class InstrumentState {
         return switch (kind) {
             case KEYTAR -> PROGRAMS[tone];
             case MELODICA -> 22;
-            case STRATOCASTER -> amp.distortion() ? 30 : 29; // GM distortion / overdriven guitar
+            case STRATOCASTER -> 27; // GM Electric Guitar (clean)
             case FLUTE -> 73;
             case TRUMPET -> 56;
         };
@@ -163,8 +163,6 @@ public final class InstrumentState {
                         case PICKUP -> pickup = Math.round(4 * b / 127f);
                         case TONE_NECK -> neckTone = b;
                         case TONE_BRIDGE -> bridgeTone = b;
-                        case AMP -> amp = new GuitarAmp(b >= 64, amp.drive());
-                        case DRIVE -> amp = new GuitarAmp(amp.distortion(), b);
                         default -> { return false; }
                     }
                 } else return false;
@@ -190,8 +188,6 @@ public final class InstrumentState {
             messages.add(control(PICKUP, Math.round(pickup * 127 / 4f)));
             messages.add(control(TONE_NECK, neckTone));
             messages.add(control(TONE_BRIDGE, bridgeTone));
-            messages.add(control(AMP, amp.distortion() ? 127 : 0));
-            messages.add(control(DRIVE, amp.drive()));
         } else messages.add(control(BREATH, breath));
         for (int n = kind.first; n <= kind.last(); n++) {
             if (velocity(n) != 0) messages.add(note(n, velocity(n)));
