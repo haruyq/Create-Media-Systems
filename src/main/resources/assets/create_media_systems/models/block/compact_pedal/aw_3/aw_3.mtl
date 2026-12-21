@@ -18,6 +18,10 @@ newmtl controls
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/aw_3/controls
 
+newmtl knob_top
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/aw_3/knob_top
+
 newmtl lens_dark
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/aw_3/lens_dark
@@ -33,6 +37,10 @@ map_Kd create_media_systems:block/compact_pedal/aw_3/lens_on
 newmtl lens_on_edge
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/aw_3/lens_on_edge
+
+newmtl pointer
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/aw_3/pointer
 
 newmtl rubber
 Kd 1.0 1.0 1.0
@@ -53,7 +61,3 @@ map_Kd create_media_systems:block/compact_pedal/aw_3/tread
 newmtl washer
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/aw_3/washer
-
-newmtl white_pointer
-Kd 1.0 1.0 1.0
-map_Kd create_media_systems:block/compact_pedal/aw_3/white_pointer

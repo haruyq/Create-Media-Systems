@@ -65,14 +65,14 @@ public final class PedalMeshRenderer {
     private static final Map<ResourceLocation, CompactObjParts> COMPACT_BY_ID = Map.ofEntries(
             Map.entry(PedalRegistry.WAH_ID, compactParts("aw_3", true, false)),
             Map.entry(PedalRegistry.DYNAMIC_WAH_ID, compactParts("dw_3", true, false)),
-            Map.entry(PedalRegistry.TREMOLO_ID, compactParts("tr_2", true, false)),
+            Map.entry(PedalRegistry.TREMOLO_ID, compactParts("tr_2", true, true)),
             Map.entry(PedalRegistry.CHORUS_ID, compactParts("ch_1", true, false)),
             Map.entry(PedalRegistry.FLANGER_ID, compactParts("bf_3", true, false)),
             Map.entry(PedalRegistry.COMPRESSOR_ID, compactParts("cs_3", true, false)),
-            Map.entry(PedalRegistry.OVERDRIVE_ID, compactParts("od_3", true, false)),
+            Map.entry(PedalRegistry.OVERDRIVE_ID, compactParts("od_3", true, true)),
             Map.entry(PedalRegistry.TUBE_SCREAMER_ID, compactParts("ts_9", true, true)),
-            Map.entry(PedalRegistry.SUPER_OVERDRIVE_ID, compactParts("sd_1", true, false)),
-            Map.entry(PedalRegistry.DISTORTION_ID, compactParts("ds_1", true, false)),
+            Map.entry(PedalRegistry.SUPER_OVERDRIVE_ID, compactParts("sd_1", true, true)),
+            Map.entry(PedalRegistry.DISTORTION_ID, compactParts("ds_1", true, true)),
             Map.entry(PedalRegistry.TUNER_ID, compactParts("tu_3", false, false)));
     public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
 
@@ -267,7 +267,7 @@ public final class PedalMeshRenderer {
 
         if (parts.knob != null) {
             for (var control : spec.controls) {
-                ModelResourceLocation cap = (parts.knobSmall != null && control.radius() < 0.65f)
+                ModelResourceLocation cap = (parts.knobSmall != null && control.radius() < 0.80f)
                         ? parts.knobSmall : parts.knob;
                 pose.pushPose();
                 pose.translate(control.x() * UNIT, 0, control.z() * UNIT);
@@ -285,46 +285,52 @@ public final class PedalMeshRenderer {
         }
     }
 
-    /** Crisp 11-bar LED chromatic meter + real 7-segment LED note readout inside the TU-3 OBJ window (no bitmap font!). */
+    /** Crisp curved 15-bar LED chromatic arc meter + real 7-segment LED note readout inside the BOSS TU-3 OBJ window. */
     private static void drawTunerLedDisplay(PoseStack pose, MultiBufferSource buffers, PedalState state,
                                             boolean powered, @Nullable PedalClientState.TunerReading reading, int light) {
         float y = 5.20f;
+        int bars = 15;
+        int centerIdx = bars / 2;
         int activeBar = -1;
         if (powered && reading != null) {
-            activeBar = Math.clamp(Math.round(5f + reading.cents() / 10f), 0, 10);
+            activeBar = Math.clamp(Math.round(centerIdx + reading.cents() / 7f), 0, bars - 1);
         }
-        // Unlit LED meter bars (solid)
+        // Unlit LED arc segments along the exact curved dark meter track of tu_3/controls.png
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
-        for (int i = 0; i < 11; i++) {
-            boolean center = i == 5;
+        for (int i = 0; i < bars; i++) {
+            boolean center = i == centerIdx;
             boolean on = powered && (i == activeBar || (reading == null && center && state.enabled()));
             if (on) continue;
-            float bx0 = 5.02f + i * 0.56f;
-            float bx1 = bx0 + 0.36f;
-            boxPx(pose, solid, bx0, y, 2.38f, bx1, y + 0.05f, 2.76f, center ? 0x102818 : 0x261012, light);
+            double rad = Math.toRadians(132.0 - i * (84.0 / (bars - 1)));
+            float bx = (float) (4.24 + ((256.0 + 224.0 * Math.cos(rad)) / 512.0) * 7.52);
+            float bz = (float) (0.76 + ((170.0 - 110.0 * Math.sin(rad)) / 256.0) * 4.63);
+            boxPx(pose, solid, bx - 0.11f, y, bz - 0.13f, bx + 0.11f, y + 0.05f, bz + 0.13f,
+                    center ? 0x102818 : 0x261012, light);
         }
         if (!powered) return;
 
-        // Lit LED meter bars + 7-segment LED note display (emissive full-bright)
+        // Lit LED arc segments + bright red 7-segment note display (emissive full-bright)
         VertexConsumer em = buffers.getBuffer(Mesh.emissive());
-        for (int i = 0; i < 11; i++) {
-            boolean center = i == 5;
+        for (int i = 0; i < bars; i++) {
+            boolean center = i == centerIdx;
             boolean on = i == activeBar || (reading == null && center && state.enabled());
             if (!on) continue;
-            float bx0 = 5.02f + i * 0.56f;
-            float bx1 = bx0 + 0.36f;
-            boxPx(pose, em, bx0, y, 2.38f, bx1, y + 0.06f, 2.76f, center ? 0x3BFF74 : 0xFF3A30, Mesh.FULL_BRIGHT);
+            double rad = Math.toRadians(132.0 - i * (84.0 / (bars - 1)));
+            float bx = (float) (4.24 + ((256.0 + 224.0 * Math.cos(rad)) / 512.0) * 7.52);
+            float bz = (float) (0.76 + ((170.0 - 110.0 * Math.sin(rad)) / 256.0) * 4.63);
+            boxPx(pose, em, bx - 0.11f, y, bz - 0.13f, bx + 0.11f, y + 0.06f, bz + 0.13f,
+                    center ? 0x3BFF74 : 0xFF3A30, Mesh.FULL_BRIGHT);
         }
 
         if (reading != null) {
             int pitchClass = Math.floorMod(reading.midiNote(), 12);
             boolean inTune = Math.abs(reading.cents()) <= 8f;
-            int col = inTune ? 0x4BFF7A : 0xFF4B42;
-            drawSevenSegNote(pose, em, 7.65f, y, 3.72f, pitchClass, col);
+            int col = inTune ? 0x4BFF7A : 0xFF382E;
+            drawSevenSegNote(pose, em, 8.00f, y, 3.91f, pitchClass, col);
         } else if (state.enabled()) {
-            // Two crisp center dash segments ("--") when muted & awaiting signal
-            boxPx(pose, em, 7.25f, y, 3.66f, 7.82f, y + 0.06f, 3.80f, 0xFF4B42, Mesh.FULL_BRIGHT);
-            boxPx(pose, em, 8.18f, y, 3.66f, 8.75f, y + 0.06f, 3.80f, 0xFF4B42, Mesh.FULL_BRIGHT);
+            // Two crisp center dash segments ("--") inside the 7-segment display when muted & awaiting signal
+            boxPx(pose, em, 7.66f, y, 3.85f, 7.95f, y + 0.06f, 3.97f, 0xFF382E, Mesh.FULL_BRIGHT);
+            boxPx(pose, em, 8.05f, y, 3.85f, 8.34f, y + 0.06f, 3.97f, 0xFF382E, Mesh.FULL_BRIGHT);
         }
     }
 
@@ -348,7 +354,7 @@ public final class PedalMeshRenderer {
         };
         boolean sharp = pitchClass == 1 || pitchClass == 3 || pitchClass == 6 || pitchClass == 8 || pitchClass == 10;
         int m = masks[pitchClass];
-        float hw = 0.42f, hh = 0.64f, t = 0.14f;
+        float hw = 0.34f, hh = 0.48f, t = 0.11f;
         float xL = cx - hw, xR = cx + hw;
         float zT = cz - hh, zM = cz, zB = cz + hh;
         if ((m & 1) != 0) boxPx(pose, em, xL + t * 0.6f, y, zT, xR - t * 0.6f, y + 0.06f, zT + t, color, Mesh.FULL_BRIGHT);
@@ -359,8 +365,8 @@ public final class PedalMeshRenderer {
         if ((m & 32) != 0) boxPx(pose, em, xL, y, zT + t * 0.5f, xL + t, y + 0.06f, zM - t * 0.3f, color, Mesh.FULL_BRIGHT);
         if ((m & 64) != 0) boxPx(pose, em, xL + t * 0.6f, y, zM - t * 0.5f, xR - t * 0.6f, y + 0.06f, zM + t * 0.5f, color, Mesh.FULL_BRIGHT);
         if (sharp) {
-            // Iconic BOSS TU-3 upper-right sharp LED dot
-            boxPx(pose, em, xR + 0.24f, y, zT + 0.06f, xR + 0.52f, y + 0.06f, zT + 0.34f, color, Mesh.FULL_BRIGHT);
+            // Iconic BOSS TU-3 lower-right sharp LED dot right beside "-#"
+            boxPx(pose, em, xR + 0.14f, y, zB - 0.18f, xR + 0.30f, y + 0.06f, zB - 0.02f, color, Mesh.FULL_BRIGHT);
         }
     }
 

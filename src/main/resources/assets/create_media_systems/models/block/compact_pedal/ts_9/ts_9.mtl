@@ -18,6 +18,10 @@ newmtl controls
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/ts_9/controls
 
+newmtl knob_top
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/ts_9/knob_top
+
 newmtl lens_dark
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/ts_9/lens_dark
@@ -34,6 +38,14 @@ newmtl lens_on_edge
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/ts_9/lens_on_edge
 
+newmtl nameplate
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/ts_9/nameplate
+
+newmtl pointer
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/ts_9/pointer
+
 newmtl seam
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/ts_9/seam
@@ -49,7 +61,3 @@ map_Kd create_media_systems:block/compact_pedal/ts_9/switch_plate
 newmtl washer
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/compact_pedal/ts_9/washer
-
-newmtl white_pointer
-Kd 1.0 1.0 1.0
-map_Kd create_media_systems:block/compact_pedal/ts_9/white_pointer
