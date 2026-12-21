@@ -218,9 +218,9 @@ public final class PedalboardInteraction {
         if (main.getItem() instanceof PedalCableItem cableItem) {
             PedalSpec.JackKind targetKind = pendingCable != null ? compatiblePartner(pendingCable.start.resolveKind(mc.level)) : null;
             boolean sneaking = player.isShiftKeyDown();
-            hoveredJack = findAimedJack(mc, cableItem.kind, targetKind, !sneaking && pendingCable != null);
+            hoveredJack = findAimedJack(mc, cableItem.kind, targetKind, !sneaking && pendingCable != null, false);
             if (hoveredJack == null && sneaking) {
-                hoveredJack = findAimedJack(mc, cableItem.kind, null, false);
+                hoveredJack = findAimedJack(mc, cableItem.kind, null, false, false);
             }
             visibleJacks = collectVisibleCableJacks(mc.level, player, cableItem.kind, pendingCable, sneaking, hoveredJack);
             showJackOutlines(mc.level, visibleJacks, pendingCable);
@@ -266,7 +266,7 @@ public final class PedalboardInteraction {
         // 4. Empty hand -> when sneaking, outline occupied jacks & waiting plugs via Create Outliner for easy unplugging!
         if (main.isEmpty() && player.getOffhandItem().isEmpty() && ControlDrag.held() == null) {
             if (player.isShiftKeyDown()) {
-                AimedJack jack = findAimedJack(mc, null, null, false);
+                AimedJack jack = findAimedJack(mc, null, null, false, false);
                 if (jack != null && isJackOccupied(mc.level, jack.address())) {
                     hoveredJack = jack;
                     player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
@@ -293,6 +293,14 @@ public final class PedalboardInteraction {
             float width = j.address().isBoard()
                     ? (j.hovered() || isStart ? 1f / 64f : 1f / 128f)
                     : (j.hovered() || isStart ? 1f / 48f : 1f / 80f);
+            if (j.address().isSpeaker() && j.hovered()) {
+                var spShape = level.getBlockState(j.address().pos()).getShape(level, j.address().pos());
+                AABB spBox = spShape.isEmpty() ? new AABB(j.address().pos())
+                        : spShape.bounds().move(j.address().pos());
+                Outliner.getInstance().showAABB(HOVERED_JACK_OUTLINE, SableCompat.toWorld(level, spBox))
+                        .colored(j.color()).lineWidth(1f / 32f);
+                continue;
+            }
             Outliner.getInstance().showAABB(slot, SableCompat.toWorld(level, box))
                     .colored(j.color()).lineWidth(width);
         }
@@ -399,7 +407,7 @@ public final class PedalboardInteraction {
                 PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(waiting.anchor()));
                 return true;
             }
-            AimedJack jack = findAimedJack(mc, null, null, false);
+            AimedJack jack = findAimedJack(mc, null, null, false, false);
             if (jack != null && isJackOccupied(mc.level, jack.address())) {
                 PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(jack.address()));
                 return true;
@@ -462,10 +470,10 @@ public final class PedalboardInteraction {
 
     private static boolean handleCableClick(Minecraft mc, Player player, ItemStack stack, PedalCableItem cableItem) {
         PedalSpec.JackKind preferredKind = pendingCable != null ? compatiblePartner(pendingCable.start.resolveKind(mc.level)) : null;
-        AimedJack target = findAimedJack(mc, cableItem.kind, preferredKind, pendingCable != null);
+        AimedJack target = findAimedJack(mc, cableItem.kind, preferredKind, pendingCable != null, false);
         if (target == null && pendingCable != null) {
-            // Also check if player clicked the same start jack to cancel, or an incompatible jack for clear error.
-            target = findAimedJack(mc, cableItem.kind, null, false);
+            // Also check if player clicked the same start jack to cancel, or an occupied/incompatible jack for clear feedback.
+            target = findAimedJack(mc, cableItem.kind, null, false, false);
         }
 
         if (pendingCable != null && player.isShiftKeyDown() && target == null
@@ -501,9 +509,20 @@ public final class PedalboardInteraction {
                 mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.routing.cancelled"), false);
                 return true;
             }
+            if (isJackOccupied(mc.level, target.address())) {
+                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
+                        .withStyle(ChatFormatting.RED), false);
+                return true;
+            }
             var kindA = pendingCable.start.resolveKind(mc.level);
             var kindB = target.address().resolveKind(mc.level);
             if (kindA == null || kindB == null || !kindA.compatibleWith(kindB)) {
+                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
+                        .withStyle(ChatFormatting.RED), false);
+                return true;
+            }
+            if (pendingCable.start.pos().equals(target.address().pos())
+                    && pendingCable.start.unitId() == target.address().unitId()) {
                 mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
                         .withStyle(ChatFormatting.RED), false);
                 return true;
@@ -551,17 +570,21 @@ public final class PedalboardInteraction {
             }
         }
 
-        // Clicking floor while routing a Shield cable from an AUDIO_IN jack -> rest plug on floor as Waiting Shield!
+        // Clicking a floor/ground block (NOT a board, pedal, speaker, or mixer!) while routing a Shield from AUDIO_IN -> Waiting Shield!
         if (pendingCable.kind == PedalCableItem.Kind.SHIELD
                 && pendingCable.start.resolveKind(mc.level) == PedalSpec.JackKind.AUDIO_IN
                 && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
-            Vec3 restPos = hit.getLocation();
-            Vec3 anchorPos = pendingCable.start.worldPosition(mc.level);
-            if (anchorPos != null && anchorPos.distanceTo(restPos) <= 3.8) {
-                PacketDistributor.sendToServer(new PedalboardPackets.PlaceWaitingShield(
-                        pendingCable.mainHand, pendingCable.start, restPos));
-                pendingCable = null;
-                return true;
+            var hitBlock = mc.level.getBlockState(hit.getBlockPos()).getBlock();
+            if (!(hitBlock instanceof PedalboardBlock) && !(hitBlock instanceof PedalBlock)
+                    && !(hitBlock instanceof SpeakerBlock) && !(hitBlock instanceof LineMixerBlock)) {
+                Vec3 restPos = hit.getLocation();
+                Vec3 anchorPos = pendingCable.start.worldPosition(mc.level);
+                if (anchorPos != null && anchorPos.distanceTo(restPos) <= 3.8) {
+                    PacketDistributor.sendToServer(new PedalboardPackets.PlaceWaitingShield(
+                            pendingCable.mainHand, pendingCable.start, restPos));
+                    pendingCable = null;
+                    return true;
+                }
             }
         }
         return false;
@@ -584,7 +607,7 @@ public final class PedalboardInteraction {
         }
 
         // Direct aim at a connectable (free or waiting-anchored) AUDIO_IN jack!
-        AimedJack connectable = findAimedJack(mc, PedalCableItem.Kind.SHIELD, PedalSpec.JackKind.AUDIO_IN, true);
+        AimedJack connectable = findAimedJack(mc, PedalCableItem.Kind.SHIELD, PedalSpec.JackKind.AUDIO_IN, true, true);
         if (connectable != null) {
             return new GuitarTarget(null, connectable, false);
         }
@@ -621,7 +644,7 @@ public final class PedalboardInteraction {
         }
 
         // Check if player aimed straight at an already-occupied AUDIO_IN jack -> report occupied instead of opening UI!
-        AimedJack occupiedIn = findAimedJack(mc, PedalCableItem.Kind.SHIELD, PedalSpec.JackKind.AUDIO_IN, false);
+        AimedJack occupiedIn = findAimedJack(mc, PedalCableItem.Kind.SHIELD, PedalSpec.JackKind.AUDIO_IN, false, true);
         if (occupiedIn != null && !isConnectableForGuitar(level, occupiedIn.address())) {
             return new GuitarTarget(null, occupiedIn, true);
         }
@@ -652,7 +675,8 @@ public final class PedalboardInteraction {
         PedalSpec.JackKind startKind = pending != null ? pending.start.resolveKind(level) : null;
         Vec3 startPos = pending != null ? pending.start.worldPosition(level) : null;
 
-        for (AimedJack j : scanNearbyJacks(level, player, 7.0, cableKind)) {
+        double scanRadius = (pending != null && cableKind == PedalCableItem.Kind.SHIELD) ? 16.0 : 7.0;
+        for (AimedJack j : scanNearbyJacks(level, player, scanRadius, cableKind)) {
             boolean isStart = pending != null && j.address().equals(pending.start);
             boolean occupied = isJackOccupied(level, j.address());
             boolean isHovered = hovered != null && hovered.address().equals(j.address());
@@ -664,6 +688,7 @@ public final class PedalboardInteraction {
             }
             if (pending != null) {
                 if (occupied || startKind == null || !startKind.compatibleWith(j.kind())) continue;
+                if (pending.start.pos().equals(j.address().pos()) && pending.start.unitId() == j.address().unitId()) continue;
                 if (startPos != null && startPos.distanceTo(j.worldPos()) > cableKind.maxLength + 0.25) continue;
                 out.add(new VisibleJack(j.address(), j.worldPos(), j.worldDir(), j.kind(),
                         COLOR_COMPATIBLE, true, j.shortTag(), isHovered));
@@ -791,7 +816,8 @@ public final class PedalboardInteraction {
      */
     @Nullable
     private static AimedJack findAimedJack(Minecraft mc, @Nullable PedalCableItem.Kind filterKind,
-                                           @Nullable PedalSpec.JackKind exactKind, boolean connectableOnly) {
+                                           @Nullable PedalSpec.JackKind exactKind, boolean connectableOnly,
+                                           boolean allowWaiting) {
         Level level = mc.level;
         Player player = mc.player;
         if (level == null || player == null) return null;
@@ -802,24 +828,23 @@ public final class PedalboardInteraction {
 
         AimedJack best = null;
         double bestScore = Double.POSITIVE_INFINITY;
-        boolean guitarMode = exactKind == PedalSpec.JackKind.AUDIO_IN && filterKind == PedalCableItem.Kind.SHIELD && connectableOnly;
 
         for (AimedJack cand : scanNearbyJacks(level, player, reach, filterKind)) {
             if (exactKind != null && cand.kind() != exactKind) continue;
             if (connectableOnly) {
-                if (guitarMode) {
+                if (allowWaiting) {
                     if (!isConnectableForGuitar(level, cand.address())) continue;
                 } else if (isJackOccupied(level, cand.address())) {
                     continue;
                 }
             }
-            // Test slightly outward along the jack normal where the port beacon sits too!
+            // Test slightly outward along the jack normal where the plug sits too!
             double beaconShift = cand.address().isBoard() ? 0.024 : 0.045;
             Vec3 testPt = cand.worldPos().add(cand.worldDir().scale(beaconShift));
             double perpSq = Math.min(rayPointDistSq(eye, dir, cand.worldPos(), reach),
                     rayPointDistSq(eye, dir, testPt, reach));
-            double maxRadius = cand.address().isBoard() ? (guitarMode ? 0.16 : 0.135)
-                    : (cand.address().isSpeaker() || cand.address().mixerChannelIndex() >= 0) ? 0.28 : 0.22;
+            double maxRadius = cand.address().isBoard() ? (allowWaiting ? 0.16 : 0.14)
+                    : (cand.address().isSpeaker() || cand.address().mixerChannelIndex() >= 0) ? 0.34 : 0.24;
             if (perpSq < maxRadius * maxRadius) {
                 double dist = eye.distanceTo(cand.worldPos());
                 double score = perpSq + dist * 0.0004;
@@ -829,7 +854,45 @@ public final class PedalboardInteraction {
                 }
             }
         }
-        return best;
+        if (best != null) return best;
+
+        // Direct block hit fallback for Speakers and Line Mixers (lets players click the front of a speaker cleanly!).
+        boolean allowExternalAudio = filterKind == null || filterKind == PedalCableItem.Kind.SHIELD;
+        if (allowExternalAudio && (exactKind == null || exactKind == PedalSpec.JackKind.AUDIO_IN)
+                && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos hitPos = hit.getBlockPos();
+            BlockState hitState = level.getBlockState(hitPos);
+            if (hitState.getBlock() instanceof SpeakerBlock && level.getBlockEntity(hitPos) instanceof SpeakerBlock.Entity) {
+                JackAddress addr = JackAddress.speaker(hitPos);
+                boolean ok = !connectableOnly || (allowWaiting ? isConnectableForGuitar(level, addr) : !isJackOccupied(level, addr));
+                Vec3 wp = addr.worldPosition(level);
+                if (ok && wp != null) {
+                    Component lbl = hitState.getBlock().getName().copy().append(" · IN");
+                    return new AimedJack(addr, wp, addr.worldDirection(level), PedalSpec.JackKind.AUDIO_IN, lbl, "IN");
+                }
+            } else if (hitState.getBlock() instanceof LineMixerBlock) {
+                BlockPos root = LineMixerBlock.root(hitPos, hitState);
+                if (level.getBlockEntity(root) instanceof LineMixerBlock.Entity mixer) {
+                    AimedJack nearestCh = null;
+                    double nearestSq = Double.POSITIVE_INFINITY;
+                    for (int ch = 0; ch < mixer.channels(); ch++) {
+                        JackAddress addr = JackAddress.mixerChannel(root, ch);
+                        boolean ok = !connectableOnly || (allowWaiting ? isConnectableForGuitar(level, addr) : !isJackOccupied(level, addr));
+                        Vec3 wp = addr.worldPosition(level);
+                        if (!ok || wp == null) continue;
+                        double dSq = wp.distanceToSqr(hit.getLocation());
+                        if (dSq < nearestSq) {
+                            nearestSq = dSq;
+                            String chNum = "CH" + (mixer.firstChannel() + ch + 1);
+                            Component lbl = Component.translatable("block.create_media_systems.line_mixer").append(" · " + chNum);
+                            nearestCh = new AimedJack(addr, wp, addr.worldDirection(level), PedalSpec.JackKind.AUDIO_IN, lbl, chNum);
+                        }
+                    }
+                    if (nearestCh != null) return nearestCh;
+                }
+            }
+        }
+        return null;
     }
 
     private record MountedHit(MountedPedal pedal, PedalSpec spec, @Nullable PedalSpec.ControlSpec control, double dist) {

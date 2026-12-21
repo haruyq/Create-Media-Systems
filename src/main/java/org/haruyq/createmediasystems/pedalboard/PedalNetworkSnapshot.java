@@ -242,7 +242,7 @@ public record PedalNetworkSnapshot(
             if (current.isSpeaker() && level.getBlockEntity(current.pos()) instanceof SpeakerBlock.Entity speaker) {
                 BlockState state = speaker.getBlockState();
                 if (state.getBlock() instanceof SpeakerBlock block) {
-                    outputs.add(new LiveOutputTracker.Output(
+                    addUniqueOutput(outputs, new LiveOutputTracker.Output(
                             current.pos(),
                             block.mouth(current.pos(), state),
                             Optional.of(block.aim(state)),
@@ -252,9 +252,12 @@ public record PedalNetworkSnapshot(
                 break;
             }
 
-            // Terminal output block: LineMixerBlock
+            // Terminal output block: LineMixerBlock (resolve linked speakers immediately + merge synced outputs!)
             if (current.mixerChannelIndex() >= 0 && level.getBlockEntity(current.pos()) instanceof LineMixerBlock.Entity) {
-                outputs.addAll(directOutputs);
+                for (var out : directOutputs) addUniqueOutput(outputs, out);
+                for (var out : resolveMixerOutputs(level, current.pos(), current.mixerChannelIndex())) {
+                    addUniqueOutput(outputs, out);
+                }
                 break;
             }
 
@@ -286,13 +289,19 @@ public record PedalNetworkSnapshot(
                 JackAddress next = followBoardOrWorldAudio(board, current.pos(), unit.unitId(), outJack);
                 if (next == null) {
                     // Terminal end of chain: check if speakers/mixers are listening to this board via LiveSource!
-                    outputs.addAll(board.liveOutputs());
+                    for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
                     break;
                 }
-                // If outgoing cable points straight to a mixer/speaker, let next hop or board liveOutputs supply speakers.
+                // If outgoing cable points straight to a mixer, combine synced liveOutputs + direct loaded speaker scan!
                 if (next.mixerChannelIndex() >= 0) {
-                    outputs.addAll(board.liveOutputs());
+                    for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
+                    for (var out : resolveMixerOutputs(level, next.pos(), next.mixerChannelIndex())) {
+                        addUniqueOutput(outputs, out);
+                    }
                     break;
+                }
+                if (next.isSpeaker()) {
+                    for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
                 }
                 current = next;
                 continue;
@@ -312,12 +321,18 @@ public record PedalNetworkSnapshot(
                 JackAddress outAddr = JackAddress.floor(current.pos(), outJack);
                 JackAddress next = findOutgoingWorldAudio(outAddr);
                 if (next == null) {
-                    outputs.addAll(pedal.liveOutputs());
+                    for (var out : pedal.liveOutputs()) addUniqueOutput(outputs, out);
                     break;
                 }
                 if (next.mixerChannelIndex() >= 0) {
-                    outputs.addAll(pedal.liveOutputs());
+                    for (var out : pedal.liveOutputs()) addUniqueOutput(outputs, out);
+                    for (var out : resolveMixerOutputs(level, next.pos(), next.mixerChannelIndex())) {
+                        addUniqueOutput(outputs, out);
+                    }
                     break;
+                }
+                if (next.isSpeaker()) {
+                    for (var out : pedal.liveOutputs()) addUniqueOutput(outputs, out);
                 }
                 current = next;
                 continue;
@@ -325,6 +340,51 @@ public record PedalNetworkSnapshot(
             break;
         }
         return new ResolvedRig(true, chain, outputs, powerBroken, tuners);
+    }
+
+    private static void addUniqueOutput(List<LiveOutputTracker.Output> list, LiveOutputTracker.Output candidate) {
+        for (var existing : list) {
+            if (existing.pos().equals(candidate.pos())) return;
+        }
+        list.add(candidate);
+    }
+
+    /** Instant client/server fallback resolving speakers linked to a LineMixer row without waiting for relay ticks. */
+    private static List<LiveOutputTracker.Output> resolveMixerOutputs(Level level, BlockPos mixerPos, int ch) {
+        if (!level.isLoaded(mixerPos) || !(level.getBlockEntity(mixerPos) instanceof LineMixerBlock.Entity mixer)) {
+            return List.of();
+        }
+        if (ch < 0 || ch >= mixer.channels()) return List.of();
+        var row = mixer.row();
+        if (row.isEmpty()) return List.of();
+        float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(row.getLast().fader(LineMixerBlock.MASTER));
+        if (gain <= 0f) return List.of();
+        Set<BlockPos> mixerPositions = new HashSet<>();
+        for (var unit : row) mixerPositions.add(unit.getBlockPos());
+
+        List<LiveOutputTracker.Output> found = new ArrayList<>();
+        int radius = 32;
+        for (int cx = (mixerPos.getX() - radius) >> 4; cx <= (mixerPos.getX() + radius) >> 4; cx++) {
+            for (int cz = (mixerPos.getZ() - radius) >> 4; cz <= (mixerPos.getZ() + radius) >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                var chunk = level.getChunk(cx, cz);
+                for (var be : chunk.getBlockEntities().values()) {
+                    if (be instanceof SpeakerBlock.Entity speaker
+                            && speaker.source().map(mixerPositions::contains).orElse(false)) {
+                        BlockState state = speaker.getBlockState();
+                        if (state.getBlock() instanceof SpeakerBlock block) {
+                            found.add(new LiveOutputTracker.Output(
+                                    speaker.getBlockPos(),
+                                    block.mouth(speaker.getBlockPos(), state),
+                                    Optional.of(block.aim(state)),
+                                    speaker.channel(),
+                                    speaker.volume() * gain));
+                        }
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     @Nullable

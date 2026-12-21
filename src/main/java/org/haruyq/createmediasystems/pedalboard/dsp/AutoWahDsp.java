@@ -39,15 +39,15 @@ public final class AutoWahDsp implements PedalDsp {
         envelope += (mono - envelope) * (mono > envelope ? ATTACK : release);
 
         if ((update++ & 15) == 0) {
-            double open = Math.clamp(envelope * (2.2 + 5.8 * sens), 0, 1);
-            double baseHz = 180 + 200 * range;
-            double center = baseHz * Math.pow(6.5 + 4.5 * range, open);
-            double q = 1.15 + 3.2 * res;
+            double open = Math.clamp(envelope * (3.2 + 7.5 * sens), 0, 1);
+            double baseHz = 210 + 110 * range;
+            double center = baseHz * Math.pow(5.4 + 2.6 * range, open);
+            double q = 1.35 + 3.0 * res;
             filterL.setBandPassPeak(center, q, Pcm.RATE);
             filterR.setBandPassPeak(center, q, Pcm.RATE);
         }
-        double wetMix = .42 + .46 * res;
-        double wetGain = 1.6 + .6 * res;
+        double wetMix = .52 + .38 * res;
+        double wetGain = 2.0 + .85 * res;
         stereo[0] = stereo[0] + wetMix * (wetGain * filterL.next(stereo[0]) - stereo[0]);
         stereo[1] = stereo[1] + wetMix * (wetGain * filterR.next(stereo[1]) - stereo[1]);
     }

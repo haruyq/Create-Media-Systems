@@ -81,14 +81,31 @@ public final class PedalNetworkData extends SavedData {
     /** Connects two jacks across blocks with a shield, patch, or DC cable. */
     public boolean connectWorld(ServerLevel level, PedalCableItem.Kind kind, CableColor color,
                                 JackAddress a, JackAddress b, @Nullable ServerPlayer player) {
-        if (a.equals(b)) return false;
+        if (a.equals(b) || (a.pos().equals(b.pos()) && a.unitId() == b.unitId())) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
         var kindA = a.resolveKind(level);
         var kindB = b.resolveKind(level);
-        if (kindA == null || kindB == null || !kindA.compatibleWith(kindB)) return false;
+        if (kindA == null || kindB == null || !kindA.compatibleWith(kindB)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.incompatible_jacks")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
         if (kind == PedalCableItem.Kind.DC && !kindA.isDc()) return false;
         if (kind != PedalCableItem.Kind.DC && !kindA.isAudio()) return false;
-        if (isJackOccupied(a) || isJackOccupied(b)) return false;
-        if (isInternalOccupied(level, a) || isInternalOccupied(level, b)) return false;
+        if (isJackOccupied(a) || isJackOccupied(b) || isInternalOccupied(level, a) || isInternalOccupied(level, b)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return false;
+        }
 
         Vec3 posA = a.worldPosition(level);
         Vec3 posB = b.worldPosition(level);

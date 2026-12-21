@@ -56,25 +56,28 @@ public final class CableMeshRenderer {
                                 boolean isDc, float scale, int light) {
         Vec3 forward = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
         if (isDc) {
-            float collar = 0.012f * scale;
-            float barrel = 0.044f * scale;
-            float r = 0.012f * scale;
+            float collar = Math.max(0.006f, 0.011f * scale);
+            float barrel = Math.max(0.022f, 0.040f * scale);
+            float r = Math.max(0.0072f, 0.0115f * scale);
             Vec3 p1 = jackPos.add(forward.scale(collar));
             Vec3 p2 = jackPos.add(forward.scale(barrel));
-            drawCylinder(pose, out, jackPos, p1, r * 0.85f, NICKEL, light);
+            drawCylinder(pose, out, jackPos, p1, r * 0.82f, NICKEL, light);
             drawCylinder(pose, out, p1, p2, r, BOOT, light);
             return p2;
         }
-        float neckLen = 0.018f * scale;
-        float headLen = 0.042f * scale;
-        float bootLen = 0.018f * scale;
-        float r = 0.020f * scale;
+        // Realistic 1/4" straight TS plug: nickel collar -> chrome knurled barrel -> black strain-relief boot.
+        // Minimum radii guarantee the boot is always visibly wider than the 0.0076 shield cable jacket!
+        float neckLen = Math.max(0.008f, 0.016f * scale);
+        float headLen = Math.max(0.024f, 0.044f * scale);
+        float bootLen = Math.max(0.014f, 0.024f * scale);
+        float r = Math.max(0.0125f, 0.021f * scale);
+        float bootR = Math.max(0.0098f, r * 0.78f);
         Vec3 p1 = jackPos.add(forward.scale(neckLen));
         Vec3 p2 = p1.add(forward.scale(headLen));
         Vec3 p3 = p2.add(forward.scale(bootLen));
-        drawCylinder(pose, out, jackPos, p1, r * 0.72f, NICKEL, light);
+        drawCylinder(pose, out, jackPos, p1, r * 0.68f, NICKEL, light);
         drawCylinder(pose, out, p1, p2, r, CHROME, light);
-        drawCylinder(pose, out, p2, p3, r * 0.68f, BOOT, light);
+        drawCylinder(pose, out, p2, p3, bootR, BOOT, light);
         return p3;
     }
 
@@ -86,24 +89,25 @@ public final class CableMeshRenderer {
                                           Vec3 aimTarget, boolean isDc, float scale, int light) {
         Vec3 forward = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
         if (isDc) {
-            float collar = 0.010f * scale;
-            float barrel = 0.040f * scale;
-            float r = 0.011f * scale;
+            float collar = Math.max(0.005f, 0.010f * scale);
+            float barrel = Math.max(0.020f, 0.040f * scale);
+            float r = Math.max(0.0066f, 0.011f * scale);
             Vec3 p1 = jackPos.add(forward.scale(collar));
             Vec3 p2 = jackPos.add(forward.scale(barrel));
-            drawCylinder(pose, out, jackPos, p1, r * 0.85f, NICKEL, light);
+            drawCylinder(pose, out, jackPos, p1, r * 0.82f, NICKEL, light);
             drawCylinder(pose, out, p1, p2, r, BOOT, light);
-            return new PlugExit(p2, forward);
+            return new PlugExit(p2.subtract(forward.scale(0.002)), forward);
         }
 
-        float collarLen = 0.013f * scale;
-        float headLen = 0.024f * scale;
-        float bootLen = 0.016f * scale;
-        float r = 0.020f * scale;
+        float collarLen = Math.max(0.007f, 0.013f * scale);
+        float headLen = Math.max(0.014f, 0.024f * scale);
+        float bootLen = Math.max(0.010f, 0.018f * scale);
+        float r = Math.max(0.0110f, 0.020f * scale);
+        float bootR = Math.max(0.0086f, r * 0.76f);
         Vec3 p1 = jackPos.add(forward.scale(collarLen));
         Vec3 p2 = p1.add(forward.scale(headLen));
-        drawCylinder(pose, out, jackPos, p1, r * 0.70f, NICKEL, light);
-        drawCylinder(pose, out, p1, p2, r * 1.05f, CHROME, light);
+        drawCylinder(pose, out, jackPos, p1, r * 0.68f, NICKEL, light);
+        drawCylinder(pose, out, p1, p2, r * 1.02f, CHROME, light);
 
         // If the cable goes mostly sideways/backwards relative to the jack normal, use a clean 90° L-turn boot!
         Vec3 toTarget = aimTarget.subtract(jackPos);
@@ -112,15 +116,15 @@ public final class CableMeshRenderer {
         if (dist > 0.03 && toTarget.dot(forward) < dist * 0.30 && perp.lengthSqr() > 1e-5) {
             Vec3 turnDir = perp.normalize();
             Vec3 headCenter = p1.lerp(p2, 0.55);
-            Vec3 tip = headCenter.add(turnDir.scale(r * 0.9f + bootLen));
-            drawCylinder(pose, out, headCenter, tip, r * 0.62f, BOOT, light);
-            return new PlugExit(tip, turnDir);
+            Vec3 tip = headCenter.add(turnDir.scale(r * 0.85f + bootLen));
+            drawCylinder(pose, out, headCenter, tip, bootR, BOOT, light);
+            return new PlugExit(tip.subtract(turnDir.scale(0.002)), turnDir);
         }
 
-        // Otherwise compact straight pancake boot (total protrusion only ~0.025 blocks at board scale!)
+        // Otherwise compact straight pancake boot (embedded 2mm so cable emerges cleanly from boot center!)
         Vec3 tip = p2.add(forward.scale(bootLen));
-        drawCylinder(pose, out, p2, tip, r * 0.62f, BOOT, light);
-        return new PlugExit(tip, forward);
+        drawCylinder(pose, out, p2, tip, bootR, BOOT, light);
+        return new PlugExit(tip.subtract(forward.scale(0.002)), forward);
     }
 
     /** Renders an unplugged gleaming 1/4" straight phone plug resting on the floor (Waiting Shield state). */
@@ -129,17 +133,17 @@ public final class CableMeshRenderer {
         Vec3 dir = new Vec3(approachDir.x, 0, approachDir.z);
         dir = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(1, 0, 0);
         Vec3 p0 = restPos.add(0, 0.018, 0);
-        Vec3 pBoot = p0.add(dir.scale(0.045));
-        Vec3 pBarrel = pBoot.add(dir.scale(0.11));
-        Vec3 pSleeve = pBarrel.add(dir.scale(0.065));
-        Vec3 pRing = pSleeve.add(dir.scale(0.012));
-        Vec3 pTip = pRing.add(dir.scale(0.028));
+        Vec3 pBoot = p0.add(dir.scale(0.036));
+        Vec3 pBarrel = pBoot.add(dir.scale(0.090));
+        Vec3 pSleeve = pBarrel.add(dir.scale(0.056));
+        Vec3 pRing = pSleeve.add(dir.scale(0.010));
+        Vec3 pTip = pRing.add(dir.scale(0.024));
 
-        drawCylinder(pose, out, p0, pBoot, 0.016f, BOOT, light);
-        drawCylinder(pose, out, pBoot, pBarrel, 0.021f, color == CableColor.TWEED ? GOLD : CHROME, light);
-        drawCylinder(pose, out, pBarrel, pSleeve, 0.011f, CHROME, light);
-        drawCylinder(pose, out, pSleeve, pRing, 0.011f, 0x101114, light);
-        drawCylinder(pose, out, pRing, pTip, 0.012f, GOLD, light);
+        drawCylinder(pose, out, p0, pBoot, 0.0115f, BOOT, light);
+        drawCylinder(pose, out, pBoot, pBarrel, 0.0155f, color == CableColor.TWEED ? GOLD : CHROME, light);
+        drawCylinder(pose, out, pBarrel, pSleeve, 0.0085f, CHROME, light);
+        drawCylinder(pose, out, pSleeve, pRing, 0.0085f, 0x101114, light);
+        drawCylinder(pose, out, pRing, pTip, 0.0092f, GOLD, light);
     }
 
     /** Draws all internal patch & DC cables on a live PedalboardBlockEntity. */
@@ -183,7 +187,7 @@ public final class CableMeshRenderer {
             PlugExit exitA = drawBoardPlug(pose, out, aPos, aDir, firstAim, isDc, PedalSpec.BOARD_SCALE, light);
             PlugExit exitB = drawBoardPlug(pose, out, bPos, bDir, lastAim, isDc, PedalSpec.BOARD_SCALE, light);
 
-            float radius = isDc ? 0.0052f : 0.0085f;
+            float radius = isDc ? 0.0048f : 0.0072f;
             boolean startUnder = from.layer() == MountLayer.UNDER;
             boolean endUnder = to.layer() == MountLayer.UNDER;
 
@@ -255,33 +259,61 @@ public final class CableMeshRenderer {
     }
 
     /**
-     * Draws a realistic draping external cable between two world points (with natural sag, floor clamping,
-     * and dynamic tension tightening as length approaches {@code maxLength}).
+     * Draws a realistic draping external cable between two world points:
+     * - Embeds both ends cleanly inside each plug's black strain-relief boot with a coaxial exit stub
+     * - Uses a zero-endpoint-slope sag envelope (16·t²·(1-t)²) so the cable NEVER kinks at the plug boot
+     * - Smoothly drapes onto {@code floorY} and tightens dynamically as length approaches {@code maxLength}
      */
     public static void drawFloorDrapedCable(PoseStack pose, VertexConsumer out,
                                             Vec3 fromPos, Vec3 fromDir, Vec3 toPos, Vec3 toDir,
                                             float radius, CableColor color, double maxLength,
                                             double floorY, int light) {
+        Vec3 fDir = fromDir.lengthSqr() > 1e-6 ? fromDir.normalize() : new Vec3(0, 0, 1);
+        Vec3 tDir = toDir.lengthSqr() > 1e-6 ? toDir.normalize() : new Vec3(0, 0, 1);
         double dist = fromPos.distanceTo(toPos);
+
+        // Seat start/end slightly inside each black rubber boot so there is never a visible seam or gap!
+        Vec3 fromSeated = fromPos.subtract(fDir.scale(0.004));
+        Vec3 toSeated = toPos.subtract(tDir.scale(0.004));
+
+        if (dist < 0.03) {
+            drawContinuousTube(pose, out, List.of(fromSeated, toSeated), radius, color, light);
+            return;
+        }
+
+        // Coaxial exit stubs keep the first ring 100% aligned with the plug barrel & clear neighboring pedals/rails.
+        double stubLen = Math.min(0.026, dist * 0.14);
+        Vec3 fromExit = fromPos.add(fDir.scale(stubLen));
+        Vec3 toExit = toPos.add(tDir.scale(stubLen));
+        double span = fromExit.distanceTo(toExit);
+
         double slackRatio = Math.clamp(1.0 - dist / Math.max(1.0, maxLength), 0.0, 1.0);
-        double sag = Math.min(0.85, (0.12 + dist * 0.08) * Math.pow(slackRatio, 0.75));
-        int segments = Math.clamp((int) Math.ceil(dist * 5.0), 10, 48);
+        double sag = Math.min(0.82, (0.08 + span * 0.10) * Math.pow(slackRatio, 0.75));
+        if (span < 0.35) {
+            sag *= span / 0.35;
+        }
+        int segments = Math.clamp((int) Math.ceil(span * 7.0), 12, 52);
 
-        Vec3 c0 = fromPos.add(fromDir.scale(Math.min(0.18, dist * 0.25)));
-        Vec3 c1 = toPos.add(toDir.scale(Math.min(0.18, dist * 0.25)));
+        double handle = Math.min(0.24, Math.max(0.04, span * 0.28));
+        Vec3 c0 = fromExit.add(fDir.scale(handle));
+        Vec3 c1 = toExit.add(tDir.scale(handle));
+        double minY = floorY + radius + 0.004;
 
-        List<Vec3> pts = new ArrayList<>(segments + 1);
+        List<Vec3> pts = new ArrayList<>(segments + 3);
+        pts.add(fromSeated);
         for (int i = 0; i <= segments; i++) {
             double t = i / (double) segments;
-            Vec3 b = cubicBezier(fromPos, c0, c1, toPos, t);
-            double drop = sag * 4.0 * t * (1.0 - t);
-            double y = b.y - drop;
-            double minY = floorY + radius + 0.004;
-            if (i > 0 && i < segments && y < minY) {
+            Vec3 b = cubicBezier(fromExit, c0, c1, toExit, t);
+            // 16·t²·(1-t)² has ZERO derivative at t=0 and t=1, guaranteeing a smooth coaxial exit from both plugs!
+            double u = 1.0 - t;
+            double bell = 16.0 * t * t * u * u;
+            double y = b.y - sag * bell;
+            if (i > 1 && i < segments - 1 && y < minY) {
                 y = minY;
             }
             pts.add(new Vec3(b.x, y, b.z));
         }
+        pts.add(toSeated);
         drawContinuousTube(pose, out, pts, radius, color, light);
     }
 

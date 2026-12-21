@@ -24,7 +24,9 @@ import org.haruyq.createmediasystems.playback.Pcm;
  *    ({@link PedalChainDsp}) and heard ONLY through connected speakers/mixers/amps.
  */
 final class GuitarSound {
-    static final float LEVEL = .5f * .63f;
+    /** Clean pickup level into the pedal chain (gives realistic single-coil headroom into stompboxes). */
+    static final float LEVEL = .5f * .85f;
+    private static final int CLEAN_GUITAR_PROGRAM = 27;
 
     private final Supplier<SoundFont> bank;
 
@@ -165,7 +167,10 @@ final class GuitarSound {
         }
         if (acousticSynth == null) {
             var font = bank.get();
-            if (font != null) acousticSynth = new Synth(font, 32, 16);
+            if (font != null) {
+                acousticSynth = new Synth(font, 32, 16);
+                acousticSynth.send(Synth.message(Synth.PROGRAM, 0, CLEAN_GUITAR_PROGRAM, 0));
+            }
         }
         if (acousticSynth != null) {
             for (int start = 0; start < frames; start += Synth.BLOCK) {
@@ -177,10 +182,12 @@ final class GuitarSound {
             Arrays.fill(acR, 0, frames, 0);
         }
         mixInputAcoustic(acIn, frames);
+        // When amplified electrically through speakers, keep unplugged string bleed subtle so effects dominate clearly!
+        double acousticGain = rig.audibleElectrically() ? 0.04 : 0.13;
         for (int i = 0; i < frames; i++) {
             double raw = (acL[i] + acR[i]) * LEVEL + acIn[i];
             double plink = acousticTwang.next(acousticHp.next(raw));
-            signal[i] = (float) (plink * 0.16);
+            signal[i] = (float) (plink * acousticGain);
         }
     }
 
@@ -204,7 +211,10 @@ final class GuitarSound {
         }
         if (electricSynth == null) {
             var font = bank.get();
-            if (font != null) electricSynth = new Synth(font, 32, 16);
+            if (font != null) {
+                electricSynth = new Synth(font, 32, 16);
+                electricSynth.send(Synth.message(Synth.PROGRAM, 0, CLEAN_GUITAR_PROGRAM, 0));
+            }
         }
         if (electricSynth != null) {
             for (int start = 0; start < frames; start += Synth.BLOCK) {

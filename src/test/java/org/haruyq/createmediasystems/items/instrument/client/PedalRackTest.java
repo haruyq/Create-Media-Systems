@@ -25,9 +25,9 @@ final class PedalRackTest {
     @Test
     void tremoloCyclesChorusDelaysAndTunerMutesWhenEngaged() {
         var tremState = PedalRegistry.get(PedalRegistry.TREMOLO_ID).defaultState()
-                .withValue(0, 60) // ~4.4 Hz
-                .withValue(1, 100) // full depth
-                .withValue(2, 0); // smooth sine
+                .withValue(0, 60) // ~4.4 Hz rate
+                .withValue(1, 0) // smooth sine wave
+                .withValue(2, 100); // full depth
         var tremolo = new PedalChainDsp(List.of(new PedalChainDsp.Node("trem", tremState, true)));
         assertEquals(.1, tremolo.nextMono(.1), .002);
         double minVal = 1.0;

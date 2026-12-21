@@ -48,6 +48,9 @@ import static org.haruyq.createmediasystems.items.instrument.InstrumentState.*;
 
 final class WearableAudio {
     private static final int MAX_FALLBACK_SPEAKERS = 4;
+    /** Wide guitar monitor dispersion so standing beside/behind a nearby speaker keeps distortion & wah harmonics crisp. */
+    private static final SpatialAudio.Directivity RIG_SPEAKER_DIRECTIVITY =
+            new SpatialAudio.Directivity(165f, 280f, 0.50f, 5500f);
 
     @Nullable private Synth synth;
     @Nullable private Emitter emitter;
@@ -209,7 +212,7 @@ final class WearableAudio {
                     return diff.lengthSqr() > 1e-6 ? diff.normalize() : a;
                 }).orElse(new Vec3(0, 0, 1));
                 SpatialAudio.Directivity dirProfile = out.aim().isPresent()
-                        ? SpatialAudio.Directivity.PA_SPEAKER : SpatialAudio.Directivity.OMNI;
+                        ? RIG_SPEAKER_DIRECTIVITY : SpatialAudio.Directivity.OMNI;
                 Speakers.Channel channel = switch (out.channel()) {
                     case LEFT -> Speakers.Channel.LEFT;
                     case RIGHT -> Speakers.Channel.RIGHT;

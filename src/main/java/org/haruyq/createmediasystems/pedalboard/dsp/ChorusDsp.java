@@ -52,19 +52,19 @@ public final class ChorusDsp implements PedalDsp {
         bufferL[cursor] = dryL;
         bufferR[cursor] = dryR;
 
-        double swing = .0010 + .0042 * depth;
-        double tapL1 = tap(bufferL, .013 + swing * Math.sin(2 * Math.PI * phase));
-        double tapL2 = tap(bufferL, .021 + .85 * swing * Math.sin(2 * Math.PI * (phase + .31)));
-        double tapR1 = tap(bufferR, .014 + swing * Math.sin(2 * Math.PI * (phase + .25)));
-        double tapR2 = tap(bufferR, .023 + .85 * swing * Math.sin(2 * Math.PI * (phase + .58)));
+        double swing = .0014 + .0050 * depth;
+        double tapL1 = tap(bufferL, .012 + swing * Math.sin(2 * Math.PI * phase));
+        double tapL2 = tap(bufferL, .021 + .85 * swing * Math.sin(2 * Math.PI * (phase + .33)));
+        double tapR1 = tap(bufferR, .015 + swing * Math.sin(2 * Math.PI * (phase + .18)));
+        double tapR2 = tap(bufferR, .025 + .85 * swing * Math.sin(2 * Math.PI * (phase + .52)));
 
         if (++cursor == bufferL.length) cursor = 0;
         phase += rate / Pcm.RATE;
         if (phase >= 1) phase -= 1;
 
-        double wetL = eqL.next(.61 * tapL1 + .39 * tapL2);
-        double wetR = eqR.next(.61 * tapR1 + .39 * tapR2);
-        double mix = .08 + .50 * level;
+        double wetL = eqL.next(.61 * tapL1 + .39 * tapL2) * 1.15;
+        double wetR = eqR.next(.61 * tapR1 + .39 * tapR2) * 1.15;
+        double mix = .22 + .54 * level;
         stereo[0] = dryL + mix * (wetL - dryL);
         stereo[1] = dryR + mix * (wetR - dryR);
     }

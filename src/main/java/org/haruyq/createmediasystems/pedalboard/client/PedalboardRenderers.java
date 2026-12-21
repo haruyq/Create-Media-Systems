@@ -211,13 +211,16 @@ public final class PedalboardRenderers {
             Vec3 toDir = c.to().worldDirection(level);
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(fromPos.lerp(toPos, 0.5)));
             boolean isDc = c.kind() == PedalCableItem.Kind.DC;
-            float plugScaleFrom = c.from().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
-            float plugScaleTo = c.to().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
+            float plugScaleFrom = c.from().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
+            float plugScaleTo = c.to().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
 
             Vec3 fromTip = CableMeshRenderer.drawPlug(pose, solid, fromPos, fromDir, isDc, plugScaleFrom, light);
             Vec3 toTip = CableMeshRenderer.drawPlug(pose, solid, toPos, toDir, isDc, plugScaleTo, light);
-            double floorY = Math.min(Math.floor(fromPos.y), Math.floor(toPos.y));
-            float radius = isDc ? 0.007f : 0.013f;
+            boolean sameBoard = c.from().isBoard() && c.to().isBoard() && c.from().pos().equals(c.to().pos());
+            double floorY = sameBoard
+                    ? Math.min(fromPos.y, toPos.y) - 0.025
+                    : Math.min(Math.floor(fromPos.y), Math.floor(toPos.y));
+            float radius = isDc ? 0.0052f : 0.0076f;
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
                     fromTip, fromDir, toTip, toDir,
                     radius, c.color(), c.kind().maxLength, floorY, light);
@@ -230,7 +233,7 @@ public final class PedalboardRenderers {
             Vec3 anchorDir = w.anchor().worldDirection(level);
             Vec3 restPos = w.restPos();
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(restPos));
-            float plugScale = w.anchor().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
+            float plugScale = w.anchor().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
             Vec3 anchorTip = CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
 
             Vec3 approach = restPos.subtract(anchorPos);
@@ -239,7 +242,7 @@ public final class PedalboardRenderers {
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
                     anchorTip, anchorDir,
                     restPos.add(0, 0.018, 0), plugDir.scale(-1),
-                    0.014f, w.color(), 4.0, Math.floor(restPos.y), light);
+                    0.0076f, w.color(), 4.0, Math.floor(restPos.y), light);
             CableMeshRenderer.drawWaitingFloorPlug(pose, solid, restPos, plugDir, w.color(), light);
         }
 
@@ -264,7 +267,7 @@ public final class PedalboardRenderers {
 
             Vec3 anchorDir = link.target().worldDirection(level);
             int light = LevelRenderer.getLightColor(level, performer.blockPosition());
-            float plugScale = link.target().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
+            float plugScale = link.target().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
 
             Vec3 anchorTip = CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
             // Seat the 1/4" phone plug cleanly inside the Stratocaster's chrome boat recess!
@@ -274,7 +277,7 @@ public final class PedalboardRenderers {
             double floorY = Math.min(Math.floor(anchorPos.y), Math.floor(performer.getY(partial)));
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
                     guitarTip, plugExitDir, anchorTip, anchorDir,
-                    0.011f, link.color(), PedalNetworkData.MAX_SHIELD_LENGTH, floorY, light);
+                    0.0076f, link.color(), PedalNetworkData.MAX_SHIELD_LENGTH, floorY, light);
         }
 
         buffers.endBatch(Mesh.solid());

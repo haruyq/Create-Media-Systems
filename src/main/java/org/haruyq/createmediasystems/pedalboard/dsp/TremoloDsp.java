@@ -5,7 +5,7 @@ import org.haruyq.createmediasystems.playback.Pcm;
 
 /**
  * Full 3-knob Tremolo (BOSS TR-2 style): continuous triangle/sine to square chopper morphing.
- * Controls: 0=RATE (0..100 -> 0.8..13.5 Hz), 1=DEPTH (0..100), 2=WAVE (0..100 -> smooth sine to hard square).
+ * Controls: 0=RATE (0..100 -> 0.8..13.5 Hz), 1=WAVE (0..100 -> smooth sine to hard square), 2=DEPTH (0..100).
  */
 public final class TremoloDsp implements PedalDsp {
     private static final double SMOOTH = -Math.expm1(-1.0 / (.012 * Pcm.RATE));
@@ -21,8 +21,8 @@ public final class TremoloDsp implements PedalDsp {
     @Override
     public void configure(PedalState state) {
         rateTarget = rateHz(state.value(0));
-        depthTarget = state.value(1) / 100.0;
-        waveTarget = state.value(2) / 100.0;
+        waveTarget = state.value(1) / 100.0;
+        depthTarget = state.value(2) / 100.0;
     }
 
     @Override

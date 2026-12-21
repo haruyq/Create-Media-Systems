@@ -86,9 +86,8 @@ final class WearableScreen extends KeysScreen {
         });
         midi.scan();
         if (kind == Kind.STRATOCASTER) {
-            var sound = view.audio.guitar();
             guitarInput = new GuitarInput((pcm, frame) -> {
-                if (monitor || pcm.length == 0) sound.offer(pcm, true);
+                if (monitor || pcm.length == 0) view.audio.guitar().offer(pcm, true);
                 if (!guitarFrames.offer(frame)) { guitarFrames.poll(); guitarFrames.offer(frame); }
                 if (guitarDispatch.compareAndSet(false, true)) Minecraft.getInstance().execute(this::drainGuitar);
             });
