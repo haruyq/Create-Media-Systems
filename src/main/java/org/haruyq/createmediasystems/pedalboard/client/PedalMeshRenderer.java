@@ -3,10 +3,10 @@ package org.haruyq.createmediasystems.pedalboard.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
@@ -29,7 +29,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PedalMeshRenderer {
     static final float UNIT = 1f / 16f;
-    private static final String[] NOTE_NAMES = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
     // Existing pixel-exact BOSS MT-2 standalone OBJ model parts
     private static final ModelResourceLocation MT2_BODY = mt2Part("body");
@@ -56,8 +55,44 @@ public final class PedalMeshRenderer {
     public static final List<ModelResourceLocation> PSU_PARTS = List.of(
             PSU_OJ5.body, PSU_OJ5.leds, PSU_VA08.body, PSU_VA08.leds, PSU_PP12.body, PSU_PP12.leds);
 
+    // High-detail BOSS-compact OBJ parts for AW-3, TR-2, CH-1, CS-3, and TU-3
+    private record CompactObjParts(ModelResourceLocation body, ModelResourceLocation tread,
+                                   @Nullable ModelResourceLocation knob,
+                                   ModelResourceLocation checkOn, ModelResourceLocation checkOff) {
+    }
+
+    private static final Map<ResourceLocation, CompactObjParts> COMPACT_BY_ID = Map.of(
+            PedalRegistry.WAH_ID, compactParts("aw_3", true),
+            PedalRegistry.TREMOLO_ID, compactParts("tr_2", true),
+            PedalRegistry.CHORUS_ID, compactParts("ch_1", true),
+            PedalRegistry.COMPRESSOR_ID, compactParts("cs_3", true),
+            PedalRegistry.TUNER_ID, compactParts("tu_3", false));
+    public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
+
     private static ModelResourceLocation mt2Part(String name) {
         return ModelResourceLocation.standalone(CreateMediaSystems.id("block/metal_zone/" + name));
+    }
+
+    private static CompactObjParts compactParts(String dir, boolean hasKnobs) {
+        String p = "block/compact_pedal/" + dir + "/";
+        return new CompactObjParts(
+                ModelResourceLocation.standalone(CreateMediaSystems.id(p + "body")),
+                ModelResourceLocation.standalone(CreateMediaSystems.id(p + "tread")),
+                hasKnobs ? ModelResourceLocation.standalone(CreateMediaSystems.id(p + "knob")) : null,
+                ModelResourceLocation.standalone(CreateMediaSystems.id(p + "check_on")),
+                ModelResourceLocation.standalone(CreateMediaSystems.id(p + "check_off")));
+    }
+
+    private static List<ModelResourceLocation> collectCompactParts() {
+        List<ModelResourceLocation> list = new ArrayList<>();
+        for (CompactObjParts p : COMPACT_BY_ID.values()) {
+            list.add(p.body);
+            list.add(p.tread);
+            if (p.knob != null) list.add(p.knob);
+            list.add(p.checkOn);
+            list.add(p.checkOff);
+        }
+        return List.copyOf(list);
     }
 
     private static PsuObjParts psuParts(String variant) {
@@ -82,10 +117,15 @@ public final class PedalMeshRenderer {
             drawPowerSupplyObj(pose, buffers, spec, drawObjBody, light, overlay);
             return;
         }
+        CompactObjParts compact = COMPACT_BY_ID.get(spec.id);
+        if (compact != null) {
+            drawCompactObj(pose, buffers, compact, spec, state, powered, pressedAtNanos, nowNanos,
+                    tunerReading, drawObjBody, light, overlay);
+            return;
+        }
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
         switch (spec.visuals.style()) {
             case BOSS_COMPACT, BOUTIQUE_STOMP -> drawBossCompact(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, light);
-            case TUNER -> drawTuner(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, tunerReading, light);
             case JUNCTION_BOX -> drawJunctionBox(pose, solid, spec, light);
             case RISER -> drawRiser(pose, solid, spec, light);
             default -> drawBossCompact(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, light);
@@ -200,59 +240,114 @@ public final class PedalMeshRenderer {
         drawKnobs(pose, solid, spec, state, light);
     }
 
-    private static void drawTuner(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,
-                                  PedalSpec spec, PedalState state, boolean powered,
-                                  long pressedAt, long now, @Nullable PedalClientState.TunerReading reading, int light) {
-        // Draw ALL solid geometry first so we never touch `solid` after switching to `Mesh.emissive()`.
-        drawBossCompactBody(pose, solid, spec, state, pressedAt, now, light);
-        // Glossy black display screen on the upper half of the tuner
-        boxPx(pose, solid, 4.55f, spec.height + 0.02f, 1.45f, 11.45f, spec.height + 0.14f, 5.35f, 0x0A0C10, light);
+    private static void drawCompactObj(PoseStack pose, MultiBufferSource buffers, CompactObjParts parts,
+                                       PedalSpec spec, PedalState state, boolean powered,
+                                       long pressedAt, long now, @Nullable PedalClientState.TunerReading reading,
+                                       boolean drawBody, int light, int overlay) {
+        if (drawBody) {
+            renderObjPart(parts.body, pose, buffers, light, overlay);
+        }
+        pose.pushPose();
+        pose.translate(0, 3.58f * UNIT, 5.48f * UNIT);
+        pose.mulPose(Axis.XP.rotationDegrees(pressAngle(pressedAt, now, 2.75f)));
+        pose.translate(0, -3.58f * UNIT, -5.48f * UNIT);
+        renderObjPart(parts.tread, pose, buffers, light, overlay);
+        pose.popPose();
 
+        if (parts.knob != null) {
+            for (var control : spec.controls) {
+                pose.pushPose();
+                pose.translate(control.x() * UNIT, 0, control.z() * UNIT);
+                pose.mulPose(Axis.YP.rotationDegrees(135f - 2.7f * state.value(control.index())));
+                pose.translate(-0.5f, 0, -0.5f);
+                renderObjPart(parts.knob, pose, buffers, light, overlay);
+                pose.popPose();
+            }
+        }
+        boolean lit = powered && state.enabled();
+        renderObjPart(lit ? parts.checkOn : parts.checkOff, pose, buffers, lit ? Mesh.FULL_BRIGHT : light, overlay);
+
+        if (spec.visuals.style() == PedalSpec.EnclosureStyle.TUNER) {
+            drawTunerLedDisplay(pose, buffers, state, powered, reading, light);
+        }
+    }
+
+    /** Crisp 11-bar LED chromatic meter + real 7-segment LED note readout inside the TU-3 OBJ window (no bitmap font!). */
+    private static void drawTunerLedDisplay(PoseStack pose, MultiBufferSource buffers, PedalState state,
+                                            boolean powered, @Nullable PedalClientState.TunerReading reading, int light) {
+        float y = 5.20f;
         int activeBar = -1;
         if (powered && reading != null) {
             activeBar = Math.clamp(Math.round(5f + reading.cents() / 10f), 0, 10);
         }
-        // Unlit LED bars on solid buffer
+        // Unlit LED meter bars (solid)
+        VertexConsumer solid = buffers.getBuffer(Mesh.solid());
         for (int i = 0; i < 11; i++) {
             boolean center = i == 5;
-            boolean on = powered && ((i == activeBar) || (reading == null && center && state.enabled()));
+            boolean on = powered && (i == activeBar || (reading == null && center && state.enabled()));
             if (on) continue;
-            float bx0 = 4.95f + i * 0.56f;
+            float bx0 = 5.02f + i * 0.56f;
             float bx1 = bx0 + 0.36f;
-            int col = center ? 0x102818 : 0x281010;
-            boxPx(pose, solid, bx0, spec.height + 0.14f, 1.85f, bx1, spec.height + 0.19f, 2.55f, col, light);
+            boxPx(pose, solid, bx0, y, 2.38f, bx1, y + 0.05f, 2.76f, center ? 0x102818 : 0x261012, light);
         }
-
-        // Status LED (bezel on solid, then optional emissive dot)
-        drawLed(pose, solid, buffers, spec, powered && state.enabled(), light);
         if (!powered) return;
 
-        // Lit LED meter bars on emissive buffer
-        VertexConsumer lit = buffers.getBuffer(Mesh.emissive());
+        // Lit LED meter bars + 7-segment LED note display (emissive full-bright)
+        VertexConsumer em = buffers.getBuffer(Mesh.emissive());
         for (int i = 0; i < 11; i++) {
             boolean center = i == 5;
-            boolean on = (i == activeBar) || (reading == null && center && state.enabled());
+            boolean on = i == activeBar || (reading == null && center && state.enabled());
             if (!on) continue;
-            float bx0 = 4.95f + i * 0.56f;
+            float bx0 = 5.02f + i * 0.56f;
             float bx1 = bx0 + 0.36f;
-            int col = center ? 0x3BFF6E : 0xFF3A30;
-            boxPx(pose, lit, bx0, spec.height + 0.14f, 1.85f, bx1, spec.height + 0.19f, 2.55f, col, Mesh.FULL_BRIGHT);
+            boxPx(pose, em, bx0, y, 2.38f, bx1, y + 0.06f, 2.76f, center ? 0x3BFF74 : 0xFF3A30, Mesh.FULL_BRIGHT);
         }
 
-        // Render live detected note letter (e.g. "E", "A#", "G") onto the tuner screen!
-        String label = reading != null ? NOTE_NAMES[Math.floorMod(reading.midiNote(), 12)] : (state.enabled() ? "--" : "");
-        if (!label.isEmpty()) {
-            Font font = Minecraft.getInstance().font;
-            pose.pushPose();
-            pose.translate(8.0f * UNIT, (spec.height + 0.21f) * UNIT, 3.85f * UNIT);
-            pose.mulPose(Axis.XP.rotationDegrees(90f));
-            float textScale = 0.018f;
-            pose.scale(textScale, textScale, textScale);
-            int w = font.width(label);
-            int textColor = reading != null && Math.abs(reading.cents()) <= 8f ? 0xFF4BFF7A : 0xFFFF5A4A;
-            font.drawInBatch(label, -w * 0.5f, -4f, textColor, false, pose.last().pose(), buffers,
-                    Font.DisplayMode.NORMAL, 0, Mesh.FULL_BRIGHT);
-            pose.popPose();
+        if (reading != null) {
+            int pitchClass = Math.floorMod(reading.midiNote(), 12);
+            boolean inTune = Math.abs(reading.cents()) <= 8f;
+            int col = inTune ? 0x4BFF7A : 0xFF4B42;
+            drawSevenSegNote(pose, em, 7.65f, y, 3.72f, pitchClass, col);
+        } else if (state.enabled()) {
+            // Two crisp center dash segments ("--") when muted & awaiting signal
+            boxPx(pose, em, 7.25f, y, 3.66f, 7.82f, y + 0.06f, 3.80f, 0xFF4B42, Mesh.FULL_BRIGHT);
+            boxPx(pose, em, 8.18f, y, 3.66f, 8.75f, y + 0.06f, 3.80f, 0xFF4B42, Mesh.FULL_BRIGHT);
+        }
+    }
+
+    /** Draws a crisp hardware 7-segment LED note letter (C..B + sharp dot) purely with glowing LED bars. */
+    private static void drawSevenSegNote(PoseStack pose, VertexConsumer em, float cx, float y, float cz,
+                                         int pitchClass, int color) {
+        // Bitmask: bit0=top(a), bit1=topR(b), bit2=botR(c), bit3=bot(d), bit4=botL(e), bit5=topL(f), bit6=mid(g)
+        int[] masks = {
+                0b0111001, // C
+                0b0111001, // C#
+                0b1011110, // d
+                0b1011110, // d#
+                0b1111001, // E
+                0b1110001, // F
+                0b1110001, // F#
+                0b0111101, // G
+                0b0111101, // G#
+                0b1110111, // A
+                0b1110111, // A#
+                0b1111100  // b
+        };
+        boolean sharp = pitchClass == 1 || pitchClass == 3 || pitchClass == 6 || pitchClass == 8 || pitchClass == 10;
+        int m = masks[pitchClass];
+        float hw = 0.42f, hh = 0.64f, t = 0.14f;
+        float xL = cx - hw, xR = cx + hw;
+        float zT = cz - hh, zM = cz, zB = cz + hh;
+        if ((m & 1) != 0) boxPx(pose, em, xL + t * 0.6f, y, zT, xR - t * 0.6f, y + 0.06f, zT + t, color, Mesh.FULL_BRIGHT);
+        if ((m & 2) != 0) boxPx(pose, em, xR - t, y, zT + t * 0.5f, xR, y + 0.06f, zM - t * 0.3f, color, Mesh.FULL_BRIGHT);
+        if ((m & 4) != 0) boxPx(pose, em, xR - t, y, zM + t * 0.3f, xR, y + 0.06f, zB - t * 0.5f, color, Mesh.FULL_BRIGHT);
+        if ((m & 8) != 0) boxPx(pose, em, xL + t * 0.6f, y, zB - t, xR - t * 0.6f, y + 0.06f, zB, color, Mesh.FULL_BRIGHT);
+        if ((m & 16) != 0) boxPx(pose, em, xL, y, zM + t * 0.3f, xL + t, y + 0.06f, zB - t * 0.5f, color, Mesh.FULL_BRIGHT);
+        if ((m & 32) != 0) boxPx(pose, em, xL, y, zT + t * 0.5f, xL + t, y + 0.06f, zM - t * 0.3f, color, Mesh.FULL_BRIGHT);
+        if ((m & 64) != 0) boxPx(pose, em, xL + t * 0.6f, y, zM - t * 0.5f, xR - t * 0.6f, y + 0.06f, zM + t * 0.5f, color, Mesh.FULL_BRIGHT);
+        if (sharp) {
+            // Iconic BOSS TU-3 upper-right sharp LED dot
+            boxPx(pose, em, xR + 0.24f, y, zT + 0.06f, xR + 0.52f, y + 0.06f, zT + 0.34f, color, Mesh.FULL_BRIGHT);
         }
     }
 

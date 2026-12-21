@@ -369,10 +369,10 @@ public final class PedalSpec {
         }
 
         public Builder standardBossJacks() {
-            // Right = IN (+X), Left = OUT (-X), Back/Top = DC IN (-Z).
-            jack("in", JackKind.AUDIO_IN, 12.1f, 2.35f, 5.8f, 1, 0, 0, 2.1f);
-            jack("out", JackKind.AUDIO_OUT, 3.9f, 2.35f, 5.8f, -1, 0, 0, 2.1f);
-            jack("dc", JackKind.DC_IN, 8.0f, 2.8f, 0.52f, 0, 0, -1, 1.4f);
+            // Exact alignment with BOSS-compact OBJ chrome jack nuts & rear 9V DC barrel socket.
+            jack("in", JackKind.AUDIO_IN, 12.10f, 2.39f, 5.81f, 1, 0, 0, 2.1f);
+            jack("out", JackKind.AUDIO_OUT, 3.90f, 2.39f, 5.81f, -1, 0, 0, 2.1f);
+            jack("dc", JackKind.DC_IN, 8.00f, 2.84f, 0.53f, 0, 0, -1, 1.4f);
             return this;
         }
 

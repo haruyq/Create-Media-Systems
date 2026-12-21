@@ -32,16 +32,19 @@ public final class PedalboardClient {
 
         modBus.addListener((ModelEvent.RegisterAdditional event) -> {
             PedalMeshRenderer.MT2_PARTS.forEach(event::register);
+            PedalMeshRenderer.COMPACT_PARTS.forEach(event::register);
             PedalMeshRenderer.PSU_PARTS.forEach(event::register);
         });
 
         modBus.addListener((RegisterClientExtensionsEvent event) -> {
             List<Item> customItems = new ArrayList<>();
             for (var item : PedalboardFeature.PEDAL_ITEMS) {
-                // Keep standalone baked OBJ inventory models for MT-2 and all 3 Isolated Power Supplies!
+                // Keep standalone baked OBJ inventory models for MT-2, all 5 BOSS-compact pedals, and all 3 Power Supplies!
                 PedalSpec spec = item.get().spec();
-                boolean bakedObjItem = spec != null && (spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ
-                        || spec.visuals.style() == PedalSpec.EnclosureStyle.POWER_SUPPLY);
+                boolean bakedObjItem = spec != null && switch (spec.visuals.style()) {
+                    case METAL_ZONE_OBJ, BOSS_COMPACT, TUNER, POWER_SUPPLY -> true;
+                    default -> false;
+                };
                 if (!bakedObjItem) {
                     customItems.add(item.get());
                 }
