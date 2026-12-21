@@ -77,27 +77,54 @@ public final class AmpMeshRenderer {
         if (spec.controls.isEmpty() && spec.powerLamp == null && spec.channelLamp == null) return;
 
         boolean powered = spec.isPowered(state);
-        VertexConsumer solid = buffers.getBuffer(Mesh.solid());
 
-        // 1. Dynamic 3D front-panel controls
+        // Pass 1: all solid geometry in a single Mesh.solid() batch (never interleave getBuffer calls on MultiBufferSource)
+        VertexConsumer solid = buffers.getBuffer(Mesh.solid());
+        boolean hasEmissive = false;
         for (ControlSpec ctrl : spec.controls) {
             int val = state.value(ctrl.index());
             switch (ctrl.kind()) {
                 case KNOB -> drawKnob(pose, solid, spec.knobStyle, ctrl, ctrl.normalized(val), light);
                 case TOGGLE_2WAY -> drawToggle(pose, solid, ctrl, val != 0 ? 1 : -1, light);
                 case SWITCH_3WAY -> drawToggle(pose, solid, ctrl, val - 1, light);
-                case ROCKER -> drawRocker(pose, solid, buffers, ctrl, val != 0, powered, light);
+                case ROCKER -> {
+                    boolean on = val != 0;
+                    boolean glow = on && (ctrl.name().equals("power") || powered);
+                    drawRockerSolid(pose, solid, ctrl, on, glow, light);
+                    if (glow) hasEmissive = true;
+                }
             }
         }
-
-        // 2. Glowing Power Jewel Pilot Lamp & Channel Indicator LED
         if (spec.powerLamp != null) {
-            drawLamp(pose, solid, buffers, spec.powerLamp, spec.powerLamp.color(), powered, light);
+            drawLampSolid(pose, solid, spec.powerLamp, spec.powerLamp.color(), powered, light);
+            if (powered) hasEmissive = true;
         }
         if (spec.channelLamp != null) {
             var ch = spec.activeChannel(state);
             int color = ch != null ? ch.ledColor() : spec.channelLamp.color();
-            drawLamp(pose, solid, buffers, spec.channelLamp, color, powered, light);
+            drawLampSolid(pose, solid, spec.channelLamp, color, powered, light);
+            if (powered) hasEmissive = true;
+        }
+
+        // Pass 2: all glowing rockers & lit jewel/channel lamps in a single Mesh.emissive() batch
+        if (hasEmissive) {
+            VertexConsumer emissive = buffers.getBuffer(Mesh.emissive());
+            for (ControlSpec ctrl : spec.controls) {
+                if (ctrl.kind() != ControlKind.ROCKER) continue;
+                boolean on = state.value(ctrl.index()) != 0;
+                boolean glow = on && (ctrl.name().equals("power") || powered);
+                if (glow) {
+                    drawRockerEmissive(pose, emissive, ctrl, true);
+                }
+            }
+            if (spec.powerLamp != null && powered) {
+                drawLampEmissive(pose, emissive, spec.powerLamp, spec.powerLamp.color());
+            }
+            if (spec.channelLamp != null && powered) {
+                var ch = spec.activeChannel(state);
+                int color = ch != null ? ch.ledColor() : spec.channelLamp.color();
+                drawLampEmissive(pose, emissive, spec.channelLamp, color);
+            }
         }
     }
 
@@ -159,38 +186,51 @@ public final class AmpMeshRenderer {
         pose.popPose();
     }
 
-    private static void drawRocker(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,
-                                   ControlSpec ctrl, boolean on, boolean ampPowered, int light) {
+    private static void drawRockerSolid(PoseStack pose, VertexConsumer solid,
+                                        ControlSpec ctrl, boolean on, boolean glow, int light) {
         float hw = 0.26f * UNIT;
         float hh = 0.36f * UNIT;
         pose.pushPose();
         pose.translate(ctrl.x() * UNIT, ctrl.y() * UNIT, ctrl.z() * UNIT);
         // Black bezel frame
         box(pose, solid, -hw * 1.2f, -hh * 1.15f, 0f, hw * 1.2f, hh * 1.15f, 0.08f * UNIT, 0x16171A, light);
-        // Tilting ruby-red paddle (illuminated when ON & powered!)
-        pose.translate(0f, 0f, 0.08f * UNIT);
-        pose.mulPose(Axis.XP.rotationDegrees(on ? -18f : 18f));
-        boolean glow = on && (ctrl.name().equals("power") || ampPowered);
-        VertexConsumer vc = glow ? buffers.getBuffer(Mesh.emissive()) : solid;
-        int col = glow ? 0xFF3A28 : 0x841614;
-        box(pose, vc, -hw, -hh, 0f, hw, hh, 0.22f * UNIT, col, glow ? Mesh.FULL_BRIGHT : light);
+        if (!glow) {
+            pose.translate(0f, 0f, 0.08f * UNIT);
+            pose.mulPose(Axis.XP.rotationDegrees(on ? -18f : 18f));
+            box(pose, solid, -hw, -hh, 0f, hw, hh, 0.22f * UNIT, 0x841614, light);
+        }
         pose.popPose();
     }
 
-    private static void drawLamp(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,
-                                 LampSpec lamp, int color, boolean lit, int light) {
+    private static void drawRockerEmissive(PoseStack pose, VertexConsumer emissive, ControlSpec ctrl, boolean on) {
+        float hw = 0.26f * UNIT;
+        float hh = 0.36f * UNIT;
+        pose.pushPose();
+        pose.translate(ctrl.x() * UNIT, ctrl.y() * UNIT, ctrl.z() * UNIT + 0.08f * UNIT);
+        pose.mulPose(Axis.XP.rotationDegrees(on ? -18f : 18f));
+        box(pose, emissive, -hw, -hh, 0f, hw, hh, 0.22f * UNIT, 0xFF3A28, Mesh.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    private static void drawLampSolid(PoseStack pose, VertexConsumer solid,
+                                      LampSpec lamp, int color, boolean lit, int light) {
         float r = lamp.radius() * UNIT;
         pose.pushPose();
         pose.translate(lamp.x() * UNIT, lamp.y() * UNIT, lamp.z() * UNIT);
         // Chrome bezel ring
         cylinderZ(pose, solid, 0f, 0.10f * UNIT, r * 1.22f, 0xC6CDD6, light);
-        if (lit) {
-            VertexConsumer em = buffers.getBuffer(Mesh.emissive());
-            cylinderZ(pose, em, 0.08f * UNIT, 0.28f * UNIT, r, color, Mesh.FULL_BRIGHT);
-        } else {
+        if (!lit) {
             int dim = (((color >> 16) & 255) / 5 << 16) | (((color >> 8) & 255) / 5 << 8) | ((color & 255) / 5);
             cylinderZ(pose, solid, 0.08f * UNIT, 0.24f * UNIT, r, dim, light);
         }
+        pose.popPose();
+    }
+
+    private static void drawLampEmissive(PoseStack pose, VertexConsumer emissive, LampSpec lamp, int color) {
+        float r = lamp.radius() * UNIT;
+        pose.pushPose();
+        pose.translate(lamp.x() * UNIT, lamp.y() * UNIT, lamp.z() * UNIT);
+        cylinderZ(pose, emissive, 0.08f * UNIT, 0.28f * UNIT, r, color, Mesh.FULL_BRIGHT);
         pose.popPose();
     }
 
