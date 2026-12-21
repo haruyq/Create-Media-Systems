@@ -10,13 +10,37 @@ newmtl dark_metal
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/amp/mesa_dual_rectifier/dark_metal
 
-newmtl led_red
-Kd 1.0 1.0 1.0
-map_Kd create_media_systems:block/amp/mesa_dual_rectifier/led_red
-
 newmtl panel
 Kd 1.0 1.0 1.0
 map_Kd create_media_systems:block/amp/mesa_dual_rectifier/panel
+
+newmtl parts/black_flute
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/black_flute
+
+newmtl parts/cap_mesa_chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/cap_mesa_chrome
+
+newmtl parts/chrome_machined
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/chrome_machined
+
+newmtl parts/jewel_on
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/jewel_on
+
+newmtl parts/knurl_chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/knurl_chrome
+
+newmtl parts/led_red
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/led_red
+
+newmtl parts/pointer_black
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/pointer_black
 
 newmtl rubber
 Kd 1.0 1.0 1.0

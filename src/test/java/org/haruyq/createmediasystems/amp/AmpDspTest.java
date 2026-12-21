@@ -260,14 +260,16 @@ final class AmpDspTest {
                 assertTrue(Float.isFinite(l[i]) && Float.isFinite(r[i]));
                 totalEnergy += (double) l[i] * l[i];
             }
-            // Mid-stream toggle cabinet bypass & verify click-free finite continuation
+            // Mid-stream switch JCM800 -> Dual Rectifier & verify click-free finite crossfade
             if (blk == 1) {
+                AmpSpec recto = AmpRegistry.get(AmpRegistry.MESA_DUAL_RECTIFIER_ID);
+                AmpState rectoState = recto.defaultState();
                 chain.configureRig(List.of(
                         new PedalStageSpec("front_ts9", ts9, true),
-                        new AmpPreampSpec("jcm_pre", jcmState, "high"),
+                        new AmpPreampSpec("recto_pre", rectoState, "in"),
                         new PedalStageSpec("fx_delay", delay, true),
-                        new AmpPowerSpec("jcm_pwr", jcmState, "high"),
-                        new CabinetIrSpec("cab_1960a", cabState.withCabBypass(true))
+                        new AmpPowerSpec("recto_pwr", rectoState, "in"),
+                        new CabinetIrSpec("cab_1960a", cabState)
                 ));
             }
         }

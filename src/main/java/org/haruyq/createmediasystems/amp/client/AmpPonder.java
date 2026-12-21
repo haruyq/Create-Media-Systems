@@ -57,7 +57,7 @@ public final class AmpPonder {
         PonderScenes.notes(scene, util.vector().topOf(comboPos).add(0, 0.2, 0), 8);
 
         PonderScenes.say(scene, 85, util.vector().centerOf(comboPos), PonderPalette.BLUE,
-                "Empty-hand right-click the amp to dial physical 3D knobs, switches, and drop custom TONE3000 .nam or .wav IR files.");
+                "Empty-hand right-click the amp to dial physical 3D knobs, switches, and channels right on the front panel.");
         scene.idle(15);
     }
 

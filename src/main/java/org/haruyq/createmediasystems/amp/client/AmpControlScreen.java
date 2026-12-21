@@ -3,12 +3,7 @@ package org.haruyq.createmediasystems.amp.client;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -25,19 +20,16 @@ import org.haruyq.createmediasystems.amp.AmpSpec;
 import org.haruyq.createmediasystems.amp.AmpSpec.ControlKind;
 import org.haruyq.createmediasystems.amp.AmpSpec.ControlSpec;
 import org.haruyq.createmediasystems.amp.AmpState;
-import org.haruyq.createmediasystems.amp.nam.NamAssetLibrary;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Pure front-facing 3D close-up control screen for Guitar Amplifiers (Combos & Heads) and 4x12 Cabinets.
+ * Pure front-facing 3D close-up control screen for Guitar Amplifiers (Combos & Heads).
  * Matches {@link org.haruyq.createmediasystems.pedalboard.client.PedalControlScreen}:
  * - Grab and drag any 3D knob vertically (Shift for fine control), scroll over knobs, right-click or double-click to reset.
  * - Click any 3D toggle, rocker, or 3-way channel switch to flip it live.
- * - Unscaled 1:1 tooltips shown only when hovering/dragging a 3D control.
- * - Compact unscaled bottom bar for cycling user {@code .nam} captures / {@code .wav} cabinet IRs, toggling Cab IR bypass,
- *   opening the {@code config/create_media_systems/} folder, and native OS drag-and-drop import ({@link #onFilesDrop(List)}).
+ * - Crisp unscaled 1:1 tooltips shown only when hovering/dragging a 3D control, with zero extra HUD chrome.
  */
 public final class AmpControlScreen extends Screen {
     private static final float DRAG_SWEEP_PX = 120f;
@@ -52,10 +44,6 @@ public final class AmpControlScreen extends Screen {
     private long lastClickMs;
     private int lastClickedControl = -1;
 
-    @Nullable private Button namBtn;
-    @Nullable private Button irBtn;
-    @Nullable private Button bypassBtn;
-
     public AmpControlScreen(BlockPos pos, AmpSpec spec) {
         super(spec.displayName());
         this.pos = pos.immutable();
@@ -68,146 +56,7 @@ public final class AmpControlScreen extends Screen {
 
     @Override
     protected void init() {
-        clearWidgets();
         updateProjection();
-        AmpSpec spec = resolveSpec();
-        if (spec == null) return;
-
-        int barY = height - 28;
-        int btnH = 20;
-        int gap = 6;
-        List<Button> row = new ArrayList<>();
-
-        if (spec.isAmplifier()) {
-            namBtn = Button.builder(namLabel(), b -> cycleNamModel()).bounds(0, barY, 176, btnH).build();
-            row.add(namBtn);
-        }
-        if (spec.hasBuiltInSpeaker()) {
-            irBtn = Button.builder(irLabel(), b -> cycleIrFile()).bounds(0, barY, 168, btnH).build();
-            row.add(irBtn);
-            bypassBtn = Button.builder(bypassLabel(), b -> toggleCabBypass()).bounds(0, barY, 96, btnH).build();
-            row.add(bypassBtn);
-        }
-        Button folderBtn = Button.builder(
-                Component.translatable("amp.create_media_systems.ui.open_folder"),
-                b -> {
-                    NamAssetLibrary.ensureUserDirectories();
-                    Path dir = spec.formFactor == AmpSpec.FormFactor.CABINET
-                            ? NamAssetLibrary.userIrDir() : NamAssetLibrary.userNamDir();
-                    Util.getPlatform().openPath(dir);
-                }).bounds(0, barY, 112, btnH).build();
-        row.add(folderBtn);
-
-        int totalW = 0;
-        for (int i = 0; i < row.size(); i++) {
-            totalW += row.get(i).getWidth() + (i > 0 ? gap : 0);
-        }
-        int x = (width - totalW) / 2;
-        for (Button b : row) {
-            b.setX(x);
-            addRenderableWidget(b);
-            x += b.getWidth() + gap;
-        }
-    }
-
-    private void refreshButtonLabels() {
-        if (namBtn != null) namBtn.setMessage(namLabel());
-        if (irBtn != null) irBtn.setMessage(irLabel());
-        if (bypassBtn != null) bypassBtn.setMessage(bypassLabel());
-    }
-
-    private Component namLabel() {
-        AmpState st = resolveState();
-        String name = (st != null && !st.customNam().isEmpty())
-                ? NamAssetLibrary.displayName(st.customNam())
-                : Component.translatable("amp.create_media_systems.ui.builtin").getString();
-        return Component.literal("NAM: " + ellipsize(name, 20));
-    }
-
-    private Component irLabel() {
-        AmpState st = resolveState();
-        String name = (st != null && !st.customIr().isEmpty())
-                ? NamAssetLibrary.displayName(st.customIr())
-                : Component.translatable("amp.create_media_systems.ui.builtin").getString();
-        return Component.literal("IR: " + ellipsize(name, 20));
-    }
-
-    private Component bypassLabel() {
-        AmpState st = resolveState();
-        boolean byp = st != null && st.cabBypass();
-        return Component.translatable(byp
-                ? "amp.create_media_systems.ui.cab_bypassed"
-                : "amp.create_media_systems.ui.cab_active");
-    }
-
-    private static String ellipsize(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
-    }
-
-    private void cycleNamModel() {
-        AmpState st = resolveState();
-        if (st == null) return;
-        List<String> options = new ArrayList<>();
-        options.add(""); // Built-in channel default
-        options.addAll(NamAssetLibrary.listUserNamModels());
-        int idx = options.indexOf(st.customNam());
-        String next = options.get((idx + 1) % options.size());
-        applyAssets(next, st.customIr(), st.cabBypass());
-    }
-
-    private void cycleIrFile() {
-        AmpState st = resolveState();
-        if (st == null) return;
-        List<String> options = new ArrayList<>();
-        options.add(""); // Built-in cabinet IR
-        options.addAll(NamAssetLibrary.listUserIrFiles());
-        int idx = options.indexOf(st.customIr());
-        String next = options.get((idx + 1) % options.size());
-        applyAssets(st.customNam(), next, st.cabBypass());
-    }
-
-    private void toggleCabBypass() {
-        AmpState st = resolveState();
-        if (st == null) return;
-        applyAssets(st.customNam(), st.customIr(), !st.cabBypass());
-    }
-
-    private void applyAssets(String customNam, String customIr, boolean cabBypass) {
-        if (minecraft != null && minecraft.level != null
-                && minecraft.level.getBlockEntity(pos) instanceof AmpBlockEntity be) {
-            be.setAssets(customNam, customIr, cabBypass);
-        }
-        PacketDistributor.sendToServer(new AmpPackets.SetAmpAssets(pos, customNam, customIr, cabBypass));
-        refreshButtonLabels();
-    }
-
-    /** Native OS drag-and-drop: drop any TONE3000 {@code .nam} or {@code .wav} IR file straight onto this screen! */
-    @Override
-    public void onFilesDrop(List<Path> paths) {
-        AmpSpec spec = resolveSpec();
-        AmpState st = resolveState();
-        if (spec == null || st == null) return;
-        String nam = st.customNam();
-        String ir = st.customIr();
-        boolean changed = false;
-        for (Path p : paths) {
-            String imported = NamAssetLibrary.importExternalFile(p);
-            if (imported == null) continue;
-            String lower = imported.toLowerCase(java.util.Locale.ROOT);
-            if (lower.endsWith(".nam") && spec.isAmplifier()) {
-                nam = imported;
-                changed = true;
-            } else if (lower.endsWith(".wav") && spec.hasBuiltInSpeaker()) {
-                ir = imported;
-                changed = true;
-            }
-        }
-        if (changed) {
-            applyAssets(nam, ir, st.cabBypass());
-            if (minecraft != null) {
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.25f, 0.3f));
-            }
-        }
     }
 
     private void updateProjection() {
@@ -216,8 +65,8 @@ public final class AmpControlScreen extends Screen {
         float wModel = (spec.maxX - spec.minX) + 0.8f;
         float hModel = (spec.maxY - spec.minY) + 0.8f;
         screenCx = width * 0.5f;
-        screenCy = (height - 34f) * 0.5f;
-        pxPer16 = Math.min(((height - 54f) * 0.84f) / hModel, (width * 0.88f) / wModel);
+        screenCy = height * 0.5f;
+        pxPer16 = Math.min((height * 0.84f) / hModel, (width * 0.88f) / wModel);
     }
 
     @Nullable
@@ -308,7 +157,6 @@ public final class AmpControlScreen extends Screen {
             return;
         }
         flushPendingSync();
-        refreshButtonLabels();
         if (draggingControl >= 0 && !minecraft.isWindowActive()) draggingControl = -1;
     }
 
@@ -320,10 +168,9 @@ public final class AmpControlScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         AmpSpec spec = resolveSpec();
         AmpState state = resolveState();
-        if (spec == null || state == null) return false;
+        if (spec == null || state == null) return super.mouseClicked(mouseX, mouseY, button);
 
         int idx = controlAt(mouseX, mouseY, spec);
         if (idx >= 0) {
@@ -356,11 +203,11 @@ public final class AmpControlScreen extends Screen {
                 return true;
             }
         }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !onAmpBody(mouseX, mouseY, spec) && mouseY < height - 36) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !onAmpBody(mouseX, mouseY, spec)) {
             onClose();
             return true;
         }
-        return false;
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -416,7 +263,7 @@ public final class AmpControlScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0x52000000);
+        g.fill(0, 0, width, height, 0x48000000);
     }
 
     @Override
@@ -427,7 +274,7 @@ public final class AmpControlScreen extends Screen {
         if (spec == null || state == null) return;
         updateProjection();
 
-        // Render the ACTUAL 3D amplifier/cabinet straight from the front (+Z facing viewer)!
+        // Render the ACTUAL 3D amplifier straight from the front (+Z facing viewer)!
         g.flush();
         PoseStack pose = g.pose();
         float baseZ = 50f;
@@ -435,7 +282,6 @@ public final class AmpControlScreen extends Screen {
         pose.pushPose();
         pose.translate(screenCx, screenCy, baseZ);
         float pxPerBlock = pxPer16 * 16f;
-        // Screen Y points down while world Y points up -> scale(+, -, +) keeps front +Z pointing out toward camera!
         pose.scale(pxPerBlock, -pxPerBlock, pxPerBlock);
         pose.translate(-modelCenterX(spec) / 16f, -modelCenterY(spec) / 16f, -(spec.minZ + spec.maxZ) * 0.5f / 16f);
 
@@ -447,12 +293,6 @@ public final class AmpControlScreen extends Screen {
                 LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         g.flush();
         Lighting.setupFor3DItems();
-        pose.popPose();
-
-        // Render compact bottom NAM / IR loader buttons strictly in front of the 3D amp
-        pose.pushPose();
-        pose.translate(0f, 0f, Math.max(0f, topKnobZ - 100f));
-        super.render(g, mouseX, mouseY, partialTick);
         pose.popPose();
 
         // Unscaled 1:1 tooltip ONLY when hovering or dragging an actual 3D knob or switch

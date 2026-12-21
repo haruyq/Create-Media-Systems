@@ -12,21 +12,18 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import org.haruyq.createmediasystems.amp.AmpBlockEntity;
 import org.haruyq.createmediasystems.amp.AmpFeature;
 import org.haruyq.createmediasystems.amp.AmpSpec;
-import org.haruyq.createmediasystems.amp.nam.NamAssetLibrary;
 
-/** Registers client renderers, standalone OBJ models, and user NAM/IR config directories. */
+/** Registers client renderers and standalone OBJ models for amplifiers, cabinets, and high-detail control hardware. */
 public final class AmpClient {
     private AmpClient() {
     }
 
     public static void register(IEventBus modBus) {
-        NamAssetLibrary.ensureUserDirectories();
-
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
                 event.registerBlockEntityRenderer(AmpFeature.AMP_ENTITY.get(), ctx -> new AmpRenderer()));
 
         modBus.addListener((ModelEvent.RegisterAdditional event) ->
-                AmpMeshRenderer.BODY_PARTS.forEach(event::register));
+                AmpMeshRenderer.ALL_PARTS.forEach(event::register));
     }
 
     private static final class AmpRenderer implements BlockEntityRenderer<AmpBlockEntity> {

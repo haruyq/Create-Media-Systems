@@ -384,11 +384,11 @@ public final class PedalboardInteraction {
             }
         }
 
-        // Guitar Amp (Combo / Head) or 4x12 Cabinet -> right-click opens 3D front-panel close-up & NAM/IR loader!
+        // Guitar Amp (Combo / Head) -> right-click opens 3D front-panel close-up
         if (!player.isShiftKeyDown() && state.getBlock() instanceof AmpBlock
                 && mc.level.getBlockEntity(hitPos) instanceof AmpBlockEntity amp) {
             AmpSpec spec = amp.spec();
-            if (spec != null) {
+            if (spec != null && !spec.controls.isEmpty()) {
                 mc.setScreen(new AmpControlScreen(hitPos, spec));
                 return true;
             }

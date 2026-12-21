@@ -147,7 +147,7 @@ public final class AmpSpec {
     }
 
     public AmpState defaultState() {
-        return new AmpState(id, defaultValues(), "", "", false);
+        return new AmpState(id, defaultValues());
     }
 
     @Nullable
@@ -196,13 +196,11 @@ public final class AmpSpec {
     }
 
     public String resolvedNamId(AmpState state) {
-        if (!state.customNam().isEmpty()) return state.customNam();
         ChannelSpec ch = activeChannel(state);
         return ch != null ? ch.defaultNamId() : "";
     }
 
     public String resolvedIrId(AmpState state) {
-        if (!state.customIr().isEmpty()) return state.customIr();
         return defaultIrId != null ? defaultIrId : "";
     }
 

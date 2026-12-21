@@ -47,10 +47,10 @@ public final class AmpRegistry {
                 // Front HIGH/LOW inputs on left of control strip + rear FX loop, line out & ext speaker
                 .jack("high", JackKind.AUDIO_IN, 1.35f, 11.15f, 11.62f, 0, 0, 1, 1.4f)
                 .jack("low", JackKind.AUDIO_IN, 2.25f, 11.15f, 11.62f, 0, 0, 1, 1.4f)
-                .jack("fx_send", JackKind.AUDIO_OUT, 4.5f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
+                .jack("fx_send", JackKind.AUDIO_OUT, 3.6f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
                 .jack("fx_return", JackKind.AUDIO_IN, 6.2f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
                 .jack("line_out", JackKind.AUDIO_OUT, 9.5f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
-                .jack("ext_speaker", JackKind.SPEAKER_OUT, 12.0f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
+                .jack("ext_speaker", JackKind.SPEAKER_OUT, 12.3f, 11.1f, 4.38f, 0, 0, -1, 1.4f)
                 // Front controls left -> right across the iconic Roland aluminum strip
                 .toggle("bright", 3.15f, 11.15f, 11.62f, 0.34f, 1, AmpRegistry::onOff)
                 .knob("volume", 4.25f, 11.15f, 11.62f, 0.44f, 55)
@@ -113,11 +113,11 @@ public final class AmpRegistry {
                 // Front High/Low sensitivity jacks on the far right + Rear FX loop, 2x Speaker Out, Line Out
                 .jack("high", JackKind.AUDIO_IN, 13.70f, 2.25f, 11.22f, 0, 0, 1, 1.4f)
                 .jack("low", JackKind.AUDIO_IN, 13.70f, 1.45f, 11.22f, 0, 0, 1, 1.4f)
-                .jack("fx_send", JackKind.AUDIO_OUT, 4.2f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
-                .jack("fx_return", JackKind.AUDIO_IN, 5.8f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
-                .jack("line_out", JackKind.AUDIO_OUT, 8.2f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
-                .jack("speaker_out", JackKind.SPEAKER_OUT, 11.0f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
-                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.6f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
+                .jack("fx_send", JackKind.AUDIO_OUT, 3.5f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
+                .jack("fx_return", JackKind.AUDIO_IN, 5.7f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
+                .jack("line_out", JackKind.AUDIO_OUT, 8.1f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
+                .jack("speaker_out", JackKind.SPEAKER_OUT, 10.6f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
+                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.8f, 2.1f, 4.78f, 0, 0, -1, 1.4f)
                 .build());
 
         // 4. Marshall 1960A 4x12 Slanted Speaker Cabinet
@@ -125,8 +125,8 @@ public final class AmpRegistry {
                 .bounds(0.3f, 15.7f, 0.0f, 16.0f, 3.6f, 12.4f)
                 .panelViewport(2.0f, 14.0f, 2.0f, 14.0f, 12.4f)
                 .defaultIr(NamAssetLibrary.BUILTIN_PREFIX + "marshall_1960a_4x12")
-                .jack("speaker_in", JackKind.SPEAKER_IN, 7.1f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
-                .jack("thru", JackKind.SPEAKER_OUT, 8.9f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
+                .jack("speaker_in", JackKind.SPEAKER_IN, 6.5f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
+                .jack("thru", JackKind.SPEAKER_OUT, 9.5f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
                 .build());
 
         // 5. Mesa/Boogie Dual Rectifier (3-Channel 100W Solo Head)
@@ -140,11 +140,11 @@ public final class AmpRegistry {
                 .channel("modern", NamAssetLibrary.BUILTIN_PREFIX + "dual_rectifier_modern", 0xFF2222)
                 // Front INPUT on far left + Rear FX Loop, Line Out, 2x Speaker Out
                 .jack("in", JackKind.AUDIO_IN, 1.75f, 1.85f, 11.42f, 0, 0, 1, 1.4f)
-                .jack("fx_send", JackKind.AUDIO_OUT, 4.2f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("fx_return", JackKind.AUDIO_IN, 5.8f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("line_out", JackKind.AUDIO_OUT, 8.2f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("speaker_out", JackKind.SPEAKER_OUT, 10.8f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.4f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("fx_send", JackKind.AUDIO_OUT, 3.5f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("fx_return", JackKind.AUDIO_IN, 5.7f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("line_out", JackKind.AUDIO_OUT, 8.1f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("speaker_out", JackKind.SPEAKER_OUT, 10.6f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.8f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
                 // 2-row diamond-plate control layout: top row EQ/Channel/Power, bottom row Gain/Master/Output/Solo/Sag switches
                 .switch3("channel", 2.90f, 2.85f, 11.42f, 0.36f, 2, AmpRegistry::rectoChannel)
                 .knob("gain", 4.15f, 2.85f, 11.42f, 0.44f, 66)
@@ -168,8 +168,8 @@ public final class AmpRegistry {
                 .bounds(0.2f, 15.8f, 0.0f, 16.0f, 3.5f, 12.5f)
                 .panelViewport(2.0f, 14.0f, 2.0f, 14.0f, 12.5f)
                 .defaultIr(NamAssetLibrary.BUILTIN_PREFIX + "mesa_recto_4x12_v30")
-                .jack("speaker_in", JackKind.SPEAKER_IN, 7.1f, 7.6f, 3.48f, 0, 0, -1, 1.5f)
-                .jack("thru", JackKind.SPEAKER_OUT, 8.9f, 7.6f, 3.48f, 0, 0, -1, 1.5f)
+                .jack("speaker_in", JackKind.SPEAKER_IN, 6.5f, 7.6f, 3.48f, 0, 0, -1, 1.5f)
+                .jack("thru", JackKind.SPEAKER_OUT, 9.5f, 7.6f, 3.48f, 0, 0, -1, 1.5f)
                 .build());
 
         // 7. EVH 5150III 100W 3-Channel Head
@@ -183,11 +183,11 @@ public final class AmpRegistry {
                 .channel("red", NamAssetLibrary.BUILTIN_PREFIX + "evh_5150_red", 0xFF2626)
                 // Front INPUT on far left + Rear FX Loop, Line Out, 2x Speaker Out
                 .jack("in", JackKind.AUDIO_IN, 1.45f, 1.95f, 11.42f, 0, 0, 1, 1.4f)
-                .jack("fx_send", JackKind.AUDIO_OUT, 4.2f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("fx_return", JackKind.AUDIO_IN, 5.8f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("line_out", JackKind.AUDIO_OUT, 8.2f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("speaker_out", JackKind.SPEAKER_OUT, 11.0f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
-                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.6f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("fx_send", JackKind.AUDIO_OUT, 3.5f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("fx_return", JackKind.AUDIO_IN, 5.7f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("line_out", JackKind.AUDIO_OUT, 8.1f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("speaker_out", JackKind.SPEAKER_OUT, 10.6f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
+                .jack("speaker_out_2", JackKind.SPEAKER_OUT, 12.8f, 2.0f, 4.58f, 0, 0, -1, 1.4f)
                 // Left -> Right across ivory steel fascia: Channel selector + Chicken-head knobs + Power/Standby + Jewel
                 .switch3("channel", 2.60f, 1.95f, 11.42f, 0.38f, 1, AmpRegistry::evhChannel)
                 .knob("gain", 3.85f, 1.95f, 11.42f, 0.46f, 64)
@@ -208,8 +208,8 @@ public final class AmpRegistry {
                 .bounds(0.3f, 15.7f, 0.0f, 16.0f, 3.6f, 12.4f)
                 .panelViewport(2.0f, 14.0f, 2.0f, 14.0f, 12.4f)
                 .defaultIr(NamAssetLibrary.BUILTIN_PREFIX + "evh_5150_4x12_g12evh")
-                .jack("speaker_in", JackKind.SPEAKER_IN, 7.1f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
-                .jack("thru", JackKind.SPEAKER_OUT, 8.9f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
+                .jack("speaker_in", JackKind.SPEAKER_IN, 6.5f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
+                .jack("thru", JackKind.SPEAKER_OUT, 9.5f, 7.8f, 3.58f, 0, 0, -1, 1.5f)
                 .build());
     }
 

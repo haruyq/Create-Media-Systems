@@ -8,7 +8,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
-import org.haruyq.createmediasystems.amp.nam.NamAssetLibrary;
 import org.jetbrains.annotations.Nullable;
 
 /** BlockItem for Guitar Amplifiers (Combos & Heads) and 4x12 Speaker Cabinets carrying saved {@link AmpState}. */
@@ -35,7 +34,7 @@ public final class AmpItem extends BlockItem {
         if (saved != null && saved.ampId().equals(fallbackId)) {
             return spec != null ? saved.normalized(spec) : saved;
         }
-        return spec != null ? spec.defaultState() : new AmpState(fallbackId, new int[0], "", "", false);
+        return spec != null ? spec.defaultState() : new AmpState(fallbackId, new int[0]);
     }
 
     public static ItemStack withState(ItemStack stack, AmpState state) {
@@ -58,14 +57,5 @@ public final class AmpItem extends BlockItem {
             case CABINET -> "amp.create_media_systems.tooltip.cabinet";
         };
         tooltip.add(Component.translatable(kindKey).withStyle(ChatFormatting.GRAY));
-        AmpState state = stateOf(stack, ampId);
-        if (!state.customNam().isEmpty()) {
-            tooltip.add(Component.literal("NAM: " + NamAssetLibrary.displayName(state.customNam()))
-                    .withStyle(ChatFormatting.AQUA));
-        }
-        if (!state.customIr().isEmpty()) {
-            tooltip.add(Component.literal("IR: " + NamAssetLibrary.displayName(state.customIr()))
-                    .withStyle(ChatFormatting.GOLD));
-        }
     }
 }

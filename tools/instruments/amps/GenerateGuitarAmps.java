@@ -41,8 +41,30 @@ public final class GenerateGuitarAmps {
     private static Font fontCond;
     private static Font fontSerifItalic;
 
+    // Shared high-detail standalone 3D hardware control parts (also baked into inventory.obj!)
+    private static Geometry partKnobRoland;
+    private static Geometry partKnobFender;
+    private static Geometry partKnobMarshall;
+    private static Geometry partKnobMesa;
+    private static Geometry partKnobEvh;
+    private static Geometry partToggleBase;
+    private static Geometry partToggleBat;
+    private static Geometry partRockerBezel;
+    private static Geometry partRockerOn;
+    private static Geometry partRockerOff;
+    private static Geometry partJewelBezel;
+    private static Geometry partJewelOn;
+    private static Geometry partJewelOff;
+    private static Geometry partLedBezel;
+    private static Geometry partLedRed;
+    private static Geometry partLedGreen;
+    private static Geometry partLedOrange;
+    private static Geometry partLedBlue;
+    private static Geometry partLedOff;
+
     public static void main(String[] args) throws Exception {
         loadFonts();
+        buildHardwareParts();
         buildRolandJc120();
         buildFenderTwinReverb();
         buildMarshallJcm800();
@@ -52,7 +74,7 @@ public final class GenerateGuitarAmps {
         buildEvh5150iii();
         buildEvh5150iii4x12();
         buildSpeakerCableItem();
-        System.out.println("Generated all 8 guitar amp/cabinet OBJ models, silkscreen textures, blockstates, and item models!");
+        System.out.println("Generated all 8 guitar amp/cabinet OBJ models, 18 high-detail hardware OBJ parts, silkscreen textures, blockstates, and item models!");
     }
 
     private static void loadFonts() {
@@ -96,7 +118,8 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("grille.png"), drawJc120Grille(512, 340));
         savePng(tDir.resolve("panel.png"), drawJc120Panel(1024, 192, 0.75, 15.25));
         savePng(tDir.resolve("back.png"), drawAmpRear(512, 340, "ROLAND JC-120 JAZZ CHORUS", "120W STEREO · 2x12",
-                new double[]{4.5, 6.2, 9.5, 12.0}, new String[]{"FX SEND", "FX RET", "LINE OUT", "EXT SPKR"}, x0 + 0.5, x1 - 0.5));
+                new double[]{3.6, 6.2, 9.5, 12.3}, new String[]{"FX SEND", "FX RET", "LINE OUT", "EXT SPKR"},
+                11.1, x0 + 0.5, x1 - 0.5, 1.2, y1 - 0.6));
 
         Geometry body = new Geometry();
         Geometry invExtras = new Geometry();
@@ -120,14 +143,19 @@ public final class GenerateGuitarAmps {
         // Front & Rear 3D chrome 1/4" jack nuts
         addJackFront(body, 1.35, 11.15, z1 + 0.05);
         addJackFront(body, 2.25, 11.15, z1 + 0.05);
-        for (double rx : new double[]{4.5, 6.2, 9.5, 12.0}) addJackBack(body, rx, 11.1, z0 - 0.04);
+        for (double rx : new double[]{3.6, 6.2, 9.5, 12.3}) addJackBack(body, rx, 11.1, z0 - 0.04);
 
-        // Static inventory knobs & switches so the item icon looks complete!
+        // Static inventory knobs & switches using the same high-detail OBJ parts!
         double[] knobXs = {4.25, 5.35, 6.45, 7.55, 8.65, 9.75, 10.85, 11.95};
-        for (double kx : knobXs) addFrontKnob(invExtras, kx, 11.15, z1 + 0.05, 0.42, 0.36, "dark_metal", "knob_cap");
-        addFrontToggle(invExtras, 3.15, 11.15, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 13.05, 11.15, z1 + 0.05, "chrome");
-        box(invExtras, 14.15, 10.80, z1 + 0.04, 14.75, 11.50, z1 + 0.30, "dark_metal");
+        for (double kx : knobXs) invExtras.extendTransformed(partKnobRoland, kx, 11.15, z1 + 0.05, 0.44);
+        invExtras.extendTransformed(partToggleBase, 3.15, 11.15, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partToggleBat, 3.15, 11.15, z1 + 0.16, 1.0);
+        invExtras.extendTransformed(partToggleBase, 13.05, 11.15, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partToggleBat, 13.05, 11.15, z1 + 0.16, 1.0);
+        invExtras.extendTransformed(partJewelBezel, 13.80, 11.15, z1 + 0.05, 0.20);
+        invExtras.extendTransformed(partJewelOn, 13.80, 11.15, z1 + 0.05, 0.20);
+        invExtras.extendTransformed(partRockerBezel, 14.45, 11.15, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partRockerOn, 14.45, 11.15, z1 + 0.13, 1.0);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.64, 0.6);
     }
@@ -246,7 +274,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 204));
         savePng(tDir.resolve("grille.png"), drawTwinGrille(512, 320));
         savePng(tDir.resolve("panel.png"), drawTwinPanel(1024, 192, 1.15, 14.85));
-        savePng(tDir.resolve("back.png"), drawTwinBack(512, 320, x0 + 0.5, x1 - 0.5));
+        savePng(tDir.resolve("back.png"), drawTwinBack(512, 320, x0 + 0.5, x1 - 0.5, 0.85, y1 - 0.55, 9.9));
         savePng(tDir.resolve("jewel.png"), radialGlow(32, 32, 0xFF5538, 0x990A08));
 
         Geometry body = new Geometry();
@@ -277,13 +305,15 @@ public final class GenerateGuitarAmps {
         addJackBack(body, 6.0, 9.9, z0 - 0.04);
         addJackBack(body, 10.0, 9.9, z0 - 0.04);
 
-        // Inventory skirted knobs, switches & glowing red jewel lamp
+        // Inventory skirted knobs, switches & diamond-cut ruby jewel lamp
         double[] kxs = {4.70, 5.80, 6.90, 8.00, 9.15, 10.30, 11.45};
-        for (double kx : kxs) addFrontKnob(invExtras, kx, 9.95, z1 + 0.05, 0.42, 0.36, "rubber", "chrome");
-        addFrontToggle(invExtras, 3.65, 9.95, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 12.50, 9.95, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 13.30, 9.95, z1 + 0.05, "chrome");
-        addCylinderZ(invExtras, 14.25, 9.95, z1 + 0.05, z1 + 0.32, 0.26, "jewel");
+        for (double kx : kxs) invExtras.extendTransformed(partKnobFender, kx, 9.95, z1 + 0.05, 0.44);
+        for (double tx : new double[]{3.65, 12.50, 13.30}) {
+            invExtras.extendTransformed(partToggleBase, tx, 9.95, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partToggleBat, tx, 9.95, z1 + 0.16, 1.0);
+        }
+        invExtras.extendTransformed(partJewelBezel, 14.25, 9.95, z1 + 0.05, 0.30);
+        invExtras.extendTransformed(partJewelOn, 14.25, 9.95, z1 + 0.05, 0.30);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 0.9);
     }
@@ -363,28 +393,36 @@ public final class GenerateGuitarAmps {
         return img;
     }
 
-    private static BufferedImage drawTwinBack(int w, int h, double x0, double x1) {
+    private static BufferedImage drawTwinBack(int w, int h, double x0, double x1, double y0, double y1, double jackY) {
         BufferedImage img = tolexTexture(w, h, 0x16171A, 6, 212);
         Graphics2D g = initG2(img);
         // Open-back dark speaker cavity revealing twin Jensen speaker magnets!
         g.setColor(new Color(14, 15, 18));
         g.fillRect(24, 96, w - 48, h - 130);
         for (double frac : new double[]{0.29, 0.71}) {
-            double cx = w * frac, cy = h * 0.58;
+            double cx = w * frac, cy = h * 0.60;
             g.setColor(new Color(44, 48, 56));
-            g.fill(new Ellipse2D.Double(cx - 72, cy - 72, 144, 144));
+            g.fill(new Ellipse2D.Double(cx - 70, cy - 70, 140, 140));
             g.setColor(new Color(128, 134, 144));
             g.fill(new Ellipse2D.Double(cx - 32, cy - 32, 64, 64));
             g.setColor(new Color(220, 175, 50));
             g.fill(new Ellipse2D.Double(cx - 18, cy - 18, 36, 36));
         }
-        // Top black rear chassis strip with labels (remember back X is mirrored!)
+        // Top black rear chassis strip with exact 3D jack alignment (remember back X is mirrored!)
         g.setColor(new Color(26, 28, 34));
-        g.fillRect(16, 12, w - 32, 74);
-        g.setColor(new Color(230, 232, 236));
-        g.setFont(derive(fontCond, 18f, Font.BOLD));
-        drawCentered(g, "LINE OUT", mapBackX(6.0, x0, x1, w), 40);
-        drawCentered(g, "EXT SPEAKER", mapBackX(10.0, x0, x1, w), 40);
+        g.fillRect(16, 10, w - 32, 76);
+        float jackPy = mapY(jackY, y0, y1, h);
+        float lineX = mapBackX(6.0, x0, x1, w);
+        float spkrX = mapBackX(10.0, x0, x1, w);
+        g.setColor(new Color(190, 196, 206));
+        g.setStroke(new BasicStroke(2f));
+        g.drawOval(Math.round(lineX) - 11, Math.round(jackPy) - 11, 22, 22);
+        g.drawOval(Math.round(spkrX) - 11, Math.round(jackPy) - 11, 22, 22);
+        g.setFont(derive(fontCond, 15f, Font.BOLD));
+        g.setColor(new Color(0x88D8FF));
+        drawCentered(g, "LINE OUT", lineX, jackPy + 30);
+        g.setColor(new Color(0xFF9448));
+        drawCentered(g, "EXT SPEAKER", spkrX, jackPy + 30);
         g.dispose();
         return img;
     }
@@ -407,11 +445,13 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("gold.png"), brushedMetal(64, 64, 0xD2A94C, 16, 4, 303));
         savePng(tDir.resolve("dark_metal.png"), brushedMetal(32, 32, 0x202226, 5, 3, 304));
         savePng(tDir.resolve("chrome.png"), brushedMetal(32, 32, 0xCED4DC, 12, 4, 305));
+        savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 306));
         savePng(tDir.resolve("rocker_red.png"), radialGlow(32, 32, 0xFF3E30, 0xB81410));
         savePng(tDir.resolve("grille.png"), drawMarshallHeadGrille(512, 160));
         savePng(tDir.resolve("panel.png"), drawJcm800Panel(1024, 192, 0.85, 15.15));
         savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MARSHALL JCM 800 · MODEL 2203 · 100W", "4x EL34 · 3x ECC83",
-                new double[]{4.2, 5.8, 8.2, 11.0, 12.6}, new String[]{"FX SEND", "FX RET", "LINE OUT", "SPKR 1", "SPKR 2"}, x0 + 0.5, x1 - 0.5));
+                new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "LINE OUT", "SPKR 1", "SPKR 2"},
+                2.1, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
 
         Geometry body = new Geometry();
         Geometry invExtras = new Geometry();
@@ -433,14 +473,17 @@ public final class GenerateGuitarAmps {
         // Front High/Low jacks + Rear FX/Line/Speaker jacks
         addJackFront(body, 13.70, 2.25, z1 + 0.05);
         addJackFront(body, 13.70, 1.45, z1 + 0.05);
-        for (double rx : new double[]{4.2, 5.8, 8.2, 11.0, 12.6}) addJackBack(body, rx, 2.1, z0 - 0.04);
+        for (double rx : new double[]{3.5, 5.7, 8.1, 10.6, 12.8}) addJackBack(body, rx, 2.1, z0 - 0.04);
 
-        // Inventory gold-top Marshall knobs + red rocker switches!
+        // Inventory gold-top Marshall knobs + illuminated concave red rockers + diamond jewel!
         double[] kxs = {5.25, 6.65, 8.05, 9.45, 10.85, 12.25};
-        for (double kx : kxs) addFrontKnob(invExtras, kx, 1.90, z1 + 0.05, 0.46, 0.40, "dark_metal", "gold");
-        box(invExtras, 1.45, 1.50, z1 + 0.05, 2.05, 2.30, z1 + 0.34, "rocker_red");
-        box(invExtras, 2.65, 1.50, z1 + 0.05, 3.25, 2.30, z1 + 0.34, "rocker_red");
-        addCylinderZ(invExtras, 4.05, 1.90, z1 + 0.05, z1 + 0.28, 0.22, "rocker_red");
+        for (double kx : kxs) invExtras.extendTransformed(partKnobMarshall, kx, 1.90, z1 + 0.05, 0.50);
+        for (double rx : new double[]{1.75, 2.95}) {
+            invExtras.extendTransformed(partRockerBezel, rx, 1.90, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partRockerOn, rx, 1.90, z1 + 0.13, 1.0);
+        }
+        invExtras.extendTransformed(partJewelBezel, 4.05, 1.90, z1 + 0.05, 0.24);
+        invExtras.extendTransformed(partJewelOn, 4.05, 1.90, z1 + 0.05, 0.24);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -523,15 +566,19 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("grille_top.png"), drawMarshall1960GrilleTop(512, 260));
         savePng(tDir.resolve("grille_bot.png"), drawMarshall1960GrilleBot(512, 260));
         savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MARSHALL 1960A", "300W RMS · 4x12 CELESTION G12T-75",
-                7.1, 8.9, x0 + 0.5, x1 - 0.5));
+                6.5, 9.5, 7.8, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
         addCasters(body, x0 + 1.0, x1 - 1.0, z0 + 1.0, z1 - 1.2, bodyY0);
         // Slanted 4x12 Cabinet Prism (vertical lower half + angled upper baffle!)
         addSlantedCabinetBody(body, x0, x1, bodyY0, midY, y1, z0, z1, topZ1, "tolex");
-        // Lower straight baffle grille + Upper angled baffle grille
-        addFrontTexturedPlate(body, x0 + 0.6, x1 - 0.6, bodyY0 + 0.6, midY - 0.12, z1, 0.04, "grille_bot", "dark_metal");
-        addSlantedFrontPlate(body, x0 + 0.6, x1 - 0.6, midY + 0.12, y1 - 0.6, z1, topZ1, 0.04, "grille_top");
+        // Lower straight baffle grille + Upper angled baffle grille (interpolated along exact slant plane!)
+        double topPlateY0 = midY + 0.12;
+        double topPlateY1 = y1 - 0.6;
+        double topPlateZ0 = z1 + (topZ1 - z1) * ((topPlateY0 - midY) / (y1 - midY));
+        double topPlateZ1 = z1 + (topZ1 - z1) * ((topPlateY1 - midY) / (y1 - midY));
+        addFrontTexturedPlate(body, x0 + 0.6, x1 - 0.6, bodyY0 + 0.6, midY - 0.12, z1, 0.05, "grille_bot", "dark_metal");
+        addSlantedFrontPlate(body, x0 + 0.6, x1 - 0.6, topPlateY0, topPlateY1, topPlateZ0, topPlateZ1, 0.06, "grille_top");
         // Crisp white piping line across the slant crease & borders
         box(body, x0 + 0.55, midY - 0.12, z1 - 0.02, x1 - 0.55, midY + 0.12, z1 + 0.06, "piping");
         // Recessed side handles
@@ -539,8 +586,8 @@ public final class GenerateGuitarAmps {
         box(body, x1 - 0.04, 7.2, 6.8, x1 + 0.06, 9.4, 9.2, "dark_metal");
         // Rear jackplate + SPEAKER IN & THRU jacks
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6, z0, 0.04, "back", "dark_metal");
-        addJackBack(body, 7.1, 7.8, z0 - 0.04);
-        addJackBack(body, 8.9, 7.8, z0 - 0.04);
+        addJackBack(body, 6.5, 7.8, z0 - 0.04);
+        addJackBack(body, 9.5, 7.8, z0 - 0.04);
 
         writeAmpOutputs(id, mDir, body, new Geometry(), 0.56, -0.3);
     }
@@ -602,7 +649,8 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("vent.png"), drawMesaVent(512, 128));
         savePng(tDir.resolve("panel.png"), drawMesaDiamondPanel(1024, 256, 1.15, 14.85));
         savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MESA/BOOGIE DUAL RECTIFIER SOLO HEAD", "100W · 4x6L6 · 2x5U4G",
-                new double[]{4.2, 5.8, 8.2, 10.8, 12.4}, new String[]{"FX SEND", "FX RET", "SLAVE OUT", "SPKR 1", "SPKR 2"}, x0 + 0.5, x1 - 0.5));
+                new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "SLAVE OUT", "SPKR 1", "SPKR 2"},
+                2.0, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
         savePng(tDir.resolve("led_red.png"), radialGlow(32, 32, 0xFF3E30, 0xB80808));
 
         Geometry body = new Geometry();
@@ -622,19 +670,21 @@ public final class GenerateGuitarAmps {
 
         // Front input + rear jacks
         addJackFront(body, 1.75, 1.85, z1 + 0.05);
-        for (double rx : new double[]{4.2, 5.8, 8.2, 10.8, 12.4}) addJackBack(body, rx, 2.0, z0 - 0.04);
+        for (double rx : new double[]{3.5, 5.7, 8.1, 10.6, 12.8}) addJackBack(body, rx, 2.0, z0 - 0.04);
 
-        // Inventory knurled chrome knobs & toggles
+        // Inventory knurled chrome knobs, toggles & jewel/channel LEDs
         double[] topKxs = {4.15, 5.40, 6.65, 7.90, 9.15, 10.40, 11.75};
-        for (double kx : topKxs) addFrontKnob(invExtras, kx, 2.85, z1 + 0.05, 0.40, 0.36, "chrome", "dark_metal");
-        addFrontKnob(invExtras, 11.75, 1.55, z1 + 0.05, 0.40, 0.36, "chrome", "dark_metal");
-        addFrontToggle(invExtras, 2.90, 2.85, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 4.80, 1.55, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 6.80, 1.55, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 13.15, 2.20, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 14.15, 2.20, z1 + 0.05, "chrome");
-        addCylinderZ(invExtras, 2.90, 1.65, z1 + 0.05, z1 + 0.24, 0.18, "led_red");
-        addCylinderZ(invExtras, 13.65, 3.15, z1 + 0.05, z1 + 0.28, 0.22, "led_red");
+        for (double kx : topKxs) invExtras.extendTransformed(partKnobMesa, kx, 2.85, z1 + 0.05, 0.44);
+        invExtras.extendTransformed(partKnobMesa, 11.75, 1.55, z1 + 0.05, 0.44);
+        double[][] toggles = {{2.90, 2.85}, {4.80, 1.55}, {6.80, 1.55}, {13.15, 2.20}, {14.15, 2.20}};
+        for (double[] t : toggles) {
+            invExtras.extendTransformed(partToggleBase, t[0], t[1], z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partToggleBat, t[0], t[1], z1 + 0.16, 1.0);
+        }
+        invExtras.extendTransformed(partLedBezel, 2.90, 1.65, z1 + 0.05, 0.22);
+        invExtras.extendTransformed(partLedRed, 2.90, 1.65, z1 + 0.05, 0.22);
+        invExtras.extendTransformed(partJewelBezel, 13.65, 3.15, z1 + 0.05, 0.24);
+        invExtras.extendTransformed(partJewelOn, 13.65, 3.15, z1 + 0.05, 0.24);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -741,7 +791,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x0F1012, 3, 604));
         savePng(tDir.resolve("grille.png"), drawMesaCabGrille(512, 512));
         savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MESA RECTIFIER 4x12 OS", "240W · 4x12 CELESTION VINTAGE 30",
-                7.1, 8.9, x0 + 0.5, x1 - 0.5));
+                6.5, 9.5, 7.6, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
         addCasters(body, x0 + 1.0, x1 - 1.0, z0 + 1.0, z1 - 1.0, bodyY0);
@@ -755,8 +805,8 @@ public final class GenerateGuitarAmps {
         box(body, x1 - 0.04, 7.0, 6.8, x1 + 0.06, 9.4, 9.2, "dark_metal");
         // Rear jackplate
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6, z0, 0.04, "back", "dark_metal");
-        addJackBack(body, 7.1, 7.6, z0 - 0.04);
-        addJackBack(body, 8.9, 7.6, z0 - 0.04);
+        addJackBack(body, 6.5, 7.6, z0 - 0.04);
+        addJackBack(body, 9.5, 7.6, z0 - 0.04);
 
         writeAmpOutputs(id, mDir, body, new Geometry(), 0.55, -0.3);
     }
@@ -800,11 +850,13 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("tolex.png"), tolexTexture(64, 64, 0x151619, 7, 701));
         savePng(tDir.resolve("dark_metal.png"), brushedMetal(32, 32, 0x1E2025, 5, 3, 702));
         savePng(tDir.resolve("chrome.png"), brushedMetal(32, 32, 0xD2D8E0, 12, 4, 703));
+        savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 705));
         savePng(tDir.resolve("ivory.png"), brushedMetal(32, 32, 0xF0EEE6, 6, 2, 704));
         savePng(tDir.resolve("grille.png"), drawEvhHeadGrille(512, 160));
         savePng(tDir.resolve("panel.png"), drawEvhPanel(1024, 192, 0.75, 15.25));
         savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "EVH 5150III · 100W 3-CHANNEL HEAD", "8x ECC83S · 4x 6L6",
-                new double[]{4.2, 5.8, 8.2, 11.0, 12.6}, new String[]{"FX SEND", "FX RET", "PRE OUT", "SPKR 1", "SPKR 2"}, x0 + 0.5, x1 - 0.5));
+                new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "PRE OUT", "SPKR 1", "SPKR 2"},
+                2.0, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
         savePng(tDir.resolve("led_blue.png"), radialGlow(32, 32, 0x60B2FF, 0x1655D8));
         savePng(tDir.resolve("led_red.png"), radialGlow(32, 32, 0xFF4A38, 0xAA0C08));
 
@@ -824,16 +876,19 @@ public final class GenerateGuitarAmps {
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65, z0, 0.04, "back", "dark_metal");
 
         addJackFront(body, 1.45, 1.95, z1 + 0.05);
-        for (double rx : new double[]{4.2, 5.8, 8.2, 11.0, 12.6}) addJackBack(body, rx, 2.0, z0 - 0.04);
+        for (double rx : new double[]{3.5, 5.7, 8.1, 10.6, 12.8}) addJackBack(body, rx, 2.0, z0 - 0.04);
 
-        // Inventory cream chicken-head knobs & switches!
+        // Inventory sculpted cream chicken-head knobs, toggles & blue/red jewel lamps!
         double[] kxs = {3.85, 5.10, 6.35, 7.60, 8.85, 10.10, 11.35};
-        for (double kx : kxs) addFrontChickenHead(invExtras, kx, 1.95, z1 + 0.05, 0.42, "ivory");
-        addFrontToggle(invExtras, 2.60, 1.95, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 12.75, 1.95, z1 + 0.05, "chrome");
-        addFrontToggle(invExtras, 13.75, 1.95, z1 + 0.05, "chrome");
-        addCylinderZ(invExtras, 2.60, 2.75, z1 + 0.05, z1 + 0.24, 0.18, "led_blue");
-        addCylinderZ(invExtras, 14.65, 1.95, z1 + 0.05, z1 + 0.28, 0.24, "led_red");
+        for (double kx : kxs) invExtras.extendTransformed(partKnobEvh, kx, 1.95, z1 + 0.05, 0.46);
+        for (double tx : new double[]{2.60, 12.75, 13.75}) {
+            invExtras.extendTransformed(partToggleBase, tx, 1.95, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partToggleBat, tx, 1.95, z1 + 0.16, 1.0);
+        }
+        invExtras.extendTransformed(partLedBezel, 2.60, 2.75, z1 + 0.05, 0.20);
+        invExtras.extendTransformed(partLedBlue, 2.60, 2.75, z1 + 0.05, 0.20);
+        invExtras.extendTransformed(partJewelBezel, 14.65, 1.95, z1 + 0.05, 0.26);
+        invExtras.extendTransformed(partJewelOn, 14.65, 1.95, z1 + 0.05, 0.26);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -926,7 +981,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 804));
         savePng(tDir.resolve("grille.png"), drawEvhCabGrille(512, 512));
         savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "EVH 5150III 4x12", "100W · 4x12 CELESTION G12EVH",
-                7.1, 8.9, x0 + 0.5, x1 - 0.5));
+                6.5, 9.5, 7.8, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
         addCasters(body, x0 + 1.0, x1 - 1.0, z0 + 1.0, z1 - 1.0, bodyY0);
@@ -936,8 +991,8 @@ public final class GenerateGuitarAmps {
         box(body, x0 - 0.06, 7.2, 6.8, x0 + 0.04, 9.4, 9.2, "dark_metal");
         box(body, x1 - 0.04, 7.2, 6.8, x1 + 0.06, 9.4, 9.2, "dark_metal");
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6, z0, 0.04, "back", "dark_metal");
-        addJackBack(body, 7.1, 7.8, z0 - 0.04);
-        addJackBack(body, 8.9, 7.8, z0 - 0.04);
+        addJackBack(body, 6.5, 7.8, z0 - 0.04);
+        addJackBack(body, 9.5, 7.8, z0 - 0.04);
 
         writeAmpOutputs(id, mDir, body, new Geometry(), 0.56, -0.3);
     }
@@ -1008,7 +1063,8 @@ public final class GenerateGuitarAmps {
     // Shared Rear Panel & Texture Generators
     // =========================================================================
     private static BufferedImage drawAmpRear(int w, int h, String title, String subtitle,
-                                             double[] jackXs, String[] labels, double x0, double x1) {
+                                             double[] jackXs, String[] labels, double jackY,
+                                             double x0, double x1, double y0, double y1) {
         BufferedImage img = tolexTexture(w, h, 0x16171A, 5, 901);
         Graphics2D g = initG2(img);
         // Brushed dark steel rear chassis panel
@@ -1018,33 +1074,43 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(2f));
         g.drawRect(16, 16, w - 32, h - 32);
 
+        float jackPy = mapY(jackY, y0, y1, h);
+        boolean jacksAtTop = jackPy < h * 0.45f;
+        float titleY = jacksAtTop ? h * 0.56f : 44f;
+        float subY = titleY + 22f;
+
         g.setColor(new Color(235, 232, 224));
         g.setFont(derive(fontCond, 19f, Font.BOLD));
-        drawCentered(g, title, w * 0.5f, 44);
+        drawCentered(g, title, w * 0.5f, titleY);
         g.setColor(new Color(170, 176, 188));
         g.setFont(derive(fontCond, 14f, Font.BOLD));
-        drawCentered(g, subtitle, w * 0.5f, 64);
+        drawCentered(g, subtitle, w * 0.5f, subY);
 
+        float labelY = jacksAtTop ? (jackPy + 30f) : Math.min(h - 24f, jackPy + 28f);
         for (int i = 0; i < jackXs.length; i++) {
             float cx = mapBackX(jackXs[i], x0, x1, w);
             boolean isSpkr = labels[i].contains("SPKR");
-            g.setColor(isSpkr ? new Color(0xFF9448) : new Color(0x88D8FF));
-            g.setFont(derive(fontCond, 16f, Font.BOLD));
-            drawCentered(g, labels[i], cx, h - 34);
             g.setColor(new Color(190, 196, 206));
-            g.drawOval((int) cx - 12, h - 82, 24, 24);
+            g.setStroke(new BasicStroke(2f));
+            g.drawOval(Math.round(cx) - 11, Math.round(jackPy) - 11, 22, 22);
+            g.setColor(isSpkr ? new Color(0xFF9448) : new Color(0x88D8FF));
+            g.setFont(derive(fontCond, 12.5f, Font.BOLD));
+            drawCentered(g, labels[i], cx, labelY);
         }
         g.dispose();
         return img;
     }
 
     private static BufferedImage drawCabRear(int w, int h, String title, String subtitle,
-                                             double inX, double thruX, double x0, double x1) {
+                                             double inX, double thruX, double jackY,
+                                             double x0, double x1, double y0, double y1) {
         BufferedImage img = tolexTexture(w, h, 0x151619, 6, 902);
         Graphics2D g = initG2(img);
-        // Center recessed steel jack dish plate
-        int pw = 240, ph = 180;
-        int px = (w - pw) / 2, py = (h - ph) / 2;
+        float jackPy = mapY(jackY, y0, y1, h);
+        // Center recessed steel jack dish plate aligned vertically around the actual 3D jacks!
+        int pw = 248, ph = 188;
+        int px = (w - pw) / 2;
+        int py = Math.round(jackPy - 116);
         g.setColor(new Color(24, 26, 30));
         g.fillRoundRect(px, py, pw, ph, 10, 10);
         g.setColor(new Color(140, 146, 156));
@@ -1052,19 +1118,23 @@ public final class GenerateGuitarAmps {
         g.drawRoundRect(px, py, pw, ph, 10, 10);
 
         g.setColor(new Color(238, 236, 228));
-        g.setFont(derive(fontCond, 22f, Font.BOLD));
+        g.setFont(derive(fontCond, 21f, Font.BOLD));
         drawCentered(g, title, w * 0.5f, py + 38);
         g.setColor(new Color(175, 180, 190));
-        g.setFont(derive(fontCond, 13f, Font.BOLD));
+        g.setFont(derive(fontCond, 12.5f, Font.BOLD));
         drawCentered(g, subtitle, w * 0.5f, py + 58);
 
         float ix = mapBackX(inX, x0, x1, w);
         float tx = mapBackX(thruX, x0, x1, w);
+        g.setColor(new Color(190, 196, 206));
+        g.setStroke(new BasicStroke(2f));
+        g.drawOval(Math.round(ix) - 11, Math.round(jackPy) - 11, 22, 22);
+        g.drawOval(Math.round(tx) - 11, Math.round(jackPy) - 11, 22, 22);
         g.setColor(new Color(0xFF9648));
-        g.setFont(derive(fontCond, 18f, Font.BOLD));
-        drawCentered(g, "SPEAKER IN", ix, py + 150);
+        g.setFont(derive(fontCond, 14.5f, Font.BOLD));
+        drawCentered(g, "SPKR IN", ix, jackPy + 34);
         g.setColor(new Color(0xFFD278));
-        drawCentered(g, "THRU", tx, py + 150);
+        drawCentered(g, "THRU", tx, jackPy + 34);
         g.dispose();
         return img;
     }
@@ -1205,53 +1275,607 @@ public final class GenerateGuitarAmps {
     }
 
     private static void addJackFront(Geometry mesh, double cx, double cy, double z) {
-        addCylinderZ(mesh, cx, cy, z, z + 0.14, 0.25, "chrome");
-        addCylinderZ(mesh, cx, cy, z + 0.12, z + 0.16, 0.13, "dark_metal");
+        addRadialRingZ(mesh, cx, cy, z, z + 0.04, 0.28, 0.28, 16, "chrome");
+        addRadialRingZ(mesh, cx, cy, z + 0.04, z + 0.14, 0.24, 0.22, 6, "chrome"); // authentic hex nut!
+        addRadialRingZ(mesh, cx, cy, z + 0.14, z + 0.18, 0.17, 0.16, 16, "chrome");
+        addRadialRingZ(mesh, cx, cy, z + 0.15, z + 0.185, 0.12, 0.12, 16, "dark_metal");
     }
 
     private static void addJackBack(Geometry mesh, double cx, double cy, double z) {
-        addCylinderZ(mesh, cx, cy, z - 0.14, z, 0.25, "chrome");
-        addCylinderZ(mesh, cx, cy, z - 0.16, z - 0.12, 0.13, "dark_metal");
+        addRadialRingZ(mesh, cx, cy, z - 0.04, z, 0.28, 0.28, 16, "chrome");
+        addRadialRingZ(mesh, cx, cy, z - 0.14, z - 0.04, 0.22, 0.24, 6, "chrome");
+        addRadialRingZ(mesh, cx, cy, z - 0.18, z - 0.14, 0.16, 0.17, 16, "chrome");
+        addRadialRingZ(mesh, cx, cy, z - 0.185, z - 0.15, 0.12, 0.12, 16, "dark_metal");
     }
 
-    private static void addFrontKnob(Geometry mesh, double cx, double cy, double z, double r, double len, String bodyMat, String capMat) {
-        addCylinderZ(mesh, cx, cy, z, z + len * 0.85, r, bodyMat);
-        addCylinderZ(mesh, cx, cy, z + len * 0.85, z + len, r * 0.78, capMat);
+    // =========================================================================
+    // Museum-Grade Standalone 3D Hardware Parts (Knobs, Toggles, Rockers, Jewels, LEDs)
+    // =========================================================================
+    private static void buildHardwareParts() throws IOException {
+        Path mDir = ASSETS.resolve("models/block/amp/parts");
+        Path tDir = ASSETS.resolve("textures/block/amp/parts");
+        Files.createDirectories(mDir);
+        Files.createDirectories(tDir);
+
+        // High-resolution procedural hardware textures
+        savePng(tDir.resolve("black_flute.png"), tolexTexture(64, 64, 0x1D1F24, 5, 9501));
+        savePng(tDir.resolve("black_gloss.png"), brushedMetal(64, 64, 0x16171B, 4, 2, 9502));
+        savePng(tDir.resolve("chrome_machined.png"), brushedMetal(64, 64, 0xD8DFE8, 18, 4, 9503));
+        savePng(tDir.resolve("brass_polished.png"), brushedMetal(64, 64, 0xDEC064, 18, 4, 9504));
+        savePng(tDir.resolve("ivory_gloss.png"), brushedMetal(64, 64, 0xF3EFE4, 5, 2, 9505));
+        savePng(tDir.resolve("pointer_white.png"), brushedMetal(16, 16, 0xF6F7FA, 2, 1, 9506));
+        savePng(tDir.resolve("pointer_black.png"), brushedMetal(16, 16, 0x101216, 2, 1, 9507));
+        savePng(tDir.resolve("cap_roland_silver.png"), drawSpunMetalCap(256, 0xE2E7EE, 0xAEB6C2, 0x101216, true, 0.86));
+        savePng(tDir.resolve("cap_marshall_gold.png"), drawSpunMetalCap(256, 0xE8C45C, 0xB68B2C, 0x12100E, true, 0.88));
+        savePng(tDir.resolve("cap_mesa_chrome.png"), drawSpunMetalCap(256, 0xDDE4EE, 0x9CA6B4, 0x121418, true, 0.84));
+        savePng(tDir.resolve("knurl_chrome.png"), drawKnurledChromeTexture(256, 128));
+        savePng(tDir.resolve("skirt_fender.png"), drawFenderNumberedSkirt(256));
+        savePng(tDir.resolve("rocker_on.png"), drawRockerTexture(128, true));
+        savePng(tDir.resolve("rocker_off.png"), drawRockerTexture(128, false));
+        savePng(tDir.resolve("jewel_on.png"), drawJewelTexture(128, true));
+        savePng(tDir.resolve("jewel_off.png"), drawJewelTexture(128, false));
+        savePng(tDir.resolve("led_red.png"), drawLedGlassTexture(64, 0xFF6B58, 0xE01414, true));
+        savePng(tDir.resolve("led_green.png"), drawLedGlassTexture(64, 0x7CFF8A, 0x16C832, true));
+        savePng(tDir.resolve("led_orange.png"), drawLedGlassTexture(64, 0xFFD060, 0xE86C0A, true));
+        savePng(tDir.resolve("led_blue.png"), drawLedGlassTexture(64, 0x82D2FF, 0x1666F0, true));
+        savePng(tDir.resolve("led_off.png"), drawLedGlassTexture(64, 0x464B54, 0x1E2026, false));
+
+        // 1. Roland JC-120 Silver-Top Fluted Knob (unit radius = 1.0, height = 0.86)
+        partKnobRoland = buildKnobRolandSilver();
+        // 2. Fender '65 Twin Reverb 6-Lobe Scalloped Numbered-Skirt Knob
+        partKnobFender = buildKnobFenderSkirted();
+        // 3. Marshall JCM800 Flared Fluted Skirt + Spun-Gold Cap Knob
+        partKnobMarshall = buildKnobMarshallGold();
+        // 4. Mesa/Boogie Dual Rectifier Machined Diamond-Knurled Chrome Knob
+        partKnobMesa = buildKnobMesaKnurled();
+        // 5. EVH 5150III Sculpted Vintage Cream Dakaware Chicken-Head Knob
+        partKnobEvh = buildKnobEvhChickenHead();
+        // 6. Toggle Switch Base (Washer + Hex Nut + Bushing) & Smooth Lathed Teardrop Bat
+        partToggleBase = buildToggleBase();
+        partToggleBat = buildToggleBat();
+        // 7. Illuminated Marshall/Roland Concave-Face Rocker Switch
+        partRockerBezel = buildRockerBezel();
+        partRockerOn = buildRockerPaddle("parts/rocker_on");
+        partRockerOff = buildRockerPaddle("parts/rocker_off");
+        // 8. Diamond-Cut Multi-Faceted Pilot Jewel Lamp
+        partJewelBezel = buildJewelBezel();
+        partJewelOn = buildJewelDome("parts/jewel_on");
+        partJewelOff = buildJewelDome("parts/jewel_off");
+        // 9. Panel-Mount Chrome LED Bezel & Glossy Hemispherical LED Domes
+        partLedBezel = buildLedBezel();
+        partLedRed = buildLedDome("parts/led_red");
+        partLedGreen = buildLedDome("parts/led_green");
+        partLedOrange = buildLedDome("parts/led_orange");
+        partLedBlue = buildLedDome("parts/led_blue");
+        partLedOff = buildLedDome("parts/led_off");
+
+        Map<String, Geometry> allParts = new LinkedHashMap<>();
+        allParts.put("knob_roland_silver", partKnobRoland);
+        allParts.put("knob_fender_skirted", partKnobFender);
+        allParts.put("knob_marshall_gold", partKnobMarshall);
+        allParts.put("knob_mesa_knurled", partKnobMesa);
+        allParts.put("knob_evh_chicken_head", partKnobEvh);
+        allParts.put("toggle_base", partToggleBase);
+        allParts.put("toggle_bat", partToggleBat);
+        allParts.put("rocker_bezel", partRockerBezel);
+        allParts.put("rocker_paddle_on", partRockerOn);
+        allParts.put("rocker_paddle_off", partRockerOff);
+        allParts.put("jewel_bezel", partJewelBezel);
+        allParts.put("jewel_on", partJewelOn);
+        allParts.put("jewel_off", partJewelOff);
+        allParts.put("led_bezel", partLedBezel);
+        allParts.put("led_red", partLedRed);
+        allParts.put("led_green", partLedGreen);
+        allParts.put("led_orange", partLedOrange);
+        allParts.put("led_blue", partLedBlue);
+        allParts.put("led_off", partLedOff);
+
+        TreeSet<String> usedMats = new TreeSet<>();
+        for (var entry : allParts.entrySet()) {
+            for (Face f : entry.getValue().faces) usedMats.add(f.material);
+            entry.getValue().write(mDir.resolve(entry.getKey() + ".obj"), "parts.mtl");
+            Files.writeString(mDir.resolve(entry.getKey() + ".json"),
+                    objJson(MOD_ID + ":models/block/amp/parts/" + entry.getKey() + ".obj",
+                            MOD_ID + ":block/amp/parts/chrome_machined", null, 0, 0),
+                    StandardCharsets.UTF_8);
+        }
+
+        StringBuilder mtl = new StringBuilder();
+        for (String m : usedMats) {
+            String texName = m.startsWith("parts/") ? m.substring("parts/".length()) : m;
+            Path png = tDir.resolve(texName + ".png");
+            if (!Files.exists(png)) throw new IOException("Missing hardware part texture: " + png);
+            mtl.append("newmtl ").append(m).append("\nKd 1.0 1.0 1.0\nmap_Kd ")
+                    .append(MOD_ID).append(":block/amp/parts/").append(texName).append("\n\n");
+        }
+        Files.writeString(mDir.resolve("parts.mtl"), mtl.toString().trim() + "\n", StandardCharsets.US_ASCII);
     }
 
-    private static void addFrontChickenHead(Geometry mesh, double cx, double cy, double z, double r, String mat) {
-        addCylinderZ(mesh, cx, cy, z, z + 0.26, r * 0.65, mat);
-        box(mesh, cx - 0.10, cy - r * 0.35, z + 0.08, cx + 0.10, cy + r * 0.98, z + 0.38, mat);
+    private static Geometry buildKnobRolandSilver() {
+        Geometry g = new Geometry();
+        // Flared bottom satin skirt (r=1.04 -> 0.96)
+        addLatheBand(g, 0.00, 0.14, 1.04, 0.96, 24, 0.0, 0.0, "parts/black_gloss", false);
+        // Sculpted 20-flute vertical grip barrel (40 angular steps alternating peaks/valleys!)
+        addFlutedBand(g, 0.14, 0.72, 0.96, 0.89, 0.055, 20, "parts/black_flute");
+        // Smooth chamfered shoulder up to silver top cap
+        addLatheBand(g, 0.72, 0.80, 0.89, 0.78, 24, 0.0, 0.0, "parts/black_gloss", false);
+        // Slightly raised brushed silver aluminum top plate with radial cap UV!
+        addLatheBand(g, 0.80, 0.86, 0.78, 0.75, 24, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.86, 0.75, 24, "parts/cap_roland_silver");
+        // Subtle 3D inlaid pointer bar on top + vertical bevel tick on front rim
+        box(g, -0.055, 0.12, 0.855, 0.055, 0.73, 0.885, "parts/pointer_black");
+        return g;
     }
 
-    private static void addFrontToggle(Geometry mesh, double cx, double cy, double z, String mat) {
-        addCylinderZ(mesh, cx, cy, z, z + 0.12, 0.18, mat);
-        addCylinderZ(mesh, cx, cy + 0.06, z + 0.10, z + 0.36, 0.08, mat);
+    private static Geometry buildKnobFenderSkirted() {
+        Geometry g = new Geometry();
+        // Iconic flared numbered Fender Blackface skirt (1-10 silkscreen mapped radially!)
+        addSkirtFrustum(g, 0.00, 0.28, 1.12, 0.84, 24, "parts/skirt_fender");
+        // Authentic 6-lobe deeply scalloped Fender grip body (36 segments = 6 smooth finger valleys!)
+        addFlutedBand(g, 0.26, 0.80, 0.83, 0.67, 0.11, 6, "parts/black_gloss");
+        // Domed top bevel + flat gloss cap
+        addLatheBand(g, 0.80, 0.86, 0.67, 0.56, 24, 0.0, 0.0, "parts/black_gloss", false);
+        addDiskCapZ(g, 0.86, 0.56, 24, "parts/black_gloss");
+        // Crisp iconic ivory-white Fender pointer line across top & running down the front slope!
+        box(g, -0.055, 0.04, 0.845, 0.055, 0.57, 0.885, "parts/pointer_white");
+        double[][] slopePts = {
+                {-0.055, 0.57, 0.875}, {-0.055, 0.82, 0.28},
+                {0.055, 0.82, 0.28}, {0.055, 0.57, 0.875}
+        };
+        g.face("parts/pointer_white", slopePts, null);
+        box(g, -0.055, 0.78, 0.25, 0.055, 0.85, 0.34, "parts/pointer_white");
+        return g;
     }
 
-    private static void addCylinderZ(Geometry mesh, double cx, double cy, double z0, double z1, double r, String mat) {
-        int sides = 10;
+    private static Geometry buildKnobMarshallGold() {
+        Geometry g = new Geometry();
+        // Flared matte-black base skirt
+        addLatheBand(g, 0.00, 0.18, 1.06, 0.90, 24, 0.0, 0.0, "parts/black_gloss", false);
+        // Tapered 24-flute ribbed Marshall grip barrel
+        addFlutedBand(g, 0.18, 0.74, 0.90, 0.80, 0.045, 24, "parts/black_flute");
+        // Stepped gleaming polished brass collar + spun-gold top cap!
+        addLatheBand(g, 0.74, 0.82, 0.80, 0.75, 24, 0.0, 0.0, "parts/brass_polished", false);
+        addLatheBand(g, 0.82, 0.87, 0.75, 0.72, 24, 0.0, 0.0, "parts/brass_polished", false);
+        addDiskCapZ(g, 0.87, 0.72, 24, "parts/cap_marshall_gold");
+        // Crisp inlaid black pointer stripe
+        box(g, -0.055, 0.10, 0.865, 0.055, 0.70, 0.895, "parts/pointer_black");
+        return g;
+    }
+
+    private static Geometry buildKnobMesaKnurled() {
+        Geometry g = new Geometry();
+        // Machined bottom chamfer ring
+        addLatheBand(g, 0.00, 0.10, 0.96, 0.94, 24, 0.0, 0.0, "parts/chrome_machined", false);
+        // Solid cylindrical barrel with wrapped diamond-knurled stainless texture!
+        addLatheBand(g, 0.10, 0.76, 0.94, 0.94, 24, 0.0, 0.0, "parts/knurl_chrome", true);
+        // Machined 45-degree beveled chrome top rim
+        addLatheBand(g, 0.76, 0.85, 0.94, 0.82, 24, 0.0, 0.0, "parts/chrome_machined", false);
+        // Spun stainless steel top face + deep enameled black indicator line & front notch!
+        addDiskCapZ(g, 0.85, 0.82, 24, "parts/cap_mesa_chrome");
+        box(g, -0.06, 0.10, 0.845, 0.06, 0.81, 0.878, "parts/pointer_black");
+        box(g, -0.05, 0.80, 0.52, 0.05, 0.965, 0.84, "parts/pointer_black");
+        return g;
+    }
+
+    private static Geometry buildKnobEvhChickenHead() {
+        Geometry g = new Geometry();
+        // Circular cream base collar
+        addLatheBand(g, 0.00, 0.14, 0.66, 0.62, 20, 0.0, 0.0, "parts/ivory_gloss", false);
+        // Authentic 2D sculpted Dakaware chicken-head contour extruded with beveled top crest!
+        // Counter-clockwise outline in XY plane (nose pointing cleanly to +Y = 1.15, rounded tail at -Y = -0.62)
+        double[][] contour = {
+                {0.00, 1.16},   // sharp beak tip (+Y)
+                {-0.18, 0.82},  // left beak flank
+                {-0.30, 0.42},  // left cheek
+                {-0.46, 0.16},  // left hub shoulder
+                {-0.56, -0.14}, // left rear bulge
+                {-0.46, -0.44}, // left rear curve
+                {-0.22, -0.60}, // left tail
+                {0.00, -0.64},  // tail center
+                {0.22, -0.60},  // right tail
+                {0.46, -0.44},  // right rear curve
+                {0.56, -0.14},  // right rear bulge
+                {0.46, 0.16},   // right hub shoulder
+                {0.30, 0.42},   // right cheek
+                {0.18, 0.82}    // right beak flank
+        };
+        int n = contour.length;
+        double zBase = 0.12, zMid = 0.64, zTop = 0.84;
+        // Extruded vertical-tapered walls (base -> mid) & sculpted beveled upper crest (mid -> top)
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            double[] a = contour[i], b = contour[j];
+            // Taper gently inward as Z rises for molded Bakelite draft angle
+            double sMid = 0.88, sTop = 0.56;
+            double[] a0 = {a[0], a[1], zBase}, b0 = {b[0], b[1], zBase};
+            double[] a1 = {a[0] * sMid, a[1] * sMid, zMid}, b1 = {b[0] * sMid, b[1] * sMid, zMid};
+            double[] a2 = {a[0] * sTop, a[1] * sTop, zTop}, b2 = {b[0] * sTop, b[1] * sTop, zTop};
+            g.face("parts/ivory_gloss", new double[][]{a0, b0, b1, a1}, null);
+            g.face("parts/ivory_gloss", new double[][]{a1, b1, b2, a2}, null);
+        }
+        // Top cap fan from center (0, 0.08, zTop + 0.03)
+        double[] center = {0.0, 0.08, zTop + 0.03};
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            double[] a2 = {contour[i][0] * 0.56, contour[i][1] * 0.56, zTop};
+            double[] b2 = {contour[j][0] * 0.56, contour[j][1] * 0.56, zTop};
+            g.face("parts/ivory_gloss", new double[][]{center, a2, b2}, null);
+        }
+        // Crisp dark pointer ridge running along the beak spine & subtle brass hub detail
+        box(g, -0.045, 0.12, zTop - 0.01, 0.045, 0.66, zTop + 0.045, "parts/pointer_black");
+        addLatheBand(g, zTop + 0.02, zTop + 0.04, 0.11, 0.11, 10, 0.0, 0.0, "parts/brass_polished", false);
+        addDiskCapZ(g, zTop + 0.04, 0.11, 10, "parts/brass_polished");
+        return g;
+    }
+
+    private static Geometry buildToggleBase() {
+        Geometry g = new Geometry();
+        // Chrome dress washer
+        addLatheBand(g, 0.00, 0.035, 0.25, 0.24, 16, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.035, 0.24, 16, "parts/chrome_machined");
+        // Authentic 6-sided chrome hex nut!
+        addLatheBand(g, 0.035, 0.125, 0.20, 0.195, 6, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.125, 0.195, 6, "parts/chrome_machined");
+        // Threaded center collar
+        addLatheBand(g, 0.125, 0.165, 0.12, 0.11, 14, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.165, 0.11, 14, "parts/black_flute");
+        return g;
+    }
+
+    private static Geometry buildToggleBat() {
+        Geometry g = new Geometry();
+        // Smooth lathed chrome teardrop toggle handle (narrow neck -> gently flaring bat -> spherical tip!)
+        double[][] profile = {
+                {0.00, 0.055},
+                {0.10, 0.062},
+                {0.24, 0.088},
+                {0.34, 0.105},
+                {0.40, 0.098},
+                {0.44, 0.062},
+                {0.46, 0.012}
+        };
+        for (int i = 0; i + 1 < profile.length; i++) {
+            addLatheBand(g, profile[i][0], profile[i + 1][0], profile[i][1], profile[i + 1][1],
+                    14, 0.0, 0.0, "parts/chrome_machined", false);
+        }
+        addDiskCapZ(g, 0.46, 0.012, 14, "parts/chrome_machined");
+        return g;
+    }
+
+    private static Geometry buildRockerBezel() {
+        Geometry g = new Geometry();
+        // Beveled matte-black switch bezel frame (4 perimeter rails leaving recessed center pocket)
+        double ow = 0.34, oh = 0.45, iw = 0.27, ih = 0.38, d = 0.11;
+        box(g, -ow, ih, 0.0, ow, oh, d, "parts/black_gloss");
+        box(g, -ow, -oh, 0.0, ow, -ih, d, "parts/black_gloss");
+        box(g, -ow, -ih, 0.0, -iw, ih, d, "parts/black_gloss");
+        box(g, iw, -ih, 0.0, ow, ih, d, "parts/black_gloss");
+        box(g, -iw, -ih, 0.0, iw, ih, 0.03, "parts/black_flute");
+        return g;
+    }
+
+    private static Geometry buildRockerPaddle(String mat) {
+        Geometry g = new Geometry();
+        // Concave-curved front ruby-red paddle (6 vertical slices curving gently outward at top & bottom!)
+        double hw = 0.25, hh = 0.36;
+        int slices = 6;
+        for (int i = 0; i < slices; i++) {
+            double t0 = -1.0 + 2.0 * i / slices;
+            double t1 = -1.0 + 2.0 * (i + 1) / slices;
+            double y0 = t0 * hh, y1 = t1 * hh;
+            // Subtle ergonomic concave saddle dip in center (0.20) flaring to 0.26 at top/bottom lips
+            double z0 = 0.20 + 0.065 * t0 * t0;
+            double z1 = 0.20 + 0.065 * t1 * t1;
+            double v0 = 0.5 - 0.5 * t0, v1 = 0.5 - 0.5 * t1;
+            // Curved front face (+Z)
+            g.face(mat, new double[][]{{-hw, y1, z1}, {-hw, y0, z0}, {hw, y0, z0}, {hw, y1, z1}},
+                    new double[][]{{0, v1}, {0, v0}, {1, v0}, {1, v1}});
+            // Left & right sculpted flanks
+            g.face(mat, new double[][]{{-hw, y1, 0}, {-hw, y0, 0}, {-hw, y0, z0}, {-hw, y1, z1}}, null);
+            g.face(mat, new double[][]{{hw, y1, z1}, {hw, y0, z0}, {hw, y0, 0}, {hw, y1, 0}}, null);
+        }
+        // Top & bottom end lips
+        double zEnd = 0.265;
+        g.face(mat, new double[][]{{-hw, hh, 0}, {-hw, hh, zEnd}, {hw, hh, zEnd}, {hw, hh, 0}}, null);
+        g.face(mat, new double[][]{{-hw, -hh, zEnd}, {-hw, -hh, 0}, {hw, -hh, 0}, {hw, -hh, zEnd}}, null);
+        return g;
+    }
+
+    private static Geometry buildJewelBezel() {
+        Geometry g = new Geometry();
+        // Stepped machined chrome pilot-lamp collar with fine outer chamfer
+        addLatheBand(g, 0.00, 0.14, 1.28, 1.24, 16, 0.0, 0.0, "parts/chrome_machined", false);
+        addLatheBand(g, 0.14, 0.24, 1.24, 1.06, 16, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.24, 1.06, 16, "parts/chrome_machined");
+        return g;
+    }
+
+    private static Geometry buildJewelDome(String mat) {
+        Geometry g = new Geometry();
+        // Authentic 16-faceted diamond-cut crystal dome (3 faceted crown rings!)
+        addLatheBand(g, 0.20, 0.44, 1.00, 0.84, 12, 0.0, 0.0, mat, false);
+        addLatheBand(g, 0.44, 0.66, 0.84, 0.50, 12, 0.0, 0.0, mat, false);
+        addLatheBand(g, 0.66, 0.78, 0.50, 0.22, 8, 0.0, 0.0, mat, false);
+        addDiskCapZ(g, 0.78, 0.22, 8, mat);
+        return g;
+    }
+
+    private static Geometry buildLedBezel() {
+        Geometry g = new Geometry();
+        addLatheBand(g, 0.00, 0.14, 1.26, 1.12, 16, 0.0, 0.0, "parts/chrome_machined", false);
+        addDiskCapZ(g, 0.14, 1.12, 16, "parts/chrome_machined");
+        return g;
+    }
+
+    private static Geometry buildLedDome(String mat) {
+        Geometry g = new Geometry();
+        // Smooth hemispherical glossy glass LED lens
+        addLatheBand(g, 0.12, 0.34, 0.96, 0.90, 16, 0.0, 0.0, mat, false);
+        addLatheBand(g, 0.34, 0.54, 0.90, 0.68, 16, 0.0, 0.0, mat, false);
+        addLatheBand(g, 0.54, 0.68, 0.68, 0.32, 16, 0.0, 0.0, mat, false);
+        addDiskCapZ(g, 0.68, 0.32, 16, mat);
+        return g;
+    }
+
+    private static void addRadialRingZ(Geometry mesh, double cx, double cy, double z0, double z1,
+                                       double r0, double r1, int sides, String mat) {
         double[][] ring0 = new double[sides][3];
         double[][] ring1 = new double[sides][3];
         for (int i = 0; i < sides; i++) {
             double a = i * Math.PI * 2.0 / sides;
-            double x = cx + Math.cos(a) * r;
-            double y = cy + Math.sin(a) * r;
-            ring0[i] = new double[]{x, y, z0};
-            ring1[i] = new double[]{x, y, z1};
+            ring0[i] = new double[]{cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, z0};
+            ring1[i] = new double[]{cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, z1};
         }
         for (int i = 0; i < sides; i++) {
             int j = (i + 1) % sides;
             mesh.face(mat, new double[][]{ring0[i], ring0[j], ring1[j], ring1[i]}, null);
         }
-        // Front cap (+Z)
         for (int i = 1; i + 1 < sides; i++) {
             mesh.face(mat, new double[][]{ring1[0], ring1[i], ring1[i + 1]}, null);
-        }
-        // Back cap (-Z)
-        for (int i = 1; i + 1 < sides; i++) {
             mesh.face(mat, new double[][]{ring0[0], ring0[i + 1], ring0[i]}, null);
         }
+    }
+
+    private static void addLatheBand(Geometry g, double z0, double z1, double r0, double r1, int sides,
+                                     double phase0, double phase1, String mat, boolean wrapCylUv) {
+        for (int i = 0; i < sides; i++) {
+            int j = (i + 1) % sides;
+            double a0 = i * Math.PI * 2.0 / sides + phase0;
+            double b0 = j * Math.PI * 2.0 / sides + phase0;
+            double a1 = i * Math.PI * 2.0 / sides + phase1;
+            double b1 = j * Math.PI * 2.0 / sides + phase1;
+            double[][] pts = {
+                    {Math.cos(a0) * r0, Math.sin(a0) * r0, z0},
+                    {Math.cos(b0) * r0, Math.sin(b0) * r0, z0},
+                    {Math.cos(b1) * r1, Math.sin(b1) * r1, z1},
+                    {Math.cos(a1) * r1, Math.sin(a1) * r1, z1}
+            };
+            double[][] uvs = null;
+            if (wrapCylUv) {
+                double u0 = (double) i / sides;
+                double u1 = (double) (i + 1) / sides;
+                uvs = new double[][]{{u0, 1}, {u1, 1}, {u1, 0}, {u0, 0}};
+            }
+            g.face(mat, pts, uvs);
+        }
+    }
+
+    private static void addFlutedBand(Geometry g, double z0, double z1, double rBot, double rTop,
+                                      double amp, int flutes, String mat) {
+        int steps = flutes * 4;
+        for (int i = 0; i < steps; i++) {
+            int j = (i + 1) % steps;
+            double a = i * Math.PI * 2.0 / steps;
+            double b = j * Math.PI * 2.0 / steps;
+            double fa = Math.cos(flutes * a);
+            double fb = Math.cos(flutes * b);
+            double r0a = rBot + amp * fa, r0b = rBot + amp * fb;
+            double r1a = rTop + amp * fa, r1b = rTop + amp * fb;
+            g.face(mat, new double[][]{
+                    {Math.cos(a) * r0a, Math.sin(a) * r0a, z0},
+                    {Math.cos(b) * r0b, Math.sin(b) * r0b, z0},
+                    {Math.cos(b) * r1b, Math.sin(b) * r1b, z1},
+                    {Math.cos(a) * r1a, Math.sin(a) * r1a, z1}
+            }, null);
+        }
+    }
+
+    private static void addSkirtFrustum(Geometry g, double z0, double z1, double rBot, double rTop, int sides, String mat) {
+        // Maps outer skirt bevel radially onto a circular skirt PNG (radius rBot -> 0.49, rTop -> 0.34)
+        for (int i = 0; i < sides; i++) {
+            int j = (i + 1) % sides;
+            double a = i * Math.PI * 2.0 / sides;
+            double b = j * Math.PI * 2.0 / sides;
+            double ca = Math.cos(a), sa = Math.sin(a);
+            double cb = Math.cos(b), sb = Math.sin(b);
+            double[][] pts = {
+                    {ca * rBot, sa * rBot, z0},
+                    {cb * rBot, sb * rBot, z0},
+                    {cb * rTop, sb * rTop, z1},
+                    {ca * rTop, sa * rTop, z1}
+            };
+            double[][] uvs = {
+                    {0.5 + 0.48 * ca, 0.5 - 0.48 * sa},
+                    {0.5 + 0.48 * cb, 0.5 - 0.48 * sb},
+                    {0.5 + 0.31 * cb, 0.5 - 0.31 * sb},
+                    {0.5 + 0.31 * ca, 0.5 - 0.31 * sa}
+            };
+            g.face(mat, pts, uvs);
+        }
+    }
+
+    private static void addDiskCapZ(Geometry g, double z, double r, int sides, String mat) {
+        double[] center = {0, 0, z};
+        double[] centerUv = {0.5, 0.5};
+        for (int i = 0; i < sides; i++) {
+            int j = (i + 1) % sides;
+            double a = i * Math.PI * 2.0 / sides;
+            double b = j * Math.PI * 2.0 / sides;
+            double ca = Math.cos(a), sa = Math.sin(a);
+            double cb = Math.cos(b), sb = Math.sin(b);
+            g.face(mat,
+                    new double[][]{center, {ca * r, sa * r, z}, {cb * r, sb * r, z}},
+                    new double[][]{centerUv, {0.5 + 0.49 * ca, 0.5 - 0.49 * sa}, {0.5 + 0.49 * cb, 0.5 - 0.49 * sb}});
+        }
+    }
+
+    private static BufferedImage drawSpunMetalCap(int size, int lightRgb, int darkRgb, int pointerRgb,
+                                                  boolean hasPointer, double pointerLen) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        int lr = (lightRgb >> 16) & 255, lg = (lightRgb >> 8) & 255, lb = lightRgb & 255;
+        int dr = (darkRgb >> 16) & 255, dg = (darkRgb >> 8) & 255, db = darkRgb & 255;
+        double c = size * 0.5;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double dx = (x - c) / c, dy = (y - c) / c;
+                double dist = Math.hypot(dx, dy);
+                double ang = Math.atan2(dy, dx);
+                // Authentic anisotropic conical spun-metal sheen + fine concentric lathe rings!
+                double cone = 0.5 + 0.5 * Math.cos(2.0 * (ang + 0.55));
+                double ring = 0.5 + 0.5 * Math.sin(dist * 95.0);
+                double bevel = dist > 0.88 ? Math.max(0.0, 1.0 - (dist - 0.88) * 4.5) : 1.0;
+                double t = Math.clamp((0.68 * cone + 0.14 * ring + 0.18 * (1.0 - dist * 0.35)) * bevel, 0.0, 1.0);
+                int r = Math.clamp((int) Math.round(dr + (lr - dr) * t), 0, 255);
+                int g = Math.clamp((int) Math.round(dg + (lg - dg) * t), 0, 255);
+                int b = Math.clamp((int) Math.round(db + (lb - db) * t), 0, 255);
+                img.setRGB(x, y, (r << 16) | (g << 8) | b);
+            }
+        }
+        Graphics2D g = initG2(img);
+        // Subtle chamfered rim highlight
+        g.setColor(new Color(255, 255, 255, 65));
+        g.setStroke(new BasicStroke(3f));
+        g.drawOval(8, 8, size - 16, size - 16);
+        if (hasPointer) {
+            int pw = Math.max(8, size / 18);
+            int topY = (int) Math.round(c - c * pointerLen);
+            int botY = (int) Math.round(c - c * 0.12);
+            g.setColor(new Color(pointerRgb));
+            g.fillRoundRect((size - pw) / 2, topY, pw, botY - topY, 3, 3);
+        }
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage drawKnurledChromeTexture(int w, int h) {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        // High-precision cross-hatched diamond knurling for Mesa/Boogie Dual Rectifier knobs!
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                double d1 = Math.abs(Math.sin((x + y) * Math.PI / 8.0));
+                double d2 = Math.abs(Math.sin((x - y) * Math.PI / 8.0));
+                double facet = Math.min(d1, d2);
+                double shade = 0.28 + 0.72 * Math.pow(facet, 0.65);
+                // Vertical metallic gradient
+                double vGrad = 0.88 + 0.12 * Math.sin(y * Math.PI / h);
+                int v = Math.clamp((int) Math.round(238 * shade * vGrad), 28, 248);
+                img.setRGB(x, y, (v << 16) | (Math.min(255, v + 3) << 8) | Math.min(255, v + 8));
+            }
+        }
+        return img;
+    }
+
+    private static BufferedImage drawFenderNumberedSkirt(int size) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = initG2(img);
+        g.setColor(new Color(18, 20, 24));
+        g.fillRect(0, 0, size, size);
+        double c = size * 0.5;
+        // Subtle glossy skirt specular ring
+        g.setColor(new Color(44, 48, 56));
+        g.setStroke(new BasicStroke(6f));
+        g.drawOval(16, 16, size - 32, size - 32);
+        // Classic white 1..10 numerals around the skirt bevel!
+        g.setColor(new Color(238, 240, 246));
+        g.setFont(derive(fontBold, 16f, Font.BOLD));
+        for (int n = 1; n <= 10; n++) {
+            double deg = 225.0 - (n - 1) * 30.0;
+            double rad = Math.toRadians(deg);
+            double r = size * 0.40;
+            double x = c + Math.cos(rad) * r;
+            double y = c - Math.sin(rad) * r;
+            var oldTx = g.getTransform();
+            g.translate(x, y);
+            g.rotate(Math.toRadians(90.0 - deg));
+            drawCentered(g, Integer.toString(n), 0, 5);
+            g.setTransform(oldTx);
+        }
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage drawRockerTexture(int size, boolean lit) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        double c = size * 0.5;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double dx = (x - c) / c, dy = (y - c) / c;
+                double d = Math.min(1.0, Math.hypot(dx * 0.95, dy * 0.72));
+                int r, g, b;
+                if (lit) {
+                    // Warm glowing internal incandescent bulb core inside ruby rocker!
+                    double glow = Math.pow(1.0 - d, 1.35);
+                    r = Math.clamp((int) Math.round(188 + 67 * glow), 0, 255);
+                    g = Math.clamp((int) Math.round(22 + 130 * glow * glow), 0, 255);
+                    b = Math.clamp((int) Math.round(16 + 48 * glow * glow), 0, 255);
+                } else {
+                    double sheen = Math.pow(1.0 - d, 1.8);
+                    r = Math.clamp((int) Math.round(92 + 54 * sheen), 0, 255);
+                    g = Math.clamp((int) Math.round(12 + 14 * sheen), 0, 255);
+                    b = Math.clamp((int) Math.round(12 + 12 * sheen), 0, 255);
+                }
+                img.setRGB(x, y, (r << 16) | (g << 8) | b);
+            }
+        }
+        return img;
+    }
+
+    private static BufferedImage drawJewelTexture(int size, boolean lit) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        double c = size * 0.5;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double dx = (x - c) / c, dy = (y - c) / c;
+                double dist = Math.min(1.0, Math.hypot(dx, dy));
+                double ang = Math.atan2(dy, dx);
+                // Diamond-cut crystal facet sparkle modulation
+                double facet = 0.85 + 0.15 * Math.cos(ang * 12.0 + dist * 6.0);
+                int r, g, b;
+                if (lit) {
+                    double hot = Math.pow(1.0 - dist, 1.4) * facet;
+                    r = Math.clamp((int) Math.round(195 + 60 * hot), 0, 255);
+                    g = Math.clamp((int) Math.round(28 + 195 * hot * hot), 0, 255);
+                    b = Math.clamp((int) Math.round(18 + 115 * hot * hot * hot), 0, 255);
+                } else {
+                    double gl = Math.pow(1.0 - dist, 1.6) * facet;
+                    r = Math.clamp((int) Math.round(68 + 62 * gl), 0, 255);
+                    g = Math.clamp((int) Math.round(8 + 14 * gl), 0, 255);
+                    b = Math.clamp((int) Math.round(10 + 14 * gl), 0, 255);
+                }
+                img.setRGB(x, y, (r << 16) | (g << 8) | b);
+            }
+        }
+        return img;
+    }
+
+    private static BufferedImage drawLedGlassTexture(int size, int coreRgb, int rimRgb, boolean lit) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        int cr = (coreRgb >> 16) & 255, cg = (coreRgb >> 8) & 255, cb = coreRgb & 255;
+        int rr = (rimRgb >> 16) & 255, rg = (rimRgb >> 8) & 255, rb = rimRgb & 255;
+        double c = size * 0.5;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double dx = (x - c) / c, dy = (y - c) / c;
+                double t = Math.min(1.0, Math.hypot(dx, dy));
+                double spec = Math.exp(-16.0 * (Math.pow(dx + 0.26, 2) + Math.pow(dy + 0.26, 2)));
+                double mix = Math.pow(1.0 - t, lit ? 1.1 : 1.5);
+                int r = Math.clamp((int) Math.round(rr + (cr - rr) * mix + (lit ? 95 : 55) * spec), 0, 255);
+                int g = Math.clamp((int) Math.round(rg + (cg - rg) * mix + (lit ? 95 : 55) * spec), 0, 255);
+                int b = Math.clamp((int) Math.round(rb + (cb - rb) * mix + (lit ? 95 : 55) * spec), 0, 255);
+                img.setRGB(x, y, (r << 16) | (g << 8) | b);
+            }
+        }
+        return img;
     }
 
     private static void box(Geometry mesh, double x0, double y0, double z0, double x1, double y1, double z1, String mat) {
@@ -1269,8 +1893,11 @@ public final class GenerateGuitarAmps {
     private static void writeAmpOutputs(String id, Path mDir, Geometry body, Geometry invExtras,
                                         double guiScale, double guiY) throws IOException {
         String texPrefix = MOD_ID + ":block/amp/" + id + "/";
+        String partsTexPrefix = MOD_ID + ":block/amp/parts/";
         String modelPrefix = MOD_ID + ":models/block/amp/" + id + "/";
         String mtlFile = id + ".mtl";
+        Path tDir = ASSETS.resolve("textures/block/amp/" + id);
+        Path partsTDir = ASSETS.resolve("textures/block/amp/parts");
 
         body.write(mDir.resolve("body.obj"), mtlFile);
         Geometry inv = new Geometry();
@@ -1282,7 +1909,16 @@ public final class GenerateGuitarAmps {
         for (Face f : inv.faces) mats.add(f.material);
         StringBuilder mtl = new StringBuilder();
         for (String m : mats) {
-            mtl.append("newmtl ").append(m).append("\nKd 1.0 1.0 1.0\nmap_Kd ").append(texPrefix).append(m).append("\n\n");
+            if (m.startsWith("parts/")) {
+                String pName = m.substring("parts/".length());
+                Path png = partsTDir.resolve(pName + ".png");
+                if (!Files.exists(png)) throw new IOException("Missing shared part texture for " + id + ": " + png);
+                mtl.append("newmtl ").append(m).append("\nKd 1.0 1.0 1.0\nmap_Kd ").append(partsTexPrefix).append(pName).append("\n\n");
+            } else {
+                Path png = tDir.resolve(m + ".png");
+                if (!Files.exists(png)) throw new IOException("Missing amp texture for " + id + ": " + png);
+                mtl.append("newmtl ").append(m).append("\nKd 1.0 1.0 1.0\nmap_Kd ").append(texPrefix).append(m).append("\n\n");
+            }
         }
         Files.writeString(mDir.resolve(mtlFile), mtl.toString().trim() + "\n", StandardCharsets.US_ASCII);
 
@@ -1380,6 +2016,18 @@ public final class GenerateGuitarAmps {
 
         void extend(Geometry other) { faces.addAll(other.faces); }
 
+        void extendTransformed(Geometry other, double tx, double ty, double tz, double scale) {
+            for (Face f : other.faces) {
+                double[][] pts = new double[f.points.length][3];
+                for (int i = 0; i < f.points.length; i++) {
+                    pts[i][0] = f.points[i][0] * scale + tx;
+                    pts[i][1] = f.points[i][1] * scale + ty;
+                    pts[i][2] = f.points[i][2] * scale + tz;
+                }
+                faces.add(new Face(f.material, pts, f.uvs));
+            }
+        }
+
         void write(Path path, String mtlLib) throws IOException {
             Map<String, Integer> verts = new LinkedHashMap<>();
             Map<String, Integer> uvs = new LinkedHashMap<>();
@@ -1472,6 +2120,10 @@ public final class GenerateGuitarAmps {
 
     private static float mapBackX(double x, double x0, double x1, int w) {
         return (float) ((x1 - x) / (x1 - x0) * w);
+    }
+
+    private static float mapY(double y, double y0, double y1, int h) {
+        return (float) ((y1 - y) / (y1 - y0) * h);
     }
 
     private static void drawCentered(Graphics2D g, String text, float cx, float y) {

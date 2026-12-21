@@ -4,9 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
 import java.util.Random;
 import org.haruyq.createmediasystems.amp.nam.CabinetIrConvolver;
 import org.haruyq.createmediasystems.amp.nam.NamAssetLibrary;
@@ -14,7 +11,6 @@ import org.haruyq.createmediasystems.amp.nam.NamLoader;
 import org.haruyq.createmediasystems.amp.nam.NamModel;
 import org.haruyq.createmediasystems.amp.nam.WavIrLoader;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Verifies the Pure Java 21 Neural Amp Modeler (NAM) engine (WaveNet, LSTM, ConvNet, Linear),
@@ -383,37 +379,6 @@ final class NamEngineTest {
             }
             double rms = Math.sqrt(sumSq / out.length);
             assertTrue(rms > 0.01 && rms < 4.0, "Unexpected IR RMS " + rms + " from " + irKey);
-        }
-    }
-
-    @Test
-    void userAssetImportListsAndLoadsCustomNamAndWav(@TempDir Path tempDir) throws Exception {
-        Path defaultRoot = Path.of("config", "create_media_systems");
-        try {
-            NamAssetLibrary.setConfigRoot(tempDir.resolve("cms_cfg"));
-
-            Path externalNam = tempDir.resolve("custom_tone.nam");
-            Files.writeString(externalNam,
-                    "{\"version\":\"0.5.4\",\"architecture\":\"Linear\",\"sample_rate\":48000,"
-                            + "\"config\":{\"receptive_field\":2,\"bias\":false},\"weights\":[0.8,0.2]}");
-            Path externalWav = tempDir.resolve("custom_cab.wav");
-            Files.write(externalWav, WavIrLoader.encodeWav24(new float[]{0.9f, -0.3f, 0.1f, 0.0f}, 48_000));
-
-            String namKey = NamAssetLibrary.importExternalFile(externalNam);
-            String wavKey = NamAssetLibrary.importExternalFile(externalWav);
-            assertEquals("user:custom_tone.nam", namKey);
-            assertEquals("user:custom_cab.wav", wavKey);
-
-            List<String> nams = NamAssetLibrary.listUserNamModels();
-            List<String> irs = NamAssetLibrary.listUserIrFiles();
-            assertTrue(nams.contains(namKey));
-            assertTrue(irs.contains(wavKey));
-
-            NamAssetLibrary.clearCaches();
-            assertNotNull(NamAssetLibrary.getNam(namKey));
-            assertNotNull(NamAssetLibrary.getIr(wavKey));
-        } finally {
-            NamAssetLibrary.setConfigRoot(defaultRoot);
         }
     }
 

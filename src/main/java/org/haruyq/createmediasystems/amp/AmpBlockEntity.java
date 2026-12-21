@@ -33,7 +33,7 @@ public final class AmpBlockEntity extends BlockEntity implements LiveSource {
         super(AmpFeature.AMP_ENTITY.get(), pos, state);
         ResourceLocation id = state.getBlock() instanceof AmpBlock b ? b.ampId() : AmpRegistry.MARSHALL_JCM800_ID;
         AmpSpec spec = AmpRegistry.get(id);
-        this.ampState = spec != null ? spec.defaultState() : new AmpState(id, new int[0], "", "", false);
+        this.ampState = spec != null ? spec.defaultState() : new AmpState(id, new int[0]);
     }
 
     @Nullable
@@ -73,14 +73,6 @@ public final class AmpBlockEntity extends BlockEntity implements LiveSource {
 
     public void setControl(int index, int value) {
         AmpState next = ampState.withValue(index, value);
-        if (!next.equals(ampState)) {
-            this.ampState = next;
-            sync();
-        }
-    }
-
-    public void setAssets(String customNam, String customIr, boolean cabBypass) {
-        AmpState next = ampState.withCustomNam(customNam).withCustomIr(customIr).withCabBypass(cabBypass);
         if (!next.equals(ampState)) {
             this.ampState = next;
             sync();

@@ -452,7 +452,6 @@ public final class AmpDsp {
         private String activeIrKey = "";
         @Nullable private CabinetIrConvolver convL;
         @Nullable private CabinetIrConvolver convR;
-        private boolean bypassed = false;
         private float[] outL = new float[2048];
         private float[] outR = new float[2048];
 
@@ -462,7 +461,6 @@ public final class AmpDsp {
         }
 
         public void configure(AmpState state) {
-            this.bypassed = state.cabBypass();
             String wantedIr = spec.resolvedIrId(state);
             if (!wantedIr.equals(activeIrKey)) {
                 float[] ir = NamAssetLibrary.getIr(wantedIr);
@@ -475,7 +473,7 @@ public final class AmpDsp {
         }
 
         public void processBlock(float[] left, float[] right, int frames) {
-            if (bypassed || convL == null || convR == null) return;
+            if (convL == null || convR == null) return;
             if (outL.length < frames) {
                 outL = new float[frames];
                 outR = new float[frames];
