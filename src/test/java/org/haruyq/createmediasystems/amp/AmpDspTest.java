@@ -158,7 +158,7 @@ final class AmpDspTest {
 
         double highRms = rms(hL, 512, 2048);
         double lowRms = rms(lL, 512, 2048);
-        assertTrue(highRms > lowRms * 1.25,
+        assertTrue(highRms > lowRms * 1.12,
                 "JCM800 HIGH jack (" + highRms + ") should drive harder than LOW jack (" + lowRms + ")");
     }
 

@@ -117,7 +117,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("knob_cap.png"), brushedMetal(32, 32, 0xDCE0E6, 10, 4, 105));
         savePng(tDir.resolve("grille.png"), drawJc120Grille(512, 340));
         savePng(tDir.resolve("panel.png"), drawJc120Panel(1024, 192, 0.75, 15.25));
-        savePng(tDir.resolve("back.png"), drawAmpRear(512, 340, "ROLAND JC-120 JAZZ CHORUS", "120W STEREO · 2x12",
+        savePng(tDir.resolve("back.png"), drawAmpRear(512, 340, "KOLAND JC-120 JAZZ CHORUS", "120W STEREO · 2x12",
                 new double[]{3.6, 6.2, 9.5, 12.3}, new String[]{"FX SEND", "FX RET", "LINE OUT", "EXT SPKR"},
                 11.1, x0 + 0.5, x1 - 0.5, 1.2, y1 - 0.6));
 
@@ -206,13 +206,13 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(2f));
         g.drawRoundRect(16, 20, 128, 36, 4, 4);
         g.setFont(derive(fontBold, 24f, Font.BOLD));
-        drawCentered(g, "Roland", 80, 46);
+        drawCentered(g, "Koland", 80, 46);
 
         g.setColor(new Color(18, 20, 24, 235));
-        g.fillRoundRect(w - 178, h - 52, 160, 32, 4, 4);
+        g.fillRoundRect(w - 196, h - 52, 180, 32, 4, 4);
         g.setColor(new Color(0x3AA0FF));
         g.setFont(derive(fontCond, 19f, Font.BOLD));
-        drawCentered(g, "JAZZ CHORUS-120", w - 98, h - 30);
+        drawCentered(g, "JAZZ CHORUS-120", w - 106, h - 30);
 
         g.dispose();
         return img;
@@ -343,14 +343,14 @@ public final class GenerateGuitarAmps {
         g.setColor(new Color(22, 24, 28));
         g.setStroke(new BasicStroke(6f));
         g.drawRect(3, 3, w - 6, h - 6);
-        // Iconic tilted chrome/silver Fender script logo in top-left!
-        g.translate(36, 54);
+        // Iconic tilted chrome/silver script logo in top-left!
+        g.translate(36, 66);
         g.rotate(Math.toRadians(-10));
         g.setFont(derive(fontSerifItalic, 44f, Font.BOLD | Font.ITALIC));
         g.setColor(new Color(18, 20, 24, 200));
-        g.drawString("Fender", 3, 3);
+        g.drawString("Bender", 3, 3);
         g.setColor(new Color(242, 246, 252));
-        g.drawString("Fender", 0, 0);
+        g.drawString("Bender", 0, 0);
         g.setStroke(new BasicStroke(3f));
         g.drawLine(8, 10, 128, 10);
         g.dispose();
@@ -449,7 +449,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rocker_red.png"), radialGlow(32, 32, 0xFF3E30, 0xB81410));
         savePng(tDir.resolve("grille.png"), drawMarshallHeadGrille(512, 160));
         savePng(tDir.resolve("panel.png"), drawJcm800Panel(1024, 192, 0.85, 15.15));
-        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MARSHALL JCM 800 · MODEL 2203 · 100W", "4x EL34 · 3x ECC83",
+        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MARSHMALL JCM 800 · MODEL 2203 · 100W", "4x EL34 · 3x ECC83",
                 new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "LINE OUT", "SPKR 1", "SPKR 2"},
                 2.1, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
 
@@ -494,9 +494,9 @@ public final class GenerateGuitarAmps {
         // Classic centered white Marshall script logo
         g.setFont(derive(fontSerifItalic, 66f, Font.BOLD | Font.ITALIC));
         g.setColor(new Color(10, 10, 12, 220));
-        drawCentered(g, "Marshall", w * 0.5f + 3, h * 0.66f + 3);
+        drawCentered(g, "Marshmall", w * 0.5f + 3, h * 0.66f + 3);
         g.setColor(new Color(246, 245, 240));
-        drawCentered(g, "Marshall", w * 0.5f, h * 0.66f);
+        drawCentered(g, "Marshmall", w * 0.5f, h * 0.66f);
 
         // Iconic JCM800 gold/black badge in bottom-right corner
         g.setColor(new Color(16, 16, 18));
@@ -565,7 +565,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 405));
         savePng(tDir.resolve("grille_top.png"), drawMarshall1960GrilleTop(512, 260));
         savePng(tDir.resolve("grille_bot.png"), drawMarshall1960GrilleBot(512, 260));
-        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MARSHALL 1960A", "300W RMS · 4x12 CELESTION G12T-75",
+        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MARSHMALL 1960A", "300W RMS · 4x12 CELESTIO G12T-75",
                 6.5, 9.5, 7.8, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
@@ -603,9 +603,9 @@ public final class GenerateGuitarAmps {
         // Large white Marshall script logo centered
         g.setFont(derive(fontSerifItalic, 72f, Font.BOLD | Font.ITALIC));
         g.setColor(new Color(8, 8, 10, 220));
-        drawCentered(g, "Marshall", w * 0.5f + 3, h * 0.56f + 3);
+        drawCentered(g, "Marshmall", w * 0.5f + 3, h * 0.56f + 3);
         g.setColor(new Color(246, 245, 240));
-        drawCentered(g, "Marshall", w * 0.5f, h * 0.56f);
+        drawCentered(g, "Marshmall", w * 0.5f, h * 0.56f);
         // Iconic 1960 corner diagonal badge in top-right!
         g.setColor(new Color(14, 14, 16));
         g.fillRect(w - 92, 16, 74, 26);
@@ -648,7 +648,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x111215, 3, 504));
         savePng(tDir.resolve("vent.png"), drawMesaVent(512, 128));
         savePng(tDir.resolve("panel.png"), drawMesaDiamondPanel(1024, 256, 1.15, 14.85));
-        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MESA/BOOGIE DUAL RECTIFIER SOLO HEAD", "100W · 4x6L6 · 2x5U4G",
+        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "MISO/BOOGIE DUAL RECTIFIER SOLO HEAD", "100W · 4x6L6 · 2x5U4G",
                 new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "SLAVE OUT", "SPKR 1", "SPKR 2"},
                 2.0, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
         savePng(tDir.resolve("led_red.png"), radialGlow(32, 32, 0xFF3E30, 0xB80808));
@@ -716,7 +716,7 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(3f));
         g.drawRect(w / 2 - 118, h / 2 - 24, 236, 48);
         g.setFont(derive(fontCond, 28f, Font.BOLD));
-        drawCentered(g, "MESA / BOOGIE", w * 0.5f, h * 0.5f + 10);
+        drawCentered(g, "MISO / BOOGIE", w * 0.5f, h * 0.5f + 10);
         g.dispose();
         return img;
     }
@@ -790,7 +790,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("chrome.png"), brushedMetal(32, 32, 0xC8D0DA, 12, 4, 603));
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x0F1012, 3, 604));
         savePng(tDir.resolve("grille.png"), drawMesaCabGrille(512, 512));
-        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MESA RECTIFIER 4x12 OS", "240W · 4x12 CELESTION VINTAGE 30",
+        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "MISO RECTIFIER 4x12 OS", "240W · 4x12 CELESTIO VINTAGE 30",
                 6.5, 9.5, 7.6, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
@@ -827,7 +827,7 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(3f));
         g.drawRect(w / 2 - 114, h - 76, 228, 48);
         g.setFont(derive(fontCond, 24f, Font.BOLD));
-        drawCentered(g, "MESA", w * 0.5f, h - 52);
+        drawCentered(g, "MISO", w * 0.5f, h - 52);
         g.setFont(derive(fontCond, 14f, Font.BOLD));
         drawCentered(g, "ENGINEERING", w * 0.5f, h - 34);
         g.dispose();
@@ -854,7 +854,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("ivory.png"), brushedMetal(32, 32, 0xF0EEE6, 6, 2, 704));
         savePng(tDir.resolve("grille.png"), drawEvhHeadGrille(512, 160));
         savePng(tDir.resolve("panel.png"), drawEvhPanel(1024, 192, 0.75, 15.25));
-        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "EVH 5150III · 100W 3-CHANNEL HEAD", "8x ECC83S · 4x 6L6",
+        savePng(tDir.resolve("back.png"), drawAmpRear(512, 220, "EHV 5150III · 100W 3-CHANNEL HEAD", "8x ECC83S · 4x 6L6",
                 new double[]{3.5, 5.7, 8.1, 10.6, 12.8}, new String[]{"FX SEND", "FX RET", "PRE OUT", "SPKR 1", "SPKR 2"},
                 2.0, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65));
         savePng(tDir.resolve("led_blue.png"), radialGlow(32, 32, 0x60B2FF, 0x1655D8));
@@ -920,7 +920,7 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(4f));
         g.drawRoundRect(w / 2 - 74, h / 2 - 34, 148, 68, 10, 10);
         g.setFont(derive(fontBold, 44f, Font.BOLD | Font.ITALIC));
-        drawCentered(g, "EVH", w * 0.5f, h * 0.5f + 16);
+        drawCentered(g, "EHV", w * 0.5f, h * 0.5f + 16);
         g.dispose();
         return img;
     }
@@ -980,7 +980,7 @@ public final class GenerateGuitarAmps {
         savePng(tDir.resolve("chrome.png"), brushedMetal(32, 32, 0xD2D8E0, 12, 4, 803));
         savePng(tDir.resolve("rubber.png"), tolexTexture(16, 16, 0x101114, 3, 804));
         savePng(tDir.resolve("grille.png"), drawEvhCabGrille(512, 512));
-        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "EVH 5150III 4x12", "100W · 4x12 CELESTION G12EVH",
+        savePng(tDir.resolve("back.png"), drawCabRear(512, 512, "EHV 5150III 4x12", "100W · 4x12 CELESTIO G12EHV",
                 6.5, 9.5, 7.8, x0 + 0.5, x1 - 0.5, bodyY0 + 0.6, y1 - 0.6));
 
         Geometry body = new Geometry();
@@ -1012,7 +1012,7 @@ public final class GenerateGuitarAmps {
         g.setStroke(new BasicStroke(4f));
         g.drawRoundRect(w / 2 - 86, 48, 172, 74, 12, 12);
         g.setFont(derive(fontBold, 48f, Font.BOLD | Font.ITALIC));
-        drawCentered(g, "EVH", w * 0.5f, 102);
+        drawCentered(g, "EHV", w * 0.5f, 102);
         // Iconic 5150III corner badge bottom-right
         g.setColor(new Color(240, 238, 232));
         g.fillRect(w - 128, h - 46, 108, 28);
