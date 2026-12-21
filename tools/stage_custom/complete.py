@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Build the stands, pedals, stool and cymbal finishes for the SBP2F5AZM-DUS."""
+import argparse
 import json
 import math
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
-
-from generate import ASSETS, MESHES, MODELS, NS, TEXTURES, TAU, Mesh, add, field, font, model_json, plate, rod, sub, texture, unit, write_json
+from generate import ASSETS, MESHES, MODELS, NS, TEXTURES, TAU, Mesh, add, field, font, model_json, plate, poly_cap, rod, sub, texture, unit, write_json
 
 DATA = json.loads((MESHES / "cymbal_layout.json").read_text(encoding="utf-8"))
 ID = "stage_custom_birch_sbp2f5azm_dus"
@@ -14,11 +12,13 @@ SHELL_ID = "stage_custom_birch_sbp2f5_dus"
 MTL = "complete.mtl"
 SCRIPT = "complete.py"
 KIT = "SBP2F5AZM-DUS"
-RNG = np.random.default_rng(2078014)
-RADII = (.034, .094, .16, .208, .253, .31, .41, .54, .68, .81, .92, 1.0)
+INVENTORY_RADII = (.034, .18, .28, .60, 1.0)
 
 
 def finish_textures():
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+    rng = np.random.default_rng(2078014)
     size = 384
     u, v = field(size, size)
     xx, zz = u*2-1, v*2-1
@@ -28,11 +28,11 @@ def finish_textures():
     glancing -= 22*np.maximum(0,np.cos(angle-1.05))**6
     hammer = np.zeros_like(r)
     for _ in range(73):
-        a, b = RNG.uniform(-.9,.9,2)
-        spread = RNG.uniform(.014,.044)
-        hammer += RNG.uniform(-5.8,4.8)*np.exp(-((xx-a)**2+(zz-b)**2)/spread**2)
+        a, b = rng.uniform(-.9,.9,2)
+        spread = rng.uniform(.014,.044)
+        hammer += rng.uniform(-5.8,4.8)*np.exp(-((xx-a)**2+(zz-b)**2)/spread**2)
     light = (glancing*np.minimum(r*2,1) + 8*stride + 4*np.sin(TAU*(57*r+.052*np.sin(12*angle)))
-             + 17*np.exp(-((r-.18)/.022)**2) + hammer + RNG.normal(0,1.28,r.shape))
+             + 17*np.exp(-((r-.18)/.022)**2) + hammer + rng.normal(0,1.28,r.shape))
     gold = (204 + light - 9*r, 156 + light*.92 - 7*r, 76 + light*.79 - 6*r)
     atlas = Image.new("RGB",(size*2,size*2))
     labels = (
@@ -54,7 +54,7 @@ def finish_textures():
     # Use a power-of-two atlas for Minecraft's block mipmaps.
     atlas.resize((1024,1024), Image.Resampling.LANCZOS).save(TEXTURES/"cymbal_bronze.png")
     u, v = field(128,256)
-    alum = 74 + 14*np.exp(-((u-.5)/.38)**2) + 3*np.sin(TAU*v*41) + RNG.normal(0,1.7,u.shape)
+    alum = 74 + 14*np.exp(-((u-.5)/.38)**2) + 3*np.sin(TAU*v*41) + rng.normal(0,1.7,u.shape)
     img = Image.fromarray(np.uint8(np.clip(np.dstack((alum,alum+3,alum+7)),0,255)))
     draw = ImageDraw.Draw(img)
     for row in range(25,162,19):
@@ -65,73 +65,110 @@ def finish_textures():
     for name,color,amount in (
         ("felt",(208,196,165),4.0), ("throne",(42,43,45),2.7), ("seat_seam",(65,66,69),2.6)
     ):
-        texture(name, np.array(color)+RNG.normal(0,amount,(64,64,1)))
+        texture(name, np.array(color)+rng.normal(0,amount,(64,64,1)))
 
 
-def tripod(mesh, x, z, spread, angle, collar=.22):
+def tripod(mesh, x, z, spread, angle, collar=.22, inventory=False):
+    leg_n = 4 if inventory else 6
+    foot_n = 5 if inventory else 6
+    brace_n = 4
     for i in range(3):
         theta = math.radians(angle + i*120)
         foot = (x+spread*math.cos(theta),.019,z+spread*math.sin(theta))
         anchor = (x,collar,z)
         axis = unit(sub(anchor,foot))
         rubber = add(foot,(axis[0]*.036,axis[1]*.036,axis[2]*.036))
-        rod(mesh,add(foot,(0,-.009,0)),rubber,.0152,"rubber",.0125,10)
-        rod(mesh,rubber,anchor,.0068,"chrome",.0074,10)
-        brace = tuple(.62*a+.38*b for a,b in zip(foot,anchor))
-        rod(mesh,brace,(x,collar-.085,z),.0038,"chrome",.0042,8)
+        rod(mesh, add(foot,(0,-.009,0)), rubber, .0152, "rubber", .0125, count=foot_n, caps=(True, True))
+        rod(mesh, rubber, anchor, .0068, "chrome", .0074, count=leg_n, caps=(False, False))
+        if not inventory:
+            brace = tuple(.62*a+.38*b for a,b in zip(foot,anchor))
+            rod(mesh, brace, (x,collar-.085,z), .0038, "chrome", .0042, count=brace_n, caps=(False, False))
 
 
-def collar(mesh, x, y, z, radius):
-    rod(mesh,(x,y-.009,z),(x,y+.010,z),radius,"chrome",radius*.93,12)
-    rod(mesh,(x+radius-.002,y,z),(x+radius+.018,y,z),.0045,"chrome",count=8)
-    rod(mesh,(x+radius+.018,y-.007,z),(x+radius+.018,y+.009,z),.0049,"hardware",count=8)
+def collar(mesh, x, y, z, radius, inventory=False):
+    n = 6 if inventory else 8
+    rod(mesh, (x,y-.009,z), (x,y+.010,z), radius, "chrome", radius*.93, count=n, caps=(True, True))
+    if not inventory:
+        rod(mesh, (x+radius-.002,y,z), (x+radius+.018,y,z), .0045, "chrome", count=4, caps=(False, False))
+        rod(mesh, (x+radius+.018,y-.007,z), (x+radius+.018,y+.009,z), .0049, "hardware", count=4, caps=(True, True))
 
 
-def feet_and_stands(mesh, clutch):
+def feet_and_stands(mesh, clutch, inventory=False):
+    thin = 4 if inventory else 6
+    med = 6 if inventory else 8
     for kind, spec in DATA["plates"].items():
         x, z, top = spec["baseX"], spec["baseZ"], spec["mast"]
-        tripod(mesh,x,z,spec["spread"],spec["legAngle"],.227)
-        rod(mesh,(x,.048,z),(x,.438,z),.0136)
-        rod(mesh,(x,.415,z),(x,top-.168,z),.0108)
-        rod(mesh,(x,top-.174,z),(x,top,z),.0084)
+        tripod(mesh, x, z, spec["spread"], spec["legAngle"], .227, inventory=inventory)
+        rod(mesh, (x,.048,z), (x,.438,z), .0136, "chrome", count=med, caps=(True, False))
+        rod(mesh, (x,.415,z), (x,top-.168,z), .0108, "chrome", count=med, caps=(False, False))
+        rod(mesh, (x,top-.174,z), (x,top,z), .0084, "chrome", count=thin, caps=(False, True))
         for y, radius in ((.227,.021),(.418,.017),(top-.17,.0142)):
-            collar(mesh,x,y,z,radius)
-        diskx, disky, diskz = spec["x"],spec["y"],spec["z"]
+            collar(mesh, x, y, z, radius, inventory=inventory)
+        diskx, disky, diskz = spec["x"], spec["y"], spec["z"]
         peak = disky + spec["bowRise"] + spec["bellRise"]
         if kind == "hi_hat":
-            rod(mesh,(x,top-.087,z),(x,peak+.080,z),.0045,"chrome",count=10)
-            rod(mesh,(x,top-.058,z),(x,top-.039,z),.0164,"hardware",.0152)
-            rod(mesh,(x,top-.040,z),(x,top-.034,z),.0202,"rubber")
+            rod(mesh, (x,top-.087,z), (x,peak+.080,z), .0045, "chrome", count=thin, caps=(False, True))
+            rod(mesh, (x,top-.058,z), (x,top-.039,z), .0164, "hardware", .0152, count=med, caps=(True, False))
+            rod(mesh, (x,top-.040,z), (x,top-.034,z), .0202, "rubber", count=med, caps=(False, True))
             # The clutch, felt stack, and upper plate move together on the pull rod.
-            rod(clutch,(x,peak+.002,z),(x,peak+.015,z),.0132,"rubber",.0114)
-            rod(clutch,(x,peak+.014,z),(x,peak+.048,z),.0112,"chrome",.0096)
-            rod(clutch,(x+.009,peak+.035,z),(x+.025,peak+.035,z),.0044,"chrome")
-            rod(clutch,(x+.025,peak+.029,z),(x+.025,peak+.041,z),.0062,"chrome",count=8)
+            rod(clutch, (x,peak+.002,z), (x,peak+.015,z), .0132, "rubber", .0114, count=med, caps=(True, False))
+            rod(clutch, (x,peak+.014,z), (x,peak+.048,z), .0112, "chrome", .0096, count=med, caps=(False, True))
+            if not inventory:
+                rod(clutch, (x+.009,peak+.035,z), (x+.025,peak+.035,z), .0044, "chrome", count=4, caps=(False, False))
+                rod(clutch, (x+.025,peak+.029,z), (x+.025,peak+.041,z), .0062, "chrome", count=6, caps=(True, True))
         else:
             mount = (x,top,z)
             pivot = (diskx,disky-.060,diskz)
             rear = add(mount,tuple((a-b)*.31 for a,b in zip(mount,pivot)))
-            rod(mesh,rear,pivot,.0089,"chrome",.0084)
-            rod(mesh,add(mount,(0,-.025,0)),add(mount,(0,.019,0)),.0193,"chrome",.0172)
-            collar(mesh,x,top+.004,z,.020)
-            rod(mesh,pivot,(diskx,peak+.036,diskz),.0046,"chrome")
-            rod(mesh,(diskx,peak-.017,diskz),(diskx,peak-.003,diskz),.0145,"rubber",.0113)
-            rod(mesh,(diskx,peak+.003,diskz),(diskx,peak+.013,diskz),.0117,"rubber",.0107)
-            rod(mesh,(diskx,peak+.018,diskz),(diskx,peak+.031,diskz),.0076,"chrome",count=8)
-            rod(mesh,(diskx-.013,peak+.024,diskz),(diskx+.013,peak+.024,diskz),.0035,"chrome",count=8)
+            rod(mesh, rear, pivot, .0089, "chrome", .0084, count=thin, caps=(True, True))
+            rod(mesh, add(mount,(0,-.025,0)), add(mount,(0,.019,0)), .0193, "chrome", .0172, count=med, caps=(True, True))
+            collar(mesh, x, top+.004, z, .020, inventory=inventory)
+            rod(mesh, pivot, (diskx,peak+.036,diskz), .0046, "chrome", count=thin, caps=(False, True))
+            if not inventory:
+                rod(mesh, (diskx,peak-.017,diskz), (diskx,peak-.003,diskz), .0145, "rubber", .0113, count=med, caps=(True, True))
+                rod(mesh, (diskx,peak+.003,diskz), (diskx,peak+.013,diskz), .0117, "rubber", .0107, count=med, caps=(True, True))
+                rod(mesh, (diskx,peak+.018,diskz), (diskx,peak+.031,diskz), .0076, "chrome", count=6, caps=(True, True))
+                rod(mesh, (diskx-.013,peak+.024,diskz), (diskx+.013,peak+.024,diskz), .0035, "chrome", count=4, caps=(True, True))
 
 
-def stool(mesh):
+def stool(mesh, inventory=False):
     s = DATA["throne"]
-    x,y,z,r = s["x"],s["y"],s["z"],s["radius"]
-    tripod(mesh,x,z,s["spread"],90,.215)
-    rod(mesh,(x,.085,z),(x,.367,z),.0161)
-    rod(mesh,(x,.345,z),(x,y-.057,z),.0125)
-    collar(mesh,x,.352,z,.0235)
-    rod(mesh,(x,y-.066,z),(x,y-.050,z),r-.009,"rubber",r,40)
-    rod(mesh,(x,y-.050,z),(x,y-.013,z),r,"throne",r,40)
-    rod(mesh,(x,y-.036,z),(x,y-.032,z),r+.0011,"seat_seam",r+.0011,40)
-    rod(mesh,(x,y-.014,z),(x,y,z),r,"throne",r-.019,40)
+    x, y, z, r = s["x"], s["y"], s["z"], s["radius"]
+    med = 6 if inventory else 8
+    tripod(mesh, x, z, s["spread"], 90, .215, inventory=inventory)
+    rod(mesh, (x,.085,z), (x,.367,z), .0161, "chrome", count=med, caps=(True, False))
+    rod(mesh, (x,.345,z), (x,y-.057,z), .0125, "chrome", count=med, caps=(False, False))
+    collar(mesh, x, .352, z, .0235, inventory=inventory)
+
+    # Revolved seat cushion with quad-decomposed outer caps only (no hidden internal cap faces).
+    segs = 16 if inventory else 24
+    if inventory:
+        profile = (
+            (y-.066, r-.009, "rubber"),
+            (y-.050, r, "rubber"),
+            (y-.014, r, "throne"),
+            (y, r-.019, "throne"),
+        )
+    else:
+        profile = (
+            (y-.066, r-.009, "rubber"),
+            (y-.050, r, "rubber"),
+            (y-.036, r, "throne"),
+            (y-.032, r+.0011, "seat_seam"),
+            (y-.014, r, "throne"),
+            (y, r-.019, "throne"),
+        )
+    rings = []
+    for h, rad, _ in profile:
+        rings.append([(x + rad * math.cos(TAU * i / segs), h, z + rad * math.sin(TAU * i / segs)) for i in range(segs)])
+    for idx, (_, _, material) in enumerate(profile[1:]):
+        r0, r1 = rings[idx], rings[idx + 1]
+        for i in range(segs):
+            j = (i + 1) % segs
+            mesh.face(material, (r0[i], r1[i], r1[j], r0[j]),
+                      ((i/segs,.92), (i/segs,.08), ((i+1)/segs,.08), ((i+1)/segs,.92)))
+    poly_cap(mesh, "rubber", rings[0])
+    poly_cap(mesh, "throne", rings[-1][::-1])
 
 
 def footboard(mesh, x, heel_y, heel_z, toe_y, toe_z, heel_half, toe_half):
@@ -145,80 +182,89 @@ def footboard(mesh, x, heel_y, heel_z, toe_y, toe_z, heel_half, toe_half):
         mesh.face("chrome",(top[j],top[i],bottom[i],bottom[j]))
 
 
-def pedals(mesh, kick, hat, beater):
+def pedals(mesh, kick, hat, beater, inventory=False):
+    thin = 4 if inventory else 6
+    med = 5 if inventory else 8
     x, y, z = DATA["kickHinge"]
     toe = .267
-    footboard(kick,x,y+.009,z,.071,toe,.028,.036)
-    plate(mesh,(x-.046,.007,.233),(x+.046,.017,z+.022),"hardware")
-    plate(mesh,(x-.048,.012,z-.041),(x+.048,y+.013,z+.017),"chrome")
+    footboard(kick, x, y+.009, z, .071, toe, .028, .036)
+    plate(mesh, (x-.046,.007,.233), (x+.046,.017,z+.022), "hardware")
+    plate(mesh, (x-.048,.012,z-.041), (x+.048,y+.013,z+.017), "chrome")
     for side in (-1,1):
         a = x+side*.039
-        rod(mesh,(a,.023,.294),(a,.117,.271),.0075,"chrome")
-    ax,ay,az = DATA["beaterAxle"]
-    rod(mesh,(ax-.048,ay,az),(ax+.049,ay,az),.0105,"chrome")
-    rod(mesh,(ax,.056,.268),(ax,ay,.272),.0031,"hardware")
-    for link in range(5):
-        cy = .070+link*.010
-        rod(mesh,(ax-.0042,cy,.270),(ax+.0042,cy,.270),.0018,"chrome",count=6)
-    rod(mesh,(ax+.051,.044,.291),(ax+.051,.120,.272),.0046,"chrome",count=8)
-    rod(beater,(ax,ay,az),(ax,.312,.334),.0047,"chrome")
-    rod(beater,(ax,.310,.314),(ax,.310,.341),.0164,"felt",.0180,16)
-    rod(beater,(ax,.310,.337),(ax,.310,.348),.0132,"hardware",.0113,14)
+        rod(mesh, (a,.023,.294), (a,.117,.271), .0075, "chrome", count=thin, caps=(False, True))
+    ax, ay, az = DATA["beaterAxle"]
+    rod(mesh, (ax-.048,ay,az), (ax+.049,ay,az), .0105, "chrome", count=med, caps=(True, True))
+    rod(mesh, (ax,.056,.268), (ax,ay,.272), .0031, "hardware", count=4, caps=(False, False))
+    if not inventory:
+        for link in range(5):
+            cy = .070+link*.010
+            rod(mesh, (ax-.0042,cy,.270), (ax+.0042,cy,.270), .0018, "chrome", count=4, caps=(False, False))
+        rod(mesh, (ax+.051,.044,.291), (ax+.051,.120,.272), .0046, "chrome", count=4, caps=(True, True))
+    rod(beater, (ax,ay,az), (ax,.312,.334), .0047, "chrome", count=thin, caps=(False, False))
+    rod(beater, (ax,.310,.314), (ax,.310,.341), .0164, "felt", .0180, count=8 if inventory else 10, caps=(True, False))
+    rod(beater, (ax,.310,.337), (ax,.310,.348), .0132, "hardware", .0113, count=6 if inventory else 8, caps=(False, True))
 
-    x,y,z = DATA["hatHinge"]
-    footboard(hat,x,y+.010,z,.078,.427,.0275,.036)
-    plate(mesh,(x-.047,.007,.386),(x+.047,.018,z+.015),"hardware")
-    plate(mesh,(x-.043,.010,z-.034),(x+.043,y+.012,z+.018),"chrome")
-    rod(mesh,(x-.048,.023,.425),(x-.037,.112,.425),.0057)
-    rod(mesh,(x+.048,.023,.425),(x+.037,.112,.425),.0057)
-    rod(mesh,(x,.049,.425),(x,.135,.425),.0081,"hardware",count=10)
-    for link in range(6):
-        yy = .058+link*.009
-        rod(mesh,(x-.0045,yy,.421),(x+.0045,yy,.421),.0019,"chrome",count=6)
+    x, y, z = DATA["hatHinge"]
+    footboard(hat, x, y+.010, z, .078, .427, .0275, .036)
+    plate(mesh, (x-.047,.007,.386), (x+.047,.018,z+.015), "hardware")
+    plate(mesh, (x-.043,.010,z-.034), (x+.043,y+.012,z+.018), "chrome")
+    rod(mesh, (x-.048,.023,.425), (x-.037,.112,.425), .0057, "chrome", count=thin, caps=(False, True))
+    rod(mesh, (x+.048,.023,.425), (x+.037,.112,.425), .0057, "chrome", count=thin, caps=(False, True))
+    rod(mesh, (x,.049,.425), (x,.135,.425), .0081, "hardware", count=med, caps=(False, False))
+    if not inventory:
+        for link in range(6):
+            yy = .058+link*.009
+            rod(mesh, (x-.0045,yy,.421), (x+.0045,yy,.421), .0019, "chrome", count=4, caps=(False, False))
 
 
-def preview_plate(mesh, disk, tile, offset=0, bowl=1):
+def preview_plate(mesh, disk, tile, offset=0, bowl=1, segments=16, radii=INVENTORY_RADII):
     r = disk["diameter"]*.0127
     t = math.radians(disk["tilt"])
 
     def vertex(radius, segment):
-        theta = TAU*segment/56
-        x,z = radius*r*math.cos(theta), radius*r*math.sin(theta)
+        theta = TAU*segment/segments
+        x, z = radius*r*math.cos(theta), radius*r*math.sin(theta)
         bell = math.cos(math.pi/2 * min(radius*r/disk["bellRadius"],1))**2
         y = offset + bowl*(disk["bowRise"]*(1-radius**2)+disk["bellRise"]*bell)
-        world = (disk["x"]+x,disk["y"]+y*math.cos(t)-z*math.sin(t),disk["z"]+y*math.sin(t)+z*math.cos(t))
-        uv = ((tile%2)*.5+.25+x/r*.246,(tile//2)*.5+.25+z/r*.246)
-        return world,uv
+        world = (disk["x"]+x, disk["y"]+y*math.cos(t)-z*math.sin(t), disk["z"]+y*math.sin(t)+z*math.cos(t))
+        uv = ((tile%2)*.5+.25+x/r*.246, (tile//2)*.5+.25+z/r*.246)
+        return world, uv
 
-    for inside,outside in zip(RADII,RADII[1:]):
-        for segment in range(56):
-            points = [vertex(inside,segment+1),vertex(outside,segment+1),vertex(outside,segment),vertex(inside,segment)]
-            coordinates,uv = zip(*points)
-            mesh.face("cymbal_bronze",coordinates,uv)
-            mesh.face("cymbal_bronze",coordinates,uv,reverse=True)
+    for inside, outside in zip(radii, radii[1:]):
+        for segment in range(segments):
+            points = [vertex(inside,segment+1), vertex(outside,segment+1), vertex(outside,segment), vertex(inside,segment)]
+            coordinates, uv = zip(*points)
+            mesh.face("cymbal_bronze", coordinates, uv)
+            mesh.face("cymbal_bronze", coordinates, uv, reverse=True)
 
 
-def main():
-    finish_textures()
+def main(meshes_only=False):
+    if not meshes_only:
+        finish_textures()
     hardware, hat, kick, beater, clutch = Mesh(), Mesh(), Mesh(), Mesh(), Mesh()
-    feet_and_stands(hardware,clutch)
-    stool(hardware)
-    pedals(hardware,kick,hat,beater)
+    feet_and_stands(hardware, clutch, inventory=False)
+    stool(hardware, inventory=False)
+    pedals(hardware, kick, hat, beater, inventory=False)
     parts = {"complete_hardware":hardware, "kick_beater":beater, "kick_footboard":kick, "hat_footboard":hat, "hat_clutch":clutch}
+    for name, mesh in parts.items():
+        mesh.write(MESHES/(name+".obj"), (.5,0,.5), materials=MTL, source=SCRIPT, name=KIT)
+        write_json(MESHES/(name+".json"), model_json(name))
+
     inventory = Mesh()
-    for name,mesh in parts.items():
-        mesh.write(MESHES/(name+".obj"),(.5,0,.5),materials=MTL,source=SCRIPT,name=KIT)
-        write_json(MESHES/(name+".json"),model_json(name))
-        inventory.extend(mesh)
-    for tile,disk in enumerate(DATA["plates"].values()):
-        preview_plate(inventory,disk,tile)
+    feet_and_stands(inventory, inventory, inventory=True)
+    stool(inventory, inventory=True)
+    pedals(inventory, inventory, inventory, inventory, inventory=True)
+    for tile, disk in enumerate(DATA["plates"].values()):
+        preview_plate(inventory, disk, tile)
         if tile == 0:
-            preview_plate(inventory,disk,3,-.00145,-1)
-    material = sorted({name for name,_,_ in inventory.faces})
+            preview_plate(inventory, disk, 3, -.00145, -1)
+    all_meshes = list(parts.values()) + [inventory]
+    material = sorted({name for geom in all_meshes for name, _, _ in geom.faces})
     (MESHES/MTL).write_text("\n\n".join(
         f"newmtl {name}\nKd 1.0 1.0 1.0\nmap_Kd {MODELS+name}" for name in material
-    )+"\n",encoding="ascii")
-    inventory.write(MESHES/"complete_inventory.obj",(.643,.112,.366),.66,materials=MTL,source=SCRIPT,name=KIT)
+    )+"\n", encoding="ascii")
+    inventory.write(MESHES/"complete_inventory.obj", (.643,.112,.366), .66, materials=MTL, source=SCRIPT, name=KIT)
     name = ASSETS/"models/item"/(ID+".json")
     write_json(name,{
         "loader":"neoforge:composite",
@@ -240,4 +286,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--meshes-only", action="store_true", help="Regenerate OBJ/MTL/JSON meshes without rewriting PNG textures.")
+    main(meshes_only=parser.parse_args().meshes_only)
