@@ -97,10 +97,14 @@ public final class CreateMediaSystemsMod {
                 SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM,
                 WearableInstruments.KEYTAR, WearableInstruments.MELODICA));
         instruments.addAll(InstrumentFeature.ITEMS);
-        instruments.addAll(PedalboardFeature.BOARD_ITEMS);
-        instruments.addAll(PedalboardFeature.PEDAL_ITEMS);
-        instruments.addAll(PedalboardFeature.CABLE_ITEMS);
-        instruments.addAll(AmpFeature.CREATIVE_ITEMS);
+        List<Supplier<? extends Item>> effectors = new ArrayList<>();
+        effectors.addAll(PedalboardFeature.PEDAL_ITEMS);
+        effectors.addAll(PedalboardFeature.BOARD_ITEMS);
+        effectors.addAll(AmpFeature.AMP_ITEMS);
+        List<Supplier<? extends Item>> cables = new ArrayList<>();
+        cables.addAll(PedalboardFeature.CABLE_ITEMS);
+        cables.add(AmpFeature.SPEAKER_CABLE);
+        cables.add(HifiFeature.HIFI_CABLE);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
                 PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
                 LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));
@@ -111,6 +115,8 @@ public final class CreateMediaSystemsMod {
                 AudioFeature.CUSTOM_DISC, DiscFeature.CD, DiscFeature.CASSETTE, DiscFeature.DVD, DiscFeature.BLU_RAY));
         sections.put("audio", audio);
         sections.put("instruments", instruments);
+        sections.put("effectors", effectors);
+        sections.put("cables", cables);
         sections.put("soundproof", List.of(
                 SoundproofFeature.DOOR_ITEM, SoundproofFeature.GLASS_DOOR_ITEM, SoundproofFeature.SLIDING_DOOR_ITEM,
                 SoundproofFeature.DOUBLE_DOOR_ITEM, SoundproofFeature.PANEL_ITEM, SoundproofFeature.SHEET));
@@ -127,7 +133,7 @@ public final class CreateMediaSystemsMod {
                 TrainFeature.TRAIN_DISC_READER_ITEM, TrainFeature.TRAIN_DETECTOR_ITEM,
                 TrainFeature.TRAIN_SIGNAL_RECEIVER_ITEM, TrainFeature.ANNOUNCEMENT_SCHEDULE));
         sections.put("tools", List.of(
-                AudioFeature.RANGE_QUILL, HifiFeature.HIFI_CABLE, LightingFeature.LIGHTING_LINK, VideoFeature.REMOTE));
+                AudioFeature.RANGE_QUILL, LightingFeature.LIGHTING_LINK, VideoFeature.REMOTE));
         sections.put("portable", portable);
         return sections;
     }

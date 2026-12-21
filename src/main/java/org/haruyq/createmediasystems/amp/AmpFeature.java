@@ -54,6 +54,12 @@ public final class AmpFeature implements Feature {
     public static final DeferredItem<PedalCableItem> SPEAKER_CABLE = CreateMediaSystems.ITEMS.register("speaker_cable",
             () -> new PedalCableItem(PedalCableItem.Kind.SPEAKER, new Item.Properties().stacksTo(16)));
 
+    public static final List<DeferredItem<AmpItem>> AMP_ITEMS = List.of(
+            ROLAND_JC_120_ITEM, FENDER_TWIN_REVERB_ITEM,
+            MARSHALL_JCM800_ITEM, MARSHALL_1960A_ITEM,
+            MESA_DUAL_RECTIFIER_ITEM, MESA_RECTIFIER_4X12_ITEM,
+            EVH_5150III_ITEM, EVH_5150III_4X12_ITEM);
+
     public static final List<DeferredItem<? extends Item>> CREATIVE_ITEMS = List.of(
             ROLAND_JC_120_ITEM, FENDER_TWIN_REVERB_ITEM,
             MARSHALL_JCM800_ITEM, MARSHALL_1960A_ITEM,
