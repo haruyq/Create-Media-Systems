@@ -2,8 +2,12 @@ package org.haruyq.createmediasystems.pedalboard;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.BoardCable;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.CableKind;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.MountLayer;
@@ -58,5 +62,21 @@ final class PedalStateAndContentsTest {
         assertFalse(PedalSpec.JackKind.AUDIO_IN.compatibleWith(PedalSpec.JackKind.AUDIO_IN));
         assertFalse(PedalSpec.JackKind.AUDIO_OUT.compatibleWith(PedalSpec.JackKind.DC_IN));
         assertFalse(PedalSpec.JackKind.DC_OUT.compatibleWith(PedalSpec.JackKind.AUDIO_IN));
+    }
+
+    @Test
+    void customRecipeSerializersEncodeAndDecodeOverNetworkWithoutIdentityError() {
+        var cableSerializer = new CableColorRecipe.Serializer();
+        CableColorRecipe decodedCable = cableSerializer.codec().codec()
+                .parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), null, null);
+        cableSerializer.streamCodec().encode(buf, decodedCable);
+        assertNotNull(cableSerializer.streamCodec().decode(buf));
+
+        var boardSerializer = new BoardFinishRecipe.Serializer();
+        BoardFinishRecipe decodedBoard = boardSerializer.codec().codec()
+                .parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        boardSerializer.streamCodec().encode(buf, decodedBoard);
+        assertNotNull(boardSerializer.streamCodec().decode(buf));
     }
 }

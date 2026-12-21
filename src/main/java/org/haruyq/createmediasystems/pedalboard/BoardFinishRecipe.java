@@ -58,9 +58,10 @@ public final class BoardFinishRecipe extends CustomRecipe {
     }
 
     public static final class Serializer implements RecipeSerializer<BoardFinishRecipe> {
-        private static final MapCodec<BoardFinishRecipe> CODEC = MapCodec.unit(new BoardFinishRecipe(CraftingBookCategory.MISC));
+        private static final BoardFinishRecipe INSTANCE = new BoardFinishRecipe(CraftingBookCategory.MISC);
+        private static final MapCodec<BoardFinishRecipe> CODEC = MapCodec.unit(INSTANCE);
         private static final StreamCodec<RegistryFriendlyByteBuf, BoardFinishRecipe> STREAM =
-                StreamCodec.unit(new BoardFinishRecipe(CraftingBookCategory.MISC));
+                StreamCodec.of((buf, recipe) -> {}, buf -> INSTANCE);
 
         @Override
         public MapCodec<BoardFinishRecipe> codec() {

@@ -52,9 +52,10 @@ public final class CableColorRecipe extends CustomRecipe {
     }
 
     public static final class Serializer implements RecipeSerializer<CableColorRecipe> {
-        private static final MapCodec<CableColorRecipe> CODEC = MapCodec.unit(new CableColorRecipe(CraftingBookCategory.MISC));
+        private static final CableColorRecipe INSTANCE = new CableColorRecipe(CraftingBookCategory.MISC);
+        private static final MapCodec<CableColorRecipe> CODEC = MapCodec.unit(INSTANCE);
         private static final StreamCodec<RegistryFriendlyByteBuf, CableColorRecipe> STREAM =
-                StreamCodec.unit(new CableColorRecipe(CraftingBookCategory.MISC));
+                StreamCodec.of((buf, recipe) -> {}, buf -> INSTANCE);
 
         @Override
         public MapCodec<CableColorRecipe> codec() {
