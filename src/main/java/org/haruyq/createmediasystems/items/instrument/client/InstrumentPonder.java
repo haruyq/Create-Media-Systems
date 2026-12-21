@@ -61,7 +61,7 @@ public final class InstrumentPonder {
         scene.idle(15);
         Vec3 body = util.vector().of(2.5, 2.2, 3.4);
         scene.overlay().showControls(body, Pointing.DOWN, 60).rightClick().withItem(guitar);
-        say(scene, 110, body, "Hold the Fender Player II Stratocaster with the other hand empty and right-click to play it.");
+        say(scene, 110, body, "Hold the Bender Player II Stratocaster with the other hand empty and right-click to play it.");
         notes(scene, body, 60);
         say(scene, 120, body, "Unplugged, it plays only a quiet acoustic string sound. Plug a Shield Cable (up to 15m) into a pedal, pedalboard, Line Mixer, or Speaker to hear electric output.");
 
@@ -102,7 +102,7 @@ public final class InstrumentPonder {
         Vec3 stage = util.vector().of(2.5, 2.4, 2.3);
 
         scene.overlay().showControls(stage, Pointing.DOWN, 60).rightClick().withItem(flute);
-        say(scene, 120, stage, "Hold the Yamaha YFL-212 Flute or the YTR-2330 Trumpet with the other hand empty and right-click to play it.");
+        say(scene, 120, stage, "Hold the YAHAMA YFL-212 Flute or the YTR-2330 Trumpet with the other hand empty and right-click to play it.");
         hold(scene, player, trumpet);
         scene.overlay().showControls(stage, Pointing.DOWN, 60).withItem(trumpet);
         notes(scene, stage, 60);

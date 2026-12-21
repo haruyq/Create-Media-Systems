@@ -44,7 +44,7 @@ public final class StageCustomPonder {
         scene.idle(20);
         Vec3 kit = util.vector().of(2.5, 2.0, 2.0);
 
-        say(scene, 110, kit, "The Yamaha Stage Custom Birch SBP2F5-DUS is a set of five drums: a kick, two toms, a floor tom and a snare.");
+        say(scene, 110, kit, "The YAHAMA Stage Custom Birch SBP2F5-DUS is a set of five drums: a kick, two toms, a floor tom and a snare.");
         scene.overlay().showControls(kit, Pointing.DOWN, 40).rightClick();
         scene.idle(10);
         notes(scene, kit, 40);
