@@ -1,31 +1,36 @@
 package org.haruyq.createmediasystems.items.instrument;
 
-import java.util.ArrayList;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import org.haruyq.createmediasystems.VideoPlayerGameTests;
+import org.haruyq.createmediasystems.items.power.PowerFeature;
+import org.haruyq.createmediasystems.pedalboard.BoardSize;
+import org.haruyq.createmediasystems.pedalboard.CableColor;
+import org.haruyq.createmediasystems.pedalboard.JackAddress;
+import org.haruyq.createmediasystems.pedalboard.PedalBlockEntity;
+import org.haruyq.createmediasystems.pedalboard.PedalCableItem;
+import org.haruyq.createmediasystems.pedalboard.PedalNetworkData;
+import org.haruyq.createmediasystems.pedalboard.PedalRegistry;
+import org.haruyq.createmediasystems.pedalboard.PedalboardBlock;
+import org.haruyq.createmediasystems.pedalboard.PedalboardBlockEntity;
+import org.haruyq.createmediasystems.pedalboard.PedalboardContents;
+import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
 
 @GameTestHolder(CreateMediaSystems.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -63,140 +68,74 @@ public final class InstrumentGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void guitarPedalsConnectInOrderAndBypassIndependently(GameTestHelper helper) {
+    public static void pedalboardRequiresPowerAndRoutesThroughCablesAndPersistsState(GameTestHelper helper) {
         var level = helper.getLevel();
-        var player = helper.makeMockPlayer(GameType.CREATIVE);
-        var guitar = new ItemStack(InstrumentFeature.CORAL_RED.get());
-        var otherGuitar = new ItemStack(InstrumentFeature.BLACK.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, guitar);
-        var wah = helper.absolutePos(new BlockPos(0, 2, 0));
-        var chorus = helper.absolutePos(new BlockPos(1, 2, 0));
-        var start = Vec3.atCenterOf(wah).add(0, 0, 1);
-        player.setPos(start);
-        level.setBlockAndUpdate(wah, InstrumentFeature.WAH.get().defaultBlockState());
-        level.setBlockAndUpdate(chorus, InstrumentFeature.CHORUS.get().defaultBlockState());
-        var wahHit = new BlockHitResult(Vec3.atCenterOf(wah), Direction.UP, wah, false);
-        var chorusHit = new BlockHitResult(Vec3.atCenterOf(chorus), Direction.UP, chorus, false);
-        for (var hit : List.of(wahHit, chorusHit)) {
-            var context = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(guitar.useOn(context).consumesAction(), "Right click didn't connect a pedal");
-        }
-        var patch = GuitarPatch.get(guitar);
-        helper.assertTrue(patch.links().stream().map(GuitarPatch.Link::effect).toList().equals(List.of(AutoEffect.WAH, AutoEffect.CHORUS)),
-                "The chain did not keep connection order");
-        helper.assertTrue(GuitarPatch.get(otherGuitar).links().isEmpty(), "The pedals leaked to a second guitar");
-        var restored = ItemStack.parse(level.registryAccess(), guitar.save(level.registryAccess())).orElseThrow();
-        helper.assertTrue(GuitarPatch.get(restored).equals(patch), "The chain wasn't saved on the guitar");
-        helper.assertTrue(amounts(patch, player).equals(List.of(2, 2)), "The pedals aren't active at their default setting");
+        var root = helper.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlockAndUpdate(root, PedalboardFeature.BOARD_MEDIUM.get().defaultBlockState()
+                .setValue(PedalboardBlock.FACING, Direction.SOUTH));
+        var board = (PedalboardBlockEntity) level.getBlockEntity(root);
+        helper.assertTrue(board != null, "Pedalboard BlockEntity missing");
 
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        level.getBlockState(wah).useWithoutItem(level, player, wahHit);
-        helper.assertTrue(amounts(patch, player).equals(List.of(0, 2)), "Bypass affected the wrong pedal");
-        player.setShiftKeyDown(true);
-        level.getBlockState(chorus).useWithoutItem(level, player, chorusHit);
-        player.setShiftKeyDown(false);
-        helper.assertTrue(amounts(patch, player).equals(List.of(0, 3)), "The knob change didn't reach the chain");
+        int mt2Id = board.mountPedal(PedalRegistry.get(PedalRegistry.METAL_ZONE_ID).defaultState(), 18.0f, 9.0f, 15f, false);
+        int chorusId = board.mountPedal(PedalRegistry.get(PedalRegistry.CHORUS_ID).defaultState(), 10.0f, 9.0f, 0f, false);
+        int psuId = board.mountPedal(PedalRegistry.get(PedalRegistry.POWER_SUPPLY_ID).defaultState(), 16.0f, 4.0f, 0f, true);
+        helper.assertTrue(mt2Id > 0 && chorusId > 0 && psuId > 0, "Failed to mount angled pedals and under-mounted PSU");
+        helper.assertTrue(!board.isUnitPowered(mt2Id), "Board pedal must be unpowered without DC cable");
 
-        player.setPos(start.add(16, 0, 0));
-        helper.assertTrue(amounts(patch, player).equals(List.of(0, 0)), "An out-of-range pedal stayed active");
-        player.setPos(start);
-        level.setBlockAndUpdate(wah, InstrumentFeature.COMPRESSOR.get().defaultBlockState());
-        level.setBlockAndUpdate(chorus, Blocks.AIR.defaultBlockState());
-        helper.assertTrue(amounts(patch, player).equals(List.of(0, 0)), "A broken or replaced pedal stayed active");
-        player.setItemInHand(InteractionHand.MAIN_HAND, guitar);
-        player.setShiftKeyDown(true);
-        guitar.getItem().use(level, player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(GuitarPatch.get(guitar).links().isEmpty(), "Clearing did not remove unavailable links");
-        helper.succeed();
-    }
+        helper.assertTrue(board.connectInternal(PedalboardContents.CableKind.PATCH, CableColor.TWEED,
+                mt2Id, "out", chorusId, "in", List.of(new PedalboardContents.Waypoint(14.0f, 6.0f, true))),
+                "Failed to route under-board patch cable");
+        helper.assertTrue(board.connectInternal(PedalboardContents.CableKind.DC, CableColor.BLACK,
+                psuId, "dc_1", mt2Id, "dc", List.of()), "Failed to route DC to MT-2");
+        helper.assertTrue(board.connectInternal(PedalboardContents.CableKind.DC, CableColor.BLACK,
+                psuId, "dc_2", chorusId, "dc", List.of()), "Failed to route DC to Chorus");
+        helper.assertTrue(board.isUnitPowered(mt2Id) && board.isUnitPowered(chorusId), "DC cables should power mounted pedals");
 
-    private static List<Integer> amounts(GuitarPatch patch, net.minecraft.world.entity.player.Player player) {
-        return patch.settings(player).stream().map(GuitarPatch.Setting::amount).toList();
-    }
+        // Verify Power Supply recipe uses BatteryItem
+        var psuGrid = List.of(
+                AllItems.IRON_SHEET.get(), AllItems.IRON_SHEET.get(), AllItems.IRON_SHEET.get(),
+                Items.COPPER_INGOT, PowerFeature.BATTERY.get(), Items.COPPER_INGOT,
+                Items.REDSTONE, Items.REDSTONE, Items.REDSTONE);
+        var psuInput = CraftingInput.of(3, 3, psuGrid.stream().map(Item::getDefaultInstance).toList());
+        var psuRecipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, psuInput, level).orElseThrow();
+        helper.assertTrue(psuRecipe.value().assemble(psuInput, level.registryAccess()).is(PedalboardFeature.POWER_SUPPLY_ITEM.get()),
+                "Power supply recipe should craft with BatteryItem");
 
-    @GameTest(template = "empty")
-    public static void driveAndDistortionFollowTheSavedGuitarToItsNextSession(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var packets = new ArrayList<CustomPacketPayload>();
-        var player = VideoPlayerGameTests.listener(level, helper.absolutePos(new BlockPos(1, 2, 1)), packets);
-        try {
-            var guitar = new ItemStack(InstrumentFeature.BLACK.get());
-            int session = playGuitar(player, guitar, packets);
-            WearableInstruments.input(player, session, InstrumentState.control(InstrumentState.AMP, 127));
-            WearableInstruments.input(player, session, InstrumentState.control(InstrumentState.DRIVE, 101));
-            WearableInstruments.input(player, session, WearablePackets.CLOSE);
-            var saved = ItemStack.parse(level.registryAccess(), guitar.save(level.registryAccess())).orElseThrow();
-            helper.assertTrue(new GuitarAmp(true, 101).equals(saved.get(InstrumentFeature.GUITAR_AMP.get())), "Lost saved amp");
-
-            session = playGuitar(player, saved, packets);
-            WearableInstruments.input(player, session, InstrumentState.control(InstrumentState.DRIVE, 33));
-            helper.assertTrue(new GuitarAmp(true, 33).equals(saved.get(InstrumentFeature.GUITAR_AMP.get())), "Lost distortion on reopening");
-            var other = new ItemStack(InstrumentFeature.BLACK.get());
-            session = playGuitar(player, other, packets);
-            WearableInstruments.input(player, session, InstrumentState.control(InstrumentState.DRIVE, 33));
-            helper.assertTrue(new GuitarAmp(false, 33).equals(other.get(InstrumentFeature.GUITAR_AMP.get())), "Mode leaked to a second guitar");
-        } finally {
-            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
-        }
+        // Verify whole-board snapshot persistence
+        var saved = board.snapshot();
+        var restored = new PedalboardBlockEntity(root, level.getBlockState(root));
+        restored.loadContents(saved);
+        helper.assertTrue(restored.pedals().size() == 3 && restored.cables().size() == 3, "Board contents did not round-trip");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void metalZoneKnobsSaveAndControlThePatchedGuitar(GameTestHelper helper) {
+    public static void floorMetalZoneKnobsAndBypassWorkStandalone(GameTestHelper helper) {
         var level = helper.getLevel();
         var grid = List.of(Items.COMPARATOR, Items.COMPARATOR, Items.COMPARATOR, Items.LEVER, Items.REDSTONE,
                 Items.LEVER, Items.AIR, AllBlocks.COPPER_CASING.asItem(), Items.AIR);
         var input = CraftingInput.of(3, 3, grid.stream().map(Item::getDefaultInstance).toList());
         var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
-        helper.assertTrue(recipe.value().assemble(input, level.registryAccess()).is(InstrumentFeature.METAL_ZONE.asItem()),
+        helper.assertTrue(recipe.value().assemble(input, level.registryAccess()).is(PedalboardFeature.METAL_ZONE_ITEM.get()),
                 "The Metal Zone recipe should craft a placeable pedal");
+
         var pos = helper.absolutePos(new BlockPos(0, 2, 0));
         var switchHit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         var player = helper.makeMockPlayer(GameType.CREATIVE);
-        var near = Vec3.atCenterOf(pos).add(0, 0, 1);
-        player.setPos(near);
-        level.setBlockAndUpdate(pos, InstrumentFeature.METAL_ZONE.get().defaultBlockState());
-        var pedal = (MetalZoneBlock.Entity) level.getBlockEntity(pos);
-        var expected = MetalZoneSettings.DEFAULT;
-        for (var knob : MetalZoneBlock.Knob.values()) {
-            int value = 12 + knob.ordinal() * 13;
-            new MetalZoneBlock.SetKnob(pos, knob.ordinal(), value).apply(player);
-            expected = expected.with(knob, value);
-        }
-        helper.assertTrue(pedal.settings().equals(expected), "The six controls did not change independently");
-        new MetalZoneBlock.SetKnob(pos, 77, 40).apply(player);
-        new MetalZoneBlock.SetKnob(pos, MetalZoneBlock.Knob.LEVEL.ordinal(), -1).apply(player);
-        player.setPos(near.add(16, 0, 0));
-        new MetalZoneBlock.SetKnob(pos, MetalZoneBlock.Knob.LEVEL.ordinal(), 80).apply(player);
-        helper.assertTrue(pedal.settings().equals(expected), "An invalid or out-of-range knob turn was accepted");
-        player.setPos(near);
+        level.setBlockAndUpdate(pos, PedalboardFeature.METAL_ZONE.get().defaultBlockState());
+        var pedal = (PedalBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(pedal != null, "Floor pedal BlockEntity missing");
+        pedal.setControl(5, 88);
+        helper.assertTrue(pedal.pedalState().value(5) == 88, "Knob value did not update");
 
-        var restored = new MetalZoneBlock.Entity(pos, level.getBlockState(pos));
-        restored.loadWithComponents(pedal.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
-        helper.assertTrue(restored.settings().equals(expected), "The knob positions were not saved");
-
-        var guitar = new ItemStack(InstrumentFeature.POLAR_WHITE.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, guitar);
-        helper.assertTrue(guitar.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, switchHit)).consumesAction(),
-                "Connecting the Metal Zone failed");
-        var patch = GuitarPatch.get(guitar);
-        var setting = patch.settings(player).getFirst();
-        helper.assertTrue(setting.link().effect() == AutoEffect.METAL_ZONE && setting.amount() == 1
-                && setting.metalZone().equals(expected), "The guitar did not receive the pedal's active EQ");
+        // Floor pedal is powered standalone without DC cables
+        var rig = PedalNetworkData.get(level).snapshot().resolveFrom(level, JackAddress.floor(pos, "in"), List.of());
+        helper.assertTrue(rig.chain().size() == 1 && rig.chain().getFirst().powered(), "Floor pedal must be powered standalone");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.getBlockState(pos).useWithoutItem(level, player, switchHit);
-        setting = patch.settings(player).getFirst();
-        helper.assertTrue(setting.amount() == 0 && setting.metalZone().equals(expected),
-                "The footswitch bypassed the wrong device or reset its settings");
+        helper.assertTrue(!pedal.pedalState().enabled() && pedal.pedalState().value(5) == 88,
+                "Footswitch should bypass while keeping knob settings");
         helper.succeed();
-    }
-
-    private static int playGuitar(ServerPlayer player, ItemStack guitar, List<CustomPacketPayload> packets) {
-        packets.clear();
-        player.setItemInHand(InteractionHand.MAIN_HAND, guitar);
-        guitar.use(player.level(), player, InteractionHand.MAIN_HAND);
-        return packets.stream().filter(WearablePackets.Open.class::isInstance).map(WearablePackets.Open.class::cast)
-                .findFirst().orElseThrow().session();
     }
 }

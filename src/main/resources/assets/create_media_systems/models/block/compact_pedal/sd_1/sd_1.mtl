@@ -1,0 +1,63 @@
+newmtl black
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/black
+
+newmtl cap
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/cap
+
+newmtl cap_edge
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/cap_edge
+
+newmtl cast
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/cast
+
+newmtl controls
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/controls
+
+newmtl knob_top
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/knob_top
+
+newmtl lens_dark
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/lens_dark
+
+newmtl lens_dark_edge
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/lens_dark_edge
+
+newmtl lens_on
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/lens_on
+
+newmtl lens_on_edge
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/lens_on_edge
+
+newmtl pointer
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/pointer
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/rubber
+
+newmtl seam
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/seam
+
+newmtl steel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/steel
+
+newmtl tread
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/tread
+
+newmtl washer
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/compact_pedal/sd_1/washer

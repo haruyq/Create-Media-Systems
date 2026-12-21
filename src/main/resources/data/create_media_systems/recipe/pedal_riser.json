@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "III"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:black_carpet"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "create_media_systems:pedal_riser",
+    "count": 2
+  }
+}

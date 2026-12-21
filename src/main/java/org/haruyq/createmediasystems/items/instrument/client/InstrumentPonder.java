@@ -6,16 +6,10 @@ import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.haruyq.createmediasystems.items.instrument.GuitarPedalBlock;
-import org.haruyq.createmediasystems.items.instrument.InstrumentFeature;
-import org.haruyq.createmediasystems.items.instrument.MetalZoneBlock;
-
 import com.simibubi.create.Create;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.element.ElementLink;
@@ -30,10 +24,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.haruyq.createmediasystems.items.instrument.InstrumentFeature;
+import org.haruyq.createmediasystems.pedalboard.PedalBlock;
+import org.haruyq.createmediasystems.pedalboard.PedalBlockEntity;
+import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
 
-/** The Ponder scenes of the two-handed instruments: the Stratocaster with its pedals, and the flute and trumpet. */
+/** The Ponder scenes of the two-handed instruments: the Stratocaster with physical shield cables, and flute & trumpet. */
 public final class InstrumentPonder {
     private InstrumentPonder() {
     }
@@ -42,21 +39,22 @@ public final class InstrumentPonder {
         List<ResourceLocation> guitar = new ArrayList<>();
         for (var item : List.of(InstrumentFeature.CORAL_RED, InstrumentFeature.POLAR_WHITE, InstrumentFeature.SUNBURST,
                 InstrumentFeature.BLACK)) guitar.add(item.getId());
-        InstrumentFeature.PEDALS.forEach(pedal -> guitar.add(pedal.getId()));
         helper.forComponents(guitar).addStoryBoard(Create.asResource("redstone_link"), InstrumentPonder::guitar);
         helper.forComponents(InstrumentFeature.FLUTE.getId(), InstrumentFeature.TRUMPET.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), InstrumentPonder::wind);
     }
 
     private static void guitar(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "stratocaster", "The Electric Guitar and Its Pedals");
+        CreateSceneBuilder scene = plate(builder, "stratocaster", "The Electric Guitar and Shield Cables");
+        scene.scaleSceneView(1.25f);
+        scene.setSceneOffsetY(-0.2f);
         ItemStack guitar = new ItemStack(InstrumentFeature.CORAL_RED.get());
         BlockPos wah = util.grid().at(1, 1, 2);
         BlockPos chorus = util.grid().at(2, 1, 2);
         BlockPos metalZone = util.grid().at(3, 1, 2);
-        pedal(scene, wah, InstrumentFeature.WAH.get());
-        pedal(scene, chorus, InstrumentFeature.CHORUS.get());
-        pedal(scene, metalZone, InstrumentFeature.METAL_ZONE.get());
+        pedal(scene, wah, PedalboardFeature.WAH.get());
+        pedal(scene, chorus, PedalboardFeature.CHORUS.get());
+        pedal(scene, metalZone, PedalboardFeature.METAL_ZONE.get());
 
         ElementLink<EntityElement> player = holder(scene, util.vector().of(2.5, 1, 3.6), 180, guitar,
                 new Rotations(-30, 0, 0), new Rotations(-20, 0, 0));
@@ -65,23 +63,13 @@ public final class InstrumentPonder {
         scene.overlay().showControls(body, Pointing.DOWN, 60).rightClick().withItem(guitar);
         say(scene, 110, body, "Hold the Fender Player II Stratocaster with the other hand empty and right-click to play it.");
         notes(scene, body, 60);
-        say(scene, 130, body, "In its screen, the lower row of keys from Z and the upper row from Q play notes, and the left and right arrow keys change the octave. A MIDI keyboard plugged into the computer plays it too.");
-        say(scene, 110, body, "The screen also sets the pickup, volume, tone and amp drive, and can take a real guitar from an audio input.");
+        say(scene, 120, body, "Unplugged, it plays only a quiet acoustic string sound. Plug a Shield Cable (up to 15m) into a pedal, pedalboard, Line Mixer, or Speaker to hear electric output.");
 
         scene.world().showSection(util.select().fromTo(wah, metalZone), Direction.DOWN);
         scene.idle(15);
         Vec3 pedals = util.vector().topOf(chorus);
-        hold(scene, player, ItemStack.EMPTY);
-        scene.overlay().showControls(pedals, Pointing.DOWN, 60).rightClick().withItem(guitar);
-        for (BlockPos pedal : List.of(wah, chorus, metalZone)) {
-            scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, pedal, new AABB(pedal), 120);
-            scene.idle(5);
-        }
-        say(scene, 130, pedals, PonderPalette.GREEN, "Right-click a pedal with the guitar to link it, up to 4 pedals. Right-clicking a linked pedal again unlinks it.");
-        hold(scene, player, guitar);
-        say(scene, 110, pedals, "Linked pedals change the sound only while the player is within 12 blocks of them.");
-        scene.overlay().showControls(body, Pointing.DOWN, 50).rightClick().whileSneaking().withItem(guitar);
-        say(scene, 90, body, "Sneak and right-click with the guitar in the air to clear all of its links.");
+        scene.overlay().showControls(pedals, Pointing.DOWN, 60).rightClick().withItem(new ItemStack(PedalboardFeature.SHIELD_CABLE.get()));
+        say(scene, 130, pedals, PonderPalette.GREEN, "Connect pedals with Patch Cables and link your guitar via Shield Cable. Stowing the guitar leaves the plug waiting on the floor for quick reconnection.");
 
         Vec3 wahTop = util.vector().topOf(wah);
         scene.overlay().showControls(wahTop, Pointing.DOWN, 40).rightClick();
@@ -89,22 +77,19 @@ public final class InstrumentPonder {
         scene.world().modifyBlock(wah, state -> state.setValue(BlockStateProperties.LIT, false), false);
         say(scene, 100, wahTop, "Right-click a pedal with an empty hand to bypass it, and again to turn it back on.");
         scene.world().modifyBlock(wah, state -> state.setValue(BlockStateProperties.LIT, true), false);
-        scene.overlay().showControls(util.vector().topOf(chorus), Pointing.DOWN, 40).rightClick().whileSneaking();
-        say(scene, 100, util.vector().topOf(chorus), "Sneak and right-click an auto pedal to step its depth from 1 to 3.");
 
         Vec3 knobs = util.vector().topOf(metalZone).add(0, -0.6, 0);
         scene.overlay().showControls(knobs, Pointing.DOWN, 60).rightClick();
         for (int position = 55; position <= 95; position += 5) {
             int at = position;
-            scene.world().modifyBlockEntity(metalZone, MetalZoneBlock.Entity.class,
-                    entity -> entity.turn(MetalZoneBlock.Knob.DIST, at));
+            scene.world().modifyBlockEntity(metalZone, PedalBlockEntity.class, entity -> entity.setControl(5, at));
             scene.idle(3);
         }
-        say(scene, 130, knobs, "To turn a knob of the BOSS MT-2 Metal Zone, point at it with an empty hand, hold right-click and turn your view. Sneak while grabbing a double knob to turn its outer ring.");
+        say(scene, 130, knobs, "Point at any pedal knob with an empty hand, hold right-click and turn your view to dial it in. Sneak while grabbing a double knob to turn its outer ring.");
     }
 
     private static void pedal(CreateSceneBuilder scene, BlockPos at, Block pedal) {
-        scene.world().setBlock(at, pedal.defaultBlockState().setValue(GuitarPedalBlock.FACING, Direction.SOUTH), false);
+        scene.world().setBlock(at, pedal.defaultBlockState().setValue(PedalBlock.FACING, Direction.SOUTH), false);
     }
 
     private static void wind(SceneBuilder builder, SceneBuildingUtil util) {

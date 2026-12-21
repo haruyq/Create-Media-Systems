@@ -4,168 +4,248 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client.KeyboardAudio;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.synth.SoundFont;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.synth.Synth;
-import org.haruyq.createmediasystems.items.instrument.GuitarAmp;
 import org.haruyq.createmediasystems.items.instrument.GuitarFrame;
-import org.haruyq.createmediasystems.items.instrument.GuitarPatch;
-import org.haruyq.createmediasystems.items.instrument.InstrumentItem;
 import org.haruyq.createmediasystems.items.instrument.InstrumentState;
-import org.haruyq.createmediasystems.items.instrument.WearableInstruments.Kind;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.player.Player;
+import org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.ResolvedRig;
+import org.haruyq.createmediasystems.pedalboard.client.PedalClientState;
+import org.haruyq.createmediasystems.pedalboard.dsp.BiquadFilter;
+import org.haruyq.createmediasystems.pedalboard.dsp.PedalChainDsp;
+import org.haruyq.createmediasystems.playback.Pcm;
 
+/**
+ * Faithful Stratocaster sound model:
+ * 1) Quiet unplugged acoustic string sound always heard softly right at the player's guitar.
+ * 2) Clean pickup signal routed through the resolved physical pedalboard/floor-pedal graph
+ *    ({@link PedalChainDsp}) and heard ONLY through connected speakers/mixers/amps.
+ */
 final class GuitarSound {
-    /** Both sides of the synth mixed, at the level the presets had on the electronic piano's synth. */
-    static final float LEVEL = .5f * .63f;
+    /** Clean pickup level into the pedal chain (gives realistic single-coil headroom into stompboxes). */
+    static final float LEVEL = .5f * .85f;
+    private static final int CLEAN_GUITAR_PROGRAM = 27;
+
     private final Supplier<SoundFont> bank;
-    private final InstrumentVoices strings = new InstrumentVoices();
-    private Synth synth;
-    private float[] left = new float[0], right = new float[0];
-    private final ArrayDeque<short[]> line = new ArrayDeque<>();
-    private final PedalRack inputPedals = new PedalRack(List.of()), samplePedals = new PedalRack(List.of());
-    private volatile List<GuitarPatch.Setting> pedals = List.of();
-    private volatile GuitarAmp amp = GuitarAmp.DEFAULT;
+
+    // Independent acoustic voice (runs on the player's OpenAL emitter thread with zero drift/lock contention).
+    private final InstrumentVoices acousticStrings = new InstrumentVoices();
+    private Synth acousticSynth;
+    private float[] acL = new float[0], acR = new float[0], acIn = new float[0];
+    private final ArrayDeque<short[]> acousticLine = new ArrayDeque<>();
+    private int acousticOffset;
+    private boolean acousticPrimed;
+    private final BiquadFilter acousticHp = BiquadFilter.highPass(420, Pcm.RATE);
+    private final BiquadFilter acousticTwang = new BiquadFilter();
+
+    // Independent electric pickup voice (runs on the speaker/SpatialAudio thread, through PedalChainDsp).
+    private final InstrumentVoices electricStrings = new InstrumentVoices();
+    private Synth electricSynth;
+    private float[] elL = new float[0], elR = new float[0], elIn = new float[0];
+    private final ArrayDeque<short[]> electricLine = new ArrayDeque<>();
+    private int electricOffset;
+    private boolean electricPrimed;
+    private final PedalChainDsp pedalChain = new PedalChainDsp();
+    private final double[] stereoWork = new double[2];
+    private double electricShade, electricLow, electricVolume = 1, dc;
+
+    private volatile ResolvedRig rig = ResolvedRig.DISCONNECTED;
     private volatile int lineVolume = 127, brightness = 78;
-    private int offset;
-    private boolean primed;
-    private double dc, bass, speaker, rolloff, cabinetDc, previousPreamp;
-    private double gain = 6, trim = .72, hardMix;
-    private double sampleDrive, sampleShade, sampleLow, sampleVolume = 1;
-    private float[] inputBuffer = new float[0];
 
-    GuitarSound() { this(() -> KeyboardAudio.bank(Minecraft.getInstance())); }
+    GuitarSound() {
+        this(() -> KeyboardAudio.bank(Minecraft.getInstance()));
+    }
 
-    /** Plays the presets of {@code bank}, which is null while it loads. */
-    GuitarSound(Supplier<SoundFont> bank) { this.bank = bank; }
+    GuitarSound(Supplier<SoundFont> bank) {
+        this.bank = bank;
+        acousticTwang.setPeak(2_650, 1.5, 5.5, Pcm.RATE);
+    }
 
     void update(InstrumentState state, int message, long now) {
-        amp = state.amp();
         lineVolume = state.volume();
         brightness = state.brightness();
-        strings.update(state, message, now);
-    }
-
-    void pedals(Player player) {
-        var stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof InstrumentItem item && item.kind == Kind.STRATOCASTER)) stack = player.getOffhandItem();
-        var links = GuitarPatch.get(stack);
-        pedals = links.links().isEmpty() ? List.of() : links.settings(player);
-    }
-
-    synchronized void offer(short[] block, boolean local) {
-        if (block.length == 0) { line.clear(); offset = 0; primed = false; return; }
-        // Bound latency when rendering stalls. Never play a backlog of old picking after the game resumes.
-        while (line.size() >= (local ? 4 : 8)) { line.removeFirst(); offset = 0; }
-        line.add(block);
-        if (local || line.size() >= 3) primed = true;
-    }
-
-    private synchronized void mixInput(float[] signal, int frames) {
-        if (!primed) return;
-        int at = 0;
-        double gain = lineVolume/(127.0*32768);
-        while (at < frames && !line.isEmpty()) {
-            short[] block = line.getFirst();
-            int take = Math.min(frames-at, GuitarFrame.SAMPLES-offset);
-            for (int i = 0; i < take; i++) signal[at++] += (float)(block[offset++]*gain);
-            if (offset == block.length) { line.removeFirst(); offset = 0; }
+        acousticStrings.update(state, message, now);
+        electricStrings.update(state, message, now);
+        // Feed live chromatic tuner pedals whenever a powered tuner is in the signal path.
+        ResolvedRig current = rig;
+        if (!current.activeTuners().isEmpty() && state.sounding()) {
+            int note = state.lastNote();
+            if (note >= state.kind.first && note <= state.kind.last()) {
+                float bendCents = (state.bend() - InstrumentState.CENTER_BEND) * (200f / 8192f);
+                int shifted = note + Math.round(bendCents / 100f);
+                float remCents = bendCents - Math.round(bendCents / 100f) * 100f;
+                PedalClientState.reportTunerPitch(current.activeTuners(), shifted, remCents);
+            }
         }
-        if (at < frames) primed = false;
     }
 
-    /** Renders {@code frames}, whole synth blocks, into {@code signal}. The audio thread. */
-    void render(float[] signal, int frames) {
-        renderStrings(signal, frames);
-        if (inputBuffer.length < frames) inputBuffer = new float[frames];
-        else Arrays.fill(inputBuffer, 0, frames, 0);
-        mixInput(inputBuffer, frames);
-        var chain = pedals;
-        inputPedals.configure(chain);
-        samplePedals.configure(chain);
-        GuitarAmp settings = amp;
-        double amount = settings.drive() / 127.0;
-        // Both centre MIDI values are displayed as 50% on the guitar.
-        double targetDrive = (settings.drive() - Math.clamp(settings.drive(), 63, 64)) / 63.0;
+    void refreshRig(Player player) {
+        rig = PedalClientState.resolveForPlayer(player.level(), player.getUUID());
+    }
+
+    void setRigForTest(ResolvedRig next) {
+        rig = next;
+    }
+
+    ResolvedRig rig() {
+        return rig;
+    }
+
+    void offer(short[] block, boolean local) {
+        offerTo(acousticLine, block, local, true);
+        offerTo(electricLine, block, local, false);
+    }
+
+    private synchronized void offerTo(ArrayDeque<short[]> queue, short[] block, boolean local, boolean acoustic) {
+        if (block.length == 0) {
+            queue.clear();
+            if (acoustic) {
+                acousticOffset = 0;
+                acousticPrimed = false;
+            } else {
+                electricOffset = 0;
+                electricPrimed = false;
+            }
+            return;
+        }
+        while (queue.size() >= (local ? 4 : 8)) {
+            queue.removeFirst();
+            if (acoustic) acousticOffset = 0;
+            else electricOffset = 0;
+        }
+        queue.add(block);
+        if (local || queue.size() >= 3) {
+            if (acoustic) acousticPrimed = true;
+            else electricPrimed = true;
+        }
+    }
+
+    private synchronized void mixInputAcoustic(float[] signal, int frames) {
+        if (!acousticPrimed) return;
+        int at = 0;
+        double gain = 1.0 / 32768.0;
+        while (at < frames && !acousticLine.isEmpty()) {
+            short[] block = acousticLine.getFirst();
+            int take = Math.min(frames - at, GuitarFrame.SAMPLES - acousticOffset);
+            for (int i = 0; i < take; i++) signal[at++] += (float) (block[acousticOffset++] * gain);
+            if (acousticOffset == block.length) {
+                acousticLine.removeFirst();
+                acousticOffset = 0;
+            }
+        }
+        if (at < frames) acousticPrimed = false;
+    }
+
+    private synchronized void mixInputElectric(float[] signal, int frames) {
+        if (!electricPrimed) return;
+        int at = 0;
+        double gain = lineVolume / (127.0 * 32768.0);
+        while (at < frames && !electricLine.isEmpty()) {
+            short[] block = electricLine.getFirst();
+            int take = Math.min(frames - at, GuitarFrame.SAMPLES - electricOffset);
+            for (int i = 0; i < take; i++) signal[at++] += (float) (block[electricOffset++] * gain);
+            if (electricOffset == block.length) {
+                electricLine.removeFirst();
+                electricOffset = 0;
+            }
+        }
+        if (at < frames) electricPrimed = false;
+    }
+
+    /**
+     * Renders the quiet, thin metallic unplugged acoustic string sound heard close to an electric guitar.
+     */
+    void renderAcoustic(float[] signal, int frames) {
+        if (acL.length < frames) {
+            acL = new float[frames];
+            acR = new float[frames];
+            acIn = new float[frames];
+        } else {
+            Arrays.fill(acIn, 0, frames, 0);
+        }
+        if (acousticSynth == null) {
+            var font = bank.get();
+            if (font != null) {
+                acousticSynth = new Synth(font, 32, 16);
+                acousticSynth.send(Synth.message(Synth.PROGRAM, 0, CLEAN_GUITAR_PROGRAM, 0));
+            }
+        }
+        if (acousticSynth != null) {
+            for (int start = 0; start < frames; start += Synth.BLOCK) {
+                acousticStrings.nextBlock(acousticSynth);
+                acousticSynth.render(acL, acR, start, 1);
+            }
+        } else {
+            Arrays.fill(acL, 0, frames, 0);
+            Arrays.fill(acR, 0, frames, 0);
+        }
+        mixInputAcoustic(acIn, frames);
+        // When amplified electrically through speakers, keep unplugged string bleed subtle so effects dominate clearly!
+        double acousticGain = rig.audibleElectrically() ? 0.04 : 0.13;
+        for (int i = 0; i < frames; i++) {
+            double raw = (acL[i] + acR[i]) * LEVEL + acIn[i];
+            double plink = acousticTwang.next(acousticHp.next(raw));
+            signal[i] = (float) (plink * acousticGain);
+        }
+    }
+
+    /**
+     * Renders stereo electric pickup audio processed through the resolved pedalboard/pedal signal chain.
+     * Produces silence when disconnected, power-broken, or no output device is connected.
+     */
+    void renderElectric(float[] outLeft, float[] outRight, int frames) {
+        ResolvedRig current = rig;
+        if (!current.audibleElectrically()) {
+            Arrays.fill(outLeft, 0, frames, 0);
+            Arrays.fill(outRight, 0, frames, 0);
+            return;
+        }
+        if (elL.length < frames) {
+            elL = new float[frames];
+            elR = new float[frames];
+            elIn = new float[frames];
+        } else {
+            Arrays.fill(elIn, 0, frames, 0);
+        }
+        if (electricSynth == null) {
+            var font = bank.get();
+            if (font != null) {
+                electricSynth = new Synth(font, 32, 16);
+                electricSynth.send(Synth.message(Synth.PROGRAM, 0, CLEAN_GUITAR_PROGRAM, 0));
+            }
+        }
+        if (electricSynth != null) {
+            for (int start = 0; start < frames; start += Synth.BLOCK) {
+                electricStrings.nextBlock(electricSynth);
+                electricSynth.render(elL, elR, start, 1);
+            }
+        } else {
+            Arrays.fill(elL, 0, frames, 0);
+            Arrays.fill(elR, 0, frames, 0);
+        }
+        mixInputElectric(elIn, frames);
+        pedalChain.configure(current.chain());
+
         double targetShade = (78 - brightness) / 53.0;
         double targetVolume = lineVolume / 127.0;
-        double targetGain = settings.distortion() ? 6 * Math.pow(8, amount) : 2.2 * Math.pow(5.5, amount);
-        double targetTrim = (settings.distortion() ? .65 : .82) - .19 * amount;
-        double targetHard = settings.distortion() ? 1 : 0;
         for (int i = 0; i < frames; i++) {
-            double pickup = sampleTone(signal[i], settings.distortion(), targetDrive, targetShade, targetVolume);
-            double input = inputAmp(inputPedals.next(inputBuffer[i]), targetGain, targetTrim, targetHard);
-            signal[i] = (float) (samplePedals.next(pickup) + input);
-        }
-    }
+            electricShade += .0025 * (targetShade - electricShade);
+            electricVolume += .005 * (targetVolume - electricVolume);
 
-    private void renderStrings(float[] signal, int frames) {
-        if (synth == null) {
-            var font = bank.get();
-            if (font == null) {
-                Arrays.fill(signal, 0, frames, 0);
-                return;
-            }
-            synth = new Synth(font, 32, 16);
-        }
-        if (left.length < frames) {
-            left = new float[frames];
-            right = new float[frames];
-        }
-        for (int start = 0; start < frames; start += Synth.BLOCK) {
-            strings.nextBlock(synth);
-            synth.render(left, right, start, 1);
-        }
-        for (int i = 0; i < frames; i++) signal[i] = (left[i] + right[i]) * LEVEL;
-    }
+            // Clean electric pickup signal (synth + direct line-in), shaped only by guitar tone/volume pots.
+            double rawInput = elIn[i];
+            dc += .008 * (rawInput - dc);
+            double pickup = ((elL[i] + elR[i]) * LEVEL * electricVolume) + (rawInput - dc);
+            electricLow += .16 * (pickup - electricLow);
+            double toned = pickup + Math.clamp(electricShade, 0, 1) * (electricLow - pickup);
 
-    private double inputAmp(double input, double targetGain, double targetTrim, double targetHard) {
-        dc += .008 * (input - dc);
-        double ac = input - dc;
-        bass += .036 * (ac - bass);
-        gain += .0025 * (targetGain - gain);
-        trim += .0025 * (targetTrim - trim);
-        hardMix += .0025 * (targetHard - hardMix);
-        double preamp = gain * (ac - (.24 + .34 * hardMix) * bass);
-        double midpoint = (preamp + previousPreamp) * .5;
-
-        // Unequal clipping thresholds give overdrive its asymmetric, rounded attack.
-        double diode = midpoint < 0 ? 1.25 : 1;
-        double soft = midpoint / Math.sqrt(1 + diode * diode * midpoint * midpoint);
-        // Average the hard clip across this sample to suppress aliasing at the distortion stage.
-        double delta = preamp - previousPreamp;
-        double hard = Math.abs(delta) < 1e-5 ? Math.clamp(midpoint, -1, 1)
-                : (clipIntegral(preamp) - clipIntegral(previousPreamp)) / delta;
-        previousPreamp = preamp;
-        double clipped = soft + hardMix * (hard - soft);
-        speaker += .48 * (clipped - speaker);
-        rolloff += .44 * (speaker - rolloff);
-        cabinetDc += .0012 * (rolloff - cabinetDc);
-        return trim * (rolloff - cabinetDc);
-    }
-
-    private double sampleTone(double sample, boolean distortion, double targetDrive, double targetShade, double targetVolume) {
-        // The presets already contain the recorded amp. At the centre detent they pass at unity.
-        sampleDrive += .0025 * (targetDrive - sampleDrive);
-        sampleShade += .0025 * (targetShade - sampleShade);
-        sampleVolume += .005 * (targetVolume - sampleVolume);
-        sampleLow += .16 * (sample - sampleLow);
-        double less = Math.max(0, -sampleDrive);
-        double shade = 1 - (1 - sampleShade) * (1 - .72 * less);
-        sample += shade * (sampleLow - sample);
-        sample *= 1 - .48 * less / (1 + 5 * Math.abs(sample));
-        if (sampleDrive > 0) {
-            double pushed = sample * (1 + 9 * sampleDrive);
-            double saturated = distortion ? Math.clamp(pushed, -1, 1)
-                    : pushed / Math.sqrt(1 + pushed * pushed);
-            sample += sampleDrive * (saturated / (1 + 3 * sampleDrive) - sample);
+            stereoWork[0] = toned;
+            stereoWork[1] = toned;
+            pedalChain.process(stereoWork);
+            outLeft[i] = (float) Math.clamp(stereoWork[0], -1, 1);
+            outRight[i] = (float) Math.clamp(stereoWork[1], -1, 1);
         }
-        return sample * sampleVolume;
-    }
-
-    private static double clipIntegral(double x) {
-        double magnitude = Math.abs(x);
-        return magnitude <= 1 ? x * x * .5 : magnitude - .5;
     }
 }

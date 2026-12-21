@@ -21,6 +21,10 @@
     "create_media_systems:zs_rs81bt",
     "create_media_systems:at_lpa2",
     "create_media_systems:display",
-    "create_media_systems:image_viewer"
+    "create_media_systems:image_viewer",
+    "create_media_systems:pedalboard_small",
+    "create_media_systems:pedalboard_medium",
+    "create_media_systems:pedalboard_large",
+    "create_media_systems:pedalboard_xl"
   ]
 }

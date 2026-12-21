@@ -115,87 +115,75 @@ class GuitarInputTest {
         assertFalse(GuitarFrame.valid(new byte[GuitarFrame.BYTES-1]));
     }
 
-    @Test void driveAddsHarmonicsToTheActualLineInputAndEachAmpClipsDifferently() {
-        for (boolean distortion : new boolean[]{false, true}) {
-            double previous = -1;
-            for (int drive : new int[]{0, 64, 127}) {
-                float[] out = guitarOutput(distortion, drive, true);
-                double fundamental = harmonic(out, 1);
-                assertTrue(fundamental > .1);
-                double third = harmonic(out, 3) / fundamental;
-                assertTrue(third > previous + .01, "third harmonic at drive " + drive + ": " + third);
-                previous = third;
-                if (drive == 127) {
-                    double second = harmonic(out, 2) / fundamental;
-                    if (distortion) assertTrue(second < .002 && third > .25);
-                    else assertTrue(second > .02 && third < .25);
-                }
-            }
-        }
-    }
-
-    @Test void bothAmpChannelsAndDriveAlsoShapeThePickedMidiString() {
-        float[] light = guitarOutput(false, 0, false);
-        float[] driven = guitarOutput(false, 127, false);
-        float[] distorted = guitarOutput(true, 127, false);
-        double driveDifference = 0, modeDifference = 0, level = 0;
-        for (int i = 0; i < light.length; i++) {
-            driveDifference += Math.abs(light[i] - driven[i]);
-            modeDifference += Math.abs(driven[i] - distorted[i]);
-            level += Math.abs(driven[i]);
-        }
-        assertTrue(level > .5);
-        assertTrue(driveDifference / level > .25);
-        assertTrue(modeDifference / level > .25);
-    }
-
-    @Test void centreDrivePlaysTheActualOverdriveAndDistortionSamples() {
-        for (boolean distortion : new boolean[]{false, true}) {
-            var state = new InstrumentState(Kind.STRATOCASTER);
-            state.apply(InstrumentState.control(InstrumentState.AMP, distortion ? 127 : 0));
-            state.apply(InstrumentState.control(InstrumentState.DRIVE, distortion ? 63 : 64));
-            var guitar = new GuitarSound(() -> bank);
-            var synth = new Synth(bank, 32, 16);
-            synth.send(Synth.message(Synth.PROGRAM, 0, distortion ? 30 : 29, 0));
-            for (int[] note : new int[][]{{40, 78}, {47, 105}, {52, 98}}) {
-                synth.send(Synth.message(Synth.NOTE_ON, 0, note[0], note[1]));
-                int message = InstrumentState.note(note[0], note[1]);
-                state.apply(message);
-                guitar.update(state, message, 1_000_000);
-            }
-            float[] played = new float[15 * Synth.BLOCK], left = new float[played.length], right = new float[played.length];
-            double error = 0, energy = 0;
-            for (int block = 0; block < 15; block++) {
-                guitar.render(played, played.length);
-                synth.render(left, right, 0, played.length / Synth.BLOCK);
-                for (int i = 0; i < played.length; i++) {
-                    double expected = (left[i] + right[i]) * GuitarSound.LEVEL;
-                    energy += expected * expected;
-                    error += (played[i] - expected) * (played[i] - expected);
-                }
-            }
-            assertTrue(energy > .1);
-            assertTrue(Math.sqrt(error / energy) < .015, "Preset " + state.program() + " relative error " + Math.sqrt(error / energy));
-        }
-    }
-
-    private static float[] guitarOutput(boolean distortion, int drive, boolean lineIn) {
+    @Test void unpluggedGuitarPlaysOnlyQuietAcousticStringsAndNoElectricOutput() {
         var state = new InstrumentState(Kind.STRATOCASTER);
-        state.apply(InstrumentState.control(InstrumentState.AMP, distortion ? 127 : 0));
-        state.apply(InstrumentState.control(InstrumentState.DRIVE, drive));
-        int message = lineIn ? 0 : InstrumentState.note(57, 108);
-        if (!lineIn) state.apply(message);
+        int msg = InstrumentState.note(52, 108);
+        state.apply(msg);
+        var guitar = new GuitarSound(() -> bank);
+        guitar.update(state, msg, 1_000_000);
+        float[] ac = new float[2400], elL = new float[2400], elR = new float[2400];
+        guitar.renderAcoustic(ac, ac.length);
+        guitar.renderElectric(elL, elR, elL.length);
+        double acEnergy = 0, elEnergy = 0;
+        for (int i = 0; i < ac.length; i++) {
+            acEnergy += ac[i] * ac[i];
+            elEnergy += elL[i] * elL[i] + elR[i] * elR[i];
+        }
+        assertTrue(acEnergy > 1e-5, "Unplugged acoustic string tone should be softly audible");
+        assertEquals(0.0, elEnergy, 1e-9, "Unplugged electric output must be silent");
+    }
+
+    @Test void connectedGuitarPlaysCleanElectricPickupAndPassesThroughPedals() {
+        var output = new org.haruyq.createmediasystems.pedalboard.LiveOutputTracker.Output(
+                net.minecraft.core.BlockPos.ZERO, net.minecraft.world.phys.Vec3.ZERO,
+                java.util.Optional.empty(), org.haruyq.createmediasystems.stream.Streams.Channel.MIX, 1f);
+        var cleanRig = new org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.ResolvedRig(
+                true, List.of(), List.of(output), false, List.of());
+
+        var state = new InstrumentState(Kind.STRATOCASTER);
+        var guitar = new GuitarSound(() -> bank);
+        guitar.setRigForTest(cleanRig);
+        var synth = new Synth(bank, 32, 16);
+        synth.send(Synth.message(Synth.PROGRAM, 0, 27, 0));
+        for (int[] note : new int[][]{{40, 78}, {47, 105}, {52, 98}}) {
+            synth.send(Synth.message(Synth.NOTE_ON, 0, note[0], note[1]));
+            int message = InstrumentState.note(note[0], note[1]);
+            state.apply(message);
+            guitar.update(state, message, 1_000_000);
+        }
+        float[] elL = new float[15 * Synth.BLOCK], elR = new float[elL.length];
+        float[] left = new float[elL.length], right = new float[elL.length];
+        double error = 0, energy = 0;
+        for (int block = 0; block < 15; block++) {
+            guitar.renderElectric(elL, elR, elL.length);
+            synth.render(left, right, 0, elL.length / Synth.BLOCK);
+            for (int i = 0; i < elL.length; i++) {
+                double expected = (left[i] + right[i]) * GuitarSound.LEVEL;
+                energy += expected * expected;
+                error += (elL[i] - expected) * (elL[i] - expected);
+            }
+        }
+        assertTrue(energy > .1);
+        assertTrue(Math.sqrt(error / energy) < .02, "Clean pickup relative error " + Math.sqrt(error / energy));
+
+        // Verify real line-in audio passes through a powered MT-2 pedal on the connected rig!
+        var mt2State = org.haruyq.createmediasystems.pedalboard.PedalRegistry.get(
+                org.haruyq.createmediasystems.pedalboard.PedalRegistry.METAL_ZONE_ID).defaultState().withValue(5, 100);
+        var drivenRig = new org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.ResolvedRig(
+                true, List.of(new org.haruyq.createmediasystems.pedalboard.dsp.PedalChainDsp.Node("mt2", mt2State, true)),
+                List.of(output), false, List.of());
+        var lineGuitar = new GuitarSound(() -> null);
+        lineGuitar.setRigForTest(drivenRig);
         var input = new short[GuitarFrame.SAMPLES];
         for (int i = 0; i < input.length; i++) input[i] = (short) (11000 * Math.sin(5 * Math.TAU * i / input.length));
-        var out = new float[input.length];
-        var guitar = new GuitarSound(() -> lineIn ? null : bank);
-        guitar.update(state, message, 1_000_000);
+        float[] outL = new float[input.length], outR = new float[input.length];
         for (int i = 0; i < 8; i++) {
-            if (lineIn) guitar.offer(input, true);
-            guitar.render(out, out.length);
+            lineGuitar.offer(input, true);
+            lineGuitar.renderElectric(outL, outR, outL.length);
         }
-        assertEquals(!lineIn, state.sounding());
-        return out;
+        double fundamental = harmonic(outL, 1);
+        assertTrue(fundamental > .05);
+        assertTrue(harmonic(outL, 3) / fundamental > .15, "MT-2 in connected rig did not drive line input");
     }
 
     private static double harmonic(float[] signal, int multiple) {
@@ -209,22 +197,28 @@ class GuitarInputTest {
     }
 
     @Test void everySampledGuitarPitchSurvivesASameTickReleaseEvenWhileTheBankIsLoading() {
+        var output = new org.haruyq.createmediasystems.pedalboard.LiveOutputTracker.Output(
+                net.minecraft.core.BlockPos.ZERO, net.minecraft.world.phys.Vec3.ZERO,
+                java.util.Optional.empty(), org.haruyq.createmediasystems.stream.Streams.Channel.MIX, 1f);
+        var cleanRig = new org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.ResolvedRig(
+                true, List.of(), List.of(output), false, List.of());
         for (int note = 40; note <= 86; note++) {
             var loaded = new SoundFont[1];
             var guitar = new GuitarSound(() -> loaded[0]);
+            guitar.setRigForTest(cleanRig);
             var state = new InstrumentState(Kind.STRATOCASTER);
             for (int v : new int[]{96, 0}) {
                 int message = InstrumentState.note(note, v);
                 state.apply(message);
                 guitar.update(state, message, 1_000_000);
             }
-            float[] out = new float[2400];
-            guitar.render(out, out.length);
-            for (float f : out) assertEquals(0, f);
+            float[] outL = new float[2400], outR = new float[2400];
+            guitar.renderElectric(outL, outR, outL.length);
+            for (float f : outL) assertEquals(0, f);
             loaded[0] = bank;
-            guitar.render(out, out.length);
+            guitar.renderElectric(outL, outR, outL.length);
             double energy = 0;
-            for (float f : out) energy += f * f;
+            for (float f : outL) energy += f * f;
             assertTrue(energy > .001, "Sampled guitar note " + note);
         }
     }

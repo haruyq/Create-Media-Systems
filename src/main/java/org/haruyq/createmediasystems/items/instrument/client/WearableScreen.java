@@ -22,6 +22,8 @@ import org.haruyq.createmediasystems.items.instrument.InstrumentState;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments.Kind;
 import org.haruyq.createmediasystems.items.instrument.WearablePackets;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
+import org.haruyq.createmediasystems.pedalboard.PedalboardPackets;
+import org.haruyq.createmediasystems.pedalboard.client.PedalClientState;
 import org.lwjgl.glfw.GLFW;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -84,9 +86,8 @@ final class WearableScreen extends KeysScreen {
         });
         midi.scan();
         if (kind == Kind.STRATOCASTER) {
-            var sound = view.audio.guitar();
             guitarInput = new GuitarInput((pcm, frame) -> {
-                if (monitor || pcm.length == 0) sound.offer(pcm, true);
+                if (monitor || pcm.length == 0) view.audio.guitar().offer(pcm, true);
                 if (!guitarFrames.offer(frame)) { guitarFrames.poll(); guitarFrames.offer(frame); }
                 if (guitarDispatch.compareAndSet(false, true)) Minecraft.getInstance().execute(this::drainGuitar);
             });
@@ -170,18 +171,25 @@ final class WearableScreen extends KeysScreen {
             button(width*.71f, 4.16f, width, 5.31f,
                     () -> tr("input."+guitarInput.status().name().toLowerCase(java.util.Locale.ROOT)), this::toggleGuitar)
                     .lit(() -> guitarInput.status() == GuitarInput.Status.LIVE).hint(tr("input.help"));
-            slider(0, 5.44f, width * .22f, 6.57f, v -> tr("input.gain", v), -18, 24, () -> gainDb, v -> {
+            slider(0, 5.44f, width * .34f, 6.57f, v -> tr("input.gain", v), -18, 24, () -> gainDb, v -> {
                 gainDb = v; guitarInput.gainDb(v);
             }).hint(tr("input.gain_help"));
-            button(width * .23f, 5.44f, width * .42f, 6.57f, () -> tr(monitor ? "input.monitor_on" : "input.monitor_off"), () -> {
+            button(width * .35f, 5.44f, width * .64f, 6.57f, () -> tr(monitor ? "input.monitor_on" : "input.monitor_off"), () -> {
                 monitor = !monitor;
                 if (!monitor) view.audio.guitar().offer(new short[0], true);
             }).lit(() -> monitor).hint(tr("input.monitor_help"));
-            button(width * .43f, 5.44f, width * .71f, 6.57f,
-                    () -> tr(view.notes.amp().distortion() ? "amp.distortion" : "amp.overdrive"),
-                    () -> send(control(AMP, view.notes.amp().distortion() ? 0 : 127))).hint(tr("amp.help"));
-            slider(width * .72f, 5.44f, width, 6.57f, v -> tr("amp.drive", Math.round(v * 100 / 127f) + "%"),
-                    0, 127, () -> view.notes.amp().drive(), v -> send(control(DRIVE, v))).hint(tr("amp.drive_help"));
+            button(width * .65f, 5.44f, width, 6.57f, () -> {
+                var rig = PedalClientState.resolveForPlayer(player.level(), player.getUUID());
+                if (!rig.connected()) return Component.translatable("pedalboard.create_media_systems.status.unplugged");
+                if (rig.powerBroken()) return Component.translatable("pedalboard.create_media_systems.status.no_power");
+                if (rig.outputs().isEmpty()) return Component.translatable("pedalboard.create_media_systems.status.no_output");
+                return Component.translatable("pedalboard.create_media_systems.status.connected", rig.chain().size());
+            }, () -> {
+                if (PedalClientState.isConnected(player.getUUID()) && minecraft.getConnection() != null) {
+                    PacketDistributor.sendToServer(new PedalboardPackets.UnplugInstrument());
+                }
+            }).lit(() -> PedalClientState.resolveForPlayer(player.level(), player.getUUID()).audibleElectrically())
+                    .hint(Component.translatable("pedalboard.create_media_systems.status.help"));
             button(0, 1.55f, width * .32f, 2.72f, () -> tr("pickup." + view.notes.pickup()),
                     () -> send(control(PICKUP, Math.round(((view.notes.pickup() + 1) % 5) * 127 / 4f)))).hint(tr("pickup_help"));
             slider(width * .33f, 1.55f, width * .53f, 2.72f, v -> tr("volume", v), 0, 127,
@@ -301,7 +309,7 @@ final class WearableScreen extends KeysScreen {
                 if ((kind.wind() || kind == Kind.MELODICA) && (number == BREATH || number == 11)) midiAir = value;
                 else if (keytar() && number == SUSTAIN) midiSustain = value;
                 else if (kind == Kind.STRATOCASTER && (number == VOLUME || number == PICKUP || number == TONE_NECK
-                        || number == TONE_BRIDGE || number == AMP || number == DRIVE)) {
+                        || number == TONE_BRIDGE)) {
                     send(control(number, value));
                 } else if (number == RELEASE_KEYS || number == 120 || number == 121) clearMidi();
                 pedals();

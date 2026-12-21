@@ -8,6 +8,7 @@ import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.client.Quill;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardBlock;
+import org.haruyq.createmediasystems.pedalboard.PedalboardBlock;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.MediaSource;
 
@@ -199,7 +200,9 @@ public final class RangeQuillHandler {
 
     private static boolean pickSource(LocalPlayer player, BlockState hovered) {
         BlockPos picked = hovered.getBlock() instanceof KeyboardBlock ? KeyboardBlock.root(hoveredBlock, hovered)
-                : hovered.getBlock() instanceof LineMixerBlock ? LineMixerBlock.root(hoveredBlock, hovered) : hoveredBlock;
+                : hovered.getBlock() instanceof LineMixerBlock ? LineMixerBlock.root(hoveredBlock, hovered)
+                : hovered.getBlock() instanceof PedalboardBlock ? PedalboardBlock.root(hoveredBlock, hovered)
+                : hoveredBlock;
         if (!(player.level().getBlockEntity(picked) instanceof MediaSource)) return false;
         if (!picked.equals(source)) {
             source = picked;

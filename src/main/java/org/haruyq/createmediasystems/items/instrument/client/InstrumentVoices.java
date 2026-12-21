@@ -23,11 +23,13 @@ final class InstrumentVoices {
 
     synchronized void update(InstrumentState state, int message, long now) {
         if (changes.size() > 512 || !changes.isEmpty() && now - changes.getFirst().at > 1_000_000_000L) {
-            // A stalled sound device must resume from the current chord.
+            // A stalled sound device must resume from the current chord AND re-apply program/bend!
             changes.clear();
             changes.add(new Change(now, Synth.message(Synth.CONTROL, 0, Synth.ALL_SOUND_OFF, 0)));
             Arrays.fill(playing, false);
             expression = -1;
+            program = -1;
+            bend = -1;
             cursor = 0;
         }
         if (state.kind.wind() && expression != state.breath()) {
