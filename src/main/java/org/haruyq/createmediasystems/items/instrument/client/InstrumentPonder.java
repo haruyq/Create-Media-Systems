@@ -46,6 +46,8 @@ public final class InstrumentPonder {
 
     private static void guitar(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = plate(builder, "stratocaster", "The Electric Guitar and Shield Cables");
+        scene.scaleSceneView(1.25f);
+        scene.setSceneOffsetY(-0.2f);
         ItemStack guitar = new ItemStack(InstrumentFeature.CORAL_RED.get());
         BlockPos wah = util.grid().at(1, 1, 2);
         BlockPos chorus = util.grid().at(2, 1, 2);

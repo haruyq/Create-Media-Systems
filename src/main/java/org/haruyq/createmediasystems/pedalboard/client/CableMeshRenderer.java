@@ -19,9 +19,10 @@ import org.haruyq.createmediasystems.pedalboard.PedalboardContents.MountedPedal;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.Waypoint;
 
 /**
- * Volumetric 3D cable and plug renderer:
- * - L-shaped 1/4" phone plugs & thin DC barrel plugs
- * - Board-internal patch/DC routing with surface waypoints & under-slat dives
+ * Volumetric continuous 3D cable and plug renderer:
+ * - Low-profile pancake / 90° L-shaped 1/4" plugs & sleek DC barrel plugs
+ * - Continuous 6-sided parallel-transport swept tubes (zero gaps, twists, or stair-step seams)
+ * - Smooth cubic Bézier & centripetal Catmull-Rom board routing (top, waypoints, under-slat dives)
  * - Floor-draping external cables (up to 15m) with dynamic tension & Tweed braid striping
  * - Floor-resting Waiting Shield Plugs
  */
@@ -32,35 +33,94 @@ public final class CableMeshRenderer {
     private static final int BOOT = 0x1A1B20;
     private static final int GOLD = 0xD6B056;
 
+    private static final int SIDES = 6;
+    private static final double[] COS6 = new double[SIDES];
+    private static final double[] SIN6 = new double[SIDES];
+
+    static {
+        for (int i = 0; i < SIDES; i++) {
+            double a = i * (Math.PI * 2.0 / SIDES);
+            COS6[i] = Math.cos(a);
+            SIN6[i] = Math.sin(a);
+        }
+    }
+
+    private record PlugExit(Vec3 tip, Vec3 exitDir) {
+    }
+
     private CableMeshRenderer() {
     }
 
-    /** Renders a realistic plugged connector (1/4" L-plug or DC barrel) exiting {@code jackPos} along {@code dir}. */
-    public static void drawPlug(PoseStack pose, VertexConsumer out, Vec3 jackPos, Vec3 dir,
+    /** Renders a world-scale plugged connector (1/4" phone plug or DC barrel) exiting {@code jackPos} along {@code dir}. */
+    public static Vec3 drawPlug(PoseStack pose, VertexConsumer out, Vec3 jackPos, Vec3 dir,
                                 boolean isDc, float scale, int light) {
         Vec3 forward = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
-        Vec3 up = Math.abs(forward.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        Vec3 side = forward.cross(up).normalize();
-        up = side.cross(forward).normalize();
-
         if (isDc) {
-            float len = 0.065f * scale;
-            float r = 0.014f * scale;
-            drawTubeSegment(pose, out, jackPos, jackPos.add(forward.scale(len)), r, BOOT, light);
-            drawTubeSegment(pose, out, jackPos.add(forward.scale(len * 0.85f)),
-                    jackPos.add(forward.scale(len * 1.15f)), r * 0.72f, 0x262830, light);
-        } else {
-            // Metallic hex nut & L-plug barrel housing + black strain relief boot
-            float neckLen = 0.035f * scale;
-            float headLen = 0.070f * scale;
-            float r = 0.022f * scale;
-            Vec3 p1 = jackPos.add(forward.scale(neckLen));
-            Vec3 p2 = p1.add(forward.scale(headLen));
-            drawTubeSegment(pose, out, jackPos, p1, r * 0.78f, NICKEL, light);
-            drawTubeSegment(pose, out, p1, p2, r * 1.12f, CHROME, light);
-            // Strain relief ring
-            drawTubeSegment(pose, out, p2, p2.add(forward.scale(0.022f * scale)), r * 0.82f, BOOT, light);
+            float collar = 0.012f * scale;
+            float barrel = 0.044f * scale;
+            float r = 0.012f * scale;
+            Vec3 p1 = jackPos.add(forward.scale(collar));
+            Vec3 p2 = jackPos.add(forward.scale(barrel));
+            drawCylinder(pose, out, jackPos, p1, r * 0.85f, NICKEL, light);
+            drawCylinder(pose, out, p1, p2, r, BOOT, light);
+            return p2;
         }
+        float neckLen = 0.018f * scale;
+        float headLen = 0.042f * scale;
+        float bootLen = 0.018f * scale;
+        float r = 0.020f * scale;
+        Vec3 p1 = jackPos.add(forward.scale(neckLen));
+        Vec3 p2 = p1.add(forward.scale(headLen));
+        Vec3 p3 = p2.add(forward.scale(bootLen));
+        drawCylinder(pose, out, jackPos, p1, r * 0.72f, NICKEL, light);
+        drawCylinder(pose, out, p1, p2, r, CHROME, light);
+        drawCylinder(pose, out, p2, p3, r * 0.68f, BOOT, light);
+        return p3;
+    }
+
+    /**
+     * Renders a sleek low-profile pancake / right-angle L-plug for internal board cabling and returns
+     * the exact tip position + exit direction where the cable jacket begins (zero overlap with boot!).
+     */
+    private static PlugExit drawBoardPlug(PoseStack pose, VertexConsumer out, Vec3 jackPos, Vec3 dir,
+                                          Vec3 aimTarget, boolean isDc, float scale, int light) {
+        Vec3 forward = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+        if (isDc) {
+            float collar = 0.010f * scale;
+            float barrel = 0.040f * scale;
+            float r = 0.011f * scale;
+            Vec3 p1 = jackPos.add(forward.scale(collar));
+            Vec3 p2 = jackPos.add(forward.scale(barrel));
+            drawCylinder(pose, out, jackPos, p1, r * 0.85f, NICKEL, light);
+            drawCylinder(pose, out, p1, p2, r, BOOT, light);
+            return new PlugExit(p2, forward);
+        }
+
+        float collarLen = 0.013f * scale;
+        float headLen = 0.024f * scale;
+        float bootLen = 0.016f * scale;
+        float r = 0.020f * scale;
+        Vec3 p1 = jackPos.add(forward.scale(collarLen));
+        Vec3 p2 = p1.add(forward.scale(headLen));
+        drawCylinder(pose, out, jackPos, p1, r * 0.70f, NICKEL, light);
+        drawCylinder(pose, out, p1, p2, r * 1.05f, CHROME, light);
+
+        // If the cable goes mostly sideways/backwards relative to the jack normal, use a clean 90° L-turn boot!
+        Vec3 toTarget = aimTarget.subtract(jackPos);
+        double dist = toTarget.length();
+        Vec3 perp = toTarget.subtract(forward.scale(toTarget.dot(forward)));
+        if (dist > 0.03 && toTarget.dot(forward) < dist * 0.30 && perp.lengthSqr() > 1e-5) {
+            Vec3 turnDir = perp.normalize();
+            Vec3 headCenter = p1.lerp(p2, 0.55);
+            Vec3 tip = headCenter.add(turnDir.scale(r * 0.9f + bootLen));
+            drawCylinder(pose, out, headCenter, tip, r * 0.62f, BOOT, light);
+            return new PlugExit(tip, turnDir);
+        }
+
+        // Otherwise compact straight pancake boot (total protrusion only ~0.025 blocks at board scale!)
+        Vec3 tip = p2.add(forward.scale(bootLen));
+        drawCylinder(pose, out, p2, tip, r * 0.62f, BOOT, light);
+        return new PlugExit(tip, forward);
     }
 
     /** Renders an unplugged gleaming 1/4" straight phone plug resting on the floor (Waiting Shield state). */
@@ -75,21 +135,24 @@ public final class CableMeshRenderer {
         Vec3 pRing = pSleeve.add(dir.scale(0.012));
         Vec3 pTip = pRing.add(dir.scale(0.028));
 
-        drawTubeSegment(pose, out, p0, pBoot, 0.018f, BOOT, light);
-        drawTubeSegment(pose, out, pBoot, pBarrel, 0.024f, color == CableColor.TWEED ? GOLD : CHROME, light);
-        drawTubeSegment(pose, out, pBarrel, pSleeve, 0.013f, CHROME, light);
-        drawTubeSegment(pose, out, pSleeve, pRing, 0.013f, 0x101114, light);
-        drawTubeSegment(pose, out, pRing, pTip, 0.014f, GOLD, light);
+        drawCylinder(pose, out, p0, pBoot, 0.016f, BOOT, light);
+        drawCylinder(pose, out, pBoot, pBarrel, 0.021f, color == CableColor.TWEED ? GOLD : CHROME, light);
+        drawCylinder(pose, out, pBarrel, pSleeve, 0.011f, CHROME, light);
+        drawCylinder(pose, out, pSleeve, pRing, 0.011f, 0x101114, light);
+        drawCylinder(pose, out, pRing, pTip, 0.012f, GOLD, light);
     }
 
-    /** Draws all internal patch & DC cables on a pedalboard (in board-local block units relative to root block). */
+    /** Draws all internal patch & DC cables on a live PedalboardBlockEntity. */
     public static void drawBoardCables(PoseStack pose, VertexConsumer out, PedalboardBlockEntity board, int light) {
-        BoardSize size = board.size();
-        BoardSize.Finish finish = board.finish();
-        List<MountedPedal> pedals = board.pedals();
-        for (BoardCable cable : board.cables()) {
-            MountedPedal from = board.pedal(cable.fromUnit());
-            MountedPedal to = board.pedal(cable.toUnit());
+        drawBoardCables(pose, out, board.size(), board.finish(), board.pedals(), board.cables(), light);
+    }
+
+    /** Draws all internal patch & DC cables in board-local block coordinates (used by both BER and 3D item renderer). */
+    public static void drawBoardCables(PoseStack pose, VertexConsumer out, BoardSize size, BoardSize.Finish finish,
+                                       List<MountedPedal> pedals, List<BoardCable> cables, int light) {
+        for (BoardCable cable : cables) {
+            MountedPedal from = findPedal(pedals, cable.fromUnit());
+            MountedPedal to = findPedal(pedals, cable.toUnit());
             if (from == null || to == null) continue;
             PedalSpec specA = PedalRegistry.get(from.state().pedalId());
             PedalSpec specB = PedalRegistry.get(to.state().pedalId());
@@ -108,42 +171,87 @@ public final class CableMeshRenderer {
 
             Vec3 aPos = aBoard.scale(UNIT);
             Vec3 bPos = bBoard.scale(UNIT);
-            drawPlug(pose, out, aPos, aDir, isDc, PedalSpec.BOARD_SCALE, light);
-            drawPlug(pose, out, bPos, bDir, isDc, PedalSpec.BOARD_SCALE, light);
 
-            float exitDist = (isDc ? 0.075f : 0.115f) * PedalSpec.BOARD_SCALE;
-            List<Vec3> control = new ArrayList<>();
-            control.add(aPos.add(aDir.scale(exitDist)));
+            // Determine initial/final aim target so 90° L-plugs turn cleanly toward the cable path!
+            Vec3 firstAim = bPos;
+            Vec3 lastAim = aPos;
+            if (!cable.waypoints().isEmpty()) {
+                firstAim = waypointPos(size, finish, cable.waypoints().getFirst());
+                lastAim = waypointPos(size, finish, cable.waypoints().getLast());
+            }
 
-            // If either endpoint is under-mounted, drop cleanly under the slats!
+            PlugExit exitA = drawBoardPlug(pose, out, aPos, aDir, firstAim, isDc, PedalSpec.BOARD_SCALE, light);
+            PlugExit exitB = drawBoardPlug(pose, out, bPos, bDir, lastAim, isDc, PedalSpec.BOARD_SCALE, light);
+
+            float radius = isDc ? 0.0052f : 0.0085f;
             boolean startUnder = from.layer() == MountLayer.UNDER;
             boolean endUnder = to.layer() == MountLayer.UNDER;
-            if (startUnder && cable.waypoints().isEmpty() && finish.slatted) {
-                float uMid = (float) ((aBoard.x + bBoard.x) * 0.5);
-                float vMid = (float) ((aBoard.z + bBoard.z) * 0.5);
-                float underY = Math.max(0.25f, BoardGeometry.deckY(size, finish, vMid) - BoardGeometry.SLAT_THICKNESS - 0.35f);
-                control.add(new Vec3(aBoard.x * UNIT, underY * UNIT, aBoard.z * UNIT));
-                control.add(new Vec3(bBoard.x * UNIT, underY * UNIT, bBoard.z * UNIT));
-            } else {
-                for (Waypoint wp : cable.waypoints()) {
-                    float y = wp.underBoard() && finish.slatted
-                            ? Math.max(0.25f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
-                            : BoardGeometry.deckY(size, finish, wp.v()) + 0.20f;
-                    control.add(new Vec3(wp.u() * UNIT, y * UNIT, wp.v() * UNIT));
-                }
-                if (cable.waypoints().isEmpty() && !startUnder && !endUnder) {
-                    // Gentle natural arc clearance above board deck between the two plugs
-                    Vec3 mid = control.getFirst().lerp(bPos.add(bDir.scale(exitDist)), 0.5)
-                            .add(aDir.add(bDir).scale(0.025));
-                    float deckY = BoardGeometry.deckY(size, finish, (float) (mid.z / UNIT)) * UNIT + 0.012f;
-                    control.add(new Vec3(mid.x, Math.max(mid.y, deckY), mid.z));
-                }
-            }
-            control.add(bPos.add(bDir.scale(exitDist)));
 
-            float radius = isDc ? 0.0055f : 0.0095f;
+            // Case 1: Clean direct connection (no manual waypoints, neither under-mounted) -> smooth cubic Bézier!
+            if (cable.waypoints().isEmpty() && !startUnder && !endUnder) {
+                double gap = exitA.tip.distanceTo(exitB.tip);
+                if (gap <= 0.018) {
+                    drawContinuousTube(pose, out, List.of(exitA.tip, exitB.tip), radius, cable.color(), light);
+                } else {
+                    double handle = Math.min(gap * 0.36, 0.085);
+                    Vec3 c0 = exitA.tip.add(exitA.exitDir.scale(handle));
+                    Vec3 c1 = exitB.tip.add(exitB.exitDir.scale(handle));
+                    int steps = Math.clamp((int) Math.ceil(gap * 42.0), 6, 18);
+                    List<Vec3> pts = new ArrayList<>(steps + 1);
+                    for (int i = 0; i <= steps; i++) {
+                        double t = i / (double) steps;
+                        Vec3 pt = cubicBezier(exitA.tip, c0, c1, exitB.tip, t);
+                        if (i > 0 && i < steps) {
+                            float deckMin = BoardGeometry.deckY(size, finish, (float) (pt.z / UNIT)) * UNIT + radius + 0.002f;
+                            if (pt.y < deckMin) pt = new Vec3(pt.x, deckMin, pt.z);
+                        }
+                        pts.add(pt);
+                    }
+                    drawContinuousTube(pose, out, pts, radius, cable.color(), light);
+                }
+                continue;
+            }
+
+            // Case 2: Under-mounted PSU drop OR manual board waypoints / under-slat dives!
+            List<Vec3> control = new ArrayList<>();
+            control.add(exitA.tip);
+            if ((startUnder || endUnder) && cable.waypoints().isEmpty() && finish.slatted) {
+                float vMid = (float) ((aBoard.z + bBoard.z) * 0.5);
+                float underY = Math.max(0.28f, BoardGeometry.deckY(size, finish, vMid) - BoardGeometry.SLAT_THICKNESS - 0.35f) * UNIT;
+                Vec3 dropA = new Vec3(exitA.tip.x, Math.min(exitA.tip.y, underY), exitA.tip.z);
+                Vec3 dropB = new Vec3(exitB.tip.x, Math.min(exitB.tip.y, underY), exitB.tip.z);
+                control.add(dropA);
+                control.add(dropB);
+            } else {
+                Vec3 firstWp = waypointPos(size, finish, cable.waypoints().getFirst());
+                double stubA = Math.min(0.022, exitA.tip.distanceTo(firstWp) * 0.25);
+                if (stubA > 0.005) control.add(exitA.tip.add(exitA.exitDir.scale(stubA)));
+
+                for (Waypoint wp : cable.waypoints()) {
+                    control.add(waypointPos(size, finish, wp));
+                }
+
+                Vec3 lastWp = waypointPos(size, finish, cable.waypoints().getLast());
+                double stubB = Math.min(0.022, exitB.tip.distanceTo(lastWp) * 0.25);
+                if (stubB > 0.005) control.add(exitB.tip.add(exitB.exitDir.scale(stubB)));
+            }
+            control.add(exitB.tip);
             drawSmoothPolyline(pose, out, control, radius, cable.color(), light, 5);
         }
+    }
+
+    private static Vec3 waypointPos(BoardSize size, BoardSize.Finish finish, Waypoint wp) {
+        float y = wp.underBoard() && finish.slatted
+                ? Math.max(0.28f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
+                : BoardGeometry.deckY(size, finish, wp.v()) + 0.18f;
+        return new Vec3(wp.u() * UNIT, y * UNIT, wp.v() * UNIT);
+    }
+
+    private static MountedPedal findPedal(List<MountedPedal> pedals, int unitId) {
+        for (MountedPedal p : pedals) {
+            if (p.unitId() == unitId) return p;
+        }
+        return null;
     }
 
     /**
@@ -156,98 +264,207 @@ public final class CableMeshRenderer {
                                             double floorY, int light) {
         double dist = fromPos.distanceTo(toPos);
         double slackRatio = Math.clamp(1.0 - dist / Math.max(1.0, maxLength), 0.0, 1.0);
-        // Pull taut near 15m limit!
         double sag = Math.min(0.85, (0.12 + dist * 0.08) * Math.pow(slackRatio, 0.75));
         int segments = Math.clamp((int) Math.ceil(dist * 5.0), 10, 48);
 
-        Vec3 p0 = fromPos;
         Vec3 c0 = fromPos.add(fromDir.scale(Math.min(0.18, dist * 0.25)));
         Vec3 c1 = toPos.add(toDir.scale(Math.min(0.18, dist * 0.25)));
-        Vec3 p3 = toPos;
 
         List<Vec3> pts = new ArrayList<>(segments + 1);
         for (int i = 0; i <= segments; i++) {
             double t = i / (double) segments;
-            double u = 1 - t;
-            Vec3 b = p0.scale(u * u * u)
-                    .add(c0.scale(3 * u * u * t))
-                    .add(c1.scale(3 * u * t * t))
-                    .add(p3.scale(t * t * t));
+            Vec3 b = cubicBezier(fromPos, c0, c1, toPos, t);
             double drop = sag * 4.0 * t * (1.0 - t);
             double y = b.y - drop;
-            // Rest gracefully on stage floor instead of clipping underground!
             double minY = floorY + radius + 0.004;
             if (i > 0 && i < segments && y < minY) {
                 y = minY;
             }
             pts.add(new Vec3(b.x, y, b.z));
         }
-        drawPolylineRaw(pose, out, pts, radius, color, light);
+        drawContinuousTube(pose, out, pts, radius, color, light);
     }
 
-    /** Draws a smooth Catmull-Rom / corner-filleted 3D tube through a list of control points. */
+    /** Draws a smooth centripetal Catmull-Rom continuous 3D tube (guaranteed loop-free on tight turns). */
     public static void drawSmoothPolyline(PoseStack pose, VertexConsumer out, List<Vec3> control,
                                           float radius, CableColor color, int light, int subSteps) {
-        if (control.size() < 2) return;
-        List<Vec3> pts = new ArrayList<>();
-        pts.add(control.getFirst());
-        for (int i = 0; i < control.size() - 1; i++) {
-            Vec3 p0 = control.get(Math.max(0, i - 1));
-            Vec3 p1 = control.get(i);
-            Vec3 p2 = control.get(i + 1);
-            Vec3 p3 = control.get(Math.min(control.size() - 1, i + 2));
+        List<Vec3> clean = dedupe(control, 1e-4);
+        if (clean.size() < 2) return;
+        if (clean.size() == 2) {
+            drawContinuousTube(pose, out, clean, radius, color, light);
+            return;
+        }
+        List<Vec3> pts = new ArrayList<>(clean.size() * subSteps + 1);
+        pts.add(clean.getFirst());
+        for (int i = 0; i < clean.size() - 1; i++) {
+            Vec3 p1 = clean.get(i);
+            Vec3 p2 = clean.get(i + 1);
+            // Extrapolate virtual endpoints cleanly so endpoints don't pinch.
+            Vec3 p0 = i > 0 ? clean.get(i - 1) : p1.add(p1.subtract(p2));
+            Vec3 p3 = i + 2 < clean.size() ? clean.get(i + 2) : p2.add(p2.subtract(p1));
             for (int s = 1; s <= subSteps; s++) {
-                double t = s / (double) subSteps;
-                pts.add(catmullRom(p0, p1, p2, p3, t));
+                pts.add(centripetalCatmullRom(p0, p1, p2, p3, s / (double) subSteps));
             }
         }
-        drawPolylineRaw(pose, out, pts, radius, color, light);
+        drawContinuousTube(pose, out, pts, radius, color, light);
     }
 
-    private static Vec3 catmullRom(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, double t) {
-        double t2 = t * t, t3 = t2 * t;
-        double x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t
-                + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2
-                + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
-        double y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t
-                + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2
-                + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
-        double z = 0.5 * ((2 * p1.z) + (-p0.z + p2.z) * t
-                + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2
-                + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3);
-        return new Vec3(x, y, z);
+    private static Vec3 cubicBezier(Vec3 p0, Vec3 c0, Vec3 c1, Vec3 p3, double t) {
+        double u = 1.0 - t;
+        return p0.scale(u * u * u)
+                .add(c0.scale(3.0 * u * u * t))
+                .add(c1.scale(3.0 * u * t * t))
+                .add(p3.scale(t * t * t));
     }
 
-    public static void drawPolylineRaw(PoseStack pose, VertexConsumer out, List<Vec3> pts,
-                                       float radius, CableColor color, int light) {
-        for (int i = 1; i < pts.size(); i++) {
+    /** Alpha = 0.5 centripetal Catmull-Rom spline (mathematically eliminates cusps and overshoots). */
+    private static Vec3 centripetalCatmullRom(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, double s) {
+        double t0 = 0.0;
+        double t1 = t0 + Math.sqrt(Math.max(1e-6, p0.distanceTo(p1)));
+        double t2 = t1 + Math.sqrt(Math.max(1e-6, p1.distanceTo(p2)));
+        double t3 = t2 + Math.sqrt(Math.max(1e-6, p2.distanceTo(p3)));
+        double t = t1 + (t2 - t1) * s;
+
+        Vec3 a1 = lerpRatio(p0, p1, t0, t1, t);
+        Vec3 a2 = lerpRatio(p1, p2, t1, t2, t);
+        Vec3 a3 = lerpRatio(p2, p3, t2, t3, t);
+        Vec3 b1 = lerpRatio(a1, a2, t0, t2, t);
+        Vec3 b2 = lerpRatio(a2, a3, t1, t3, t);
+        return lerpRatio(b1, b2, t1, t2, t);
+    }
+
+    private static Vec3 lerpRatio(Vec3 a, Vec3 b, double ta, double tb, double t) {
+        double span = tb - ta;
+        if (Math.abs(span) < 1e-8) return a;
+        double w = (t - ta) / span;
+        return a.scale(1.0 - w).add(b.scale(w));
+    }
+
+    private static List<Vec3> dedupe(List<Vec3> raw, double minDist) {
+        List<Vec3> out = new ArrayList<>(raw.size());
+        double minSq = minDist * minDist;
+        for (Vec3 p : raw) {
+            if (out.isEmpty() || out.getLast().distanceToSqr(p) > minSq) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Sweeps a continuous, watertight 6-sided round tube along {@code rawPts} using Parallel Transport frames.
+     * Adjacent segments share exact ring vertices so bends are completely seamless with zero gaps or twists.
+     */
+    public static void drawContinuousTube(PoseStack pose, VertexConsumer out, List<Vec3> rawPts,
+                                          float radius, CableColor color, int light) {
+        List<Vec3> pts = dedupe(rawPts, 1e-4);
+        int n = pts.size();
+        if (n < 2) return;
+
+        Vec3[] tangents = new Vec3[n];
+        for (int i = 0; i < n; i++) {
+            if (i == 0) {
+                tangents[i] = pts.get(1).subtract(pts.get(0)).normalize();
+            } else if (i == n - 1) {
+                tangents[i] = pts.get(n - 1).subtract(pts.get(n - 2)).normalize();
+            } else {
+                Vec3 dPrev = pts.get(i).subtract(pts.get(i - 1)).normalize();
+                Vec3 dNext = pts.get(i + 1).subtract(pts.get(i)).normalize();
+                Vec3 avg = dPrev.add(dNext);
+                tangents[i] = avg.lengthSqr() > 1e-6 ? avg.normalize() : dNext;
+            }
+        }
+
+        // Parallel-transport orthonormal frame (u, v) along the polyline
+        Vec3 t0 = tangents[0];
+        Vec3 ref = Math.abs(t0.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 u = t0.cross(ref).normalize();
+        Vec3 v = t0.cross(u).normalize();
+
+        Vec3[][] rings = new Vec3[n][SIDES];
+        for (int i = 0; i < n; i++) {
+            Vec3 ti = tangents[i];
+            if (i > 0) {
+                // Project previous u orthogonal to new tangent ti to minimize twist
+                Vec3 proj = u.subtract(ti.scale(u.dot(ti)));
+                if (proj.lengthSqr() < 1e-6) {
+                    Vec3 fallback = Math.abs(ti.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+                    u = ti.cross(fallback).normalize();
+                } else {
+                    u = proj.normalize();
+                }
+                v = ti.cross(u).normalize();
+            }
+            Vec3 center = pts.get(i);
+            for (int s = 0; s < SIDES; s++) {
+                rings[i][s] = center.add(u.scale(COS6[s] * radius)).add(v.scale(SIN6[s] * radius));
+            }
+        }
+
+        for (int i = 1; i < n; i++) {
             int segColor = (color == CableColor.TWEED && (i & 1) == 1) ? color.stripeColor : color.color;
-            drawTubeSegment(pose, out, pts.get(i - 1), pts.get(i), radius, segColor, light);
+            Vec3 cPrev = pts.get(i - 1);
+            Vec3 cCurr = pts.get(i);
+            for (int s = 0; s < SIDES; s++) {
+                int next = (s + 1) % SIDES;
+                Vec3 a0 = rings[i - 1][s];
+                Vec3 a1 = rings[i - 1][next];
+                Vec3 b1 = rings[i][next];
+                Vec3 b0 = rings[i][s];
+                Vec3 normal = a0.subtract(cPrev).add(a1.subtract(cPrev))
+                        .add(b0.subtract(cCurr)).add(b1.subtract(cCurr));
+                if (normal.lengthSqr() < 1e-10) continue;
+                normal = normal.normalize();
+                Mesh.quad(pose, out,
+                        (float) a0.x, (float) a0.y, (float) a0.z,
+                        (float) a1.x, (float) a1.y, (float) a1.z,
+                        (float) b1.x, (float) b1.y, (float) b1.z,
+                        (float) b0.x, (float) b0.y, (float) b0.z,
+                        (float) normal.x, (float) normal.y, (float) normal.z,
+                        segColor, light);
+            }
         }
     }
 
-    /** Volumetric 4-sided 3D tube segment between {@code a} and {@code b}. */
-    public static void drawTubeSegment(PoseStack pose, VertexConsumer out, Vec3 a, Vec3 b,
-                                       float radius, int color, int light) {
+    /** Straight 6-sided capped cylinder between {@code a} and {@code b} (for plugs & collars). */
+    public static void drawCylinder(PoseStack pose, VertexConsumer out, Vec3 a, Vec3 b,
+                                    float radius, int color, int light) {
         Vec3 delta = b.subtract(a);
         if (delta.lengthSqr() < 1e-9) return;
         Vec3 axis = delta.normalize();
         Vec3 ref = Math.abs(axis.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        Vec3 u = axis.cross(ref).normalize().scale(radius);
-        Vec3 v = axis.cross(u).normalize().scale(radius);
+        Vec3 u = axis.cross(ref).normalize();
+        Vec3 v = axis.cross(u).normalize();
 
-        Vec3[] ring = {u, v, u.scale(-1), v.scale(-1)};
-        for (int s = 0; s < 4; s++) {
-            Vec3 r0 = ring[s];
-            Vec3 r1 = ring[(s + 1) & 3];
-            Vec3 n = r0.add(r1).normalize();
-            Vec3 a0 = a.add(r0), a1 = a.add(r1), b1 = b.add(r1), b0 = b.add(r0);
+        Vec3[] ringA = new Vec3[SIDES];
+        Vec3[] ringB = new Vec3[SIDES];
+        for (int s = 0; s < SIDES; s++) {
+            Vec3 offset = u.scale(COS6[s] * radius).add(v.scale(SIN6[s] * radius));
+            ringA[s] = a.add(offset);
+            ringB[s] = b.add(offset);
+        }
+        for (int s = 0; s < SIDES; s++) {
+            int next = (s + 1) % SIDES;
+            Vec3 a0 = ringA[s], a1 = ringA[next], b1 = ringB[next], b0 = ringB[s];
+            Vec3 normal = a0.subtract(a).add(a1.subtract(a)).normalize();
             Mesh.quad(pose, out,
                     (float) a0.x, (float) a0.y, (float) a0.z,
                     (float) a1.x, (float) a1.y, (float) a1.z,
                     (float) b1.x, (float) b1.y, (float) b1.z,
                     (float) b0.x, (float) b0.y, (float) b0.z,
-                    (float) n.x, (float) n.y, (float) n.z,
+                    (float) normal.x, (float) normal.y, (float) normal.z,
+                    color, light);
+        }
+        // Clean flat end-cap on b (so plugs never look hollow!)
+        Vec3 capN = axis;
+        for (int s = 1; s + 1 < SIDES; s += 2) {
+            Vec3 p0 = ringB[0], p1 = ringB[s], p2 = ringB[s + 1], p3 = ringB[Math.min(SIDES - 1, s + 2)];
+            Mesh.quad(pose, out,
+                    (float) p0.x, (float) p0.y, (float) p0.z,
+                    (float) p1.x, (float) p1.y, (float) p1.z,
+                    (float) p2.x, (float) p2.y, (float) p2.z,
+                    (float) p3.x, (float) p3.y, (float) p3.z,
+                    (float) capN.x, (float) capN.y, (float) capN.z,
                     color, light);
         }
     }

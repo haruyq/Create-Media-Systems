@@ -13,7 +13,7 @@ import net.minecraft.world.item.Items;
 
 /** Cable jacket color variants for shield and patch cables (plus DC black). */
 public enum CableColor implements StringRepresentable {
-    BLACK("black", 0x1D1E22, 0x2B2D33, Items.BLACK_DYE),
+    BLACK("black", 0x282B33, 0x353944, Items.BLACK_DYE),
     TWEED("tweed", 0xC69D52, 0x8C692B, Items.WHEAT),
     RED("red", 0xB82B28, 0x871F1D, Items.RED_DYE),
     BLUE("blue", 0x2A5EA8, 0x1E447A, Items.BLUE_DYE),

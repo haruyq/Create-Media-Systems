@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,7 +23,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.mesh.Mesh;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
@@ -45,10 +46,11 @@ import org.haruyq.createmediasystems.pedalboard.PedalboardContents;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.MountedPedal;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.Waypoint;
 import org.haruyq.createmediasystems.pedalboard.PedalboardItem;
+import org.haruyq.createmediasystems.pedalboard.client.PedalboardInteraction.VisibleJack;
 
 /**
  * BlockEntityRenderers, world-stage cable renderer (external cables, floor waiting plugs, live 15m player shields,
- * jack hover highlights, and routing previews), and 3D item renderers for pedals and portable loaded pedalboards.
+ * glowing connectable jack port beacons + floating tags, routing previews), and 3D item renderers.
  */
 public final class PedalboardRenderers {
     private static final float UNIT = 1f / 16f;
@@ -94,14 +96,12 @@ public final class PedalboardRenderers {
             pose.pushPose();
             transformToBoardSpace(pose, facing, size);
 
-            // 1. Frame (slats + velcro OR flat hardcase tray)
+            // 1. Frame (slats + velcro OR flat hardcase tray) + internal patch & DC cables (all on solid buffer)
             VertexConsumer solid = buffers.getBuffer(Mesh.solid());
             PedalMeshRenderer.drawBoardFrame(pose, solid, size, finish, lit);
-
-            // 2. Internal patch & DC cables (with realistic L-plugs, waypoints & under-slat dives!)
             CableMeshRenderer.drawBoardCables(pose, solid, board, lit);
 
-            // 3. All mounted pedals (TOP, ON_RISER, and UNDER-mounted Power Supply!)
+            // 2. All mounted pedals (TOP, ON_RISER, and UNDER-mounted Power Supply!)
             List<MountedPedal> all = board.pedals();
             for (MountedPedal unit : all) {
                 PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
@@ -119,7 +119,7 @@ public final class PedalboardRenderers {
                 pose.popPose();
             }
 
-            // 4. Live translucent ghost preview when aiming a PedalItem at THIS board!
+            // 3. Live translucent ghost preview when aiming a PedalItem at THIS board!
             var preview = PedalboardInteraction.preview();
             if (preview != null && preview.boardRoot().equals(board.getBlockPos())) {
                 MountedPedal ghost = new MountedPedal(-1, preview.u(), preview.v(), preview.yawDeg(),
@@ -130,14 +130,14 @@ public final class PedalboardRenderers {
                 pose.popPose();
             }
 
-            // 5. Pending internal waypoint markers while routing Patch / DC cables on THIS board!
+            // 4. Pending internal waypoint markers while routing Patch / DC cables on THIS board!
             var pending = PedalboardInteraction.pendingCable();
             if (pending != null && pending.start().isBoard() && pending.start().pos().equals(board.getBlockPos())
                     && !pending.waypoints().isEmpty()) {
                 VertexConsumer em = buffers.getBuffer(Mesh.emissive());
                 for (Waypoint wp : pending.waypoints()) {
                     float y = wp.underBoard() && finish.slatted
-                            ? Math.max(0.25f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
+                            ? Math.max(0.28f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
                             : BoardGeometry.deckY(size, finish, wp.v()) + 0.22f;
                     int col = wp.underBoard() ? 0x55AAFF : 0x55FF88;
                     PedalMeshRenderer.boxPx(pose, em, wp.u() - 0.28f, y - 0.15f, wp.v() - 0.28f,
@@ -175,13 +175,12 @@ public final class PedalboardRenderers {
 
         pose.translate(unit.u() * UNIT, baseY * UNIT, unit.v() * UNIT);
         pose.mulPose(Axis.XP.rotationDegrees(tilt));
-        // Positive yawDeg rotates +X toward +Z (clockwise from above), matching BoardGeometry cos/sin!
         pose.mulPose(Axis.YP.rotationDegrees(-unit.yawDeg()));
         pose.scale(scale, scale, scale);
         pose.translate(-spec.centerX() * UNIT, 0, -spec.centerZ() * UNIT);
     }
 
-    /** Renders world-space cables: cross-block cables, floor waiting plugs, live 15m guitar shields, and routing previews. */
+    /** Renders world-space cables, floor waiting plugs, live 15m guitar shields, glowing jack port indicators & labels. */
     public static void renderWorldCables(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         if (IrisCompat.shadowPass()) return;
@@ -189,17 +188,20 @@ public final class PedalboardRenderers {
         Level level = mc.level;
         if (level == null) return;
 
-        Vec3 cam = event.getCamera().getPosition();
-        float partial = event.getCamera().getPartialTickTime();
+        Camera camera = event.getCamera();
+        Vec3 cam = camera.getPosition();
+        float partial = camera.getPartialTickTime();
         PoseStack pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer solid = buffers.getBuffer(Mesh.solid());
         var snap = PedalClientState.snapshot();
 
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
 
-        // 1. Cross-block world cables (Board <-> Board, Board <-> Mixer/Speaker, Floor Pedal <-> Floor Pedal)
+        // === PASS 1: ALL SOLID WORLD CABLES & PLUGS ===
+        VertexConsumer solid = buffers.getBuffer(Mesh.solid());
+
+        // 1a. Cross-block world cables (Board <-> Board, Board <-> Mixer/Speaker, Floor Pedal <-> Floor Pedal)
         for (WorldCable c : snap.cables()) {
             Vec3 fromPos = c.from().worldPosition(level);
             Vec3 toPos = c.to().worldPosition(level);
@@ -212,18 +214,19 @@ public final class PedalboardRenderers {
             float plugScaleFrom = c.from().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
             float plugScaleTo = c.to().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
 
-            CableMeshRenderer.drawPlug(pose, solid, fromPos, fromDir, isDc, plugScaleFrom, light);
-            CableMeshRenderer.drawPlug(pose, solid, toPos, toDir, isDc, plugScaleTo, light);
+            Vec3 fromTip = CableMeshRenderer.drawPlug(pose, solid, fromPos, fromDir, isDc, plugScaleFrom, light);
+            Vec3 toTip = CableMeshRenderer.drawPlug(pose, solid, toPos, toDir, isDc, plugScaleTo, light);
             double floorY = Math.min(Math.floor(fromPos.y), Math.floor(toPos.y));
-            float radius = isDc ? 0.008f : 0.014f;
+            float radius = isDc ? 0.007f : 0.013f;
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
-                    fromPos.add(fromDir.scale(0.08 * plugScaleFrom)), fromDir,
-                    toPos.add(toDir.scale(0.08 * plugScaleTo)), toDir,
+                    fromTip, fromDir, toTip, toDir,
                     radius, c.color(), c.kind().maxLength, floorY, light);
         }
 
-        // 2. Floor Waiting Shield Plugs (unplugged guitar cables resting casually beside boards/pedals!)
+        // 1b. Floor Waiting Shield Plugs
+        List<Vec3> waitingBeacons = new ArrayList<>();
         Vec3 hoveredWaitingPos = null;
+        boolean holdingGuitar = mc.player != null && PedalNetworkData.isShieldInstrument(mc.player.getMainHandItem());
         for (WaitingCable w : snap.waiting()) {
             Vec3 anchorPos = w.anchor().worldPosition(level);
             if (anchorPos == null || anchorPos.distanceToSqr(cam) > 64 * 64) continue;
@@ -231,23 +234,25 @@ public final class PedalboardRenderers {
             Vec3 restPos = w.restPos();
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(restPos));
             float plugScale = w.anchor().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
-            CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
+            Vec3 anchorTip = CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
 
             Vec3 approach = restPos.subtract(anchorPos);
             Vec3 horiz = new Vec3(approach.x, 0, approach.z);
             Vec3 plugDir = horiz.lengthSqr() > 1e-5 ? horiz.normalize() : anchorDir;
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
-                    anchorPos.add(anchorDir.scale(0.08 * plugScale)), anchorDir,
+                    anchorTip, anchorDir,
                     restPos.add(0, 0.018, 0), plugDir.scale(-1),
-                    0.015f, w.color(), 4.0, Math.floor(restPos.y), light);
+                    0.014f, w.color(), 4.0, Math.floor(restPos.y), light);
             CableMeshRenderer.drawWaitingFloorPlug(pose, solid, restPos, plugDir, w.color(), light);
 
             if (PedalboardInteraction.hoveredWaiting() != null && PedalboardInteraction.hoveredWaiting().id() == w.id()) {
-                hoveredWaitingPos = restPos.add(0, 0.03, 0);
+                hoveredWaitingPos = restPos.add(0, 0.035, 0);
+            } else if (holdingGuitar && restPos.distanceToSqr(cam) < 81) {
+                waitingBeacons.add(restPos.add(0, 0.035, 0));
             }
         }
 
-        // 3. LIVE 15m Shield Cables attached to players' held guitars / keytars!
+        // 1c. Live 15m Shield Cables attached to players' held guitars / keytars
         for (InstrumentLink link : snap.instruments()) {
             Player performer = level.getPlayerByUUID(link.playerId());
             Vec3 anchorPos = link.target().worldPosition(level);
@@ -259,29 +264,50 @@ public final class PedalboardRenderers {
             int light = LevelRenderer.getLightColor(level, performer.blockPosition());
             float plugScale = link.target().isBoard() ? PedalSpec.BOARD_SCALE : 0.85f;
 
-            CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
-            // Plug inserted into guitar's recessed output jack
+            Vec3 anchorTip = CableMeshRenderer.drawPlug(pose, solid, anchorPos, anchorDir, false, plugScale, light);
             Vec3 downOut = new Vec3(0, -0.75, 0).add(anchorPos.subtract(jackAtGuitar).normalize().scale(0.5)).normalize();
-            CableMeshRenderer.drawPlug(pose, solid, jackAtGuitar, downOut, false, 0.65f, light);
+            Vec3 guitarTip = CableMeshRenderer.drawPlug(pose, solid, jackAtGuitar, downOut, false, 0.65f, light);
 
             double floorY = Math.min(Math.floor(anchorPos.y), Math.floor(performer.getY(partial)));
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
-                    jackAtGuitar.add(downOut.scale(0.05)), downOut,
-                    anchorPos.add(anchorDir.scale(0.08 * plugScale)), anchorDir,
-                    0.015f, link.color(), PedalNetworkData.MAX_SHIELD_LENGTH, floorY, light);
+                    guitarTip, downOut, anchorTip, anchorDir,
+                    0.014f, link.color(), PedalNetworkData.MAX_SHIELD_LENGTH, floorY, light);
         }
 
-        // 4. Emissive pass AFTER all solid world cables (switching buffers closes the previous non-fixed RenderType).
-        var hovered = PedalboardInteraction.hoveredJack();
+        buffers.endBatch(Mesh.solid());
+
+        // === PASS 2: ALL EMISSIVE PORT BEACONS & LIVE ROUTING PREVIEWS ===
+        List<VisibleJack> jacks = PedalboardInteraction.visibleJacks();
         var pending = PedalboardInteraction.pendingCable();
-        if (hoveredWaitingPos != null || hovered != null || (pending != null && mc.player != null)) {
+        var hovered = PedalboardInteraction.hoveredJack();
+        boolean anyEmissive = !jacks.isEmpty() || !waitingBeacons.isEmpty() || hoveredWaitingPos != null
+                || hovered != null || (pending != null && mc.player != null);
+
+        if (anyEmissive) {
             VertexConsumer em = buffers.getBuffer(Mesh.emissive());
+            float pulse = 0.85f + 0.25f * Mth.sin((System.currentTimeMillis() % 10_000L) * 0.008f);
+
+            // 2a. Glowing port markers on EVERY connectable IN / OUT / DC port nearby!
+            for (VisibleJack j : jacks) {
+                float stemLen = j.address().isBoard() ? 0.030f : 0.055f;
+                float r = (j.hovered() ? 0.025f : j.emphasized() ? 0.019f : 0.015f)
+                        * (j.hovered() || j.emphasized() ? pulse : 1.0f);
+                Vec3 tip = j.worldPos().add(j.worldDir().scale(stemLen));
+                // Glowing stem from socket to beacon tip so it clearly points out which face the port is on
+                CableMeshRenderer.drawCylinder(pose, em, j.worldPos(), tip, r * 0.45f, j.color(), Mesh.FULL_BRIGHT);
+                // Bright cube/ring beacon at tip
+                drawHighlightMarker(pose, em, tip, r, j.color());
+            }
+
+            // 2b. Waiting floor plug beacons
+            for (Vec3 wb : waitingBeacons) {
+                drawHighlightMarker(pose, em, wb, 0.038f * pulse, 0x38FF99);
+            }
             if (hoveredWaitingPos != null) {
-                drawHighlightMarker(pose, em, hoveredWaitingPos, 0.055f, 0x55FF88);
+                drawHighlightMarker(pose, em, hoveredWaitingPos, 0.055f * pulse, 0x55FF88);
             }
-            if (hovered != null) {
-                drawHighlightMarker(pose, em, hovered.worldPos(), 0.032f, 0x66EEFF);
-            }
+
+            // 2c. Live cable routing preview polyline
             if (pending != null && mc.player != null) {
                 Vec3 startPos = pending.start().worldPosition(level);
                 if (startPos != null) {
@@ -293,7 +319,7 @@ public final class PedalboardRenderers {
                     if (pending.start().isBoard() && level.getBlockEntity(pending.start().pos()) instanceof PedalboardBlockEntity board) {
                         for (Waypoint wp : pending.waypoints()) {
                             float y = wp.underBoard() && board.finish().slatted
-                                    ? Math.max(0.25f, BoardGeometry.deckY(board.size(), board.finish(), wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
+                                    ? Math.max(0.28f, BoardGeometry.deckY(board.size(), board.finish(), wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
                                     : BoardGeometry.deckY(board.size(), board.finish(), wp.v()) + 0.22f;
                             previewPts.add(BoardGeometry.boardToWorld(board.getBlockPos(), board.facing(), board.size(), wp.u(), y, wp.v()));
                         }
@@ -302,14 +328,51 @@ public final class PedalboardRenderers {
                     double len = startPos.distanceTo(endPos);
                     CableColor col = len > pending.kind().maxLength ? CableColor.RED : pending.color();
                     CableMeshRenderer.drawSmoothPolyline(pose, em,
-                            previewPts, pending.kind() == PedalCableItem.Kind.DC ? 0.006f : 0.011f, col, Mesh.FULL_BRIGHT, 4);
+                            previewPts, pending.kind() == PedalCableItem.Kind.DC ? 0.0055f : 0.0095f, col, Mesh.FULL_BRIGHT, 4);
                 }
             }
+            buffers.endBatch(Mesh.emissive());
+        }
+
+        // === PASS 3: CRISP FLOATING 3D PORT TAG ON HOVERED JACK (IN / OUT / 9V DC / DC 1) ===
+        boolean drewText = false;
+        if (hovered != null) {
+            int tagColor = 0xFFFFFFFF;
+            for (VisibleJack j : jacks) {
+                if (j.address().equals(hovered.address())) {
+                    tagColor = 0xFF000000 | j.color();
+                    break;
+                }
+            }
+            Vec3 tagPos = hovered.worldPos()
+                    .add(hovered.worldDir().scale(hovered.address().isBoard() ? 0.045 : 0.08))
+                    .add(0, 0.065, 0);
+            drawFloatingTag(pose, buffers, camera, tagPos, hovered.shortTag(), tagColor);
+            drewText = true;
+        }
+        if (hoveredWaitingPos != null) {
+            drawFloatingTag(pose, buffers, camera, hoveredWaitingPos.add(0, 0.09, 0), "SHIELD", 0xFF55FF88);
+            drewText = true;
+        }
+        if (drewText) {
+            buffers.endBatch();
         }
 
         pose.popPose();
-        buffers.endBatch(Mesh.solid());
-        buffers.endBatch(Mesh.emissive());
+    }
+
+    private static void drawFloatingTag(PoseStack pose, MultiBufferSource buffers, Camera camera,
+                                        Vec3 worldPos, String text, int argb) {
+        Font font = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(worldPos.x, worldPos.y, worldPos.z);
+        pose.mulPose(camera.rotation());
+        float s = 0.0065f;
+        pose.scale(s, -s, s);
+        int w = font.width(text);
+        font.drawInBatch(text, -w * 0.5f, -4f, argb, false, pose.last().pose(), buffers,
+                Font.DisplayMode.SEE_THROUGH, 0xAA101218, Mesh.FULL_BRIGHT);
+        pose.popPose();
     }
 
     /** Computes the world-space position of the guitar's recessed output jack (or keytar tail jack) on a player. */
@@ -321,7 +384,6 @@ public final class PedalboardRenderers {
         double rightX = -Math.cos(rad), rightZ = -Math.sin(rad);
         float crouchDrop = player.isCrouching() ? 0.22f : 0f;
         boolean keytar = WearableInstruments.ready(player);
-        // Positioned right at the lower-right Stratocaster boat jack / keytar lower output jack!
         double rightOffset = keytar ? 0.26 : 0.22;
         double forwardOffset = keytar ? 0.28 : 0.30;
         double height = (keytar ? 0.92 : 0.86) * player.getScale() - crouchDrop;
@@ -338,7 +400,7 @@ public final class PedalboardRenderers {
                 color, Mesh.FULL_BRIGHT);
     }
 
-    /** Crisp 3D item renderer for all procedural pedals & portable loaded pedalboards! */
+    /** Crisp 3D item renderer for all procedural pedals & portable loaded pedalboards (including cables!). */
     public static final class ItemRenderer extends BlockEntityWithoutLevelRenderer {
         public ItemRenderer() {
             super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
@@ -364,6 +426,8 @@ public final class PedalboardRenderers {
                 pose.translate(-size.widthBlocks * 0.5, 0.0, -size.depthBlocks * 0.5);
                 VertexConsumer solid = buffers.getBuffer(Mesh.solid());
                 PedalMeshRenderer.drawBoardFrame(pose, solid, size, contents.finish(), light);
+                CableMeshRenderer.drawBoardCables(pose, solid, size, contents.finish(),
+                        contents.pedals(), contents.cables(), light);
                 for (MountedPedal unit : contents.pedals()) {
                     PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
                     if (spec == null) continue;
