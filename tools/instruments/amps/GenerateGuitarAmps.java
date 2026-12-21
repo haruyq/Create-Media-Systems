@@ -215,7 +215,7 @@ public final class GenerateGuitarAmps {
             g.setColor(new Color(18, 22, 28));
             g.setFont(derive(fontCond, 15.5f, Font.BOLD));
             drawCentered(g, names[i], cx, 44);
-            drawDialTicks(g, cx, h * 0.56f, 32f, new Color(30, 34, 42));
+            drawDialTicks(g, cx, h * 0.512f, 32f, new Color(30, 34, 42));
         }
         g.setColor(new Color(0x0E5CB8));
         g.setFont(derive(fontCond, 17f, Font.BOLD));
@@ -353,7 +353,7 @@ public final class GenerateGuitarAmps {
             g.setColor(new Color(238, 240, 244));
             g.setFont(derive(fontCond, 17f, Font.BOLD));
             drawCentered(g, names[i], cx, 74);
-            drawDialTicks(g, cx, h * 0.60f, 32f, new Color(210, 215, 224));
+            drawDialTicks(g, cx, h * 0.513f, 32f, new Color(210, 215, 224));
         }
         g.setColor(new Color(238, 240, 244));
         g.setFont(derive(fontCond, 15f, Font.BOLD));
@@ -487,7 +487,7 @@ public final class GenerateGuitarAmps {
             g.setColor(INK);
             g.setFont(derive(fontCond, 19f, Font.BOLD));
             drawCentered(g, names[i], cx, 38);
-            drawDialTicks(g, cx, h * 0.56f, 36f, INK);
+            drawDialTicks(g, cx, h * 0.500f, 36f, INK);
         }
 
         float jx = mapX(13.70, x0, x1, w);
@@ -704,7 +704,7 @@ public final class GenerateGuitarAmps {
             g.setColor(WHITE);
             g.setFont(derive(fontCond, 16.5f, Font.BOLD));
             drawCentered(g, topNames[i], cx, 35);
-            drawDialTicks(g, cx, h * 0.34f, 30f, new Color(24, 26, 32));
+            drawDialTicks(g, cx, h * 0.288f, 30f, new Color(24, 26, 32));
         }
         g.setColor(WHITE);
         g.setFont(derive(fontCond, 16.5f, Font.BOLD));
@@ -895,7 +895,7 @@ public final class GenerateGuitarAmps {
             g.setColor(INK);
             g.setFont(derive(fontCond, 16.5f, Font.BOLD));
             drawCentered(g, names[i], cx, 44);
-            drawDialTicks(g, cx, h * 0.56f, 32f, INK);
+            drawDialTicks(g, cx, h * 0.489f, 32f, INK);
         }
         g.setColor(INK);
         g.setFont(derive(fontCond, 17f, Font.BOLD));
@@ -1180,7 +1180,7 @@ public final class GenerateGuitarAmps {
     private static void addFrontTexturedPlate(Geometry mesh, double x0, double x1, double y0, double y1,
                                               double zBase, double thick, String faceMat, String edgeMat) {
         double zOut = zBase + thick;
-        double[][] uvs = {{0, 1}, {0, 0}, {1, 0}, {1, 1}}; // flip_v aware: top of image at y1
+        double[][] uvs = {{0, 0}, {0, 1}, {1, 1}, {1, 0}}; // NeoForge OBJ default flip_v=false: v=0 is image top (y1)
         mesh.face(faceMat, new double[][]{{x0, y1, zOut}, {x0, y0, zOut}, {x1, y0, zOut}, {x1, y1, zOut}}, uvs);
         mesh.face(edgeMat, new double[][]{{x0, y1, zBase}, {x0, y1, zOut}, {x1, y1, zOut}, {x1, y1, zBase}}, null);
         mesh.face(edgeMat, new double[][]{{x0, y0, zOut}, {x0, y0, zBase}, {x1, y0, zBase}, {x1, y0, zOut}}, null);
@@ -1191,14 +1191,14 @@ public final class GenerateGuitarAmps {
     private static void addSlantedFrontPlate(Geometry mesh, double x0, double x1, double y0, double y1,
                                              double zBot, double zTop, double offset, String faceMat) {
         double zb = zBot + offset, zt = zTop + offset;
-        double[][] uvs = {{0, 1}, {0, 0}, {1, 0}, {1, 1}};
+        double[][] uvs = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
         mesh.face(faceMat, new double[][]{{x0, y1, zt}, {x0, y0, zb}, {x1, y0, zb}, {x1, y1, zt}}, uvs);
     }
 
     private static void addBackTexturedPlate(Geometry mesh, double x0, double x1, double y0, double y1,
                                              double zBase, double thick, String faceMat, String edgeMat) {
         double zOut = zBase - thick;
-        double[][] uvs = {{0, 1}, {0, 0}, {1, 0}, {1, 1}};
+        double[][] uvs = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
         mesh.face(faceMat, new double[][]{{x1, y1, zOut}, {x1, y0, zOut}, {x0, y0, zOut}, {x0, y1, zOut}}, uvs);
         mesh.face(edgeMat, new double[][]{{x0, y1, zOut}, {x0, y1, zBase}, {x1, y1, zBase}, {x1, y1, zOut}}, null);
         mesh.face(edgeMat, new double[][]{{x0, y0, zBase}, {x0, y0, zOut}, {x1, y0, zOut}, {x1, y0, zBase}}, null);
