@@ -76,6 +76,8 @@ class BlockResourcesTest {
             Map.entry("pedalboard_small", new Row(Tool.PICKAXE, false, true)),
             Map.entry("pedalboard_xl", new Row(Tool.PICKAXE, false, true)),
             Map.entry("power_supply", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("power_supply_large", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("power_supply_small", new Row(Tool.PICKAXE, false, true)),
             Map.entry("stage_custom_birch_sbp2f5_dus", new Row(Tool.AXE, false, true)),
             Map.entry("stage_custom_birch_sbp2f5azm_dus", new Row(Tool.AXE, false, true)),
             Map.entry("steelpan_low_c", new Row(Tool.PICKAXE, false, true)),

@@ -33,7 +33,9 @@ public final class PedalRegistry {
     public static final ResourceLocation COMPRESSOR_ID = CreateMediaSystems.id("auto_compressor_pedal");
     public static final ResourceLocation TUNER_ID = CreateMediaSystems.id("pedal_tuner");
     public static final ResourceLocation JUNCTION_BOX_ID = CreateMediaSystems.id("junction_box");
+    public static final ResourceLocation POWER_SUPPLY_SMALL_ID = CreateMediaSystems.id("power_supply_small");
     public static final ResourceLocation POWER_SUPPLY_ID = CreateMediaSystems.id("power_supply");
+    public static final ResourceLocation POWER_SUPPLY_LARGE_ID = CreateMediaSystems.id("power_supply_large");
     public static final ResourceLocation RISER_ID = CreateMediaSystems.id("pedal_riser");
 
     static {
@@ -173,19 +175,51 @@ public final class PedalRegistry {
                 .dsp(() -> new PassThroughDsp(false))
                 .build());
 
-        // 8. Isolated 8-Out Power Supply (battery-crafted, mounts on TOP or UNDER slatted boards)
-        var psu = PedalSpec.builder(POWER_SUPPLY_ID, Category.POWER_SUPPLY)
-                .bounds(1.80f, 14.20f, 4.20f, 11.80f, 3.00f)
+        // 8a. Small Isolated 5-Out Power Supply — Stryvolt OJ-5 (compact brushed cobalt-blue aluminum, OBJ)
+        var psuSmall = PedalSpec.builder(POWER_SUPPLY_SMALL_ID, Category.POWER_SUPPLY)
+                .bounds(3.20f, 12.80f, 4.80f, 11.20f, 2.20f)
                 .underMountable(true)
                 .requiresPower(false)
-                .led(13.2f, 3.05f, 5.2f, 0.30f, 0x42F572)
-                .visuals(EnclosureStyle.POWER_SUPPLY, 0x1D2026, 0x15181D, 0xE6B038, 0x1A1A1D)
+                .led(11.40f, 2.20f, 5.45f, 0.16f, 0x4CFF88)
+                .visuals(EnclosureStyle.POWER_SUPPLY, 0x1D5FA8, 0x16191F, 0xE8F2FF, 0x262A32)
+                .dsp(() -> new PassThroughDsp(false));
+        for (int i = 0; i < 5; i++) {
+            float x = 4.60f + i * 1.70f;
+            psuSmall.jack("dc_" + (i + 1), JackKind.DC_OUT, x, 1.05f, 11.30f, 0, 0, 1, 1.4f);
+        }
+        register(psuSmall.build());
+
+        // 8b. Medium Isolated 8-Out Power Supply — Vitalsound VA-08 Mk-II (brushed crimson-red aluminum, OBJ)
+        var psu = PedalSpec.builder(POWER_SUPPLY_ID, Category.POWER_SUPPLY)
+                .bounds(1.80f, 14.20f, 4.20f, 11.80f, 2.85f)
+                .underMountable(true)
+                .requiresPower(false)
+                .led(13.05f, 2.85f, 5.05f, 0.19f, 0xFFD24D)
+                .visuals(EnclosureStyle.POWER_SUPPLY, 0xA81D26, 0x15171C, 0xF5F5F5, 0x1D1F25)
                 .dsp(() -> new PassThroughDsp(false));
         for (int i = 0; i < 8; i++) {
-            float x = 2.8f + i * 1.48f;
-            psu.jack("dc_" + (i + 1), JackKind.DC_OUT, x, 1.50f, 11.90f, 0, 0, 1, 1.4f);
+            float x = 2.80f + i * 1.48f;
+            psu.jack("dc_" + (i + 1), JackKind.DC_OUT, x, 1.35f, 11.90f, 0, 0, 1, 1.4f);
         }
         register(psu.build());
+
+        // 8c. Large Isolated 12-Out Power Supply — Voodoobox PP-12 Pro (matte-black & gold touring brick, OBJ)
+        var psuLarge = PedalSpec.builder(POWER_SUPPLY_LARGE_ID, Category.POWER_SUPPLY)
+                .bounds(0.40f, 15.60f, 3.50f, 12.50f, 3.05f)
+                .underMountable(true)
+                .requiresPower(false)
+                .led(14.30f, 1.50f, 3.35f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.POWER_SUPPLY, 0x202227, 0x16181C, 0xE8B84A, 0x2A2D34)
+                .dsp(() -> new PassThroughDsp(false));
+        for (int i = 0; i < 8; i++) {
+            float x = 1.75f + i * 1.785f;
+            psuLarge.jack("dc_" + (i + 1), JackKind.DC_OUT, x, 1.45f, 12.60f, 0, 0, 1, 1.4f);
+        }
+        for (int i = 0; i < 4; i++) {
+            float x = 2.10f + i * 2.00f;
+            psuLarge.jack("dc_" + (9 + i), JackKind.DC_OUT, x, 1.45f, 3.40f, 0, 0, -1, 1.4f);
+        }
+        register(psuLarge.build());
 
         // 9. Pedal Riser (elevates back-row pedals on a board)
         register(PedalSpec.builder(RISER_ID, Category.RISER)

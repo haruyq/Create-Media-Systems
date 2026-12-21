@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -11,11 +12,13 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.client.mesh.Mesh;
 import org.haruyq.createmediasystems.pedalboard.BoardGeometry;
 import org.haruyq.createmediasystems.pedalboard.BoardSize;
+import org.haruyq.createmediasystems.pedalboard.PedalRegistry;
 import org.haruyq.createmediasystems.pedalboard.PedalSpec;
 import org.haruyq.createmediasystems.pedalboard.PedalState;
 import org.jetbrains.annotations.Nullable;
@@ -39,8 +42,28 @@ public final class PedalMeshRenderer {
     public static final List<ModelResourceLocation> MT2_PARTS = List.of(
             MT2_BODY, MT2_TREAD, MT2_FULL, MT2_OUTER, MT2_INNER, MT2_CHECK_ON, MT2_CHECK_OFF);
 
+    // High-detail OBJ parts for the 3 real-world-inspired Isolated Power Supplies (Small / Medium / Large)
+    private record PsuObjParts(ModelResourceLocation body, ModelResourceLocation leds) {
+    }
+
+    private static final PsuObjParts PSU_OJ5 = psuParts("oj_5");
+    private static final PsuObjParts PSU_VA08 = psuParts("va_08");
+    private static final PsuObjParts PSU_PP12 = psuParts("pp_12");
+    private static final Map<ResourceLocation, PsuObjParts> PSU_BY_ID = Map.of(
+            PedalRegistry.POWER_SUPPLY_SMALL_ID, PSU_OJ5,
+            PedalRegistry.POWER_SUPPLY_ID, PSU_VA08,
+            PedalRegistry.POWER_SUPPLY_LARGE_ID, PSU_PP12);
+    public static final List<ModelResourceLocation> PSU_PARTS = List.of(
+            PSU_OJ5.body, PSU_OJ5.leds, PSU_VA08.body, PSU_VA08.leds, PSU_PP12.body, PSU_PP12.leds);
+
     private static ModelResourceLocation mt2Part(String name) {
         return ModelResourceLocation.standalone(CreateMediaSystems.id("block/metal_zone/" + name));
+    }
+
+    private static PsuObjParts psuParts(String variant) {
+        return new PsuObjParts(
+                ModelResourceLocation.standalone(CreateMediaSystems.id("block/power_supply/" + variant + "/body")),
+                ModelResourceLocation.standalone(CreateMediaSystems.id("block/power_supply/" + variant + "/leds")));
     }
 
     private PedalMeshRenderer() {
@@ -50,9 +73,13 @@ public final class PedalMeshRenderer {
     public static void drawPedal(PoseStack pose, MultiBufferSource buffers, PedalSpec spec, PedalState state,
                                  boolean powered, long pressedAtNanos, long nowNanos,
                                  @Nullable PedalClientState.TunerReading tunerReading,
-                                 boolean drawMt2Body, int light, int overlay) {
+                                 boolean drawObjBody, int light, int overlay) {
         if (spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ) {
-            drawMetalZone(pose, buffers, spec, state, powered, pressedAtNanos, nowNanos, drawMt2Body, light, overlay);
+            drawMetalZone(pose, buffers, spec, state, powered, pressedAtNanos, nowNanos, drawObjBody, light, overlay);
+            return;
+        }
+        if (spec.visuals.style() == PedalSpec.EnclosureStyle.POWER_SUPPLY) {
+            drawPowerSupplyObj(pose, buffers, spec, drawObjBody, light, overlay);
             return;
         }
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
@@ -60,7 +87,6 @@ public final class PedalMeshRenderer {
             case BOSS_COMPACT, BOUTIQUE_STOMP -> drawBossCompact(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, light);
             case TUNER -> drawTuner(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, tunerReading, light);
             case JUNCTION_BOX -> drawJunctionBox(pose, solid, spec, light);
-            case POWER_SUPPLY -> drawPowerSupply(pose, solid, buffers, spec, light);
             case RISER -> drawRiser(pose, solid, spec, light);
             default -> drawBossCompact(pose, solid, buffers, spec, state, powered, pressedAtNanos, nowNanos, light);
         }
@@ -240,23 +266,14 @@ public final class PedalMeshRenderer {
         drawJacks(pose, solid, spec, light);
     }
 
-    private static void drawPowerSupply(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,
-                                        PedalSpec spec, int light) {
-        // Matte anodized brick chassis
-        boxPx(pose, solid, spec.minX, 0, spec.minZ, spec.maxX, spec.height, spec.maxZ, spec.visuals.caseColor(), light);
-        // Recessed top lid & gold isolated power accent stripe
-        boxPx(pose, solid, spec.minX + 0.3f, spec.height, spec.minZ + 0.3f, spec.maxX - 0.3f, spec.height + 0.08f, spec.maxZ - 0.3f,
-                spec.visuals.faceColor(), light);
-        boxPx(pose, solid, spec.minX + 0.6f, spec.height + 0.08f, 6.4f, spec.maxX - 0.6f, spec.height + 0.11f, 7.1f,
-                spec.visuals.accentColor(), light);
-        // Ventilation ribs along back
-        for (int i = 0; i < 5; i++) {
-            float x = spec.minX + 1.2f + i * 2.1f;
-            boxPx(pose, solid, x, spec.height + 0.08f, spec.minZ + 0.6f, x + 1.4f, spec.height + 0.11f, spec.minZ + 1.2f, 0x0E1014, light);
+    private static void drawPowerSupplyObj(PoseStack pose, MultiBufferSource buffers, PedalSpec spec,
+                                           boolean drawBody, int light, int overlay) {
+        PsuObjParts parts = PSU_BY_ID.getOrDefault(spec.id, PSU_VA08);
+        if (drawBody) {
+            renderObjPart(parts.body, pose, buffers, light, overlay);
         }
-        drawJacks(pose, solid, spec, light);
-        // Power supply is always live (battery-crafted) -> crisp green power LED!
-        drawLed(pose, solid, buffers, spec, true, light);
+        // Battery-crafted isolated power supplies are always live: render LEDs & illuminated rocker switch full-bright!
+        renderObjPart(parts.leds, pose, buffers, Mesh.FULL_BRIGHT, overlay);
     }
 
     private static void drawRiser(PoseStack pose, VertexConsumer solid, PedalSpec spec, int light) {

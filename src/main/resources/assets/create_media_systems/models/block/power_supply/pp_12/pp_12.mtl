@@ -1,0 +1,79 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/back
+
+newmtl black
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/black
+
+newmtl brass
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/brass
+
+newmtl chassis
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/chassis
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/dark_metal
+
+newmtl dip_blue
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/dip_blue
+
+newmtl dip_white
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/dip_white
+
+newmtl faceplate
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/faceplate
+
+newmtl front
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/front
+
+newmtl led_blue
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/led_blue
+
+newmtl led_blue_rim
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/led_blue_rim
+
+newmtl led_green
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/led_green
+
+newmtl led_green_rim
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/led_green_rim
+
+newmtl rocker_red
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/rocker_red
+
+newmtl rocker_red_rim
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/rocker_red_rim
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/rubber
+
+newmtl steel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/steel
+
+newmtl top
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/top
+
+newmtl trim_gold
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/trim_gold
+
+newmtl vent_dark
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/power_supply/pp_12/vent_dark

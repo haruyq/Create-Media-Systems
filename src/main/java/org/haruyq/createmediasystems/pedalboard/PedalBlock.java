@@ -92,8 +92,9 @@ public final class PedalBlock extends Block implements EntityBlock, IWrenchable 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         PedalSpec spec = spec();
-        // Metal Zone renders its baked OBJ body + animated BER parts; procedural pedals draw cleanly via BER.
-        return spec != null && spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ
+        // OBJ-modeled hardware (MT-2 and Isolated Power Supplies) uses baked chunk geometry + BER animated/emissive overlays.
+        return spec != null && (spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ
+                || spec.visuals.style() == PedalSpec.EnclosureStyle.POWER_SUPPLY)
                 ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED;
     }
 

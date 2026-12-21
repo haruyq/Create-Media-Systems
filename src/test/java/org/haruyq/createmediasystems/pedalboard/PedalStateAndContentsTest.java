@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 final class PedalStateAndContentsTest {
     @Test
     void allBuiltInPedalsHaveValidSpecsAndRoundTripState() {
-        assertTrue(PedalRegistry.all().size() >= 9);
+        assertTrue(PedalRegistry.all().size() >= 11);
         for (PedalSpec spec : PedalRegistry.all()) {
             PedalState def = spec.defaultState();
             assertEquals(spec.controls.size(), def.count());

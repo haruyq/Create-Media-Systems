@@ -70,6 +70,19 @@ final class BoardGeometryTest {
         var flatCase = BoardGeometry.validatePlacement(BoardSize.MEDIUM, BoardSize.Finish.CASE_BLACK,
                 List.of(), List.of(), psu, 16.0f, 4.0f, 0f, true);
         assertEquals(BoardGeometry.PlacementStatus.NEEDS_SLATTED_BOARD, flatCase.status());
+
+        // Small (5-out) & Large (12-out) OBJ power supplies also under-mount cleanly at slatted board rear!
+        PedalSpec smallPsu = PedalRegistry.get(PedalRegistry.POWER_SUPPLY_SMALL_ID);
+        PedalSpec largePsu = PedalRegistry.get(PedalRegistry.POWER_SUPPLY_LARGE_ID);
+        assertNotNull(smallPsu);
+        assertNotNull(largePsu);
+        assertEquals(5, smallPsu.jacks.size());
+        assertEquals(8, psu.jacks.size());
+        assertEquals(12, largePsu.jacks.size());
+        assertTrue(BoardGeometry.validatePlacement(BoardSize.SMALL, BoardSize.Finish.SLATTED_BLACK,
+                List.of(), List.of(), smallPsu, 8.0f, 4.0f, 0f, true).valid());
+        assertTrue(BoardGeometry.validatePlacement(BoardSize.MEDIUM, BoardSize.Finish.SLATTED_BLACK,
+                List.of(), List.of(), largePsu, 16.0f, 3.5f, 0f, true).valid());
     }
 
     @Test

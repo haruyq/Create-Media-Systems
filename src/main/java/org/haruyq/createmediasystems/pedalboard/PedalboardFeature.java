@@ -43,11 +43,14 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredBlock<PedalBlock> METAL_ZONE = registerPedalBlock(PedalRegistry.METAL_ZONE_ID);
     public static final DeferredBlock<PedalBlock> TUNER = registerPedalBlock(PedalRegistry.TUNER_ID);
     public static final DeferredBlock<PedalBlock> JUNCTION_BOX = registerPedalBlock(PedalRegistry.JUNCTION_BOX_ID);
+    public static final DeferredBlock<PedalBlock> POWER_SUPPLY_SMALL = registerPedalBlock(PedalRegistry.POWER_SUPPLY_SMALL_ID);
     public static final DeferredBlock<PedalBlock> POWER_SUPPLY = registerPedalBlock(PedalRegistry.POWER_SUPPLY_ID);
+    public static final DeferredBlock<PedalBlock> POWER_SUPPLY_LARGE = registerPedalBlock(PedalRegistry.POWER_SUPPLY_LARGE_ID);
     public static final DeferredBlock<PedalBlock> RISER = registerPedalBlock(PedalRegistry.RISER_ID);
 
     public static final List<DeferredBlock<PedalBlock>> PEDAL_BLOCKS = List.of(
-            WAH, TREMOLO, CHORUS, COMPRESSOR, METAL_ZONE, TUNER, JUNCTION_BOX, POWER_SUPPLY, RISER);
+            WAH, TREMOLO, CHORUS, COMPRESSOR, METAL_ZONE, TUNER, JUNCTION_BOX,
+            POWER_SUPPLY_SMALL, POWER_SUPPLY, POWER_SUPPLY_LARGE, RISER);
 
     public static final DeferredItem<PedalItem> WAH_ITEM = registerPedalItem(WAH);
     public static final DeferredItem<PedalItem> TREMOLO_ITEM = registerPedalItem(TREMOLO);
@@ -56,12 +59,14 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredItem<PedalItem> METAL_ZONE_ITEM = registerPedalItem(METAL_ZONE);
     public static final DeferredItem<PedalItem> TUNER_ITEM = registerPedalItem(TUNER);
     public static final DeferredItem<PedalItem> JUNCTION_BOX_ITEM = registerPedalItem(JUNCTION_BOX);
+    public static final DeferredItem<PedalItem> POWER_SUPPLY_SMALL_ITEM = registerPedalItem(POWER_SUPPLY_SMALL);
     public static final DeferredItem<PedalItem> POWER_SUPPLY_ITEM = registerPedalItem(POWER_SUPPLY);
+    public static final DeferredItem<PedalItem> POWER_SUPPLY_LARGE_ITEM = registerPedalItem(POWER_SUPPLY_LARGE);
     public static final DeferredItem<PedalItem> RISER_ITEM = registerPedalItem(RISER);
 
     public static final List<DeferredItem<PedalItem>> PEDAL_ITEMS = List.of(
             WAH_ITEM, TREMOLO_ITEM, CHORUS_ITEM, COMPRESSOR_ITEM, METAL_ZONE_ITEM,
-            TUNER_ITEM, JUNCTION_BOX_ITEM, POWER_SUPPLY_ITEM, RISER_ITEM);
+            TUNER_ITEM, JUNCTION_BOX_ITEM, POWER_SUPPLY_SMALL_ITEM, POWER_SUPPLY_ITEM, POWER_SUPPLY_LARGE_ITEM, RISER_ITEM);
 
     // Pedalboard Blocks (4 sizes × 5 finishes via BOARD_CONTENTS)
     public static final DeferredBlock<PedalboardBlock> BOARD_SMALL = registerBoardBlock(BoardSize.SMALL);

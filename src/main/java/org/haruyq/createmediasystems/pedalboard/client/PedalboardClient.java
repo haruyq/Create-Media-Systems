@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.haruyq.createmediasystems.client.WorldEvents;
 import org.haruyq.createmediasystems.pedalboard.PedalCableItem;
+import org.haruyq.createmediasystems.pedalboard.PedalSpec;
 import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
 import org.haruyq.createmediasystems.pedalboard.PedalboardPackets;
 
@@ -29,13 +30,19 @@ public final class PedalboardClient {
             event.registerBlockEntityRenderer(PedalboardFeature.PEDALBOARD_ENTITY.get(), ctx -> new PedalboardRenderers.BoardRenderer());
         });
 
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> PedalMeshRenderer.MT2_PARTS.forEach(event::register));
+        modBus.addListener((ModelEvent.RegisterAdditional event) -> {
+            PedalMeshRenderer.MT2_PARTS.forEach(event::register);
+            PedalMeshRenderer.PSU_PARTS.forEach(event::register);
+        });
 
         modBus.addListener((RegisterClientExtensionsEvent event) -> {
             List<Item> customItems = new ArrayList<>();
             for (var item : PedalboardFeature.PEDAL_ITEMS) {
-                // Keep MT-2's standalone inventory OBJ; procedural pedals & all boards use dynamic 3D item rendering!
-                if (!item.getId().equals(PedalboardFeature.METAL_ZONE_ITEM.getId())) {
+                // Keep standalone baked OBJ inventory models for MT-2 and all 3 Isolated Power Supplies!
+                PedalSpec spec = item.get().spec();
+                boolean bakedObjItem = spec != null && (spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ
+                        || spec.visuals.style() == PedalSpec.EnclosureStyle.POWER_SUPPLY);
+                if (!bakedObjItem) {
                     customItems.add(item.get());
                 }
             }
