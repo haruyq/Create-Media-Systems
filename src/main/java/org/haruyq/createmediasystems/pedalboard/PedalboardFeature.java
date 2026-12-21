@@ -36,18 +36,26 @@ public final class PedalboardFeature implements Feature {
             .registerComponentType("cable_color", b -> b.persistent(CableColor.CODEC).networkSynchronized(CableColor.STREAM_CODEC));
 
     // Unified Pedal & Utility Blocks (preserving legacy IDs for MT-2 and the 4 upgraded pedals)
+    public static final DeferredBlock<PedalBlock> TUNER = registerPedalBlock(PedalRegistry.TUNER_ID);
+    public static final DeferredBlock<PedalBlock> COMPRESSOR = registerPedalBlock(PedalRegistry.COMPRESSOR_ID);
+    public static final DeferredBlock<PedalBlock> NOISE_SUPPRESSOR = registerPedalBlock(PedalRegistry.NOISE_SUPPRESSOR_ID);
+    public static final DeferredBlock<PedalBlock> GRAPHIC_EQ = registerPedalBlock(PedalRegistry.GRAPHIC_EQ_ID);
     public static final DeferredBlock<PedalBlock> WAH = registerPedalBlock(PedalRegistry.WAH_ID);
     public static final DeferredBlock<PedalBlock> DYNAMIC_WAH = registerPedalBlock(PedalRegistry.DYNAMIC_WAH_ID);
-    public static final DeferredBlock<PedalBlock> TREMOLO = registerPedalBlock(PedalRegistry.TREMOLO_ID);
-    public static final DeferredBlock<PedalBlock> CHORUS = registerPedalBlock(PedalRegistry.CHORUS_ID);
-    public static final DeferredBlock<PedalBlock> FLANGER = registerPedalBlock(PedalRegistry.FLANGER_ID);
-    public static final DeferredBlock<PedalBlock> COMPRESSOR = registerPedalBlock(PedalRegistry.COMPRESSOR_ID);
+    public static final DeferredBlock<PedalBlock> BLUES_DRIVER = registerPedalBlock(PedalRegistry.BLUES_DRIVER_ID);
     public static final DeferredBlock<PedalBlock> OVERDRIVE = registerPedalBlock(PedalRegistry.OVERDRIVE_ID);
     public static final DeferredBlock<PedalBlock> TUBE_SCREAMER = registerPedalBlock(PedalRegistry.TUBE_SCREAMER_ID);
     public static final DeferredBlock<PedalBlock> SUPER_OVERDRIVE = registerPedalBlock(PedalRegistry.SUPER_OVERDRIVE_ID);
     public static final DeferredBlock<PedalBlock> DISTORTION = registerPedalBlock(PedalRegistry.DISTORTION_ID);
+    public static final DeferredBlock<PedalBlock> RAT_2 = registerPedalBlock(PedalRegistry.RAT_2_ID);
     public static final DeferredBlock<PedalBlock> METAL_ZONE = registerPedalBlock(PedalRegistry.METAL_ZONE_ID);
-    public static final DeferredBlock<PedalBlock> TUNER = registerPedalBlock(PedalRegistry.TUNER_ID);
+    public static final DeferredBlock<PedalBlock> BIG_MUFF = registerPedalBlock(PedalRegistry.BIG_MUFF_ID);
+    public static final DeferredBlock<PedalBlock> PHASE_90 = registerPedalBlock(PedalRegistry.PHASE_90_ID);
+    public static final DeferredBlock<PedalBlock> CHORUS = registerPedalBlock(PedalRegistry.CHORUS_ID);
+    public static final DeferredBlock<PedalBlock> FLANGER = registerPedalBlock(PedalRegistry.FLANGER_ID);
+    public static final DeferredBlock<PedalBlock> TREMOLO = registerPedalBlock(PedalRegistry.TREMOLO_ID);
+    public static final DeferredBlock<PedalBlock> DIGITAL_DELAY = registerPedalBlock(PedalRegistry.DIGITAL_DELAY_ID);
+    public static final DeferredBlock<PedalBlock> REVERB = registerPedalBlock(PedalRegistry.REVERB_ID);
     public static final DeferredBlock<PedalBlock> JUNCTION_BOX = registerPedalBlock(PedalRegistry.JUNCTION_BOX_ID);
     public static final DeferredBlock<PedalBlock> POWER_SUPPLY_SMALL = registerPedalBlock(PedalRegistry.POWER_SUPPLY_SMALL_ID);
     public static final DeferredBlock<PedalBlock> POWER_SUPPLY = registerPedalBlock(PedalRegistry.POWER_SUPPLY_ID);
@@ -55,22 +63,31 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredBlock<PedalBlock> RISER = registerPedalBlock(PedalRegistry.RISER_ID);
 
     public static final List<DeferredBlock<PedalBlock>> PEDAL_BLOCKS = List.of(
-            WAH, DYNAMIC_WAH, TREMOLO, CHORUS, FLANGER, COMPRESSOR,
-            OVERDRIVE, TUBE_SCREAMER, SUPER_OVERDRIVE, DISTORTION, METAL_ZONE,
-            TUNER, JUNCTION_BOX, POWER_SUPPLY_SMALL, POWER_SUPPLY, POWER_SUPPLY_LARGE, RISER);
+            TUNER, COMPRESSOR, NOISE_SUPPRESSOR, GRAPHIC_EQ, WAH, DYNAMIC_WAH,
+            BLUES_DRIVER, OVERDRIVE, TUBE_SCREAMER, SUPER_OVERDRIVE, DISTORTION, RAT_2, METAL_ZONE, BIG_MUFF,
+            PHASE_90, CHORUS, FLANGER, TREMOLO, DIGITAL_DELAY, REVERB,
+            JUNCTION_BOX, POWER_SUPPLY_SMALL, POWER_SUPPLY, POWER_SUPPLY_LARGE, RISER);
 
+    public static final DeferredItem<PedalItem> TUNER_ITEM = registerPedalItem(TUNER);
+    public static final DeferredItem<PedalItem> COMPRESSOR_ITEM = registerPedalItem(COMPRESSOR);
+    public static final DeferredItem<PedalItem> NOISE_SUPPRESSOR_ITEM = registerPedalItem(NOISE_SUPPRESSOR);
+    public static final DeferredItem<PedalItem> GRAPHIC_EQ_ITEM = registerPedalItem(GRAPHIC_EQ);
     public static final DeferredItem<PedalItem> WAH_ITEM = registerPedalItem(WAH);
     public static final DeferredItem<PedalItem> DYNAMIC_WAH_ITEM = registerPedalItem(DYNAMIC_WAH);
-    public static final DeferredItem<PedalItem> TREMOLO_ITEM = registerPedalItem(TREMOLO);
-    public static final DeferredItem<PedalItem> CHORUS_ITEM = registerPedalItem(CHORUS);
-    public static final DeferredItem<PedalItem> FLANGER_ITEM = registerPedalItem(FLANGER);
-    public static final DeferredItem<PedalItem> COMPRESSOR_ITEM = registerPedalItem(COMPRESSOR);
+    public static final DeferredItem<PedalItem> BLUES_DRIVER_ITEM = registerPedalItem(BLUES_DRIVER);
     public static final DeferredItem<PedalItem> OVERDRIVE_ITEM = registerPedalItem(OVERDRIVE);
     public static final DeferredItem<PedalItem> TUBE_SCREAMER_ITEM = registerPedalItem(TUBE_SCREAMER);
     public static final DeferredItem<PedalItem> SUPER_OVERDRIVE_ITEM = registerPedalItem(SUPER_OVERDRIVE);
     public static final DeferredItem<PedalItem> DISTORTION_ITEM = registerPedalItem(DISTORTION);
+    public static final DeferredItem<PedalItem> RAT_2_ITEM = registerPedalItem(RAT_2);
     public static final DeferredItem<PedalItem> METAL_ZONE_ITEM = registerPedalItem(METAL_ZONE);
-    public static final DeferredItem<PedalItem> TUNER_ITEM = registerPedalItem(TUNER);
+    public static final DeferredItem<PedalItem> BIG_MUFF_ITEM = registerPedalItem(BIG_MUFF);
+    public static final DeferredItem<PedalItem> PHASE_90_ITEM = registerPedalItem(PHASE_90);
+    public static final DeferredItem<PedalItem> CHORUS_ITEM = registerPedalItem(CHORUS);
+    public static final DeferredItem<PedalItem> FLANGER_ITEM = registerPedalItem(FLANGER);
+    public static final DeferredItem<PedalItem> TREMOLO_ITEM = registerPedalItem(TREMOLO);
+    public static final DeferredItem<PedalItem> DIGITAL_DELAY_ITEM = registerPedalItem(DIGITAL_DELAY);
+    public static final DeferredItem<PedalItem> REVERB_ITEM = registerPedalItem(REVERB);
     public static final DeferredItem<PedalItem> JUNCTION_BOX_ITEM = registerPedalItem(JUNCTION_BOX);
     public static final DeferredItem<PedalItem> POWER_SUPPLY_SMALL_ITEM = registerPedalItem(POWER_SUPPLY_SMALL);
     public static final DeferredItem<PedalItem> POWER_SUPPLY_ITEM = registerPedalItem(POWER_SUPPLY);
@@ -78,9 +95,11 @@ public final class PedalboardFeature implements Feature {
     public static final DeferredItem<PedalItem> RISER_ITEM = registerPedalItem(RISER);
 
     public static final List<DeferredItem<PedalItem>> PEDAL_ITEMS = List.of(
-            WAH_ITEM, DYNAMIC_WAH_ITEM, TREMOLO_ITEM, CHORUS_ITEM, FLANGER_ITEM, COMPRESSOR_ITEM,
-            OVERDRIVE_ITEM, TUBE_SCREAMER_ITEM, SUPER_OVERDRIVE_ITEM, DISTORTION_ITEM, METAL_ZONE_ITEM,
-            TUNER_ITEM, JUNCTION_BOX_ITEM, POWER_SUPPLY_SMALL_ITEM, POWER_SUPPLY_ITEM, POWER_SUPPLY_LARGE_ITEM, RISER_ITEM);
+            TUNER_ITEM, COMPRESSOR_ITEM, NOISE_SUPPRESSOR_ITEM, GRAPHIC_EQ_ITEM, WAH_ITEM, DYNAMIC_WAH_ITEM,
+            BLUES_DRIVER_ITEM, OVERDRIVE_ITEM, TUBE_SCREAMER_ITEM, SUPER_OVERDRIVE_ITEM, DISTORTION_ITEM, RAT_2_ITEM,
+            METAL_ZONE_ITEM, BIG_MUFF_ITEM, PHASE_90_ITEM, CHORUS_ITEM, FLANGER_ITEM, TREMOLO_ITEM,
+            DIGITAL_DELAY_ITEM, REVERB_ITEM,
+            JUNCTION_BOX_ITEM, POWER_SUPPLY_SMALL_ITEM, POWER_SUPPLY_ITEM, POWER_SUPPLY_LARGE_ITEM, RISER_ITEM);
 
     // Pedalboard Blocks (4 sizes × 5 finishes via BOARD_CONTENTS)
     public static final DeferredBlock<PedalboardBlock> BOARD_SMALL = registerBoardBlock(BoardSize.SMALL);

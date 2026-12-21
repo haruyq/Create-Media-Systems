@@ -49,7 +49,7 @@ public final class PedalSpec {
     }
 
     public enum ControlKind {
-        KNOB_FULL, KNOB_OUTER, KNOB_INNER, TOGGLE, STEPPED
+        KNOB_FULL, KNOB_OUTER, KNOB_INNER, SLIDER, TOGGLE, STEPPED
     }
 
     public enum EnclosureStyle {
@@ -206,7 +206,13 @@ public final class PedalSpec {
     public ControlSpec controlAt(Vec3 local) {
         ControlSpec hit = null;
         for (ControlSpec c : controls) {
-            if (local.y >= c.baseY() - .15 && local.y <= c.topY() + .20
+            if (c.kind() == ControlKind.SLIDER) {
+                if (local.y >= c.baseY() - .15 && local.y <= c.topY() + .30
+                        && Math.abs(local.x - c.x()) <= .38
+                        && Math.abs(local.z - c.z()) <= 1.25) {
+                    hit = c;
+                }
+            } else if (local.y >= c.baseY() - .15 && local.y <= c.topY() + .20
                     && Math.abs(local.x - c.x()) <= c.radius() + .15
                     && Math.abs(local.z - c.z()) <= c.radius() + .15) {
                 hit = c;
@@ -247,9 +253,10 @@ public final class PedalSpec {
         for (Direction front : Direction.Plane.HORIZONTAL) {
             VoxelShape shape = orientedBox(front, minX, 0, minZ, maxX, height, maxZ);
             for (ControlSpec c : controls) {
+                double zHalf = c.kind() == ControlKind.SLIDER ? 1.25 : c.radius();
                 shape = Shapes.or(shape, orientedBox(front,
-                        c.x() - c.radius(), c.baseY(), c.z() - c.radius(),
-                        c.x() + c.radius(), c.topY(), c.z() + c.radius()));
+                        c.x() - c.radius(), c.baseY(), c.z() - zHalf,
+                        c.x() + c.radius(), c.topY(), c.z() + zHalf));
             }
             for (JackSpec j : jacks) {
                 shape = Shapes.or(shape, orientedBox(front,
@@ -395,6 +402,14 @@ public final class PedalSpec {
                             int defaultValue, IntFunction<String> readout) {
             int idx = controls.size();
             controls.add(new ControlSpec(idx, name, ControlKind.KNOB_FULL, x, baseY, topY, z, radius,
+                    defaultValue, 0, 100, idx, readout));
+            return this;
+        }
+
+        public Builder slider(String name, float x, float baseY, float topY, float z,
+                              int defaultValue, IntFunction<String> readout) {
+            int idx = controls.size();
+            controls.add(new ControlSpec(idx, name, ControlKind.SLIDER, x, baseY, topY, z, 0.34f,
                     defaultValue, 0, 100, idx, readout));
             return this;
         }

@@ -135,7 +135,7 @@ public final class PedalControlScreen extends Screen {
         return spec.centerZ() + (float) (mouseY - screenCy) / pxPer16;
     }
 
-    /** Exact orthographic hit-test against the 3D pedal's physical knobs (prioritizing inner concentric caps). */
+    /** Exact orthographic hit-test against the 3D pedal's physical knobs & sliders (prioritizing inner concentric caps). */
     private int controlAt(double mouseX, double mouseY, PedalSpec spec) {
         float lx = localX(mouseX, spec);
         float lz = localZ(mouseY, spec);
@@ -145,7 +145,11 @@ public final class PedalControlScreen extends Screen {
             }
         }
         for (ControlSpec c : spec.controls) {
-            if (c.kind() != ControlKind.KNOB_INNER && Math.hypot(lx - c.x(), lz - c.z()) <= c.radius() + 0.14f) {
+            if (c.kind() == ControlKind.SLIDER) {
+                if (Math.abs(lx - c.x()) <= 0.38f && Math.abs(lz - c.z()) <= 1.25f) {
+                    return c.index();
+                }
+            } else if (c.kind() != ControlKind.KNOB_INNER && Math.hypot(lx - c.x(), lz - c.z()) <= c.radius() + 0.14f) {
                 return c.index();
             }
         }

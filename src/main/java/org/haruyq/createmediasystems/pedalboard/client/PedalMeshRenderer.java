@@ -73,7 +73,15 @@ public final class PedalMeshRenderer {
             Map.entry(PedalRegistry.TUBE_SCREAMER_ID, compactParts("ts_9", true, true)),
             Map.entry(PedalRegistry.SUPER_OVERDRIVE_ID, compactParts("sd_1", true, true)),
             Map.entry(PedalRegistry.DISTORTION_ID, compactParts("ds_1", true, true)),
-            Map.entry(PedalRegistry.TUNER_ID, compactParts("tu_3", false, false)));
+            Map.entry(PedalRegistry.TUNER_ID, compactParts("tu_3", false, false)),
+            Map.entry(PedalRegistry.DIGITAL_DELAY_ID, compactParts("dd_8", true, false)),
+            Map.entry(PedalRegistry.REVERB_ID, compactParts("rv_6", true, false)),
+            Map.entry(PedalRegistry.GRAPHIC_EQ_ID, compactParts("ge_7", true, false)),
+            Map.entry(PedalRegistry.BLUES_DRIVER_ID, compactParts("bd_2", true, true)),
+            Map.entry(PedalRegistry.NOISE_SUPPRESSOR_ID, compactParts("ns_2", true, false)),
+            Map.entry(PedalRegistry.PHASE_90_ID, compactParts("phase_90", true, false)),
+            Map.entry(PedalRegistry.BIG_MUFF_ID, compactParts("big_muff", true, false)),
+            Map.entry(PedalRegistry.RAT_2_ID, compactParts("rat_2", true, false)));
     public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
 
     private static ModelResourceLocation mt2Part(String name) {
@@ -258,22 +266,35 @@ public final class PedalMeshRenderer {
         }
         pose.pushPose();
         if (spec.footSwitch != null) {
-            pose.translate(0, spec.footSwitch.pivotY() * UNIT, spec.footSwitch.pivotZ() * UNIT);
-            pose.mulPose(Axis.XP.rotationDegrees(pressAngle(pressedAt, now, spec.footSwitch.pressDegrees())));
-            pose.translate(0, -spec.footSwitch.pivotY() * UNIT, -spec.footSwitch.pivotZ() * UNIT);
+            if (spec.footSwitch.pressDegrees() > 0.01f) {
+                pose.translate(0, spec.footSwitch.pivotY() * UNIT, spec.footSwitch.pivotZ() * UNIT);
+                pose.mulPose(Axis.XP.rotationDegrees(pressAngle(pressedAt, now, spec.footSwitch.pressDegrees())));
+                pose.translate(0, -spec.footSwitch.pivotY() * UNIT, -spec.footSwitch.pivotZ() * UNIT);
+            } else {
+                // Real 3PDT chrome stomp-switch plunger (MXR / EHX / ProCo) depresses straight downward along -Y!
+                pose.translate(0, -0.26f * UNIT * pressTravel(pressedAt, now), 0);
+            }
         }
         renderObjPart(parts.tread, pose, buffers, light, overlay);
         pose.popPose();
 
         if (parts.knob != null) {
             for (var control : spec.controls) {
-                ModelResourceLocation cap = (parts.knobSmall != null && control.radius() < 0.80f)
-                        ? parts.knobSmall : parts.knob;
                 pose.pushPose();
-                pose.translate(control.x() * UNIT, 0, control.z() * UNIT);
-                pose.mulPose(Axis.YP.rotationDegrees(135f - 2.7f * state.value(control.index())));
-                pose.translate(-0.5f, 0, -0.5f);
-                renderObjPart(cap, pose, buffers, light, overlay);
+                if (control.kind() == PedalSpec.ControlKind.SLIDER) {
+                    // BOSS GE-7 interactive 3D vertical fader glides smoothly from bottom (-15 dB) to top (+15 dB)
+                    float zOff = (0.5f - state.value(control.index()) / 100f) * 2.20f;
+                    pose.translate(control.x() * UNIT, 0, (control.z() + zOff) * UNIT);
+                    pose.translate(-0.5f, 0, -0.5f);
+                    renderObjPart(parts.knob, pose, buffers, light, overlay);
+                } else {
+                    ModelResourceLocation cap = (parts.knobSmall != null && control.radius() < 0.80f)
+                            ? parts.knobSmall : parts.knob;
+                    pose.translate(control.x() * UNIT, 0, control.z() * UNIT);
+                    pose.mulPose(Axis.YP.rotationDegrees(135f - 2.7f * state.value(control.index())));
+                    pose.translate(-0.5f, 0, -0.5f);
+                    renderObjPart(cap, pose, buffers, light, overlay);
+                }
                 pose.popPose();
             }
         }
@@ -551,11 +572,16 @@ public final class PedalMeshRenderer {
         boxPx(pose, solid, w - corner, 0.2f, d - corner, w - 0.04f, rimY + 0.15f, d - 0.04f, finish.trimColor, light);
     }
 
-    public static float pressAngle(long pressed, long now, float maxDeg) {
-        if (pressed == 0 || maxDeg == 0) return 0;
+    public static float pressTravel(long pressed, long now) {
+        if (pressed == 0) return 0;
         double elapsed = (now - pressed) / 1e9;
         float travel = Math.clamp((float) Math.min(elapsed / .030, (0.158 - elapsed) / .128), 0f, 1f);
-        return maxDeg * travel * travel * (3f - 2f * travel);
+        return travel * travel * (3f - 2f * travel);
+    }
+
+    public static float pressAngle(long pressed, long now, float maxDeg) {
+        if (pressed == 0 || maxDeg == 0) return 0;
+        return maxDeg * pressTravel(pressed, now);
     }
 
     public static void boxPx(PoseStack pose, VertexConsumer out,

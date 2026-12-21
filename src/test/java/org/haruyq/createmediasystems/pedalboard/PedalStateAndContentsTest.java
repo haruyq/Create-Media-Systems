@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 final class PedalStateAndContentsTest {
     @Test
     void allBuiltInPedalsHaveValidSpecsAndRoundTripState() {
-        assertTrue(PedalRegistry.all().size() >= 17);
+        assertTrue(PedalRegistry.all().size() >= 25);
         for (PedalSpec spec : PedalRegistry.all()) {
             PedalState def = spec.defaultState();
             assertEquals(spec.controls.size(), def.count());
@@ -171,5 +171,101 @@ final class PedalStateAndContentsTest {
             }
         }
         return Math.abs(maxPos - maxNeg) / Math.max(1e-6, Math.max(maxPos, maxNeg));
+    }
+
+    @Test
+    void industryStandardEightPedalsProduceAuthenticDelayReverbEqGatePhaserFuzzAndRatBehaviors() {
+        // 1. BOSS DD-8 Digital Delay: dry burst followed by silence must yield audible delayed echo tail
+        PedalSpec dd8Spec = PedalRegistry.get(PedalRegistry.DIGITAL_DELAY_ID);
+        PedalDsp dd8 = dd8Spec.createDsp();
+        dd8.configure(dd8Spec.defaultState().withValue(0, 75).withValue(1, 55).withValue(2, 35)); // ~90 ms delay
+        double dd8Tail = runImpulseTailRms(dd8, 2400, 14000);
+        assertTrue(dd8Tail > 0.015, "DD-8 delay tail should ring out clearly after dry burst: " + dd8Tail);
+
+        // 2. BOSS RV-6 Reverb: dry burst followed by silence must produce lush stereo reverb tail
+        PedalSpec rv6Spec = PedalRegistry.get(PedalRegistry.REVERB_ID);
+        PedalDsp rv6 = rv6Spec.createDsp();
+        rv6.configure(rv6Spec.defaultState().withValue(0, 70).withValue(2, 65).withValue(3, 25)); // HALL
+        double rv6Tail = runImpulseTailRms(rv6, 2400, 14000);
+        assertTrue(rv6Tail > 0.015, "RV-6 reverb tail should ring out clearly after dry burst: " + rv6Tail);
+
+        // 3. BOSS GE-7 Graphic EQ: boosting 800 Hz (+15 dB) vs cutting (-15 dB) dramatically changes 800 Hz sine level
+        PedalSpec eqSpec = PedalRegistry.get(PedalRegistry.GRAPHIC_EQ_ID);
+        assertEquals(8, eqSpec.controls.size());
+        double boostRms = runSineRms(eqSpec, eqSpec.defaultState().withValue(3, 100), 800.0);
+        double cutRms = runSineRms(eqSpec, eqSpec.defaultState().withValue(3, 0), 800.0);
+        assertTrue(boostRms > cutRms * 3.5, "GE-7 800 Hz boost (" + boostRms + ") must far exceed cut (" + cutRms + ")");
+
+        // 4. BOSS NS-2 Noise Suppressor: passes loud notes, gates quiet hiss, silences completely in MUTE mode
+        PedalSpec ns2Spec = PedalRegistry.get(PedalRegistry.NOISE_SUPPRESSOR_ID);
+        PedalDsp ns2 = ns2Spec.createDsp();
+        ns2.configure(ns2Spec.defaultState().withValue(0, 65).withValue(1, 10).withValue(2, 10)); // REDUCTION
+        double loudRms = runConstantAmpSineRms(ns2, 0.35, 8000);
+        double quietRms = runConstantAmpSineRms(ns2, 0.002, 24000);
+        assertTrue(loudRms > 0.15, "NS-2 should pass loud notes cleanly: " + loudRms);
+        assertTrue(quietRms < 0.001, "NS-2 should gate quiet noise floor: " + quietRms);
+        ns2.configure(ns2Spec.defaultState().withValue(2, 85)); // MUTE mode
+        double muteRms = runConstantAmpSineRms(ns2, 0.35, 8000);
+        assertTrue(muteRms < 0.005, "NS-2 MUTE mode should silence output: " + muteRms);
+
+        // 5. BD-2, Phase 90, Nano Big Muff Pi, ProCo RAT 2: finite, bounded, distinct & RAT reversed FILTER check
+        for (ResourceLocation id : List.of(
+                PedalRegistry.BLUES_DRIVER_ID, PedalRegistry.PHASE_90_ID,
+                PedalRegistry.BIG_MUFF_ID, PedalRegistry.RAT_2_ID)) {
+            PedalSpec spec = PedalRegistry.get(id);
+            assertNotNull(spec);
+            double rms = runSineRms(spec, spec.defaultState(), 330.0);
+            assertTrue(Double.isFinite(rms) && rms > 0.02 && rms < 3.0, "Invalid output RMS for " + id + ": " + rms);
+        }
+
+        // ProCo RAT 2 iconic reversed FILTER: 0% is bright (high 3 kHz energy), 100% is dark low-pass
+        PedalSpec ratSpec = PedalRegistry.get(PedalRegistry.RAT_2_ID);
+        double ratBright = runSineRms(ratSpec, ratSpec.defaultState().withValue(1, 0), 3_000.0);
+        double ratDark = runSineRms(ratSpec, ratSpec.defaultState().withValue(1, 100), 3_000.0);
+        assertTrue(ratBright > ratDark * 2.5, "RAT 2 reversed FILTER=0 (" + ratBright + ") must be much brighter than FILTER=100 (" + ratDark + ")");
+    }
+
+    private static double runImpulseTailRms(PedalDsp dsp, int burstSamples, int tailSamples) {
+        double tailSq = 0;
+        for (int i = 0; i < burstSamples + tailSamples; i++) {
+            double dry = i < burstSamples
+                    ? 0.40 * Math.sin(2 * Math.PI * 330.0 * i / Pcm.RATE) * Math.exp(-i / 1200.0)
+                    : 0.0;
+            double[] frame = {dry, dry};
+            dsp.process(frame);
+            assertTrue(Double.isFinite(frame[0]) && Double.isFinite(frame[1]));
+            if (i >= burstSamples + 2400) {
+                tailSq += frame[0] * frame[0] + frame[1] * frame[1];
+            }
+        }
+        return Math.sqrt(tailSq / (2.0 * (tailSamples - 2400)));
+    }
+
+    private static double runSineRms(PedalSpec spec, PedalState state, double freqHz) {
+        PedalDsp dsp = spec.createDsp();
+        dsp.configure(state);
+        double sum = 0;
+        int n = 4096;
+        for (int i = 0; i < n; i++) {
+            double s = 0.25 * Math.sin(2 * Math.PI * freqHz * i / Pcm.RATE);
+            double[] frame = {s, s};
+            dsp.process(frame);
+            assertTrue(Double.isFinite(frame[0]) && Math.abs(frame[0]) <= 4.0);
+            if (i >= 1024) sum += frame[0] * frame[0];
+        }
+        return Math.sqrt(sum / (n - 1024));
+    }
+
+    private static double runConstantAmpSineRms(PedalDsp dsp, double amp, int samples) {
+        double sum = 0;
+        int measureStart = samples / 2;
+        for (int i = 0; i < samples; i++) {
+            double s = amp * Math.sin(2 * Math.PI * 440.0 * i / Pcm.RATE);
+            double[] frame = {s, s};
+            dsp.process(frame);
+            assertTrue(Double.isFinite(frame[0]));
+            if (i >= measureStart) sum += frame[0] * frame[0];
+        }
+        return Math.sqrt(sum / (samples - measureStart));
     }
 }

@@ -12,14 +12,22 @@ import org.haruyq.createmediasystems.pedalboard.PedalSpec.ControlKind;
 import org.haruyq.createmediasystems.pedalboard.PedalSpec.EnclosureStyle;
 import org.haruyq.createmediasystems.pedalboard.PedalSpec.JackKind;
 import org.haruyq.createmediasystems.pedalboard.dsp.AutoWahDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.BigMuffDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.BluesDriverDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.ChorusDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.CompressorDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.DigitalDelayDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.DistortionDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.DynamicWahDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.FlangerDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.GraphicEqDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.MetalZoneDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.NoiseSuppressorDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.OverdriveDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.PassThroughDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.Phase90Dsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.RatDsp;
+import org.haruyq.createmediasystems.pedalboard.dsp.ReverbDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.SuperOverdriveDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.TremoloDsp;
 import org.haruyq.createmediasystems.pedalboard.dsp.TubeScreamerDsp;
@@ -40,6 +48,14 @@ public final class PedalRegistry {
     public static final ResourceLocation TUBE_SCREAMER_ID = CreateMediaSystems.id("tube_screamer_pedal");
     public static final ResourceLocation SUPER_OVERDRIVE_ID = CreateMediaSystems.id("super_overdrive_pedal");
     public static final ResourceLocation FLANGER_ID = CreateMediaSystems.id("flanger_pedal");
+    public static final ResourceLocation DIGITAL_DELAY_ID = CreateMediaSystems.id("digital_delay_pedal");
+    public static final ResourceLocation REVERB_ID = CreateMediaSystems.id("reverb_pedal");
+    public static final ResourceLocation GRAPHIC_EQ_ID = CreateMediaSystems.id("graphic_eq_pedal");
+    public static final ResourceLocation BLUES_DRIVER_ID = CreateMediaSystems.id("blues_driver_pedal");
+    public static final ResourceLocation NOISE_SUPPRESSOR_ID = CreateMediaSystems.id("noise_suppressor_pedal");
+    public static final ResourceLocation PHASE_90_ID = CreateMediaSystems.id("phase_90_pedal");
+    public static final ResourceLocation BIG_MUFF_ID = CreateMediaSystems.id("big_muff_pedal");
+    public static final ResourceLocation RAT_2_ID = CreateMediaSystems.id("rat_2_pedal");
     public static final ResourceLocation TREMOLO_ID = CreateMediaSystems.id("auto_tremolo_pedal");
     public static final ResourceLocation CHORUS_ID = CreateMediaSystems.id("auto_chorus_pedal");
     public static final ResourceLocation COMPRESSOR_ID = CreateMediaSystems.id("auto_compressor_pedal");
@@ -241,6 +257,119 @@ public final class PedalRegistry {
                 .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
                 .visuals(EnclosureStyle.BOSS_COMPACT, 0xBA58B2, 0x141518, 0x17151A, 0xF2EAD4)
                 .dsp(FlangerDsp::new)
+                .build());
+
+        // 5h. BOSS DD-8 Digital Delay (off-white, royal-blue silkscreen, cyan-top 4-knob multi-mode delay)
+        register(PedalSpec.builder(DIGITAL_DELAY_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("level", 5.05f, 5.19f, 6.82f, 2.95f, 0.75f, 50, PedalRegistry::percent)
+                .knob("feedback", 7.02f, 5.19f, 6.82f, 2.95f, 0.75f, 42, PedalRegistry::percent)
+                .knob("time", 8.98f, 5.19f, 6.82f, 2.95f, 0.75f, 58, v -> Math.round(DigitalDelayDsp.timeMs(v)) + " ms")
+                .knob("mode", 10.95f, 5.19f, 6.82f, 2.95f, 0.75f, 5, DigitalDelayDsp::modeName)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xE6E2D4, 0x15161A, 0x133A90, 0x1EB5EC)
+                .dsp(DigitalDelayDsp::new)
+                .build());
+
+        // 5i. BOSS RV-6 Reverb (sparkle charcoal gunmetal, brushed titanium deck, 4 black knobs, 6 studio reverb modes)
+        register(PedalSpec.builder(REVERB_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("level", 5.05f, 5.19f, 6.82f, 2.95f, 0.75f, 45, PedalRegistry::percent)
+                .knob("tone", 7.02f, 5.19f, 6.82f, 2.95f, 0.75f, 55, PedalRegistry::percent)
+                .knob("time", 8.98f, 5.19f, 6.82f, 2.95f, 0.75f, 55, PedalRegistry::percent)
+                .knob("mode", 10.95f, 5.19f, 6.82f, 2.95f, 0.75f, 25, ReverbDsp::modeName)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x373A3E, 0xAAA7A0, 0xE8EAEF, 0x1E2023)
+                .dsp(ReverbDsp::new)
+                .build());
+
+        // 5j. BOSS GE-7 Equalizer (silver-taupe BOSS enclosure with 8 interactive 3D vertical faders!)
+        var ge7 = PedalSpec.builder(GRAPHIC_EQ_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks();
+        String[] ge7Names = {"band_100", "band_200", "band_400", "band_800", "band_1600", "band_3200", "band_6400", "level"};
+        float[] ge7X = {4.92f, 5.72f, 6.52f, 7.32f, 8.12f, 8.92f, 9.72f, 10.95f};
+        for (int i = 0; i < ge7Names.length; i++) {
+            ge7.slider(ge7Names[i], ge7X[i], 5.19f, 5.92f, 3.30f, 50,
+                    v -> String.format(Locale.ROOT, "%+.1f dB", GraphicEqDsp.sliderDb(v)));
+        }
+        register(ge7.bossFootSwitch()
+                .led(10.35f, 5.20f, 1.25f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xBCB5AD, 0x151619, 0x16171A, 0xEAEAE2)
+                .dsp(GraphicEqDsp::new)
+                .build());
+
+        // 5k. BOSS BD-2 Blues Driver (deep cobalt blue, golden-amber text, gold-top 3-knob triangle JFET overdrive)
+        register(PedalSpec.builder(BLUES_DRIVER_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("level", 5.38f, 5.19f, 6.90f, 2.42f, 0.94f, 60, PedalRegistry::percent)
+                .knob("tone", 8.00f, 5.19f, 6.68f, 3.92f, 0.70f, 55, PedalRegistry::percent)
+                .knob("gain", 10.62f, 5.19f, 6.90f, 2.42f, 0.94f, 50, PedalRegistry::percent)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x165382, 0x165382, 0xF4A900, 0xCDB789)
+                .dsp(BluesDriverDsp::new)
+                .build());
+
+        // 5l. BOSS NS-2 Noise Suppressor (off-white, charcoal deck, 3 offset white-top knobs + REDUCTION LED)
+        register(PedalSpec.builder(NOISE_SUPPRESSOR_ID, Category.EFFECT)
+                .bounds(4.10f, 11.90f, 0.57f, 15.25f, 5.19f)
+                .standardBossJacks()
+                .knob("threshold", 6.95f, 5.19f, 6.82f, 2.95f, 0.75f, 35, PedalRegistry::percent)
+                .knob("decay", 8.95f, 5.19f, 6.82f, 2.95f, 0.75f, 30, PedalRegistry::percent)
+                .knob("mode", 10.95f, 5.19f, 6.82f, 2.95f, 0.75f, 15, NoiseSuppressorDsp::modeName)
+                .bossFootSwitch()
+                .led(8.0f, 5.20f, 1.48f, 0.25f, 0xFF3A30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xE8EAED, 0x222529, 0x2A2E34, 0xF2F4F0)
+                .dsp(NoiseSuppressorDsp::new)
+                .build());
+
+        // 5m. MXR M101 Phase 90 (bespoke safety-orange 1590B enclosure, single giant SPEED knob, chrome stomp switch)
+        register(PedalSpec.builder(PHASE_90_ID, Category.EFFECT)
+                .bounds(4.65f, 11.35f, 1.15f, 14.65f, 3.85f)
+                .jack("in", JackKind.AUDIO_IN, 11.55f, 1.95f, 7.20f, 1, 0, 0, 2.1f)
+                .jack("out", JackKind.AUDIO_OUT, 4.45f, 1.95f, 7.20f, -1, 0, 0, 2.1f)
+                .jack("dc", JackKind.DC_IN, 8.00f, 1.95f, 1.05f, 0, 0, -1, 1.4f)
+                .knob("speed", 8.00f, 3.85f, 5.65f, 3.65f, 1.58f, 38, v -> hz(Phase90Dsp.rateHz(v)))
+                .footSwitch(6.80f, 9.20f, 9.65f, 12.05f, 5.10f, 4.20f, 10.85f, 0f)
+                .led(8.0f, 3.85f, 8.55f, 0.25f, 0xFF3E30)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xF0661A, 0xF0661A, 0x141416, 0x151618)
+                .dsp(Phase90Dsp::new)
+                .build());
+
+        // 5n. Electro-Harmonix Nano Big Muff Pi (bespoke brushed steel & jet-black fuzz enclosure + chrome stomp switch)
+        register(PedalSpec.builder(BIG_MUFF_ID, Category.EFFECT)
+                .bounds(4.45f, 11.55f, 1.05f, 14.75f, 3.95f)
+                .jack("in", JackKind.AUDIO_IN, 11.75f, 2.00f, 7.60f, 1, 0, 0, 2.1f)
+                .jack("out", JackKind.AUDIO_OUT, 4.25f, 2.00f, 7.60f, -1, 0, 0, 2.1f)
+                .jack("dc", JackKind.DC_IN, 8.00f, 2.00f, 0.95f, 0, 0, -1, 1.4f)
+                .knob("vol", 5.85f, 3.95f, 5.60f, 2.75f, 0.94f, 60, PedalRegistry::percent)
+                .knob("tone", 8.00f, 3.95f, 5.60f, 4.75f, 0.94f, 52, PedalRegistry::percent)
+                .knob("sustain", 10.15f, 3.95f, 5.60f, 2.75f, 0.94f, 70, PedalRegistry::percent)
+                .footSwitch(6.80f, 9.20f, 9.65f, 12.05f, 5.20f, 4.30f, 10.85f, 0f)
+                .led(9.65f, 3.95f, 10.85f, 0.25f, 0xFF6228)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0xC8CCD0, 0x101114, 0xC61B20, 0x17181B)
+                .dsp(BigMuffDsp::new)
+                .build());
+
+        // 5o. ProCo RAT 2 (bespoke matte-black steel box, top-mounted jacks, LED inside 'A' of RAT, reversed FILTER)
+        register(PedalSpec.builder(RAT_2_ID, Category.EFFECT)
+                .bounds(3.40f, 12.60f, 1.50f, 14.30f, 4.35f)
+                .jack("in", JackKind.AUDIO_IN, 10.20f, 2.30f, 1.40f, 0, 0, -1, 2.1f)
+                .jack("out", JackKind.AUDIO_OUT, 5.80f, 2.30f, 1.40f, 0, 0, -1, 2.1f)
+                .jack("dc", JackKind.DC_IN, 8.00f, 2.30f, 1.40f, 0, 0, -1, 1.4f)
+                .knob("distortion", 5.30f, 4.35f, 6.02f, 4.85f, 0.88f, 65, PedalRegistry::percent)
+                .knob("filter", 8.00f, 4.35f, 6.02f, 4.85f, 0.88f, 45, PedalRegistry::percent)
+                .knob("volume", 10.70f, 4.35f, 6.02f, 4.85f, 0.88f, 60, PedalRegistry::percent)
+                .footSwitch(6.80f, 9.20f, 10.20f, 12.60f, 5.60f, 4.70f, 11.40f, 0f)
+                .led(8.00f, 4.35f, 8.04f, 0.25f, 0xFF5632)
+                .visuals(EnclosureStyle.BOSS_COMPACT, 0x16171A, 0x131417, 0xF2F5F4, 0x1B1C20)
+                .dsp(RatDsp::new)
                 .build());
 
         // 6. BOSS TU-3 Chromatic Tuner (pure white, red-orange text, 4-bolt curved 21-seg LED meter + 7-seg readout)
