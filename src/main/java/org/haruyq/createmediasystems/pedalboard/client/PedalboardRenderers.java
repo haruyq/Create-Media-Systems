@@ -211,8 +211,9 @@ public final class PedalboardRenderers {
             Vec3 toDir = c.to().worldDirection(level);
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(fromPos.lerp(toPos, 0.5)));
             boolean isDc = c.kind() == PedalCableItem.Kind.DC;
-            float plugScaleFrom = c.from().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
-            float plugScaleTo = c.to().isBoard() ? PedalSpec.BOARD_SCALE : 0.80f;
+            boolean isSpeaker = c.kind() == PedalCableItem.Kind.SPEAKER;
+            float plugScaleFrom = c.from().isBoard() ? PedalSpec.BOARD_SCALE : (isSpeaker ? 0.96f : 0.80f);
+            float plugScaleTo = c.to().isBoard() ? PedalSpec.BOARD_SCALE : (isSpeaker ? 0.96f : 0.80f);
 
             Vec3 fromTip = CableMeshRenderer.drawPlug(pose, solid, fromPos, fromDir, isDc, plugScaleFrom, light);
             Vec3 toTip = CableMeshRenderer.drawPlug(pose, solid, toPos, toDir, isDc, plugScaleTo, light);
@@ -220,7 +221,7 @@ public final class PedalboardRenderers {
             double floorY = sameBoard
                     ? Math.min(fromPos.y, toPos.y) - 0.025
                     : Math.min(Math.floor(fromPos.y), Math.floor(toPos.y));
-            float radius = isDc ? 0.0052f : 0.0076f;
+            float radius = isDc ? 0.0052f : (isSpeaker ? 0.0112f : 0.0076f);
             CableMeshRenderer.drawFloorDrapedCable(pose, solid,
                     fromTip, fromDir, toTip, toDir,
                     radius, c.color(), c.kind().maxLength, floorY, light);

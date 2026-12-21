@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.amp.AmpFeature;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.boombox.zsrs81bt.BoomboxFeature;
 import org.haruyq.createmediasystems.blocks.dj.ddjflx4.DjFeature;
@@ -55,7 +56,7 @@ public final class CreateMediaSystemsMod {
     private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(), new MegaphoneFeature(),
             new PartyBoxFeature(), new LauncherFeature(), new AudioFeature(), new TrainFeature(), new DiscFeature(), new VideoFeature(),
             new DisplayFeature(), new LightingFeature(), new HifiFeature(), new P2pFeature(), new BroadcastFeature(),
-            new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new SteelpanFeature(),
+            new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new AmpFeature(), new SteelpanFeature(),
             new StageCustomFeature(), new ScreenFeature(),
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
             new TurntableFeature(), new Speaker301vFeature());
@@ -99,6 +100,7 @@ public final class CreateMediaSystemsMod {
         instruments.addAll(PedalboardFeature.BOARD_ITEMS);
         instruments.addAll(PedalboardFeature.PEDAL_ITEMS);
         instruments.addAll(PedalboardFeature.CABLE_ITEMS);
+        instruments.addAll(AmpFeature.CREATIVE_ITEMS);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
                 PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
                 LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));

@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "create_media_systems:models/block/amp/fender_twin_reverb/body.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "create_media_systems:block/amp/fender_twin_reverb/tolex"
+  }
+}

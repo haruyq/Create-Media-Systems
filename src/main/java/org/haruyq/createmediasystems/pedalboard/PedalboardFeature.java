@@ -22,6 +22,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.amp.AmpFeature;
 
 /**
  * Registers the unified pedalboard platform: all pedals, utilities, 4 board sizes, 3 cable types,
@@ -182,6 +183,7 @@ public final class PedalboardFeature implements Feature {
             case SHIELD -> PedalCableItem.withColor(new ItemStack(SHIELD_CABLE.get()), color);
             case PATCH -> PedalCableItem.withColor(new ItemStack(PATCH_CABLE.get()), color);
             case DC -> new ItemStack(DC_CABLE.get());
+            case SPEAKER -> new ItemStack(AmpFeature.SPEAKER_CABLE.get());
         };
     }
 

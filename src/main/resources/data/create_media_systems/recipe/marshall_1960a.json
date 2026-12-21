@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WSW",
+    "SKS",
+    "WSW"
+  ],
+  "key": {
+    "W": { "item": "minecraft:black_wool" },
+    "S": { "item": "create_media_systems:speaker" },
+    "K": { "item": "create:brass_casing" }
+  },
+  "result": {
+    "id": "create_media_systems:marshall_1960a",
+    "count": 1
+  }
+}

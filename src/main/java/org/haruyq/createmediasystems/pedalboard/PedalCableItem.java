@@ -12,7 +12,8 @@ public final class PedalCableItem extends Item {
     public enum Kind {
         SHIELD(15.0, true),
         PATCH(2.5, true),
-        DC(2.5, false);
+        DC(2.5, false),
+        SPEAKER(6.0, false);
 
         public final double maxLength;
         public final boolean colorable;
@@ -55,6 +56,7 @@ public final class PedalCableItem extends Item {
             case SHIELD -> "pedalboard.create_media_systems.tooltip.shield_cable";
             case PATCH -> "pedalboard.create_media_systems.tooltip.patch_cable";
             case DC -> "pedalboard.create_media_systems.tooltip.dc_cable";
+            case SPEAKER -> "amp.create_media_systems.tooltip.speaker_cable";
         };
         tooltip.add(Component.translatable(hintKey).withStyle(ChatFormatting.DARK_GRAY));
     }

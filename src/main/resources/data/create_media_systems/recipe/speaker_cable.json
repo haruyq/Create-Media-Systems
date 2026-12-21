@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I  ",
+    "CWC",
+    "  I"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "W": { "item": "minecraft:black_wool" }
+  },
+  "result": {
+    "id": "create_media_systems:speaker_cable",
+    "count": 2
+  }
+}

@@ -1,0 +1,31 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/dark_metal
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/grille
+
+newmtl knob_cap
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/knob_cap
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/panel
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/roland_jc_120/tolex

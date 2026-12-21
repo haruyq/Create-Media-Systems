@@ -89,7 +89,8 @@ public final class PedalNetworkData extends SavedData {
             return false;
         }
         if (kind == PedalCableItem.Kind.DC && !kindA.isDc()) return false;
-        if (kind != PedalCableItem.Kind.DC && !kindA.isAudio()) return false;
+        if (kind == PedalCableItem.Kind.SPEAKER && !kindA.isSpeaker()) return false;
+        if ((kind == PedalCableItem.Kind.SHIELD || kind == PedalCableItem.Kind.PATCH) && !kindA.isAudio()) return false;
         if (isJackOccupied(a) || isJackOccupied(b) || isInternalOccupied(level, a) || isInternalOccupied(level, b)) {
             return false;
         }
@@ -103,11 +104,13 @@ public final class PedalNetworkData extends SavedData {
 
         // Normalize OUT -> IN
         JackAddress from = a, to = b;
-        if (kindA == PedalSpec.JackKind.AUDIO_IN || kindA == PedalSpec.JackKind.DC_IN) {
+        if (kindA == PedalSpec.JackKind.AUDIO_IN || kindA == PedalSpec.JackKind.DC_IN
+                || kindA == PedalSpec.JackKind.SPEAKER_IN) {
             from = b;
             to = a;
         }
-        CableColor resolvedColor = kind == PedalCableItem.Kind.DC ? CableColor.BLACK : color;
+        CableColor resolvedColor = (kind == PedalCableItem.Kind.DC || kind == PedalCableItem.Kind.SPEAKER)
+                ? CableColor.BLACK : color;
         cables.add(new WorldCable(nextCableId++, kind, resolvedColor, from, to));
         linkOutputTarget(level, from, to);
         setDirty();

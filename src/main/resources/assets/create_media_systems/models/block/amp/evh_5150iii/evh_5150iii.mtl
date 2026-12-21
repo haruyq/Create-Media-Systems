@@ -1,0 +1,39 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/dark_metal
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/grille
+
+newmtl ivory
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/ivory
+
+newmtl led_blue
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/led_blue
+
+newmtl led_red
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/led_red
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/panel
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/evh_5150iii/tolex

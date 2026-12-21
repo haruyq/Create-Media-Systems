@@ -1,0 +1,39 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/dark_metal
+
+newmtl gold
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/gold
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/grille
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/panel
+
+newmtl piping
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/piping
+
+newmtl rocker_red
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/rocker_red
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/tolex

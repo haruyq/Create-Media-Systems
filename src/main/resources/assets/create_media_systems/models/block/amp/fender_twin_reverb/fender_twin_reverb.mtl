@@ -1,0 +1,31 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/dark_metal
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/grille
+
+newmtl jewel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/jewel
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/panel
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/fender_twin_reverb/tolex

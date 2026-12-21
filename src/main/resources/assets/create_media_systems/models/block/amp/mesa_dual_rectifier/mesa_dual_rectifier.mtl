@@ -1,0 +1,31 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/dark_metal
+
+newmtl led_red
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/led_red
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/panel
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/tolex
+
+newmtl vent
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/mesa_dual_rectifier/vent

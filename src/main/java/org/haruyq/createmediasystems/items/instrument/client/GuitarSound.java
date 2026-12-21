@@ -226,7 +226,7 @@ final class GuitarSound {
             Arrays.fill(elR, 0, frames, 0);
         }
         mixInputElectric(elIn, frames);
-        pedalChain.configure(current.chain());
+        pedalChain.configureRig(current.stages());
 
         double targetShade = (78 - brightness) / 53.0;
         double targetVolume = lineVolume / 127.0;
@@ -241,11 +241,13 @@ final class GuitarSound {
             electricLow += .16 * (pickup - electricLow);
             double toned = pickup + Math.clamp(electricShade, 0, 1) * (electricLow - pickup);
 
-            stereoWork[0] = toned;
-            stereoWork[1] = toned;
-            pedalChain.process(stereoWork);
-            outLeft[i] = (float) Math.clamp(stereoWork[0], -1, 1);
-            outRight[i] = (float) Math.clamp(stereoWork[1], -1, 1);
+            outLeft[i] = (float) toned;
+            outRight[i] = (float) toned;
+        }
+        pedalChain.processBlock(outLeft, outRight, frames);
+        for (int i = 0; i < frames; i++) {
+            outLeft[i] = Math.clamp(outLeft[i], -1f, 1f);
+            outRight[i] = Math.clamp(outRight[i], -1f, 1f);
         }
     }
 }

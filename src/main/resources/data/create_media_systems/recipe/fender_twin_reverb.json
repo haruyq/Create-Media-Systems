@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ITI",
+    "SRS",
+    "WLW"
+  ],
+  "key": {
+    "I": { "item": "create:iron_sheet" },
+    "T": { "item": "create:electron_tube" },
+    "S": { "item": "create_media_systems:speaker" },
+    "R": { "item": "minecraft:redstone" },
+    "W": { "item": "minecraft:light_gray_wool" },
+    "L": { "item": "create:andesite_casing" }
+  },
+  "result": {
+    "id": "create_media_systems:fender_twin_reverb",
+    "count": 1
+  }
+}

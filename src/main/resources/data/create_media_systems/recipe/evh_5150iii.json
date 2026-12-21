@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    "QKP",
+    "W W"
+  ],
+  "key": {
+    "T": { "item": "create:electron_tube" },
+    "Q": { "item": "minecraft:quartz" },
+    "K": { "item": "create:precision_mechanism" },
+    "P": { "item": "create:iron_sheet" },
+    "W": { "item": "minecraft:white_wool" }
+  },
+  "result": {
+    "id": "create_media_systems:evh_5150iii",
+    "count": 1
+  }
+}

@@ -9,6 +9,14 @@
     "create_media_systems:disc_reader",
     "create_media_systems:grand_piano",
     "create_media_systems:stage_custom_birch_sbp2f5_dus",
-    "create_media_systems:stage_custom_birch_sbp2f5azm_dus"
+    "create_media_systems:stage_custom_birch_sbp2f5azm_dus",
+    "create_media_systems:roland_jc_120",
+    "create_media_systems:fender_twin_reverb",
+    "create_media_systems:marshall_jcm800",
+    "create_media_systems:marshall_1960a",
+    "create_media_systems:mesa_dual_rectifier",
+    "create_media_systems:mesa_rectifier_4x12",
+    "create_media_systems:evh_5150iii",
+    "create_media_systems:evh_5150iii_4x12"
   ]
 }
