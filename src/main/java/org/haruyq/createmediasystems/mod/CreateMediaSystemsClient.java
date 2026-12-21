@@ -3,6 +3,8 @@ package org.haruyq.createmediasystems.mod;
 import java.util.List;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.amp.client.AmpClient;
+import org.haruyq.createmediasystems.amp.client.AmpPonder;
 import org.haruyq.createmediasystems.audio.SpatialAudioClient;
 import org.haruyq.createmediasystems.blocks.audio.AudioClient;
 import org.haruyq.createmediasystems.blocks.broadcast.client.BroadcastClient;
@@ -78,6 +80,7 @@ public final class CreateMediaSystemsClient {
             // and pedalboard/shield interactions win over line-mixer fader drags.
             ClientFeature.withPonder(modBus -> { }, Speaker301vPonder::register),
             ClientFeature.withPonder(PedalboardClient::register, PedalboardPonder::register),
+            ClientFeature.withPonder(AmpClient::register, AmpPonder::register),
             new AudioClient(),
             PxS1100Client.INSTANCE, new DisplayClient(),
             new VideoClient(), new HifiClient(), new TrainClient(), new LightingClient(), P2pClient::register,

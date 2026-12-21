@@ -49,7 +49,7 @@ def finish_textures():
         mark.text((size/2,53), "A", font=font(58), anchor="mt", fill=(53,40,24))
         mark.text((size/2,112), title, font=font(14), anchor="mt", fill=(59,43,23))
         mark.text((size/2,130), diameter, font=font(11), anchor="mt", fill=(65,48,26))
-        mark.text((size/2,272), "Zildjian", font=script_font, anchor="mt", fill=(53,40,24))
+        mark.text((size/2,272), "Zildjam", font=script_font, anchor="mt", fill=(53,40,24))
         atlas.paste(img,((index%2)*size,(index//2)*size))
     # Use a power-of-two atlas for Minecraft's block mipmaps.
     atlas.resize((1024,1024), Image.Resampling.LANCZOS).save(TEXTURES/"cymbal_bronze.png")
@@ -60,7 +60,7 @@ def finish_textures():
     for row in range(25,162,19):
         draw.line((15,row,113,row-5),fill=(122,125,129),width=3)
         draw.line((15,row+4,113,row-1),fill=(49,52,57),width=2)
-    draw.text((64,198), "YAMAHA", anchor="mt",font=font(16),fill=(201,204,207))
+    draw.text((64,198), "YAHAMA", anchor="mt",font=font(16),fill=(201,204,207))
     img.save(TEXTURES/"footboard.png")
     for name,color,amount in (
         ("felt",(208,196,165),4.0), ("throne",(42,43,45),2.7), ("seat_seam",(65,66,69),2.6)

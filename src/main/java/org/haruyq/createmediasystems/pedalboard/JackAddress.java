@@ -9,6 +9,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.haruyq.createmediasystems.amp.AmpBlockEntity;
+import org.haruyq.createmediasystems.amp.AmpSpec;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.jetbrains.annotations.Nullable;
@@ -86,6 +88,11 @@ public record JackAddress(BlockPos pos, int unitId, String jackName) {
             PedalSpec.JackSpec jack = spec == null ? null : spec.jack(jackName);
             return jack == null ? null : jack.kind();
         }
+        if (be instanceof AmpBlockEntity amp) {
+            AmpSpec spec = amp.spec();
+            PedalSpec.JackSpec jack = spec == null ? null : spec.jack(jackName);
+            return jack == null ? null : jack.kind();
+        }
         if (be instanceof LineMixerBlock.Entity mixer) {
             int ch = mixerChannelIndex();
             return ch >= 0 && ch < mixer.channels() ? PedalSpec.JackKind.AUDIO_IN : null;
@@ -118,6 +125,12 @@ public record JackAddress(BlockPos pos, int unitId, String jackName) {
             if (jack == null) return null;
             Direction front = pedal.getBlockState().getValue(PedalBlock.FACING);
             return PedalSpec.floorWorldPoint(pos, front, jack.position());
+        }
+        if (be instanceof AmpBlockEntity amp) {
+            AmpSpec spec = amp.spec();
+            PedalSpec.JackSpec jack = spec == null ? null : spec.jack(jackName);
+            if (jack == null) return null;
+            return AmpSpec.worldPoint(pos, amp.facing(), jack.position());
         }
         if (be instanceof LineMixerBlock.Entity mixer) {
             int ch = mixerChannelIndex();
@@ -155,6 +168,12 @@ public record JackAddress(BlockPos pos, int unitId, String jackName) {
                 PedalSpec.JackSpec jack = spec == null ? null : spec.jack(jackName);
                 if (jack != null) {
                     return PedalSpec.floorWorldDir(pedal.getBlockState().getValue(PedalBlock.FACING), jack.direction());
+                }
+            } else if (be instanceof AmpBlockEntity amp) {
+                AmpSpec spec = amp.spec();
+                PedalSpec.JackSpec jack = spec == null ? null : spec.jack(jackName);
+                if (jack != null) {
+                    return AmpSpec.worldDir(amp.facing(), jack.direction());
                 }
             } else if (be instanceof LineMixerBlock.Entity mixer) {
                 Direction back = mixer.getBlockState().getValue(LineMixerBlock.FACING).getOpposite();

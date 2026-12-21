@@ -268,13 +268,15 @@ final class WearableAudio {
             return;
         }
         s.render(outL, outR, 0, frames / Synth.BLOCK);
-        keytarChain.configure(rig.chain());
+        keytarChain.configureRig(rig.stages());
         for (int i = 0; i < frames; i++) {
-            keytarStereo[0] = outL[i] * .7;
-            keytarStereo[1] = outR[i] * .7;
-            keytarChain.process(keytarStereo);
-            outL[i] = (float) Math.clamp(keytarStereo[0], -1, 1);
-            outR[i] = (float) Math.clamp(keytarStereo[1], -1, 1);
+            outL[i] *= 0.7f;
+            outR[i] *= 0.7f;
+        }
+        keytarChain.processBlock(outL, outR, frames);
+        for (int i = 0; i < frames; i++) {
+            outL[i] = Math.clamp(outL[i], -1f, 1f);
+            outR[i] = Math.clamp(outR[i], -1f, 1f);
         }
     }
 

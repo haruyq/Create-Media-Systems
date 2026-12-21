@@ -1,0 +1,67 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/dark_metal
+
+newmtl gold
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/gold
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/grille
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/panel
+
+newmtl parts/black_flute
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/black_flute
+
+newmtl parts/black_gloss
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/black_gloss
+
+newmtl parts/brass_polished
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/brass_polished
+
+newmtl parts/cap_marshall_gold
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/cap_marshall_gold
+
+newmtl parts/chrome_machined
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/chrome_machined
+
+newmtl parts/jewel_on
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/jewel_on
+
+newmtl parts/pointer_black
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/pointer_black
+
+newmtl parts/rocker_on
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/parts/rocker_on
+
+newmtl piping
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/piping
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd create_media_systems:block/amp/marshall_jcm800/tolex

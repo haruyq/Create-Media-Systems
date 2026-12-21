@@ -94,7 +94,7 @@ def draw_textures():
     ink = ImageDraw.Draw(pad)
     ink.rounded_rectangle((0, 0, 255, 127), radius=10, outline=(13, 14, 15), width=5)
     ink.rounded_rectangle((5, 5, 250, 122), radius=7, outline=(44, 46, 47), width=1)
-    mask, position = wordmark(pad, "BOSS", (147, 30), 138, 22, (34, 36, 37))
+    mask, position = wordmark(pad, "BOZZ", (147, 30), 138, 22, (34, 36, 37))
     pad.paste((9, 10, 11), (position[0] + 2, position[1] + 3), mask.filter(ImageFilter.MaxFilter(5)))
     pad.paste((53, 55, 56), (position[0] - 1, position[1] - 1), mask)
     pad.paste((33, 35, 36), position, mask)

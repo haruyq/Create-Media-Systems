@@ -119,7 +119,15 @@ class BlockResourcesTest {
             Map.entry("train_detector", new Row(Tool.PICKAXE, false, true)),
             Map.entry("train_disc_reader", new Row(Tool.AXE, false, true)),
             Map.entry("train_signal_receiver", new Row(Tool.PICKAXE, false, true)),
-            Map.entry("tube_screamer_pedal", new Row(Tool.PICKAXE, false, true))));
+            Map.entry("tube_screamer_pedal", new Row(Tool.PICKAXE, false, true)),
+            Map.entry("roland_jc_120", new Row(Tool.AXE, false, true)),
+            Map.entry("fender_twin_reverb", new Row(Tool.AXE, false, true)),
+            Map.entry("marshall_jcm800", new Row(Tool.AXE, false, true)),
+            Map.entry("marshall_1960a", new Row(Tool.AXE, false, true)),
+            Map.entry("mesa_dual_rectifier", new Row(Tool.AXE, false, true)),
+            Map.entry("mesa_rectifier_4x12", new Row(Tool.AXE, false, true)),
+            Map.entry("evh_5150iii", new Row(Tool.AXE, false, true)),
+            Map.entry("evh_5150iii_4x12", new Row(Tool.AXE, false, true))));
 
     private static final String NS = CreateMediaSystems.MOD_ID;
     /** The mod's resources as built (tests don't run in the project folder). */

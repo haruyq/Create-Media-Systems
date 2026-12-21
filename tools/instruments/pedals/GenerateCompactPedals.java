@@ -530,14 +530,14 @@ public final class GenerateCompactPedals {
         g.setStroke(new BasicStroke(4f));
         g.drawRect(2, 2, w - 4, h - 4);
 
-        // Iconic SKY-BLUE bold italic "Ibanez" wordmark!
+        // Iconic SKY-BLUE bold italic "Ibanyz" wordmark!
         g.setColor(new Color(0x1D94DE));
         Font ibz = fontSerifItalic.deriveFont(Font.BOLD | Font.ITALIC, 96f);
         AffineTransform save = g.getTransform();
         g.translate(w * 0.5, 118);
         g.scale(1.12, 0.92);
         g.setFont(ibz);
-        drawCentered(g, "Ibanez", 0, 0);
+        drawCentered(g, "Ibanyz", 0, 0);
         g.setTransform(save);
 
         // Subtle silver-embossed "TS9" and "Tube Screamer" right beneath (just like ts9.jpg!)
@@ -1069,19 +1069,19 @@ public final class GenerateCompactPedals {
         g.translate(298 + 4, 86 + 5);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x090A0B));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
         // Top-left bevel highlight
         g.translate(298 - 2, 86 - 2);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x3B3E42));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
         // Face fill
         g.translate(298, 86);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x242629));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
 
         g.dispose();

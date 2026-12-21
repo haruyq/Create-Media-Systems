@@ -70,7 +70,7 @@ def material_textures():
         draw.rounded_rectangle((5, 5, 122, 58), radius=8, outline=(245, 214, 158), width=2)
         for x0 in (12, 115):
             draw.ellipse((x0-2, 29, x0+2, 33), fill=(77, 69, 57), outline=(252, 223, 167))
-        draw.text((64, 9), "YAMAHA", anchor="mt", font=font(13), fill=(35, 28, 24))
+        draw.text((64, 9), "YAHAMA", anchor="mt", font=font(13), fill=(35, 28, 24))
         draw.text((64, 26), "STAGE CUSTOM", anchor="mt", font=font(11), fill=(39, 33, 25))
         draw.text((64, 44), "BIRCH " + spec["model"], anchor="mt", font=font(8), fill=(57, 45, 33))
         badge.save(TEXTURES / f"badge_{spec['model'].lower()}.png")
@@ -114,9 +114,9 @@ def membrane_textures():
         draw = ImageDraw.Draw(skin)
         if name == "black":
             tuning_forks(draw, 80, 69, 12, (223, 226, 228, 255))
-            draw.text((94, 61), "YAMAHA", font=font(23), fill=(223, 226, 228, 255), anchor="lt")
+            draw.text((94, 61), "YAHAMA", font=font(23), fill=(223, 226, 228, 255), anchor="lt")
         else:
-            draw.text((128, 23), "YAMAHA", font=font(12),
+            draw.text((128, 23), "YAHAMA", font=font(12),
                       fill=(60, 63, 64, 235) if name == "coated" else (229, 233, 235, 185), anchor="mt")
         atlas.paste(skin, (index % 2 * 256, index // 2 * 256))
         offset = np.array((31, 36, 44)) if name == "kick_clear" else np.array((144, 136, 126))

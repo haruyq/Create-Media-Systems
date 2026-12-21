@@ -723,7 +723,7 @@ public final class GenerateStandardPedals {
         g.translate(w * 0.5, boxY + 80);
         g.scale(1.24, 0.94);
         g.setFont(fontBold.deriveFont(Font.BOLD, 78f));
-        drawCentered(g, "MXR", 0, 0);
+        drawCentered(g, "MKR", 0, 0);
         g.setTransform(save);
 
         // Vertical OUTPUT (left edge) & INPUT (right edge) around z = 7.20
@@ -912,12 +912,12 @@ public final class GenerateStandardPedals {
         drawCentered(g, "INPUT", 0, 0);
         g.setTransform(rt);
 
-        // Iconic silver "electro-harmonix / NEW YORK CITY, USA" on black lower panel!
+        // Silver "EFX / ELECTRO-FUZZONICS" on black lower panel!
         g.setColor(new Color(0xD2D6DC));
-        g.setFont(fontSerif.deriveFont(Font.PLAIN, 48f));
-        drawCentered(g, "electro-harmonix", w * 0.5f, h - 106);
+        g.setFont(fontSerif.deriveFont(Font.BOLD, 56f));
+        drawCentered(g, "EFX", w * 0.5f, h - 104);
         g.setFont(fontRegular.deriveFont(Font.BOLD, 22f));
-        drawCentered(g, "NEW YORK CITY, USA", w * 0.5f, h - 66);
+        drawCentered(g, "ELECTRO-FUZZONICS", w * 0.5f, h - 66);
 
         g.dispose();
         return img;
@@ -1207,17 +1207,17 @@ public final class GenerateStandardPedals {
         g.translate(298 + 4, 86 + 5);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x090A0B));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
         g.translate(298 - 2, 86 - 2);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x3B3E42));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
         g.translate(298, 86);
         g.scale(1.36, 0.86);
         g.setColor(new Color(0x242629));
-        drawCentered(g, "BOSS", 0, 0);
+        drawCentered(g, "BOZZ", 0, 0);
         g.setTransform(save);
 
         g.dispose();

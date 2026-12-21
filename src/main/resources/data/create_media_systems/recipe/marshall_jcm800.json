@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    "BKB",
+    "W W"
+  ],
+  "key": {
+    "T": { "item": "create:electron_tube" },
+    "B": { "item": "create:brass_sheet" },
+    "K": { "item": "create:brass_casing" },
+    "W": { "item": "minecraft:black_wool" }
+  },
+  "result": {
+    "id": "create_media_systems:marshall_jcm800",
+    "count": 1
+  }
+}

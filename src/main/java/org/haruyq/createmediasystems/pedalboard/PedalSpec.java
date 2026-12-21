@@ -30,7 +30,7 @@ public final class PedalSpec {
     }
 
     public enum JackKind {
-        AUDIO_IN, AUDIO_OUT, DC_IN, DC_OUT;
+        AUDIO_IN, AUDIO_OUT, DC_IN, DC_OUT, SPEAKER_IN, SPEAKER_OUT;
 
         public boolean isAudio() {
             return this == AUDIO_IN || this == AUDIO_OUT;
@@ -40,11 +40,17 @@ public final class PedalSpec {
             return this == DC_IN || this == DC_OUT;
         }
 
+        public boolean isSpeaker() {
+            return this == SPEAKER_IN || this == SPEAKER_OUT;
+        }
+
         public boolean compatibleWith(JackKind other) {
             return (this == AUDIO_OUT && other == AUDIO_IN)
                     || (this == AUDIO_IN && other == AUDIO_OUT)
                     || (this == DC_OUT && other == DC_IN)
-                    || (this == DC_IN && other == DC_OUT);
+                    || (this == DC_IN && other == DC_OUT)
+                    || (this == SPEAKER_OUT && other == SPEAKER_IN)
+                    || (this == SPEAKER_IN && other == SPEAKER_OUT);
         }
     }
 

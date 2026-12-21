@@ -24,6 +24,10 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.amp.AmpBlock;
+import org.haruyq.createmediasystems.amp.AmpBlockEntity;
+import org.haruyq.createmediasystems.amp.AmpSpec;
+import org.haruyq.createmediasystems.amp.client.AmpControlScreen;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.client.ControlDrag;
@@ -90,6 +94,8 @@ public final class PedalboardInteraction {
     private static final int COLOR_AUDIO_OUT = 0xF0A030;
     private static final int COLOR_DC_OUT = Quill.PICKED;
     private static final int COLOR_DC_IN = Quill.PICKED;
+    private static final int COLOR_SPEAKER_OUT = 0xF06030;
+    private static final int COLOR_SPEAKER_IN = 0xD855C8;
     private static final int COLOR_COMPATIBLE = Quill.SETTING;
     private static final int COLOR_START = Quill.PICKED;
     private static final int COLOR_UNPLUG = 0xE85050;
@@ -378,6 +384,16 @@ public final class PedalboardInteraction {
             }
         }
 
+        // Guitar Amp (Combo / Head) -> right-click opens 3D front-panel close-up
+        if (!player.isShiftKeyDown() && state.getBlock() instanceof AmpBlock
+                && mc.level.getBlockEntity(hitPos) instanceof AmpBlockEntity amp) {
+            AmpSpec spec = amp.spec();
+            if (spec != null && !spec.controls.isEmpty()) {
+                mc.setScreen(new AmpControlScreen(hitPos, spec));
+                return true;
+            }
+        }
+
         // Pedalboard mounted pedal -> right-click opens Amp-Simulator control UI; Shift+Right-click unmounts!
         if (state.getBlock() instanceof PedalboardBlock) {
             BlockPos root = PedalboardBlock.root(hitPos, state);
@@ -495,6 +511,7 @@ public final class PedalboardInteraction {
                 && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             var hitBlock = mc.level.getBlockState(hit.getBlockPos()).getBlock();
             if (!(hitBlock instanceof PedalboardBlock) && !(hitBlock instanceof PedalBlock)
+                    && !(hitBlock instanceof AmpBlock)
                     && !(hitBlock instanceof SpeakerBlock) && !(hitBlock instanceof LineMixerBlock)) {
                 Vec3 restPos = hit.getLocation();
                 Vec3 anchorPos = pendingCable.start.worldPosition(mc.level);
@@ -554,6 +571,21 @@ public final class PedalboardInteraction {
                         if (isConnectableForGuitar(level, addr)) {
                             Vec3 wp = PedalSpec.floorWorldPoint(hitPos, front, j.position());
                             Vec3 wd = PedalSpec.floorWorldDir(front, j.direction());
+                            Component lbl = spec.displayName().copy().append(" · ").append(j.label());
+                            return new GuitarTarget(null, new AimedJack(addr, wp, wd, j.kind(), lbl, shortTag(j)), false);
+                        }
+                    }
+                }
+            } else if (state.getBlock() instanceof AmpBlock && level.getBlockEntity(hitPos) instanceof AmpBlockEntity amp) {
+                AmpSpec spec = amp.spec();
+                if (spec != null) {
+                    Direction front = amp.facing();
+                    for (PedalSpec.JackSpec j : spec.jacks) {
+                        if (j.kind() != PedalSpec.JackKind.AUDIO_IN || "fx_return".equals(j.name())) continue;
+                        JackAddress addr = JackAddress.floor(hitPos, j.name());
+                        if (isConnectableForGuitar(level, addr)) {
+                            Vec3 wp = AmpSpec.worldPoint(hitPos, front, j.position());
+                            Vec3 wd = AmpSpec.worldDir(front, j.direction());
                             Component lbl = spec.displayName().copy().append(" · ").append(j.label());
                             return new GuitarTarget(null, new AimedJack(addr, wp, wd, j.kind(), lbl, shortTag(j)), false);
                         }
@@ -624,6 +656,8 @@ public final class PedalboardInteraction {
                     case AUDIO_OUT -> COLOR_AUDIO_OUT;
                     case DC_OUT -> COLOR_DC_OUT;
                     case DC_IN -> COLOR_DC_IN;
+                    case SPEAKER_OUT -> COLOR_SPEAKER_OUT;
+                    case SPEAKER_IN -> COLOR_SPEAKER_IN;
                 };
                 out.add(new VisibleJack(j.address(), j.worldPos(), j.worldDir(), j.kind(),
                         col, false, j.shortTag(), isHovered));
@@ -707,6 +741,19 @@ public final class PedalboardInteraction {
                             Vec3 wp = PedalSpec.floorWorldPoint(pos, front, jack.position());
                             if (wp.distanceToSqr(center) > maxDistSq) continue;
                             Vec3 wd = PedalSpec.floorWorldDir(front, jack.direction());
+                            Component lbl = spec.displayName().copy().append(" · ").append(jack.label());
+                            found.add(new AimedJack(JackAddress.floor(pos, jack.name()),
+                                    wp, wd, jack.kind(), lbl, shortTag(jack)));
+                        }
+                    } else if (be instanceof AmpBlockEntity amp) {
+                        AmpSpec spec = amp.spec();
+                        if (spec == null) continue;
+                        Direction front = amp.facing();
+                        for (PedalSpec.JackSpec jack : spec.jacks) {
+                            if (!matchesCableKind(jack.kind(), filterKind)) continue;
+                            Vec3 wp = AmpSpec.worldPoint(pos, front, jack.position());
+                            if (wp.distanceToSqr(center) > maxDistSq) continue;
+                            Vec3 wd = AmpSpec.worldDir(front, jack.direction());
                             Component lbl = spec.displayName().copy().append(" · ").append(jack.label());
                             found.add(new AimedJack(JackAddress.floor(pos, jack.name()),
                                     wp, wd, jack.kind(), lbl, shortTag(jack)));
@@ -890,6 +937,8 @@ public final class PedalboardInteraction {
             case AUDIO_OUT -> PedalSpec.JackKind.AUDIO_IN;
             case DC_IN -> PedalSpec.JackKind.DC_OUT;
             case DC_OUT -> PedalSpec.JackKind.DC_IN;
+            case SPEAKER_IN -> PedalSpec.JackKind.SPEAKER_OUT;
+            case SPEAKER_OUT -> PedalSpec.JackKind.SPEAKER_IN;
         };
     }
 
@@ -908,7 +957,11 @@ public final class PedalboardInteraction {
 
     private static boolean matchesCableKind(PedalSpec.JackKind jackKind, @Nullable PedalCableItem.Kind cableKind) {
         if (cableKind == null) return true;
-        return cableKind == PedalCableItem.Kind.DC ? jackKind.isDc() : jackKind.isAudio();
+        return switch (cableKind) {
+            case DC -> jackKind.isDc();
+            case SPEAKER -> jackKind.isSpeaker();
+            case SHIELD, PATCH -> jackKind.isAudio();
+        };
     }
 
     private static boolean isConnectableForGuitar(Level level, JackAddress addr) {

@@ -15,6 +15,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.haruyq.createmediasystems.amp.AmpBlockEntity;
+import org.haruyq.createmediasystems.amp.AmpSpec;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.BoardCable;
@@ -142,14 +144,23 @@ public record PedalNetworkSnapshot(
         }
     }
 
-    /** Result of tracing a player's signal graph from their guitar/keytar shield through pedals to speakers. */
+    /** Result of tracing a player's signal graph from their guitar/keytar shield through pedals, NAM amps, FX loops, and cabinets/speakers. */
     public record ResolvedRig(
             boolean connected,
             List<PedalChainDsp.Node> chain,
+            List<PedalChainDsp.RigStage> stages,
             List<LiveOutputTracker.Output> outputs,
             boolean powerBroken,
             List<JackAddress> activeTuners) {
-        public static final ResolvedRig DISCONNECTED = new ResolvedRig(false, List.of(), List.of(), false, List.of());
+        public static final ResolvedRig DISCONNECTED = new ResolvedRig(false, List.of(), List.of(), List.of(), false, List.of());
+
+        /** Backwards-compatible constructor for pedal-only test rigs. */
+        public ResolvedRig(boolean connected, List<PedalChainDsp.Node> chain,
+                           List<LiveOutputTracker.Output> outputs, boolean powerBroken, List<JackAddress> activeTuners) {
+            this(connected, chain,
+                    chain.stream().map(n -> (PedalChainDsp.RigStage) new PedalChainDsp.PedalStageSpec(n.key(), n.state(), n.powered())).toList(),
+                    outputs, powerBroken, activeTuners);
+        }
 
         public boolean audibleElectrically() {
             return connected && !powerBroken && !outputs.isEmpty();
@@ -227,13 +238,31 @@ public record PedalNetworkSnapshot(
 
     public ResolvedRig resolveFrom(Level level, JackAddress entry, List<LiveOutputTracker.Output> directOutputs) {
         List<PedalChainDsp.Node> chain = new ArrayList<>();
+        List<PedalChainDsp.RigStage> stages = new ArrayList<>();
         List<LiveOutputTracker.Output> outputs = new ArrayList<>();
         List<JackAddress> tuners = new ArrayList<>();
         Set<String> visited = new HashSet<>();
-        boolean powerBroken = false;
+        boolean[] powerBroken = {false};
 
+        traceSignal(level, entry, directOutputs, null, chain, stages, outputs, tuners, visited, powerBroken, 0);
+        return new ResolvedRig(true, chain, stages, outputs, powerBroken[0], tuners);
+    }
+
+    /**
+     * Traces an audio signal forward from {@code entry}. When {@code stopAtReturn} is non-null, stops and returns
+     * {@code true} if the chain returns cleanly into that amp's {@code fx_return} jack (serial FX loop!).
+     */
+    private boolean traceSignal(Level level, JackAddress entry, List<LiveOutputTracker.Output> directOutputs,
+                                @Nullable JackAddress stopAtReturn,
+                                List<PedalChainDsp.Node> chain, List<PedalChainDsp.RigStage> stages,
+                                List<LiveOutputTracker.Output> outputs, List<JackAddress> tuners,
+                                Set<String> visited, boolean[] powerBroken, int depth) {
+        if (depth > 8) return false;
         JackAddress current = entry;
         for (int hop = 0; hop < MAX_CHAIN_HOPS && current != null; hop++) {
+            if (stopAtReturn != null && current.equals(stopAtReturn)) {
+                return true;
+            }
             String visitKey = current.pos().asLong() + ":" + current.unitId() + ":" + current.jackName();
             if (!visited.add(visitKey)) break;
             if (!level.isLoaded(current.pos())) break;
@@ -261,6 +290,65 @@ public record PedalNetworkSnapshot(
                 break;
             }
 
+            // Guitar Amplifier (Combo / Head) or 4x12 Cabinet!
+            if (!current.isBoard() && level.getBlockEntity(current.pos()) instanceof AmpBlockEntity amp) {
+                AmpSpec spec = amp.spec();
+                if (spec == null) break;
+                if (spec.isAmplifier()) {
+                    String keyPrefix = "amp:" + current.pos().asLong();
+                    boolean enteredReturn = "fx_return".equals(current.jackName());
+                    if (!enteredReturn) {
+                        stages.add(new PedalChainDsp.AmpPreampSpec(keyPrefix + ":pre", amp.ampState(), current.jackName()));
+                        // Check real Serial FX Loop: fx_send -> external pedals -> fx_return!
+                        JackAddress sendAddr = JackAddress.floor(current.pos(), "fx_send");
+                        JackAddress sendTarget = findOutgoingWorldAudio(sendAddr);
+                        if (sendTarget != null) {
+                            JackAddress returnAddr = JackAddress.floor(current.pos(), "fx_return");
+                            boolean loopedBack = traceSignal(level, sendTarget, List.of(), returnAddr,
+                                    chain, stages, outputs, tuners, visited, powerBroken, depth + 1);
+                            if (powerBroken[0] || !loopedBack) {
+                                // Either a pedal in the FX loop lost DC power, or fx_send went out to another amp/mixer directly!
+                                break;
+                            }
+                        }
+                    }
+                    // Power Amp stage (Presence, Resonance, Rectifier Sag, JC-120 Stereo Chorus, Twin Reverb Spring & Tremolo, Standby)
+                    stages.add(new PedalChainDsp.AmpPowerSpec(keyPrefix + ":pwr", amp.ampState(), current.jackName()));
+
+                    // Resolve Speaker Outputs (Combo built-in speaker + any external 4x12 Cabinets via Speaker Cable)
+                    boolean cabIrAdded = false;
+                    if (spec.formFactor == AmpSpec.FormFactor.COMBO) {
+                        stages.add(new PedalChainDsp.CabinetIrSpec(keyPrefix + ":cab", amp.ampState()));
+                        cabIrAdded = true;
+                        LiveOutputTracker.Output selfOut = amp.selfSpeakerOutput();
+                        if (selfOut != null) addUniqueOutput(outputs, selfOut);
+                    }
+
+                    // Follow all outgoing SPEAKER_OUT jacks (speaker_out, speaker_out_2, ext_speaker) -> 4x12 Cabinets (and daisy-chained thru cabs!)
+                    for (var jack : spec.jacks) {
+                        if (jack.kind() != PedalSpec.JackKind.SPEAKER_OUT) continue;
+                        JackAddress speakerTarget = findOutgoingSpeakerCable(JackAddress.floor(current.pos(), jack.name()));
+                        if (speakerTarget != null) {
+                            cabIrAdded = collectConnectedCabinets(level, speakerTarget, stages, outputs, visited, cabIrAdded);
+                        }
+                    }
+
+                    // Follow optional LINE OUT to LineMixer / SpeakerBlock / downstream pedals
+                    JackAddress lineOutTarget = findOutgoingWorldAudio(JackAddress.floor(current.pos(), "line_out"));
+                    if (lineOutTarget != null) {
+                        traceSignal(level, lineOutTarget, amp.liveOutputs(), null,
+                                chain, stages, outputs, tuners, visited, powerBroken, depth + 1);
+                    } else if (!amp.liveOutputs().isEmpty()) {
+                        for (var out : amp.liveOutputs()) addUniqueOutput(outputs, out);
+                    }
+                    break;
+                } else {
+                    // Direct entry into a Cabinet (e.g., daisy-chain)
+                    collectConnectedCabinets(level, current, stages, outputs, visited, false);
+                    break;
+                }
+            }
+
             // Mounted pedal inside a PedalboardBlockEntity
             if (current.isBoard()) {
                 if (!(level.getBlockEntity(current.pos()) instanceof PedalboardBlockEntity board)) break;
@@ -275,12 +363,11 @@ public record PedalNetworkSnapshot(
                 if (spec.id.equals(PedalRegistry.TUNER_ID) && powered) {
                     tuners.add(current);
                 }
-                chain.add(new PedalChainDsp.Node(
-                        "b:" + current.pos().asLong() + ":" + unit.unitId(),
-                        unit.state(),
-                        powered));
+                String nodeKey = "b:" + current.pos().asLong() + ":" + unit.unitId();
+                chain.add(new PedalChainDsp.Node(nodeKey, unit.state(), powered));
+                stages.add(new PedalChainDsp.PedalStageSpec(nodeKey, unit.state(), powered));
                 if (spec.requiresPower && !powered) {
-                    powerBroken = true;
+                    powerBroken[0] = true;
                     break;
                 }
 
@@ -288,11 +375,11 @@ public record PedalNetworkSnapshot(
                 if (outJack == null) break;
                 JackAddress next = followBoardOrWorldAudio(board, current.pos(), unit.unitId(), outJack);
                 if (next == null) {
-                    // Terminal end of chain: check if speakers/mixers are listening to this board via LiveSource!
-                    for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
+                    if (stopAtReturn == null) {
+                        for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
+                    }
                     break;
                 }
-                // If outgoing cable points straight to a mixer, combine synced liveOutputs + direct loaded speaker scan!
                 if (next.mixerChannelIndex() >= 0) {
                     for (var out : board.liveOutputs()) addUniqueOutput(outputs, out);
                     for (var out : resolveMixerOutputs(level, next.pos(), next.mixerChannelIndex())) {
@@ -314,14 +401,18 @@ public record PedalNetworkSnapshot(
                 if (spec.id.equals(PedalRegistry.TUNER_ID)) {
                     tuners.add(current);
                 }
-                chain.add(new PedalChainDsp.Node("f:" + current.pos().asLong(), pedal.pedalState(), true));
+                String nodeKey = "f:" + current.pos().asLong();
+                chain.add(new PedalChainDsp.Node(nodeKey, pedal.pedalState(), true));
+                stages.add(new PedalChainDsp.PedalStageSpec(nodeKey, pedal.pedalState(), true));
 
                 String outJack = resolveOutJack(spec, current.jackName());
                 if (outJack == null) break;
                 JackAddress outAddr = JackAddress.floor(current.pos(), outJack);
                 JackAddress next = findOutgoingWorldAudio(outAddr);
                 if (next == null) {
-                    for (var out : pedal.liveOutputs()) addUniqueOutput(outputs, out);
+                    if (stopAtReturn == null) {
+                        for (var out : pedal.liveOutputs()) addUniqueOutput(outputs, out);
+                    }
                     break;
                 }
                 if (next.mixerChannelIndex() >= 0) {
@@ -339,7 +430,34 @@ public record PedalNetworkSnapshot(
             }
             break;
         }
-        return new ResolvedRig(true, chain, outputs, powerBroken, tuners);
+        return false;
+    }
+
+    /** Follows a Speaker Cable chain through 1 or more 4x12 Cabinets (supporting Full Stack THRU daisy-chaining!). */
+    private boolean collectConnectedCabinets(Level level, JackAddress startCabJack,
+                                             List<PedalChainDsp.RigStage> stages,
+                                             List<LiveOutputTracker.Output> outputs,
+                                             Set<String> visited, boolean cabIrAlreadyAdded) {
+        JackAddress cur = startCabJack;
+        boolean irAdded = cabIrAlreadyAdded;
+        for (int hops = 0; hops < 8 && cur != null; hops++) {
+            String key = "spk:" + cur.pos().asLong() + ":" + cur.jackName();
+            if (!visited.add(key) || !level.isLoaded(cur.pos())) break;
+            if (!(level.getBlockEntity(cur.pos()) instanceof AmpBlockEntity cab)) break;
+            AmpSpec spec = cab.spec();
+            if (spec == null || spec.formFactor != AmpSpec.FormFactor.CABINET) break;
+
+            if (!irAdded) {
+                stages.add(new PedalChainDsp.CabinetIrSpec("cab:" + cur.pos().asLong(), cab.ampState()));
+                irAdded = true;
+            }
+            LiveOutputTracker.Output selfOut = cab.selfSpeakerOutput();
+            if (selfOut != null) addUniqueOutput(outputs, selfOut);
+
+            // Follow optional THRU speaker out to a second stacked 4x12 cabinet!
+            cur = findOutgoingSpeakerCable(JackAddress.floor(cur.pos(), "thru"));
+        }
+        return irAdded;
     }
 
     private static void addUniqueOutput(List<LiveOutputTracker.Output> list, LiveOutputTracker.Output candidate) {
@@ -415,9 +533,19 @@ public record PedalNetworkSnapshot(
     @Nullable
     private JackAddress findOutgoingWorldAudio(JackAddress outJack) {
         for (WorldCable c : cables) {
-            if (c.kind() == PedalCableItem.Kind.DC) continue;
+            if (c.kind() == PedalCableItem.Kind.DC || c.kind() == PedalCableItem.Kind.SPEAKER) continue;
             if (c.from().equals(outJack)) return c.to();
             if (c.to().equals(outJack)) return c.from();
+        }
+        return null;
+    }
+
+    @Nullable
+    private JackAddress findOutgoingSpeakerCable(JackAddress speakerOutJack) {
+        for (WorldCable c : cables) {
+            if (c.kind() != PedalCableItem.Kind.SPEAKER) continue;
+            if (c.from().equals(speakerOutJack)) return c.to();
+            if (c.to().equals(speakerOutJack)) return c.from();
         }
         return null;
     }
