@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.haruyq.createmediasystems.pedalboard.JackAddress;
 import org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot;
 import org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.ResolvedRig;
@@ -23,7 +24,15 @@ public final class PedalClientState {
         }
     }
 
+    /** Exact world-space output jack position & exit direction captured from the rendered guitar/keytar model. */
+    public record RenderedJack(Vec3 worldPos, Vec3 worldExitDir, long updatedAtNanos) {
+        public boolean fresh(long nowNanos) {
+            return nowNanos - updatedAtNanos < 150_000_000L;
+        }
+    }
+
     private static final Map<String, TunerReading> TUNERS = new ConcurrentHashMap<>();
+    private static final Map<UUID, RenderedJack> INSTRUMENT_JACKS = new ConcurrentHashMap<>();
 
     private PedalClientState() {
     }
@@ -39,6 +48,17 @@ public final class PedalClientState {
     public static void clear() {
         snapshot = PedalNetworkSnapshot.EMPTY;
         TUNERS.clear();
+        INSTRUMENT_JACKS.clear();
+    }
+
+    public static void recordInstrumentJack(UUID playerId, Vec3 worldPos, Vec3 worldExitDir) {
+        INSTRUMENT_JACKS.put(playerId, new RenderedJack(worldPos, worldExitDir, System.nanoTime()));
+    }
+
+    @Nullable
+    public static RenderedJack renderedJack(UUID playerId) {
+        RenderedJack j = INSTRUMENT_JACKS.get(playerId);
+        return j != null && j.fresh(System.nanoTime()) ? j : null;
     }
 
     public static ResolvedRig resolveForPlayer(@Nullable Level level, UUID playerId) {

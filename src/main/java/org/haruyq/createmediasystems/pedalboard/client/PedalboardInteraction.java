@@ -3,6 +3,7 @@ package org.haruyq.createmediasystems.pedalboard.client;
 import com.simibubi.create.AllKeys;
 import java.util.ArrayList;
 import java.util.List;
+import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -21,9 +23,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.client.ControlDrag;
+import org.haruyq.createmediasystems.client.Quill;
 import org.haruyq.createmediasystems.pedalboard.BoardGeometry;
 import org.haruyq.createmediasystems.pedalboard.CableColor;
 import org.haruyq.createmediasystems.pedalboard.JackAddress;
@@ -76,14 +80,19 @@ public final class PedalboardInteraction {
         }
     }
 
-    private static final int COLOR_AUDIO_IN = 0x30DCFF;
-    private static final int COLOR_AUDIO_OUT = 0xFF962A;
-    private static final int COLOR_DC_OUT = 0xFFE033;
-    private static final int COLOR_DC_IN = 0xFFAA22;
-    private static final int COLOR_COMPATIBLE = 0x44FF77;
-    private static final int COLOR_START = 0xFFFFFF;
-    private static final int COLOR_UNPLUG = 0xFF4444;
-    private static final int COLOR_GUITAR_IN = 0x38FF99;
+    private static final Object HOVERED_JACK_OUTLINE = new Object();
+    private static final Object START_JACK_OUTLINE = new Object();
+    private static final Object PORT_OUTLINE = new Object();
+    private static final Object WAITING_OUTLINE = new Object();
+
+    private static final int COLOR_AUDIO_IN = 0x5CC8E8;
+    private static final int COLOR_AUDIO_OUT = 0xF0A030;
+    private static final int COLOR_DC_OUT = Quill.PICKED;
+    private static final int COLOR_DC_IN = Quill.PICKED;
+    private static final int COLOR_COMPATIBLE = Quill.SETTING;
+    private static final int COLOR_START = Quill.PICKED;
+    private static final int COLOR_UNPLUG = 0xE85050;
+    private static final int COLOR_GUITAR_IN = Quill.SETTING;
 
     private static float previewYaw = 0f;
     private static boolean previewUnder = false;
@@ -205,7 +214,7 @@ public final class PedalboardInteraction {
             return;
         }
 
-        // 2. Holding CableItem -> highlight ALL connectable ports nearby + detect hovered jack!
+        // 2. Holding CableItem -> outline connectable ports via Create Outliner + clean hotbar status!
         if (main.getItem() instanceof PedalCableItem cableItem) {
             PedalSpec.JackKind targetKind = pendingCable != null ? compatiblePartner(pendingCable.start.resolveKind(mc.level)) : null;
             boolean sneaking = player.isShiftKeyDown();
@@ -214,55 +223,100 @@ public final class PedalboardInteraction {
                 hoveredJack = findAimedJack(mc, cableItem.kind, null, false);
             }
             visibleJacks = collectVisibleCableJacks(mc.level, player, cableItem.kind, pendingCable, sneaking, hoveredJack);
+            showJackOutlines(mc.level, visibleJacks, pendingCable);
             if (hoveredJack != null) {
                 if (sneaking && isJackOccupied(mc.level, hoveredJack.address())) {
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
-                            hoveredJack.label()), false);
+                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
+                            hoveredJack.label()), true);
                 } else {
-                    mc.gui.setOverlayMessage(hoveredJack.label(), false);
+                    player.displayClientMessage(hoveredJack.label(), true);
                 }
             } else if (pendingCable != null) {
-                mc.gui.setOverlayMessage(Component.translatable(
+                player.displayClientMessage(Component.translatable(
                         pendingCable.kind == PedalCableItem.Kind.SHIELD
                                 ? "pedalboard.create_media_systems.routing.shield"
                                 : "pedalboard.create_media_systems.routing.patch",
-                        pendingCable.waypoints.size()), false);
+                        pendingCable.waypoints.size()), true);
             }
             return;
         }
 
-        // 3. Holding Electric Guitar / Keytar -> highlight ALL connectable AUDIO_IN jacks & Waiting Shield Plugs!
+        // 3. Holding Electric Guitar / Keytar -> outline connectable AUDIO_IN ports & Waiting Shield Plugs via Create Outliner!
         if (PedalNetworkData.isShieldInstrument(main)) {
             GuitarTarget target = findGuitarTarget(mc);
             hoveredWaiting = target.waiting();
             hoveredJack = target.jack();
             visibleJacks = collectVisibleGuitarJacks(mc.level, player, hoveredJack);
+            showJackOutlines(mc.level, visibleJacks, null);
+            showWaitingOutlines(mc.level, player, hoveredWaiting);
             if (hoveredWaiting != null) {
-                mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_waiting"), false);
+                player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_waiting"), true);
             } else if (hoveredJack != null) {
                 if (target.occupiedBlocked()) {
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
-                            .withStyle(ChatFormatting.RED), false);
+                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.jack_occupied")
+                            .withStyle(ChatFormatting.RED), true);
                 } else {
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_jack",
-                            hoveredJack.label()), false);
+                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.plug_jack",
+                            hoveredJack.label()), true);
                 }
             }
             return;
         }
 
-        // 4. Empty hand -> when sneaking, highlight occupied jacks for easy unplugging!
+        // 4. Empty hand -> when sneaking, outline occupied jacks & waiting plugs via Create Outliner for easy unplugging!
         if (main.isEmpty() && player.getOffhandItem().isEmpty() && ControlDrag.held() == null) {
             if (player.isShiftKeyDown()) {
                 AimedJack jack = findAimedJack(mc, null, null, false);
                 if (jack != null && isJackOccupied(mc.level, jack.address())) {
                     hoveredJack = jack;
-                    mc.gui.setOverlayMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
-                            jack.label()), false);
+                    player.displayClientMessage(Component.translatable("pedalboard.create_media_systems.hint.unplug",
+                            jack.label()), true);
                 }
                 visibleJacks = collectOccupiedJacks(mc.level, player, hoveredJack);
+                showJackOutlines(mc.level, visibleJacks, null);
             }
         }
+    }
+
+    /** Renders crisp Create-style Outliner wireframes (like the Tuning Wrench) on connectable ports without obstructing view. */
+    private static void showJackOutlines(Level level, List<VisibleJack> jacks, @Nullable PendingCable pending) {
+        for (VisibleJack j : jacks) {
+            boolean isStart = pending != null && j.address().equals(pending.start);
+            double half = jackOutlineHalf(j.address(), j.hovered() || isStart);
+            Vec3 center = j.worldPos().add(j.worldDir().scale(j.address().isBoard() ? 0.010 : 0.025));
+            AABB box = new AABB(
+                    center.x - half, center.y - half, center.z - half,
+                    center.x + half, center.y + half, center.z + half);
+            Object slot = j.hovered() ? HOVERED_JACK_OUTLINE
+                    : isStart ? START_JACK_OUTLINE
+                    : List.of(PORT_OUTLINE, j.address());
+            float width = j.address().isBoard()
+                    ? (j.hovered() || isStart ? 1f / 64f : 1f / 128f)
+                    : (j.hovered() || isStart ? 1f / 48f : 1f / 80f);
+            Outliner.getInstance().showAABB(slot, SableCompat.toWorld(level, box))
+                    .colored(j.color()).lineWidth(width);
+        }
+    }
+
+    private static void showWaitingOutlines(Level level, Player player, @Nullable WaitingCable hovered) {
+        Vec3 eye = player.getEyePosition();
+        for (WaitingCable w : PedalClientState.snapshot().waiting()) {
+            if (w.restPos().distanceToSqr(eye) > 64.0) continue;
+            boolean isHovered = hovered != null && hovered.id() == w.id();
+            double half = isHovered ? 0.085 : 0.065;
+            Vec3 c = w.restPos().add(0, 0.03, 0);
+            AABB box = new AABB(c.x - half, c.y - 0.03, c.z - half, c.x + half, c.y + 0.04, c.z + half);
+            Object slot = isHovered ? HOVERED_JACK_OUTLINE : List.of(WAITING_OUTLINE, w.id());
+            Outliner.getInstance().showAABB(slot, SableCompat.toWorld(level, box))
+                    .colored(Quill.SETTING).lineWidth(isHovered ? 1f / 48f : 1f / 80f);
+        }
+    }
+
+    private static double jackOutlineHalf(JackAddress addr, boolean enlarged) {
+        if (addr.isBoard()) return enlarged ? 0.024 : 0.015;
+        if (addr.isSpeaker()) return enlarged ? 0.12 : 0.09;
+        if (addr.mixerChannelIndex() >= 0) return enlarged ? 0.085 : 0.065;
+        return enlarged ? 0.060 : 0.042;
     }
 
     private static void showPreviewHud(Minecraft mc, PlacementPreview p, boolean canUnder) {

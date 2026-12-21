@@ -3,6 +3,7 @@ package org.haruyq.createmediasystems.pedalboard.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -49,7 +50,8 @@ public final class PedalboardClient {
                 PedalboardFeature.SHIELD_CABLE.get(), PedalboardFeature.PATCH_CABLE.get()));
 
         PedalboardInteraction.register();
-        NeoForge.EVENT_BUS.addListener(PedalboardRenderers::renderWorldCables);
+        // Run at LOW priority so InstrumentClient's first-person Stratocaster draw captures its exact jack matrix first!
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, PedalboardRenderers::renderWorldCables);
         WorldEvents.onLevelChanged(() -> {
             PedalClientState.clear();
             PedalboardInteraction.clear();

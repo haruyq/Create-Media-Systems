@@ -47,6 +47,8 @@ import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaMesh;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaWear;
 import org.haruyq.createmediasystems.client.Worn;
+import org.haruyq.createmediasystems.pedalboard.client.PedalClientState;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class InstrumentClient {
@@ -165,6 +167,10 @@ public final class InstrumentClient {
         }
     }
 
+    /** Exact recessed boat-jack socket center and outward exit direction in stratocaster.mesh.json metres. */
+    private static final Vector3f STRAT_JACK_POS = new Vector3f(-0.052f, -0.091f, 0.0235f);
+    private static final Vector3f STRAT_JACK_TIP = new Vector3f(-0.052f - 0.020f, -0.091f - 0.032f, 0.0235f + 0.042f);
+
     private static void drawWorn(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                                  Held held, PlayerModel<AbstractClientPlayer> model, boolean arms, Vector3f eye) {
         var kind = held.item.kind.model;
@@ -172,8 +178,27 @@ public final class InstrumentClient {
         if (rig == null) return;
         var frame = frame(player, held);
         var mount = InstrumentPlayerPose.create(kind, rig, frame, model.body, model.head, eye);
+        if (kind == InstrumentKind.STRATOCASTER && !IrisCompat.shadowPass()) {
+            recordStratJack(player, pose.last().pose(), mount.transform());
+        }
         drawMounted(pose, buffers, light, kind, held.item.modelTexture, rig, frame, mount);
         if (arms) drawArms(pose, buffers, light, mount.leftGrip(), mount.rightGrip(), kind == InstrumentKind.STRATOCASTER, player, model);
+    }
+
+    private static void recordStratJack(Player player, Matrix4f entityPose, Matrix4f mountTransform) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || player.level() != mc.level) return;
+        Matrix4f full = new Matrix4f(entityPose).mul(mountTransform);
+        // Reject GUI entity renders (e.g., inventory screen) whose PoseStack scale is ~30 px/block instead of world ~0.94.
+        float sxSq = full.getColumn(0, new Vector3f()).lengthSquared();
+        if (sxSq < 0.25f || sxSq > 4.0f) return;
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        Vector3f p0 = full.transformPosition(new Vector3f(STRAT_JACK_POS));
+        Vector3f p1 = full.transformPosition(new Vector3f(STRAT_JACK_TIP));
+        var worldPos = cam.add(p0.x, p0.y, p0.z);
+        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * player.getScale(), 0)) > 2.5 * 2.5) return;
+        var worldDir = new net.minecraft.world.phys.Vec3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z).normalize();
+        PedalClientState.recordInstrumentJack(player.getUUID(), worldPos, worldDir);
     }
 
     private static void wornInstrument(RenderLevelStageEvent event) {

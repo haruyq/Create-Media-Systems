@@ -26,8 +26,12 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.common.NeoForge;
 
 import org.haruyq.createmediasystems.client.ArmPoses;
+import org.haruyq.createmediasystems.client.IrisCompat;
 import org.haruyq.createmediasystems.client.ItemRenderers;
 import org.haruyq.createmediasystems.client.Worn;
+import org.haruyq.createmediasystems.pedalboard.client.PedalClientState;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.haruyq.createmediasystems.items.instrument.InstrumentState;
 import org.haruyq.createmediasystems.items.instrument.KeytarFinish;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
@@ -81,6 +85,9 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
         if (placement != null) {
             pose.pushPose();
             Worn.place(pose, placement);
+            if (!IrisCompat.shadowPass()) {
+                recordKeytarJack(player, pose.last().pose());
+            }
             draw(pose, buffers, light, player, view, Kind.KEYTAR, now);
             pose.popPose();
             KeytarWear.strap(pose, buffers, light, model, view.ready, view.seconds);
@@ -91,6 +98,20 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
             draw(pose, buffers, light, player, view, Kind.MELODICA, now);
             pose.popPose();
         }
+    }
+
+    private static void recordKeytarJack(Player player, Matrix4f mat) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || player.level() != mc.level) return;
+        float sxSq = mat.getColumn(0, new Vector3f()).lengthSquared();
+        if (sxSq < 0.25f || sxSq > 4.0f) return;
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        Vector3f p0 = mat.transformPosition(new Vector3f(-0.41f, -0.05f, -0.01f));
+        Vector3f p1 = mat.transformPosition(new Vector3f(-0.46f, -0.08f, -0.02f));
+        var worldPos = cam.add(p0.x, p0.y, p0.z);
+        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * player.getScale(), 0)) > 2.5 * 2.5) return;
+        var worldDir = new net.minecraft.world.phys.Vec3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z).normalize();
+        PedalClientState.recordInstrumentJack(player.getUUID(), worldPos, worldDir);
     }
 
     private static void firstPerson(RenderHandEvent event) {
