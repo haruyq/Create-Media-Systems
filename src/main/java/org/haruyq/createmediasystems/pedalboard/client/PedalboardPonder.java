@@ -112,8 +112,8 @@ public final class PedalboardPonder {
             b.mountPedal(PedalRegistry.get(PedalRegistry.POWER_SUPPLY_ID).defaultState(), 16.0f, 3.75f, 0f, true);
         });
         scene.idle(15);
-        say(scene, 130, underSpot, PonderPalette.OUTPUT,
-                "Tap Ctrl while aiming an Isolated Power Supply at a slatted board to mount it underneath. Crafted with a Battery Pack, it powers board pedals with no external FE needed.");
+        say(scene, 135, underSpot, PonderPalette.OUTPUT,
+                "Power Supplies (5, 8, or 12 isolated 9V DC outputs) and Junction Boxes can mount on top or underneath slatted boards—press Ctrl to toggle underside mount. Crafted with a Battery Pack, no external FE is needed.");
 
         // Rotate back to front & show knob dragging + stomp + unmount + wrench pickup
         scene.rotateCameraY(-155);
@@ -169,7 +169,7 @@ public final class PedalboardPonder {
         });
         scene.idle(15);
         say(scene, 130, dcSpot, PonderPalette.OUTPUT,
-                "First, wire DC Power Cables from the Power Supply's DC outputs to each pedal's rear 9V DC jack. Board-mounted pedals need DC power to light up and pass signal.");
+                "First, wire 9V DC Power Cables (max 2.5m) from the Power Supply's DC outputs to each pedal's rear 9V DC jack. Board-mounted pedals need DC power to light up and pass signal.");
 
         // 2. Wire Patch Cables OUT -> IN (direct + under-slat waypoint!)
         ItemStack redPatch = PedalCableItem.withColor(new ItemStack(PedalboardFeature.PATCH_CABLE.get()), CableColor.RED);
@@ -182,7 +182,7 @@ public final class PedalboardPonder {
         });
         scene.idle(15);
         say(scene, 140, patchSpot, PonderPalette.GREEN,
-                "Connect OUT to IN with Patch Cables (dyeable in 9 colors including Vintage Tweed). Click empty rails mid-route for bends, or slat gaps for clean under-board routing. Sneak-right-click a jack to unplug.");
+                "Connect OUT to IN with short Patch Cables (max 2.5m, dyeable in 9 colors including Vintage Tweed). Click empty rails mid-route for bends, or slat gaps for clean under-board routing. Sneak-right-click a jack to unplug.");
 
         // 3. Connect last pedal OUT -> Speaker with Shield Cable!
         scene.world().setBlock(speaker, AudioFeature.SPEAKER.get().defaultBlockState()
@@ -195,7 +195,7 @@ public final class PedalboardPonder {
         ItemStack shield = PedalCableItem.withColor(new ItemStack(PedalboardFeature.SHIELD_CABLE.get()), CableColor.TWEED);
         scene.overlay().showControls(speakerCenter, Pointing.DOWN, 55).rightClick().withItem(shield);
         scene.overlay().showBigLine(PonderPalette.OUTPUT, lastOut, speakerCenter, 90);
-        say(scene, 125, speakerCenter, "Run a Shield Cable (up to 15m) from the final pedal's OUT jack to a Speaker or Line Mixer. Without an output device connected, electric audio stays silent.");
+        say(scene, 125, speakerCenter, "Run a Shield Cable (up to 15m) from the final pedal's OUT jack to a guitar amp, Speaker, or Line Mixer. Without an output device connected, electric audio stays silent.");
 
         // 4. Plug Electric Guitar into the first IN jack (max 15m) + sound from Speaker!
         ItemStack guitar = new ItemStack(InstrumentFeature.CORAL_RED.get());
