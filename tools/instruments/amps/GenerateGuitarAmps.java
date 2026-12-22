@@ -141,21 +141,21 @@ public final class GenerateGuitarAmps {
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, 1.2, y1 - 0.6, z0, 0.04, "back", "dark_metal");
 
         // Front & Rear 3D chrome 1/4" jack nuts
-        addJackFront(body, 1.35, 11.15, z1 + 0.05);
-        addJackFront(body, 2.25, 11.15, z1 + 0.05);
+        addJackFront(body, 1.35, 11.08, z1 + 0.05);
+        addJackFront(body, 2.25, 11.08, z1 + 0.05);
         for (double rx : new double[]{3.6, 6.2, 9.5, 12.3}) addJackBack(body, rx, 11.1, z0 - 0.04);
 
         // Static inventory knobs & switches using the same high-detail OBJ parts!
         double[] knobXs = {4.25, 5.35, 6.45, 7.55, 8.65, 9.75, 10.85, 11.95};
-        for (double kx : knobXs) invExtras.extendTransformed(partKnobRoland, kx, 11.15, z1 + 0.05, 0.44);
-        invExtras.extendTransformed(partToggleBase, 3.15, 11.15, z1 + 0.05, 1.0);
-        invExtras.extendTransformed(partToggleBat, 3.15, 11.15, z1 + 0.16, 1.0);
-        invExtras.extendTransformed(partToggleBase, 13.05, 11.15, z1 + 0.05, 1.0);
-        invExtras.extendTransformed(partToggleBat, 13.05, 11.15, z1 + 0.16, 1.0);
-        invExtras.extendTransformed(partJewelBezel, 13.80, 11.15, z1 + 0.05, 0.20);
-        invExtras.extendTransformed(partJewelOn, 13.80, 11.15, z1 + 0.05, 0.20);
-        invExtras.extendTransformed(partRockerBezel, 14.45, 11.15, z1 + 0.05, 1.0);
-        invExtras.extendTransformed(partRockerOn, 14.45, 11.15, z1 + 0.13, 1.0);
+        for (double kx : knobXs) invExtras.extendTransformed(partKnobRoland, kx, 11.08, z1 + 0.05, 0.42);
+        invExtras.extendTransformed(partToggleBase, 3.15, 11.08, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partToggleBat, 3.15, 11.08, z1 + 0.16, 1.0);
+        invExtras.extendTransformed(partToggleBase, 13.05, 11.08, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partToggleBat, 13.05, 11.08, z1 + 0.16, 1.0);
+        invExtras.extendTransformed(partJewelBezel, 13.80, 11.08, z1 + 0.05, 0.19);
+        invExtras.extendTransformed(partJewelOn, 13.80, 11.08, z1 + 0.05, 0.19);
+        invExtras.extendTransformed(partRockerBezel, 14.45, 11.08, z1 + 0.05, 1.0);
+        invExtras.extendTransformed(partRockerOn, 14.45, 11.08, z1 + 0.13, 1.0);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.64, 0.6);
     }
@@ -232,9 +232,9 @@ public final class GenerateGuitarAmps {
         g.drawLine(0, h - 14, w, h - 14);
 
         g.setFont(derive(fontCond, 16f, Font.BOLD));
-        drawCentered(g, "HIGH", mapX(1.35, x0, x1, w), 44);
-        drawCentered(g, "LOW", mapX(2.25, x0, x1, w), 44);
-        drawCentered(g, "BRI", mapX(3.15, x0, x1, w), 44);
+        drawCentered(g, "HIGH", mapX(1.35, x0, x1, w), 42);
+        drawCentered(g, "LOW", mapX(2.25, x0, x1, w), 42);
+        drawCentered(g, "BRI", mapX(3.15, x0, x1, w), 42);
 
         String[] names = {"VOL", "TREBLE", "MIDDLE", "BASS", "DIST", "REVERB", "SPEED", "DEPTH"};
         double[] xs = {4.25, 5.35, 6.45, 7.55, 8.65, 9.75, 10.85, 11.95};
@@ -242,15 +242,15 @@ public final class GenerateGuitarAmps {
             float cx = mapX(xs[i], x0, x1, w);
             g.setColor(new Color(18, 22, 28));
             g.setFont(derive(fontCond, 15.5f, Font.BOLD));
-            drawCentered(g, names[i], cx, 44);
-            drawDialTicks(g, cx, h * 0.512f, 32f, new Color(30, 34, 42));
+            drawCentered(g, names[i], cx, 42);
+            drawDialTicksModel(g, xs[i], 11.08, 0.49, x0, x1, 10.10, 12.25, w, h, new Color(30, 34, 42));
         }
         g.setColor(new Color(0x0E5CB8));
         g.setFont(derive(fontCond, 17f, Font.BOLD));
-        drawCentered(g, "CHORUS", mapX(13.05, x0, x1, w), 44);
-        drawCentered(g, "VIB / OFF", mapX(13.05, x0, x1, w), h - 22);
+        drawCentered(g, "CHORUS", mapX(13.05, x0, x1, w), 42);
+        drawCentered(g, "VIB / OFF", mapX(13.05, x0, x1, w), h - 20);
         g.setColor(new Color(180, 24, 24));
-        drawCentered(g, "POWER", mapX(14.45, x0, x1, w), 44);
+        drawCentered(g, "POWER", mapX(14.45, x0, x1, w), 42);
         g.dispose();
         return img;
     }
@@ -300,20 +300,20 @@ public final class GenerateGuitarAmps {
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, 0.85, y1 - 0.55, z0, 0.04, "back", "tolex");
 
         // Front & rear 1/4" jacks
-        addJackFront(body, 1.85, 9.95, z1 + 0.05);
-        addJackFront(body, 2.75, 9.95, z1 + 0.05);
+        addJackFront(body, 1.85, 9.65, z1 + 0.05);
+        addJackFront(body, 2.75, 9.65, z1 + 0.05);
         addJackBack(body, 6.0, 9.9, z0 - 0.04);
         addJackBack(body, 10.0, 9.9, z0 - 0.04);
 
         // Inventory skirted knobs, switches & diamond-cut ruby jewel lamp
         double[] kxs = {4.70, 5.80, 6.90, 8.00, 9.15, 10.30, 11.45};
-        for (double kx : kxs) invExtras.extendTransformed(partKnobFender, kx, 9.95, z1 + 0.05, 0.44);
+        for (double kx : kxs) invExtras.extendTransformed(partKnobFender, kx, 9.65, z1 + 0.05, 0.40);
         for (double tx : new double[]{3.65, 12.50, 13.30}) {
-            invExtras.extendTransformed(partToggleBase, tx, 9.95, z1 + 0.05, 1.0);
-            invExtras.extendTransformed(partToggleBat, tx, 9.95, z1 + 0.16, 1.0);
+            invExtras.extendTransformed(partToggleBase, tx, 9.65, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partToggleBat, tx, 9.65, z1 + 0.16, 1.0);
         }
-        invExtras.extendTransformed(partJewelBezel, 14.25, 9.95, z1 + 0.05, 0.30);
-        invExtras.extendTransformed(partJewelOn, 14.25, 9.95, z1 + 0.05, 0.30);
+        invExtras.extendTransformed(partJewelBezel, 14.25, 9.65, z1 + 0.05, 0.26);
+        invExtras.extendTransformed(partJewelOn, 14.25, 9.65, z1 + 0.05, 0.26);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 0.9);
     }
@@ -364,31 +364,31 @@ public final class GenerateGuitarAmps {
         g.setColor(new Color(235, 238, 242));
         g.setStroke(new BasicStroke(2.5f));
         g.drawRect(8, 8, w - 16, h - 16);
-        g.drawLine(8, 50, w - 8, 50);
+        g.drawLine(8, 46, w - 8, 46);
 
-        g.setFont(derive(fontSerifItalic, 24f, Font.BOLD | Font.ITALIC));
-        g.drawString("Twin Reverb-Amp", 24, 38);
-        g.setFont(derive(fontCond, 18f, Font.BOLD));
-        drawCentered(g, "VIBRATO CHANNEL", w * 0.52f, 36);
+        g.setFont(derive(fontSerifItalic, 23f, Font.BOLD | Font.ITALIC));
+        g.drawString("Twin Reverb-Amp", 24, 35);
+        g.setFont(derive(fontCond, 17.5f, Font.BOLD));
+        drawCentered(g, "VIBRATO CHANNEL", w * 0.52f, 34);
 
+        // All labels sit crisply at baseline y=68, leaving generous clearance above knobs centered at y=9.65 (py=128, top=84)
         g.setFont(derive(fontCond, 16f, Font.BOLD));
-        drawCentered(g, "VIB", mapX(1.85, x0, x1, w), 74);
-        drawCentered(g, "NORM", mapX(2.75, x0, x1, w), 74);
-        drawCentered(g, "BRIGHT", mapX(3.65, x0, x1, w), 74);
+        drawCentered(g, "VIB", mapX(1.85, x0, x1, w), 68);
+        drawCentered(g, "NORM", mapX(2.75, x0, x1, w), 68);
+        drawCentered(g, "BRIGHT", mapX(3.65, x0, x1, w), 68);
 
         String[] names = {"VOLUME", "TREBLE", "MIDDLE", "BASS", "REVERB", "SPEED", "INTENSITY"};
         double[] xs = {4.70, 5.80, 6.90, 8.00, 9.15, 10.30, 11.45};
         for (int i = 0; i < names.length; i++) {
             float cx = mapX(xs[i], x0, x1, w);
             g.setColor(new Color(238, 240, 244));
-            g.setFont(derive(fontCond, 17f, Font.BOLD));
-            drawCentered(g, names[i], cx, 74);
-            drawDialTicks(g, cx, h * 0.513f, 32f, new Color(210, 215, 224));
+            g.setFont(derive(fontCond, 16.5f, Font.BOLD));
+            drawCentered(g, names[i], cx, 68);
         }
         g.setColor(new Color(238, 240, 244));
         g.setFont(derive(fontCond, 15f, Font.BOLD));
-        drawCentered(g, "STBY", mapX(12.50, x0, x1, w), 74);
-        drawCentered(g, "PWR", mapX(13.30, x0, x1, w), 74);
+        drawCentered(g, "STBY", mapX(12.50, x0, x1, w), 68);
+        drawCentered(g, "PWR", mapX(13.30, x0, x1, w), 68);
         g.dispose();
         return img;
     }
@@ -477,13 +477,13 @@ public final class GenerateGuitarAmps {
 
         // Inventory gold-top Marshall knobs + illuminated concave red rockers + diamond jewel!
         double[] kxs = {5.25, 6.65, 8.05, 9.45, 10.85, 12.25};
-        for (double kx : kxs) invExtras.extendTransformed(partKnobMarshall, kx, 1.90, z1 + 0.05, 0.50);
+        for (double kx : kxs) invExtras.extendTransformed(partKnobMarshall, kx, 1.88, z1 + 0.05, 0.48);
         for (double rx : new double[]{1.75, 2.95}) {
-            invExtras.extendTransformed(partRockerBezel, rx, 1.90, z1 + 0.05, 1.0);
-            invExtras.extendTransformed(partRockerOn, rx, 1.90, z1 + 0.13, 1.0);
+            invExtras.extendTransformed(partRockerBezel, rx, 1.88, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partRockerOn, rx, 1.88, z1 + 0.13, 1.0);
         }
-        invExtras.extendTransformed(partJewelBezel, 4.05, 1.90, z1 + 0.05, 0.24);
-        invExtras.extendTransformed(partJewelOn, 4.05, 1.90, z1 + 0.05, 0.24);
+        invExtras.extendTransformed(partJewelBezel, 4.05, 1.88, z1 + 0.05, 0.23);
+        invExtras.extendTransformed(partJewelOn, 4.05, 1.88, z1 + 0.05, 0.23);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -530,7 +530,7 @@ public final class GenerateGuitarAmps {
             g.setColor(INK);
             g.setFont(derive(fontCond, 19f, Font.BOLD));
             drawCentered(g, names[i], cx, 38);
-            drawDialTicks(g, cx, h * 0.500f, 36f, INK);
+            drawDialTicksModel(g, xs[i], 1.88, 0.56, x0, x1, 0.75, 3.05, w, h, INK);
         }
 
         float jx = mapX(13.70, x0, x1, w);
@@ -669,22 +669,22 @@ public final class GenerateGuitarAmps {
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65, z0, 0.04, "back", "dark_metal");
 
         // Front input + rear jacks
-        addJackFront(body, 1.75, 1.85, z1 + 0.05);
+        addJackFront(body, 1.75, 1.72, z1 + 0.05);
         for (double rx : new double[]{3.5, 5.7, 8.1, 10.6, 12.8}) addJackBack(body, rx, 2.0, z0 - 0.04);
 
         // Inventory knurled chrome knobs, toggles & jewel/channel LEDs
         double[] topKxs = {4.15, 5.40, 6.65, 7.90, 9.15, 10.40, 11.75};
-        for (double kx : topKxs) invExtras.extendTransformed(partKnobMesa, kx, 2.85, z1 + 0.05, 0.44);
-        invExtras.extendTransformed(partKnobMesa, 11.75, 1.55, z1 + 0.05, 0.44);
-        double[][] toggles = {{2.90, 2.85}, {4.80, 1.55}, {6.80, 1.55}, {13.15, 2.20}, {14.15, 2.20}};
+        for (double kx : topKxs) invExtras.extendTransformed(partKnobMesa, kx, 2.68, z1 + 0.05, 0.40);
+        invExtras.extendTransformed(partKnobMesa, 11.75, 1.72, z1 + 0.05, 0.40);
+        double[][] toggles = {{2.90, 2.68}, {4.80, 1.72}, {6.80, 1.72}, {13.15, 1.72}, {14.15, 1.72}};
         for (double[] t : toggles) {
             invExtras.extendTransformed(partToggleBase, t[0], t[1], z1 + 0.05, 1.0);
             invExtras.extendTransformed(partToggleBat, t[0], t[1], z1 + 0.16, 1.0);
         }
-        invExtras.extendTransformed(partLedBezel, 2.90, 1.65, z1 + 0.05, 0.22);
-        invExtras.extendTransformed(partLedRed, 2.90, 1.65, z1 + 0.05, 0.22);
-        invExtras.extendTransformed(partJewelBezel, 13.65, 3.15, z1 + 0.05, 0.24);
-        invExtras.extendTransformed(partJewelOn, 13.65, 3.15, z1 + 0.05, 0.24);
+        invExtras.extendTransformed(partLedBezel, 2.90, 1.72, z1 + 0.05, 0.15);
+        invExtras.extendTransformed(partLedRed, 2.90, 1.72, z1 + 0.05, 0.15);
+        invExtras.extendTransformed(partJewelBezel, 13.65, 2.68, z1 + 0.05, 0.23);
+        invExtras.extendTransformed(partJewelOn, 13.65, 2.68, z1 + 0.05, 0.23);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -738,36 +738,40 @@ public final class GenerateGuitarAmps {
                 else g.drawLine(cx - 5, row + 9, cx + 7, row - 3);
             }
         }
-        // Dark contrasting silkscreen legend strip for crisp readable labels on top of diamond plate!
-        g.setColor(new Color(14, 16, 20, 215));
-        g.fillRoundRect(16, 12, w - 32, 34, 4, 4);
-        g.fillRoundRect(16, h - 42, w - 32, 32, 4, 4);
+        // Dark contrasting silkscreen legend strips cleanly framing the 2-row diamond-plate controls
+        g.setColor(new Color(14, 16, 20, 222));
+        g.fillRoundRect(16, 10, w - 32, 30, 4, 4);
+        g.fillRoundRect(16, h - 40, w - 32, 30, 4, 4);
         Color WHITE = new Color(242, 246, 252);
         g.setColor(WHITE);
-        g.setFont(derive(fontCond, 17f, Font.BOLD));
+        g.setFont(derive(fontCond, 16.5f, Font.BOLD));
 
-        drawCentered(g, "CH 1/2/3", mapX(2.90, x0, x1, w), 35);
+        drawCentered(g, "CH 1/2/3", mapX(2.90, x0, x1, w), 31);
         String[] topNames = {"GAIN", "TREBLE", "MID", "BASS", "PRESENCE", "MASTER", "OUTPUT"};
         double[] topXs = {4.15, 5.40, 6.65, 7.90, 9.15, 10.40, 11.75};
         for (int i = 0; i < topNames.length; i++) {
             float cx = mapX(topXs[i], x0, x1, w);
             g.setColor(WHITE);
             g.setFont(derive(fontCond, 16.5f, Font.BOLD));
-            drawCentered(g, topNames[i], cx, 35);
-            drawDialTicks(g, cx, h * 0.288f, 30f, new Color(24, 26, 32));
+            drawCentered(g, topNames[i], cx, 31);
+            drawDialTicksModel(g, topXs[i], 2.68, 0.45, x0, x1, 0.75, 3.70, w, h, new Color(24, 26, 32));
         }
-        g.setColor(WHITE);
-        g.setFont(derive(fontCond, 16.5f, Font.BOLD));
-        drawCentered(g, "STBY", mapX(13.15, x0, x1, w), 35);
-        drawCentered(g, "PWR", mapX(14.15, x0, x1, w), 35);
+        drawDialTicksModel(g, 11.75, 1.72, 0.45, x0, x1, 0.75, 3.70, w, h, new Color(24, 26, 32));
 
         g.setColor(WHITE);
-        g.setFont(derive(fontCond, 16f, Font.BOLD));
-        drawCentered(g, "INPUT", mapX(1.75, x0, x1, w), h - 20);
-        drawCentered(g, "DIODE / TUBE", mapX(4.80, x0, x1, w), h - 20);
-        drawCentered(g, "SPONGY / BOLD", mapX(6.80, x0, x1, w), h - 20);
-        drawCentered(g, "DUAL RECTIFIER", mapX(9.30, x0, x1, w), h - 20);
-        drawCentered(g, "SOLO", mapX(11.75, x0, x1, w), h - 20);
+        g.setFont(derive(fontCond, 16.5f, Font.BOLD));
+        drawCentered(g, "PILOT", mapX(13.65, x0, x1, w), 31);
+
+        g.setColor(WHITE);
+        g.setFont(derive(fontCond, 15.5f, Font.BOLD));
+        drawCentered(g, "INPUT", mapX(1.75, x0, x1, w), h - 19);
+        drawCentered(g, "CH LED", mapX(2.90, x0, x1, w), h - 19);
+        drawCentered(g, "DIODE / TUBE", mapX(4.80, x0, x1, w), h - 19);
+        drawCentered(g, "SPONGY / BOLD", mapX(6.80, x0, x1, w), h - 19);
+        drawCentered(g, "DUAL RECTIFIER", mapX(9.30, x0, x1, w), h - 19);
+        drawCentered(g, "SOLO", mapX(11.75, x0, x1, w), h - 19);
+        drawCentered(g, "STBY", mapX(13.15, x0, x1, w), h - 19);
+        drawCentered(g, "PWR", mapX(14.15, x0, x1, w), h - 19);
         g.dispose();
         return img;
     }
@@ -875,20 +879,20 @@ public final class GenerateGuitarAmps {
         // Rear jackplate
         addBackTexturedPlate(body, x0 + 0.5, x1 - 0.5, 0.75, y1 - 0.65, z0, 0.04, "back", "dark_metal");
 
-        addJackFront(body, 1.45, 1.95, z1 + 0.05);
+        addJackFront(body, 1.45, 1.85, z1 + 0.05);
         for (double rx : new double[]{3.5, 5.7, 8.1, 10.6, 12.8}) addJackBack(body, rx, 2.0, z0 - 0.04);
 
         // Inventory sculpted cream chicken-head knobs, toggles & blue/red jewel lamps!
         double[] kxs = {3.85, 5.10, 6.35, 7.60, 8.85, 10.10, 11.35};
-        for (double kx : kxs) invExtras.extendTransformed(partKnobEvh, kx, 1.95, z1 + 0.05, 0.46);
+        for (double kx : kxs) invExtras.extendTransformed(partKnobEvh, kx, 1.85, z1 + 0.05, 0.45);
         for (double tx : new double[]{2.60, 12.75, 13.75}) {
-            invExtras.extendTransformed(partToggleBase, tx, 1.95, z1 + 0.05, 1.0);
-            invExtras.extendTransformed(partToggleBat, tx, 1.95, z1 + 0.16, 1.0);
+            invExtras.extendTransformed(partToggleBase, tx, 1.85, z1 + 0.05, 1.0);
+            invExtras.extendTransformed(partToggleBat, tx, 1.85, z1 + 0.16, 1.0);
         }
-        invExtras.extendTransformed(partLedBezel, 2.60, 2.75, z1 + 0.05, 0.20);
-        invExtras.extendTransformed(partLedBlue, 2.60, 2.75, z1 + 0.05, 0.20);
-        invExtras.extendTransformed(partJewelBezel, 14.65, 1.95, z1 + 0.05, 0.26);
-        invExtras.extendTransformed(partJewelOn, 14.65, 1.95, z1 + 0.05, 0.26);
+        invExtras.extendTransformed(partLedBezel, 2.60, 1.24, z1 + 0.05, 0.15);
+        invExtras.extendTransformed(partLedBlue, 2.60, 1.24, z1 + 0.05, 0.15);
+        invExtras.extendTransformed(partJewelBezel, 14.65, 1.85, z1 + 0.05, 0.24);
+        invExtras.extendTransformed(partJewelOn, 14.65, 1.85, z1 + 0.05, 0.24);
 
         writeAmpOutputs(id, mDir, body, invExtras, 0.68, 2.4);
     }
@@ -935,13 +939,13 @@ public final class GenerateGuitarAmps {
         g.fillRect(8, 8, w - 16, 10);
 
         g.setFont(derive(fontCond, 18f, Font.BOLD));
-        drawCentered(g, "INPUT", mapX(1.45, x0, x1, w), 44);
-        drawCentered(g, "CH", mapX(2.60, x0, x1, w), 44);
-        // Green/Blue/Red channel dots beside selector
+        drawCentered(g, "INPUT", mapX(1.45, x0, x1, w), 42);
+        drawCentered(g, "CH", mapX(2.60, x0, x1, w), 42);
+        // Subtle Green/Blue/Red channel legend dots neatly below the 3D channel LED
         float chX = mapX(2.60, x0, x1, w);
-        g.setColor(new Color(0x1EC838)); g.fillOval((int) chX - 24, h - 32, 12, 12);
-        g.setColor(new Color(0x2078FF)); g.fillOval((int) chX - 6, h - 32, 12, 12);
-        g.setColor(new Color(0xE82222)); g.fillOval((int) chX + 12, h - 32, 12, 12);
+        g.setColor(new Color(0x1EC838)); g.fillOval((int) chX - 18, h - 22, 8, 8);
+        g.setColor(new Color(0x2078FF)); g.fillOval((int) chX - 4, h - 22, 8, 8);
+        g.setColor(new Color(0xE82222)); g.fillOval((int) chX + 10, h - 22, 8, 8);
 
         String[] names = {"GAIN", "LOW", "MID", "HIGH", "VOLUME", "PRES", "RESON"};
         double[] xs = {3.85, 5.10, 6.35, 7.60, 8.85, 10.10, 11.35};
@@ -949,13 +953,13 @@ public final class GenerateGuitarAmps {
             float cx = mapX(xs[i], x0, x1, w);
             g.setColor(INK);
             g.setFont(derive(fontCond, 16.5f, Font.BOLD));
-            drawCentered(g, names[i], cx, 44);
-            drawDialTicks(g, cx, h * 0.489f, 32f, INK);
+            drawCentered(g, names[i], cx, 42);
+            drawDialTicksModel(g, xs[i], 1.85, 0.52, x0, x1, 0.75, 3.10, w, h, INK);
         }
         g.setColor(INK);
         g.setFont(derive(fontCond, 17f, Font.BOLD));
-        drawCentered(g, "STBY", mapX(12.75, x0, x1, w), 44);
-        drawCentered(g, "POWER", mapX(13.75, x0, x1, w), 44);
+        drawCentered(g, "STBY", mapX(12.75, x0, x1, w), 42);
+        drawCentered(g, "POWER", mapX(13.75, x0, x1, w), 42);
         g.setFont(derive(fontBold, 15f, Font.BOLD | Font.ITALIC));
         g.drawString("5150 III", w - 92, h - 18);
         g.dispose();
@@ -1167,14 +1171,19 @@ public final class GenerateGuitarAmps {
         }
     }
 
-    private static void drawDialTicks(Graphics2D g, float cx, float cy, float radius, Color col) {
+    private static void drawDialTicksModel(Graphics2D g, double mx, double my, double radiusModel,
+                                           double x0, double x1, double y0, double y1, int w, int h, Color col) {
+        float cx = mapX(mx, x0, x1, w);
+        float cy = mapY(my, y0, y1, h);
+        double rx = radiusModel * w / (x1 - x0);
+        double ry = radiusModel * h / (y1 - y0);
         g.setColor(col);
         g.setStroke(new BasicStroke(2.2f));
         for (int i = 0; i <= 10; i++) {
             double ang = Math.toRadians(225 - i * 27.0);
-            double r0 = radius * 0.86, r1 = radius * (i % 5 == 0 ? 1.08 : 1.00);
-            g.draw(new Line2D.Double(cx + Math.cos(ang) * r0, cy - Math.sin(ang) * r0,
-                    cx + Math.cos(ang) * r1, cy - Math.sin(ang) * r1));
+            double inner = 0.88, outer = (i % 5 == 0 ? 1.07 : 1.00);
+            g.draw(new Line2D.Double(cx + Math.cos(ang) * rx * inner, cy - Math.sin(ang) * ry * inner,
+                    cx + Math.cos(ang) * rx * outer, cy - Math.sin(ang) * ry * outer));
         }
     }
 
@@ -1609,12 +1618,30 @@ public final class GenerateGuitarAmps {
 
     private static Geometry buildLedDome(String mat) {
         Geometry g = new Geometry();
-        // Smooth hemispherical glossy glass LED lens
-        addLatheBand(g, 0.12, 0.34, 0.96, 0.90, 16, 0.0, 0.0, mat, false);
-        addLatheBand(g, 0.34, 0.54, 0.90, 0.68, 16, 0.0, 0.0, mat, false);
-        addLatheBand(g, 0.54, 0.68, 0.68, 0.32, 16, 0.0, 0.0, mat, false);
+        // Smooth hemispherical glossy glass LED lens with planar radial UV mapping (one continuous glossy highlight!)
+        addPlanarDomeBand(g, 0.12, 0.34, 0.96, 0.90, 16, mat);
+        addPlanarDomeBand(g, 0.34, 0.54, 0.90, 0.68, 16, mat);
+        addPlanarDomeBand(g, 0.54, 0.68, 0.68, 0.32, 16, mat);
         addDiskCapZ(g, 0.68, 0.32, 16, mat);
         return g;
+    }
+
+    private static void addPlanarDomeBand(Geometry g, double z0, double z1, double r0, double r1, int sides, String mat) {
+        for (int i = 0; i < sides; i++) {
+            int j = (i + 1) % sides;
+            double a = i * Math.PI * 2.0 / sides;
+            double b = j * Math.PI * 2.0 / sides;
+            double ca = Math.cos(a), sa = Math.sin(a);
+            double cb = Math.cos(b), sb = Math.sin(b);
+            g.face(mat,
+                    new double[][]{{ca * r0, sa * r0, z0}, {cb * r0, sb * r0, z0}, {cb * r1, sb * r1, z1}, {ca * r1, sa * r1, z1}},
+                    new double[][]{
+                            {0.5 + 0.46 * ca * r0, 0.5 - 0.46 * sa * r0},
+                            {0.5 + 0.46 * cb * r0, 0.5 - 0.46 * sb * r0},
+                            {0.5 + 0.46 * cb * r1, 0.5 - 0.46 * sb * r1},
+                            {0.5 + 0.46 * ca * r1, 0.5 - 0.46 * sa * r1}
+                    });
+        }
     }
 
     private static void addRadialRingZ(Geometry mesh, double cx, double cy, double z0, double z1,
