@@ -63,7 +63,7 @@ public final class InstrumentPonder {
         scene.overlay().showControls(body, Pointing.DOWN, 60).rightClick().withItem(guitar);
         say(scene, 110, body, "Hold the Bender Player II Stratocaster with the other hand empty and right-click to play it.");
         notes(scene, body, 60);
-        say(scene, 120, body, "Unplugged, it plays only a quiet acoustic string sound. Plug a Shield Cable (up to 15m) into a pedal, pedalboard, Line Mixer, or Speaker to hear electric output.");
+        say(scene, 120, body, "Unplugged, it plays only a quiet acoustic string sound. Plug a Shield Cable (up to 15m) into a guitar amp, pedal, pedalboard, Line Mixer, or Speaker to hear electric output.");
 
         scene.world().showSection(util.select().fromTo(wah, metalZone), Direction.DOWN);
         scene.idle(15);
@@ -85,7 +85,7 @@ public final class InstrumentPonder {
             scene.world().modifyBlockEntity(metalZone, PedalBlockEntity.class, entity -> entity.setControl(5, at));
             scene.idle(3);
         }
-        say(scene, 130, knobs, "Point at any pedal knob with an empty hand, hold right-click and turn your view to dial it in. Sneak while grabbing a double knob to turn its outer ring.");
+        say(scene, 130, knobs, "Right-click any pedal with an empty hand to open its top-down close-up view: drag or scroll knobs to dial them in, right-click a knob to reset, and click the treadle to toggle bypass.");
     }
 
     private static void pedal(CreateSceneBuilder scene, BlockPos at, Block pedal) {

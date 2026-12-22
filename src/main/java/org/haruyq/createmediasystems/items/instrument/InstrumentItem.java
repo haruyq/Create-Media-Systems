@@ -46,14 +46,6 @@ public class InstrumentItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        if (kind == Kind.STRATOCASTER) {
-            tooltip.add(Component.translatable("pedalboard.create_media_systems.tooltip.guitar_shield")
-                    .withStyle(ChatFormatting.GRAY));
-        }
-    }
-
     public boolean canPlay(Player player, InteractionHand hand) {
         if (kind == Kind.KEYTAR) return hand == InteractionHand.MAIN_HAND;
         if (kind == Kind.MELODICA) return !WearableInstruments.ready(player);

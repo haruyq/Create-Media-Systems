@@ -50,15 +50,6 @@ public class PedalItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         PedalSpec spec = spec();
         if (spec == null) return;
-        if (spec.category == PedalSpec.Category.POWER_SUPPLY) {
-            long dcCount = spec.jacks.stream().filter(j -> j.kind() == PedalSpec.JackKind.DC_OUT).count();
-            tooltip.add(Component.translatable("pedalboard.create_media_systems.tooltip.psu_outputs", dcCount)
-                    .withStyle(ChatFormatting.GOLD));
-        }
-        if (spec.underMountable) {
-            tooltip.add(Component.translatable("pedalboard.create_media_systems.tooltip.under_mountable")
-                    .withStyle(ChatFormatting.GRAY));
-        }
         PedalState stored = stack.get(PedalboardFeature.PEDAL_STATE.get());
         if (stored != null && !spec.controls.isEmpty()) {
             StringBuilder summary = new StringBuilder();

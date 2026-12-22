@@ -1,12 +1,8 @@
 package org.haruyq.createmediasystems.amp;
 
-import java.util.List;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,17 +41,5 @@ public final class AmpItem extends BlockItem {
             stack.set(AmpFeature.AMP_STATE.get(), state);
         }
         return stack;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        AmpSpec spec = spec();
-        if (spec == null) return;
-        String kindKey = switch (spec.formFactor) {
-            case COMBO -> "amp.create_media_systems.tooltip.combo";
-            case HEAD -> "amp.create_media_systems.tooltip.head";
-            case CABINET -> "amp.create_media_systems.tooltip.cabinet";
-        };
-        tooltip.add(Component.translatable(kindKey).withStyle(ChatFormatting.GRAY));
     }
 }

@@ -52,12 +52,5 @@ public final class PedalCableItem extends Item {
         if (kind.colorable) {
             tooltip.add(colorOf(stack).displayName().copy().withStyle(ChatFormatting.GRAY));
         }
-        String hintKey = switch (kind) {
-            case SHIELD -> "pedalboard.create_media_systems.tooltip.shield_cable";
-            case PATCH -> "pedalboard.create_media_systems.tooltip.patch_cable";
-            case DC -> "pedalboard.create_media_systems.tooltip.dc_cable";
-            case SPEAKER -> "amp.create_media_systems.tooltip.speaker_cable";
-        };
-        tooltip.add(Component.translatable(hintKey).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

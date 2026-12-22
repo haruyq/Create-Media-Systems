@@ -1,5 +1,6 @@
 package org.haruyq.createmediasystems.amp.client;
 
+import com.simibubi.create.Create;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -23,7 +24,7 @@ public final class AmpPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(AmpFeature.ROLAND_JC_120_ITEM.getId(), AmpFeature.FENDER_TWIN_REVERB_ITEM.getId())
-                .addStoryBoard(ResourceLocation.fromNamespaceAndPath("create", "empty_5x5"), AmpPonder::comboScene);
+                .addStoryBoard(Create.asResource("redstone_link"), AmpPonder::comboScene);
         helper.forComponents(
                         AmpFeature.MARSHALL_JCM800_ITEM.getId(),
                         AmpFeature.MARSHALL_1960A_ITEM.getId(),
@@ -32,7 +33,7 @@ public final class AmpPonder {
                         AmpFeature.EVH_5150III_ITEM.getId(),
                         AmpFeature.EVH_5150III_4X12_ITEM.getId(),
                         AmpFeature.SPEAKER_CABLE.getId())
-                .addStoryBoard(ResourceLocation.fromNamespaceAndPath("create", "empty_5x5"), AmpPonder::stackScene);
+                .addStoryBoard(Create.asResource("redstone_link"), AmpPonder::stackScene);
     }
 
     private static void comboScene(SceneBuilder builder, SceneBuildingUtil util) {
@@ -46,18 +47,18 @@ public final class AmpPonder {
         scene.world().showSection(util.select().position(comboPos), Direction.DOWN);
         scene.idle(15);
 
-        PonderScenes.say(scene, 75, util.vector().centerOf(comboPos),
-                "Combo amplifiers run built-in Neural Amp Modeler (.nam) captures and 2x12 cabinet IRs right out of the box.");
+        PonderScenes.say(scene, 85, util.vector().centerOf(comboPos),
+                "Combo amplifiers run built-in Neural Amp Modeler (.nam) captures and 48 kHz 2x12 cabinet IRs right out of the box.");
 
         var player = PonderScenes.holder(scene, new Vec3(2.5, 1.0, 4.1), 180f,
                 new ItemStack(InstrumentFeature.SUNBURST.get()));
         scene.idle(12);
-        PonderScenes.say(scene, 80, util.vector().centerOf(comboPos), PonderPalette.GREEN,
-                "Right-click the front input jack while holding an electric guitar (or wire a pedalboard in front) to play immediately.");
+        PonderScenes.say(scene, 90, util.vector().centerOf(comboPos), PonderPalette.GREEN,
+                "Plug in a Shield Cable (max 15m) from an electric guitar or pedalboard into the front input jack—or connect an external cabinet via rear EXT SPEAKER.");
         PonderScenes.notes(scene, util.vector().topOf(comboPos).add(0, 0.2, 0), 8);
 
         PonderScenes.say(scene, 85, util.vector().centerOf(comboPos), PonderPalette.BLUE,
-                "Empty-hand right-click the amp to dial physical 3D knobs, switches, and channels right on the front panel.");
+                "Empty-hand right-click the amp to open the front-panel close-up and dial physical 3D knobs, switches, and channels directly.");
         scene.idle(15);
     }
 
@@ -79,13 +80,13 @@ public final class AmpPonder {
         scene.world().showSection(util.select().position(headPos), Direction.DOWN);
         scene.idle(15);
 
-        PonderScenes.say(scene, 80, util.vector().centerOf(headPos),
-                "Stack any Amp Head onto a 4x12 Cabinet, then patch rear SPEAKER OUT to SPEAKER IN with a Speaker Cable.");
+        PonderScenes.say(scene, 90, util.vector().centerOf(headPos),
+                "Stack any NAM Amp Head onto a 4x12 Cabinet (48 kHz IR), then patch rear SPEAKER OUT to SPEAKER IN with a heavy-duty 14-AWG Speaker Cable (max 6m).");
 
         scene.rotateCameraY(145f);
         scene.idle(20);
-        PonderScenes.say(scene, 80, util.vector().centerOf(cabPos), PonderPalette.GREEN,
-                "Heads stay silent without a Cabinet (or Line Out) and obey real POWER, STANDBY, and multi-channel switching.");
+        PonderScenes.say(scene, 90, util.vector().centerOf(cabPos), PonderPalette.GREEN,
+                "Heads stay silent without a Cabinet (or Line Out) and obey real POWER, STANDBY, and multi-channel switching. Empty-hand right-click opens the 3D front panel.");
 
         scene.rotateCameraY(-145f);
         scene.idle(15);
@@ -94,7 +95,7 @@ public final class AmpPonder {
         scene.world().showSection(util.select().position(delayPos), Direction.DOWN);
         scene.idle(12);
 
-        PonderScenes.say(scene, 85, util.vector().centerOf(delayPos), PonderPalette.BLUE,
+        PonderScenes.say(scene, 90, util.vector().centerOf(delayPos), PonderPalette.BLUE,
                 "Patch rear FX SEND -> Delay/Reverb pedals -> FX RETURN to run time effects after high-gain NAM preamp saturation.");
         PonderScenes.notes(scene, util.vector().topOf(headPos).add(0, 0.2, 0), 8);
         scene.idle(15);
