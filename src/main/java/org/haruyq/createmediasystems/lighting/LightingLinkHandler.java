@@ -15,7 +15,6 @@ import org.jetbrains.annotations.Nullable;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -24,9 +23,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The lighting link's controls, like the range quill's: right-click a lighting console to pick it, then
  * right-click fixtures to link them to its selected group (again, or with Shift, to unlink) and media players to
- * have it follow them. What a right-click would do is said once, when a block comes into view; the picked console
- * and its fixtures are outlined. Radio stations (RadioLink) and screens (DisplayWrench) come first; right-clicks on
- * anything else are left to the game.
+ * have it follow them. The picked console, its fixtures and the hovered target are outlined; radio stations
+ * (RadioLink) and screens (DisplayWrench) come first, and right-clicks on anything else are left to the game.
  */
 final class LightingLinkHandler {
     private static final Object CONSOLE_OUTLINE = new Object();
@@ -36,8 +34,6 @@ final class LightingLinkHandler {
     /** The block a right-click links, picks or unlinks, or null if it would do nothing there. */
     @Nullable
     private static BlockPos hovered;
-    @Nullable
-    private static BlockPos hinted;
 
     private LightingLinkHandler() {
     }
@@ -60,22 +56,14 @@ final class LightingLinkHandler {
     private static void tick() {
         if (!isActive()) {
             hovered = null;
-            hinted = null;
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         LightingConsoleBlock.Entity picked = LightingLinkItem.selected(mc.player);
         BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt(Reach.WRENCH);
         BlockPos pos = trace == null ? null : trace.getBlockPos();
-        Component radio = pos == null ? null : RadioLink.hint(mc.player, pos);
-        Component screen = pos == null || radio != null ? null : DisplayWrench.hint(mc.player, pos);
-        Component hint = pos == null ? null : radio != null ? radio : screen != null ? screen
-                : LinkAction.resolve(mc.player, pos).hint();
-        hovered = hint == null ? null : pos;
-        if (hovered != null && !hovered.equals(hinted)) {
-            mc.player.displayClientMessage(hint, true);
-        }
-        hinted = hovered;
+        hovered = pos != null && (RadioLink.targets(mc.player, pos) || DisplayWrench.targets(mc.player, pos)
+                || LinkAction.resolve(mc.player, pos).kind() != LinkAction.Kind.NOTHING) ? pos : null;
 
         BlockPos transmitter = RadioLink.picked(mc.player.getMainHandItem(), mc.level);
         if (transmitter != null) {

@@ -5,7 +5,9 @@ import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.display.DisplayFeature;
 import org.haruyq.createmediasystems.blocks.radio.RadioFeature;
 import org.haruyq.createmediasystems.stream.Link;
+import org.haruyq.createmediasystems.stream.LiveSource;
 import org.haruyq.createmediasystems.stream.MediaSource;
+import org.haruyq.createmediasystems.stream.MixBus;
 import org.haruyq.createmediasystems.stream.VideoSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,8 +20,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * What a right-click with the lighting link on a block does, decided in one place (resolve): the server does it
- * (perform), and the client says it before the click (hint).
+ * What a right-click with the lighting link on a block does, decided in one place (resolve): the client checks it to
+ * know whether the block is a target, and the server does it (perform).
  *
  * @param console the console it works on: the one clicked (PICK), the fixture's own (UNLINK), else the one picked
  * @param picked the console the link has picked, if any
@@ -68,11 +70,12 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                     : of(Kind.PICK, clicked, picked, null, shift);
         }
         BlockEntity target = level.getBlockEntity(pos);
-        if (!(target instanceof StageLightBlock.Entity) && !(target instanceof MediaSource)) {
+        boolean playableSource = target instanceof MediaSource && !(target instanceof LiveSource) && !(target instanceof MixBus);
+        if (!(target instanceof StageLightBlock.Entity) && !playableSource) {
             return nothing(picked);
         }
         if (picked == null) {
-            return of(Kind.PICK_FIRST, null, null, target, shift);
+            return target instanceof StageLightBlock.Entity ? of(Kind.PICK_FIRST, null, null, target, shift) : nothing(null);
         }
         if (!Link.inReach(level, picked.getBlockPos(), pos) || !SableCompat.mayInteract(level, player, picked.getBlockPos())) {
             return of(Kind.TOO_FAR, picked, picked, target, shift);
@@ -86,7 +89,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
         }
         int group = picked.settings.selectedGroup;
         if (shift || picked.links(pos) && picked.group(pos) == group) {
-            return of(Kind.UNLINK, previous, picked, target, shift);
+            return previous == null ? nothing(picked) : of(Kind.UNLINK, previous, picked, target, shift);
         }
         Kind kind = !picked.accepts(light, group) ? Kind.OTHER_FAMILY
                 : !picked.links(pos) && picked.fixtures().size() >= LightingConsoleBlock.MAX_LIGHTS ? Kind.FULL
@@ -104,32 +107,12 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
         return of(Kind.NOTHING, null, picked, null, false);
     }
 
-    /** What it would do, said before the click; null if nothing. */
-    @Nullable
-    public Component hint() {
-        BlockPos pos = target == null ? null : target.getBlockPos();
-        return switch (kind) {
-            case NOTHING -> null;
-            case ASSEMBLY -> LightingText.message(LightingText.WARNING, "assembly");
-            case PICK -> console != picked ? LightingText.message("hint_console")
-                    : LightingText.message("hint_picked", groupName(), LightingText.number(console.fixtures().size()));
-            case PICK_FIRST -> LightingText.message(LightingText.WARNING, "pick_first");
-            case TOO_FAR -> LightingText.message(LightingText.WARNING, "too_far");
-            case UNLINK -> console == null ? LightingText.message(LightingText.OFF, "unlinked")
-                    : LightingText.message("hint_unlink", LightingText.group(console.settings, console.group(pos)),
-                            LightingText.number(console.order(pos) + 1));
-            case LINK -> LightingText.message("hint_link", groupName());
-            case OTHER_FAMILY -> otherFamily();
-            case FULL -> LightingText.message(LightingText.WARNING, "full");
-            case SOURCE -> LightingText.message(target instanceof VideoSource ? "hint_video" : "hint_audio");
-        };
-    }
-
     /** Does it, on the server, and tells {@code player} what it did. */
     public void perform(Player player) {
         switch (kind) {
             case NOTHING -> {
             }
+            case ASSEMBLY -> say(player, LightingText.message(LightingText.WARNING, "incomplete"));
             case PICK -> {
                 Level level = player.level();
                 Link link = Link.to(level, console.getBlockPos());
@@ -140,6 +123,8 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                 console.refreshLinks();
                 say(player, LightingText.message(LightingText.ON, "picked", groupName()));
             }
+            case PICK_FIRST -> say(player, LightingText.message(LightingText.WARNING, "pick_first"));
+            case TOO_FAR -> say(player, LightingText.message(LightingText.WARNING, "too_far", Link.MAX_DISTANCE));
             case UNLINK -> {
                 ((StageLightBlock.Entity) target).unlink();
                 say(player, LightingText.message(LightingText.OFF, "link_removed"));
@@ -150,7 +135,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                     say(player, LightingText.message(LightingText.ON, "linked", LightingText.group(console.settings, console.group(pos)),
                             LightingText.number(console.order(pos) + 1)));
                 } else {
-                    say(player, LightingText.message(LightingText.WARNING, "full"));
+                    say(player, LightingText.message(LightingText.WARNING, "full", LightingConsoleBlock.MAX_LIGHTS));
                 }
             }
             case SOURCE -> {
@@ -162,10 +147,11 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                     console.setAudioSource(target.getBlockPos());
                 }
                 console.changed();
-                say(player, LightingText.message(LightingText.ON, "source_linked"));
+                say(player, LightingText.message(LightingText.ON,
+                        !video ? "source_audio_linked" : shift ? "source_video_linked" : "source_av_linked"));
             }
             case OTHER_FAMILY -> say(player, otherFamily());
-            default -> say(player, hint());
+            case FULL -> say(player, LightingText.message(LightingText.WARNING, "full", LightingConsoleBlock.MAX_LIGHTS));
         }
     }
 

@@ -12,9 +12,11 @@ import org.haruyq.createmediasystems.stream.VideoSource;
 import org.jetbrains.annotations.Nullable;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,8 +31,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * What the Tuning Wrench does for screens. A right-click on a Blu-ray player or hi-fi stack picks it, while no lighting
  * console or transmitter is picked (a click on the player is theirs then). A right-click on a display links it to the
  * picked player, Shift+right-click unlinks it, and one on an image viewer takes its frame away or puts it back.
- * Decided in one place, from the wrench and the block clicked, so the client says it before the click (hint) and the
- * server does it (perform). Sizes and lighting come in packets of their own (see DisplayWrenchHandler).
+ * Decided in one place, from the wrench and the block clicked, so the client knows whether it is a target (targets)
+ * and the server does it (perform). Sizes and lighting come in packets of their own (see DisplayWrenchHandler).
  */
 public final class DisplayWrench {
     private enum Kind {
@@ -123,29 +125,15 @@ public final class DisplayWrench {
                 ? new Action(Kind.PICK, pos, picked) : null;
     }
 
-    /** What {@code player}'s right-click on {@code pos} with the wrench would do for a screen; null if nothing. */
-    @Nullable
-    public static Component hint(Player player, BlockPos pos) {
-        Action action = resolve(player, pos);
-        if (action == null) {
-            return null;
-        }
-        return switch (action.kind) {
-            case PICK -> pos.equals(action.picked) ? message("picked", xyz(pos)) : message("hint_pick_player");
-            case LINK -> message("hint_link");
-            case LINKED -> player.level().getBlockEntity(action.at) instanceof ScreenEntity screen
-                    ? DisplayBlock.sizeText(screen.widthUnits(), screen.heightUnits(), screen.ratio()) : null;
-            case UNLINK -> message("hint_unlink");
-            case FRAME -> message("hint_frame");
-            case PICK_FIRST -> message("hint_pick");
-            case PUT_DOWN -> message("hint_put_down");
-        };
+    /** Whether {@code player}'s right-click on {@code pos} with the wrench acts on a screen or video source. */
+    public static boolean targets(Player player, BlockPos pos) {
+        return resolve(player, pos) != null;
     }
 
     /** Does it, on the server, and tells {@code player}; false if the click is none of a screen's. */
     public static boolean perform(Player player, BlockPos pos) {
         Action action = resolve(player, pos);
-        if (action == null || !(player instanceof ServerPlayer server)) {
+        if (action == null || !(player instanceof ServerPlayer)) {
             return false;
         }
         Level level = player.level();
@@ -157,21 +145,23 @@ public final class DisplayWrench {
                 wrench.remove(LightingFeature.LIGHTING_TARGET.get());
                 wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
                 wrench.remove(RadioFeature.RADIO_TARGET.get());
-                say(player, message("picked", xyz(pos)));
+                say(player, message("picked", level.getBlockState(pos).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case LINK -> {
-                if (Link.linkable(server, action.picked, action.at, VideoSource.class)) {
-                    ((DisplayBlock.Entity) level.getBlockEntity(action.at)).link(action.picked);
-                    say(player, linked(action.picked));
-                } else if (!level.isLoaded(action.picked) || !(level.getBlockEntity(action.picked) instanceof VideoSource)) {
+                if (!level.isLoaded(action.picked) || !(level.getBlockEntity(action.picked) instanceof VideoSource)) {
                     wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
-                    say(player, message("pick_first"));
+                    say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
+                } else if (!Link.inReach(level, action.picked, action.at)) {
+                    say(player, message("too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED));
+                } else {
+                    ((DisplayBlock.Entity) level.getBlockEntity(action.at)).link(action.picked);
+                    say(player, message("linked").withStyle(ChatFormatting.GREEN));
                 }
             }
-            case LINKED -> say(player, linked(action.picked));
+            case LINKED -> say(player, message("already_linked").withStyle(ChatFormatting.GRAY));
             case UNLINK -> {
                 ((DisplayBlock.Entity) level.getBlockEntity(action.at)).link(null);
-                say(player, Component.translatable("create_media_systems.display.unlinked"));
+                say(player, message("unlinked").withStyle(ChatFormatting.GRAY));
             }
             case FRAME -> {
                 BlockState state = level.getBlockState(action.at).cycle(ImageViewerBlock.FRAMED);
@@ -179,12 +169,12 @@ public final class DisplayWrench {
                 say(player, Component.translatable(state.getValue(ImageViewerBlock.FRAMED)
                         ? "create_media_systems.image_viewer.framed" : "create_media_systems.image_viewer.frameless"));
             }
-            case PICK_FIRST -> say(player, message("pick_first"));
+            case PICK_FIRST -> say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
             case PUT_DOWN -> {
                 wrench.remove(LightingFeature.LIGHTING_TARGET.get());
                 wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
                 wrench.remove(RadioFeature.RADIO_TARGET.get());
-                say(player, message("put_down"));
+                say(player, message("put_down").withStyle(ChatFormatting.GRAY));
             }
         }
         return true;
@@ -219,16 +209,8 @@ public final class DisplayWrench {
                 (payload, context) -> lightDisplay((ServerPlayer) context.player(), payload));
     }
 
-    private static Component linked(BlockPos source) {
-        return Component.translatable("create_media_systems.display.linked", source.getX(), source.getY(), source.getZ());
-    }
-
-    private static Component message(String key, Object... args) {
+    private static MutableComponent message(String key, Object... args) {
         return Component.translatable("create_media_systems.display_wrench." + key, args);
-    }
-
-    private static Object[] xyz(BlockPos pos) {
-        return new Object[] {pos.getX(), pos.getY(), pos.getZ()};
     }
 
     private static void say(Player player, Component message) {

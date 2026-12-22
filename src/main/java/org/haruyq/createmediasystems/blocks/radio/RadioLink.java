@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * What the Tuning Wrench does for a radio station: a right-click on a transmitter picks it, then one on a tower (any
  * mast of it, or its antenna) or on a media source links that to the picked transmitter. Decided in one place, from
- * the wrench and the block clicked alone, so the client says it before the click (hint) and the server does it
+ * the wrench and the block clicked alone, so the client knows whether it is a target (targets) and the server does it
  * (perform); anything else is the lighting link's (see lighting.LinkAction).
  */
 public final class RadioLink {
@@ -71,16 +71,9 @@ public final class RadioLink {
                 : plays ? new Action(Kind.SOURCE, source, picked) : new Action(Kind.TOWER, pos, picked);
     }
 
-    /** What {@code player}'s right-click on {@code pos} with the wrench would do for a radio station; null if nothing. */
-    @Nullable
-    public static Component hint(Player player, BlockPos pos) {
-        Action action = resolve(player, pos);
-        return action == null ? null : switch (action.kind) {
-            case PICK -> message("hint_pick");
-            case TOWER -> message("hint_tower");
-            case SOURCE -> message("hint_source");
-            case TOO_FAR -> tooFar();
-        };
+    /** Whether {@code player}'s right-click on {@code pos} with the wrench acts on a radio station. */
+    public static boolean targets(Player player, BlockPos pos) {
+        return resolve(player, pos) != null;
     }
 
     /** Does it, on the server, and tells {@code player}; false if the click is none of a radio station's. */
@@ -96,7 +89,7 @@ public final class RadioLink {
             wrench.remove(LightingFeature.LIGHTING_TARGET.get());
             wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
             wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
-            say(player, message("picked"));
+            say(player, message("picked").withStyle(ChatFormatting.GREEN));
             return true;
         }
         if (action.kind == Kind.TOO_FAR) {
@@ -112,9 +105,9 @@ public final class RadioLink {
         // ponytail: a source is replaced by linking another, never unlinked; add a toggle if stations need to go quiet.
         if (action.kind == Kind.SOURCE) {
             transmitter.configure(level, action.at, transmitter.volume(), transmitter.channel());
-            say(player, message("linked").withStyle(ChatFormatting.GREEN));
+            say(player, message("source_linked").withStyle(ChatFormatting.GREEN));
         } else if (transmitter.linkTower(level, action.at)) {
-            say(player, message("linked").withStyle(ChatFormatting.GREEN));
+            say(player, message("tower_linked").withStyle(ChatFormatting.GREEN));
         } else {
             say(player, message("no_antenna").withStyle(ChatFormatting.GOLD));
         }
