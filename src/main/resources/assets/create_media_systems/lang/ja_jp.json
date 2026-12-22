@@ -238,6 +238,8 @@
   "itemGroup.create_media_systems.media": "メディア",
   "itemGroup.create_media_systems.audio": "オーディオ",
   "itemGroup.create_media_systems.instruments": "楽器",
+  "itemGroup.create_media_systems.effectors": "エフェクター",
+  "itemGroup.create_media_systems.cables": "ケーブル",
   "itemGroup.create_media_systems.soundproof": "遮音",
   "itemGroup.create_media_systems.video": "映像",
   "itemGroup.create_media_systems.lighting": "照明",

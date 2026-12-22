@@ -238,6 +238,8 @@
   "itemGroup.create_media_systems.media": "Media",
   "itemGroup.create_media_systems.audio": "Audio",
   "itemGroup.create_media_systems.instruments": "Instruments",
+  "itemGroup.create_media_systems.effectors": "Effects & Amps",
+  "itemGroup.create_media_systems.cables": "Cables",
   "itemGroup.create_media_systems.soundproof": "Soundproofing",
   "itemGroup.create_media_systems.video": "Video",
   "itemGroup.create_media_systems.lighting": "Lighting",
