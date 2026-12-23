@@ -4,6 +4,7 @@ package org.haruyq.createmediasystems.lighting;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
+import org.haruyq.createmediasystems.blocks.display.DisplayFeature;
 import org.haruyq.createmediasystems.blocks.display.DisplayWrench;
 import org.haruyq.createmediasystems.blocks.radio.RadioLink;
 import org.haruyq.createmediasystems.stream.Link;
@@ -13,6 +14,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -44,7 +46,12 @@ public class LightingLinkItem extends Item {
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof LightingConsoleBlock.Entity part && !part.formed) {
             part.updateStructure();
         }
-        LinkAction.resolve(player, pos).perform(player);
+        LinkAction action = LinkAction.resolve(player, pos);
+        if (action.kind() == LinkAction.Kind.NOTHING) {
+            DisplayWrench.clearSelected(player);
+            return;
+        }
+        action.perform(player);
     }
 
     @Override
@@ -84,9 +91,27 @@ public class LightingLinkItem extends Item {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (!level.isClientSide && player.isShiftKeyDown()) {
-            follow(player, player);
+        if (!level.isClientSide && hand == InteractionHand.MAIN_HAND) {
+            if (!DisplayWrench.clearSelected(player) && player.isShiftKeyDown()) {
+                follow(player, player);
+            }
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        DisplayWrench.tickSelected(stack, level, entity, isSelected);
+    }
+
+    @Override
+    public boolean onDroppedByPlayer(ItemStack item, Player player) {
+        item.remove(DisplayFeature.DISPLAY_TARGET.get());
+        return super.onDroppedByPlayer(item, player);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
     }
 }

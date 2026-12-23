@@ -169,6 +169,115 @@ public class DisplayGameTests {
         test.succeed();
     }
 
+    /**
+     * Resizing a display or image viewer requires selecting it with a right-click first; clicking it again, air,
+     * a non-target block, or switching away clears the selection. Image viewers toggle their frame on Shift+right-click.
+     */
+    @GameTest(template = "empty")
+    public static void wrenchSelectsScreenBeforeResizing(GameTestHelper test) {
+        var level = test.getLevel();
+        BlockPos anchor = test.absolutePos(new BlockPos(4, 2, 3));
+        BlockPos other = test.absolutePos(new BlockPos(4, 2, 5));
+        BlockPos viewerPos = test.absolutePos(new BlockPos(4, 2, 7));
+        BlockPos source = test.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos stone = test.absolutePos(new BlockPos(1, 2, 3));
+        level.setBlockAndUpdate(anchor, DisplayFeature.DISPLAY.get().defaultBlockState().setValue(DisplayBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(other, DisplayFeature.DISPLAY.get().defaultBlockState().setValue(DisplayBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(viewerPos, DisplayFeature.IMAGE_VIEWER.get().defaultBlockState().setValue(DisplayBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(source, VideoFeature.VIDEO_PLAYER.get().defaultBlockState());
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        var display = (DisplayBlock.Entity) level.getBlockEntity(anchor);
+        var otherDisplay = (DisplayBlock.Entity) level.getBlockEntity(other);
+        var viewer = (ImageViewerBlock.Entity) level.getBlockEntity(viewerPos);
+        ServerPlayer player = FakePlayerFactory.getMinecraft(level);
+        player.setPos(Vec3.atCenterOf(anchor.north(2)));
+        ItemStack wrench = new ItemStack(LightingFeature.LIGHTING_LINK.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        try {
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(anchor, 48, 27, DisplayBlock.Ratio.WIDE.ordinal()));
+            test.assertTrue(display.widthUnits() == DisplayBlock.UNIT && display.heightUnits() == DisplayBlock.UNIT,
+                    "an unselected display ignores resize packets");
+
+            LightingLinkItem.link(player, anchor);
+            test.assertTrue(anchor.equals(DisplayWrench.selected(wrench, level)), "right-clicking a display selects it");
+
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(anchor, 48, 27, DisplayBlock.Ratio.WIDE.ordinal()));
+            test.assertTrue(display.widthUnits() == 48 && display.heightUnits() == 27,
+                    "the selected display resizes");
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(other, 32, 18, DisplayBlock.Ratio.WIDE.ordinal()));
+            test.assertTrue(otherDisplay.widthUnits() == DisplayBlock.UNIT,
+                    "a different unselected display still ignores resize packets");
+
+            LightingLinkItem.link(player, anchor.west());
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null,
+                    "clicking any part of the selected display clears the selection");
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(anchor, 64, 36, DisplayBlock.Ratio.WIDE.ordinal()));
+            test.assertTrue(display.widthUnits() == 48, "deselected display no longer resizes");
+
+            LightingLinkItem.link(player, anchor.west());
+            test.assertTrue(anchor.equals(DisplayWrench.selected(wrench, level)), "clicking a part selects its anchor");
+            LightingLinkItem.link(player, other);
+            test.assertTrue(other.equals(DisplayWrench.selected(wrench, level)), "clicking another display switches selection");
+            LightingLinkItem.link(player, stone);
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null, "clicking a non-target block clears selection");
+
+            LightingLinkItem.link(player, anchor);
+            test.assertTrue(anchor.equals(DisplayWrench.selected(wrench, level)), "re-selecting anchor works");
+            wrench.use(level, player, InteractionHand.MAIN_HAND);
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null, "right-clicking air clears selection");
+
+            LightingLinkItem.link(player, source);
+            LightingLinkItem.link(player, anchor);
+            test.assertTrue(display.source().filter(source::equals).isPresent()
+                            && source.equals(DisplayWrench.picked(wrench, level))
+                            && DisplayWrench.selected(wrench, level) == null,
+                    "first click with a picked player links the display without locking into resize selection");
+            LightingLinkItem.link(player, anchor);
+            test.assertTrue(anchor.equals(DisplayWrench.selected(wrench, level))
+                            && DisplayWrench.picked(wrench, level) == null,
+                    "clicking an already-linked display selects it for resizing and drops the picked player");
+
+            LightingLinkItem.link(player, viewerPos);
+            test.assertTrue(viewerPos.equals(DisplayWrench.selected(wrench, level)) && viewer.framed(),
+                    "right-clicking an image viewer selects it without toggling its frame");
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(viewerPos, 32, 32, DisplayBlock.Ratio.SQUARE.ordinal()));
+            test.assertTrue(viewer.widthUnits() == 32 && viewer.heightUnits() == 32, "a selected image viewer resizes");
+            player.setShiftKeyDown(true);
+            LightingLinkItem.link(player, viewerPos);
+            test.assertTrue(!viewer.framed(), "Shift+right-click removes an image viewer's frame");
+            LightingLinkItem.link(player, viewerPos);
+            test.assertTrue(viewer.framed(), "Shift+right-click puts the frame back");
+            player.setShiftKeyDown(false);
+
+            DisplayWrench.tickSelected(wrench, level, player, false);
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null,
+                    "switching away from the wrench clears screen selection");
+
+            LightingLinkItem.link(player, anchor);
+            wrench.getItem().onDroppedByPlayer(wrench, player);
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null,
+                    "dropping the wrench clears screen selection");
+
+            LightingLinkItem.link(player, anchor);
+            player.setPos(Vec3.atCenterOf(anchor.north(25)));
+            DisplayWrench.tickSelected(wrench, level, player, true);
+            test.assertTrue(anchor.equals(DisplayWrench.selected(wrench, level)),
+                    "stepping briefly past wrench reach keeps the selection");
+            DisplayWrench.resizeDisplay(player, new DisplayWrench.ResizeDisplay(anchor, 64, 36, DisplayBlock.Ratio.WIDE.ordinal()));
+            test.assertTrue(display.widthUnits() == 48,
+                    "resizing still requires being within wrench reach");
+            player.setPos(Vec3.atCenterOf(anchor.north(40)));
+            DisplayWrench.tickSelected(wrench, level, player, true);
+            test.assertTrue(DisplayWrench.selected(wrench, level) == null,
+                    "moving far away clears screen selection");
+        } finally {
+            player.setPos(Vec3.atCenterOf(anchor.north(2)));
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
+        test.succeed();
+    }
+
     private static boolean isPart(GameTestHelper test, BlockPos pos) {
         var state = test.getLevel().getBlockState(pos);
         return state.is(DisplayFeature.DISPLAY.get()) && state.getValue(DisplayBlock.PART);
