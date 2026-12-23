@@ -29,11 +29,13 @@ public final class P2pOverlay {
     private static final List<Section> SECTIONS = new CopyOnWriteArrayList<>();
     /** Game thread only. */
     private static boolean shown;
+    private static boolean pinged;
     private static long lastPing;
     /** What each session took in as of its last look, and the rate since the one before. */
     private static final Map<Transport, Window> WINDOWS = new WeakHashMap<>();
 
     private static final class Window {
+        boolean seen;
         long at, bytes;
         double bps;
     }
@@ -61,6 +63,7 @@ public final class P2pOverlay {
 
     static boolean toggle() {
         shown = !shown;
+        pinged = false;
         WINDOWS.clear();
         return shown;
     }
@@ -72,17 +75,21 @@ public final class P2pOverlay {
         }
         List<Transport> sessions = P2pClient.sessions();
         long now = System.nanoTime();
-        boolean look = now - lastPing >= SECOND;
+        boolean look = !pinged || now - lastPing >= SECOND;
+        if (look && !sessions.isEmpty()) {
+            pinged = true;
+            lastPing = now;
+        }
         List<Line> lines = new ArrayList<>();
         for (Transport transport : sessions) {
             Window window = WINDOWS.computeIfAbsent(transport, t -> new Window());
             if (look) {
-                lastPing = now;
                 transport.measure();
                 long received = transport.received();
-                if (window.at != 0) {
-                    window.bps = (received - window.bytes) * 8e9 / (now - window.at);
+                if (window.seen && now - window.at > 0) {
+                    window.bps = Math.max(0, (received - window.bytes) * 8e9 / (now - window.at));
                 }
+                window.seen = true;
                 window.at = now;
                 window.bytes = received;
             }
@@ -130,7 +137,7 @@ public final class P2pOverlay {
             lines.add(new Line("Host: connecting...", YELLOW));
         } else {
             lines.add(new Line("Host: " + host.route() + ", RTT " + rtt(host.rttNanos()) + ", open "
-                    + duration(now - host.openedAt()), rttColor(host.rttNanos())));
+                    + duration(Math.max(0, now - host.openedAt())), rttColor(host.rttNanos())));
             lines.add(new Line("Measured " + (host.measured() ? mbps(host.bps()) : "(measuring)") + ", receiving "
                     + mbps((long) receivingBps) + ", " + bytes(received) + " in all", WHITE));
         }

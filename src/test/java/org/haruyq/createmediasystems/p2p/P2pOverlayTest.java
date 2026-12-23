@@ -44,4 +44,13 @@ class P2pOverlayTest {
         says(lines.get(2), "Carol");
         assertFalse(lines.get(2).text().contains("direct"), "a viewer still connecting has no route yet: " + lines.get(2));
     }
+
+    @Test
+    void negativeClockSkewClampsOpenDurationToZero() {
+        long now = 10 * S;
+        var host = new Transport.LinkInfo(P2pTest.HOST, true, "host/host", 1_000_000, 10_000_000, true, 0, now + 5 * S);
+        List<P2pOverlay.Line> lines = P2pOverlay.lines(Transport.State.CONNECTED, false, P2pTest.HOST, 0, List.of(host),
+                0, now, id -> "Alice");
+        says(lines.get(1), "open 0:00");
+    }
 }

@@ -345,6 +345,9 @@ public final class DiscClient {
                     && (current.host() || current.connected().contains(owner))) {
                 return current;
             }
+            if (!P2pClient.active(owner)) {
+                throw new IOException("Could not connect directly to the host; check /cms p2p status");
+            }
             try {
                 Thread.sleep(20);
             } catch (InterruptedException interrupted) {
