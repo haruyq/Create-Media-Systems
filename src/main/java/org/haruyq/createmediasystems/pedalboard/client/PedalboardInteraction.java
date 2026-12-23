@@ -185,6 +185,12 @@ public final class PedalboardInteraction {
             ItemStack activeStack = pendingCable.mainHand ? main : player.getOffhandItem();
             if (!(activeStack.getItem() instanceof PedalCableItem cable) || cable.kind != pendingCable.kind) {
                 pendingCable = null;
+            } else {
+                CableColor heldColor = PedalCableItem.colorOf(activeStack);
+                if (heldColor != pendingCable.color) {
+                    pendingCable = new PendingCable(pendingCable.kind, heldColor, pendingCable.mainHand,
+                            pendingCable.start, pendingCable.waypoints);
+                }
             }
         }
 

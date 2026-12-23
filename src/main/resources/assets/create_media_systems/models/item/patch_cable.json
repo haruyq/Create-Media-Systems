@@ -3,5 +3,13 @@
   "textures": {
     "layer0": "create_media_systems:item/pedalboard/patch_cable_jacket",
     "layer1": "create_media_systems:item/pedalboard/patch_cable_plugs"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "create_media_systems:tweed": 1.0
+      },
+      "model": "create_media_systems:item/patch_cable_tweed"
+    }
+  ]
 }
