@@ -5,6 +5,8 @@ import net.minecraft.network.codec.*;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.Remotable.Action;
 
 /** All settings require the actual held item's open server menu. */
@@ -37,6 +39,9 @@ public record MegaphoneAction(int container,Kind kind,int value) implements Cust
             case SEEK_BY->MegaphoneData.control(item,player.level(),Action.SEEK_BY,p.value);
             case VOLUME->{MegaphoneData.tick(item,player.level());MegaphoneData.controls(item,p.value,MegaphoneData.drive(item));}
             case DRIVE->MegaphoneData.controls(item,MegaphoneData.volume(item),p.value);
+        }
+        if (MegaphoneData.playing(item) && MegaphoneData.drive(item) == 2 && MegaphoneData.volume(item) >= 32) {
+            CmsAdvancements.award(player, CmsEvent.EARDRUM_BREAKER);
         }
         player.getInventory().setChanged();
     });}

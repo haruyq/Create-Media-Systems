@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.DiscDrive;
 import org.haruyq.createmediasystems.stream.DiscKind;
 import org.haruyq.createmediasystems.stream.MediaKind;
@@ -393,6 +395,9 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
             }
             if (next == Drive.READING) {
                 sound(DiscFeature.DRIVE_SEEK.get());
+            }
+            if (next == Drive.READY) {
+                CmsAdvancements.award(player, CmsEvent.PHYSICAL_MEDIA);
             }
             changed(player, relinked);
         }

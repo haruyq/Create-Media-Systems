@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import com.mojang.logging.LogUtils;
 
+import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -49,6 +50,8 @@ public final class CreateMediaSystems {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
+    public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
+            DeferredRegister.create(Registries.TRIGGER_TYPE, MOD_ID);
 
     private CreateMediaSystems() {
     }
@@ -63,7 +66,7 @@ public final class CreateMediaSystems {
             }
         }
         for (DeferredRegister<?> register : List.of(SOUNDS, ENTITIES, COMPONENTS, BLOCKS, ITEMS, BLOCK_ENTITIES,
-                MENUS, RECIPE_SERIALIZERS, ATTACHMENTS, TABS)) {
+                MENUS, RECIPE_SERIALIZERS, TRIGGERS, ATTACHMENTS, TABS)) {
             register.register(modBus);
         }
         NeoForge.EVENT_BUS.addListener(CreateMediaSystems::renameLegacySavedData);

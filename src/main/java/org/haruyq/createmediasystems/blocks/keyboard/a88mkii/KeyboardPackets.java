@@ -9,6 +9,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client.KeyboardClient;
 
 import org.jetbrains.annotations.Nullable;
@@ -49,6 +51,7 @@ public final class KeyboardPackets {
         /** The messages that set the sound module up (see MidiKeyboardBlock.Entity#setsUp), for the keyboard to keep. */
         final ConcurrentLinkedQueue<Integer> setup = new ConcurrentLinkedQueue<>();
         final Map<Integer, Integer> held = new LinkedHashMap<>();
+        volatile boolean awarded;
         private long second;
         private int sent;
 
@@ -167,7 +170,19 @@ public final class KeyboardPackets {
                 PacketDistributor.sendToPlayer(listener, update);
             }
             if (MidiKeyboardBlock.Entity.setsUp(played.message())) session.setup.add(played.message());
+            if (!session.awarded && isNotePlayed(played.message())) {
+                session.awarded = true;
+                var server = player.getServer();
+                if (server != null) {
+                    server.execute(() -> CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_MIDI_KEYBOARD));
+                }
+            }
         }
+    }
+
+    private static boolean isNotePlayed(int message) {
+        int status = message & 255, command = status & 240, value = message >> 16 & 127;
+        return (command == Controller.NOTE_ON && value > 0) || status == Controller.KEY || status == Controller.PAD;
     }
 
     private static void remember(Session session, int message) {

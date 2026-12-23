@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Output;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Routing;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
@@ -171,6 +173,9 @@ final class KeyboardRuntime {
             return;
         }
         if (playingAt >= 0) return;
+        if (powered()) {
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_PX_S1100);
+        }
         accept(events.stream().filter(event -> !event.metronome()).toList(), true, player, part, true);
     }
 
@@ -216,6 +221,9 @@ final class KeyboardRuntime {
 
     void tap(ServerPlayer player, int note) {
         if (!near(player) || playingAt >= 0) return;
+        if (powered()) {
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_PX_S1100);
+        }
         accept(List.of(KeyboardMidi.note(note, 87)), false);
         scheduleRelease(note, 0, 6);
     }

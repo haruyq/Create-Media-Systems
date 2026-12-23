@@ -24,6 +24,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanPackets.Target;
 
 public final class SteelpanBlock extends Block implements EntityBlock {
@@ -65,7 +67,10 @@ public final class SteelpanBlock extends Block implements EntityBlock {
         if (midi < 0) return InteractionResult.PASS;
         if (SteelpanPackets.canPlay(player, target)) {
             if (level.isClientSide) SteelpanPackets.played(target, midi, 100);
-            else pan.strike(midi, 100);
+            else {
+                pan.strike(midi, 100);
+                CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

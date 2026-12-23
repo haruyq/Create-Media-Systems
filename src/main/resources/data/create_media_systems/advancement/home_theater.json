@@ -1,0 +1,32 @@
+{
+  "parent": "create_media_systems:root",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:blu_ray_player"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.home_theater.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.home_theater.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "link_display": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "link_display"
+      }
+    },
+    "pair_remote": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "pair_remote"
+      }
+    }
+  }
+}

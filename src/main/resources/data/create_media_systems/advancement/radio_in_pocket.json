@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:fm_station_open",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:loudman_blue"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.radio_in_pocket.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.radio_in_pocket.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "received": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "radio_in_pocket"
+      }
+    }
+  }
+}

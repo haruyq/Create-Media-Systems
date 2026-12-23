@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:electric_awakening",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:dc_cable"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.no_sound.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.no_sound.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "muted": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "no_sound"
+      }
+    }
+  }
+}

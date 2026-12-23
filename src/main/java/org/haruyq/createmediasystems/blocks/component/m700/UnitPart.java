@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.DiscKind;
 import org.haruyq.createmediasystems.stream.DiscTransport;
 import org.haruyq.createmediasystems.stream.MediaItem;
@@ -599,7 +601,12 @@ abstract class UnitPart {
                         }
                     }
                 }
-                case REWIND_1, REWIND_2 -> wind(deck, HifiStackBlock.Motion.REWIND);
+                case REWIND_1, REWIND_2 -> {
+                    if (!tapes[deck].isEmpty()) {
+                        CmsAdvancements.award(player, CmsEvent.REWIND_WITH_PENCIL);
+                    }
+                    wind(deck, HifiStackBlock.Motion.REWIND);
+                }
                 case FORWARD_1, FORWARD_2 -> wind(deck, HifiStackBlock.Motion.FORWARD);
                 case STOP_1, STOP_2 -> move(deck, HifiStackBlock.Motion.STOP);
                 default -> {

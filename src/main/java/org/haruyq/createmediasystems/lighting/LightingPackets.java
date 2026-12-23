@@ -6,6 +6,8 @@ import java.util.Locale;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Band;
 import org.haruyq.createmediasystems.lighting.LightingSettings.ColorMode;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Group;
@@ -515,6 +517,11 @@ public final class LightingPackets {
             if (entity != null && entity.controller() == entity && hand(player, change.console)
                     && apply(entity, change, player)) {
                 entity.changed();
+                CmsAdvancements.checkLightingConsole(player, entity);
+                LightingSettings.Group g = entity.settings.groups[change.group];
+                if (g.motion == Motion.TRACK && player.getUUID().equals(g.target)) {
+                    CmsAdvancements.award(player, CmsEvent.LOOK_AT_ME);
+                }
             }
         });
         registrar.playToServer(Fixture.TYPE, Fixture.CODEC, (change, context) -> {

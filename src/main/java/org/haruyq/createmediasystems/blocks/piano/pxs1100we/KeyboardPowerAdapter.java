@@ -37,6 +37,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class KeyboardPowerAdapter extends KineticBlock implements IBE<KeyboardPowerAdapter.Supply> {
@@ -152,7 +154,10 @@ public final class KeyboardPowerAdapter extends KineticBlock implements IBE<Keyb
             if (player.isSpectator()) return;
             int consumed = fuel.insert(stack);
             stack.consume(consumed, player);
-            if (consumed > 0) setChanged();
+            if (consumed > 0) {
+                setChanged();
+                CmsAdvancements.award(player, CmsEvent.COAL_POWERED_PIANO);
+            }
             player.displayClientMessage(Component.translatable(consumed > 0 ? "px_s1100.adapter.fuel_loaded"
                     : "px_s1100.adapter.fuel_full", consumed), true);
         }

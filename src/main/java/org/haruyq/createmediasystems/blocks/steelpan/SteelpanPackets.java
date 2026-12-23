@@ -19,6 +19,8 @@ import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.NoteRate;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class SteelpanPackets {
@@ -126,8 +128,10 @@ public final class SteelpanPackets {
                 || !canPlay(player, target) || !input.take(player.tickCount)) return;
         if (target.mounted()) {
             MountedSteelpan.strike(player.serverLevel(), target, packet.midi(), packet.velocity());
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
         } else if (player.level().getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan) {
             pan.strike(packet.midi(), packet.velocity());
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
         }
     }
 

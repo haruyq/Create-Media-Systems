@@ -1,12 +1,16 @@
 package org.haruyq.createmediasystems.blocks.speaker.model301v;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -67,6 +71,16 @@ public final class Speaker301vBlock extends SpeakerBlock {
     public BlockState getRotatedBlockState(BlockState state, Direction side) {
         Direction facing = state.getValue(FACING);
         return side.getAxis() == facing.getAxis() ? state.cycle(MIRRORED) : state.setValue(FACING, facing.getClockWise());
+    }
+
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        InteractionResult result = super.onWrenched(state, context);
+        if (!context.getLevel().isClientSide && result.consumesAction() && state.getValue(HANGING)
+                && context.getClickedFace().getAxis() == state.getValue(FACING).getAxis()) {
+            CmsAdvancements.award(context.getPlayer(), CmsEvent.KARAOKE_BOX);
+        }
+        return result;
     }
 
     /** A mirror image of a 301V is the other one of its pair. */

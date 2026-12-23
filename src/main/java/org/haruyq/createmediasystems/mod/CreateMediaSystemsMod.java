@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.advancement.AdvancementFeature;
 import org.haruyq.createmediasystems.amp.AmpFeature;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.boombox.zsrs81bt.BoomboxFeature;
@@ -59,7 +60,7 @@ public final class CreateMediaSystemsMod {
             new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new AmpFeature(), new SteelpanFeature(),
             new StageCustomFeature(), new ScreenFeature(),
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
-            new TurntableFeature(), new Speaker301vFeature());
+            new TurntableFeature(), new Speaker301vFeature(), new AdvancementFeature());
 
     public static final Supplier<CreativeModeTab> TAB = CreateMediaSystems.TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.create_media_systems"))

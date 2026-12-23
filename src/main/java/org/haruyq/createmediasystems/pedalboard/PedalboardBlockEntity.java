@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.BoardCable;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.CableKind;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.MountLayer;
@@ -253,6 +255,9 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
             if (p.unitId() == unitId) {
                 PedalSpec spec = PedalRegistry.get(p.state().pedalId());
                 if (spec == null || !spec.hasFootSwitch()) return false;
+                if (spec.requiresPower && !isUnitPowered(unitId)) {
+                    CmsAdvancements.award(player, CmsEvent.NO_SOUND);
+                }
                 PedalState next = p.state().toggle();
                 pedals.set(i, p.withState(next));
                 sync();

@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:root",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:lighting_console"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.lighting_designer.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.lighting_designer.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "formed": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "lighting_designer"
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@ import java.util.function.Predicate;
 
 import org.haruyq.createmediasystems.stream.BlockIdentity;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.Link;
 import org.jetbrains.annotations.Nullable;
 
@@ -457,6 +459,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         }
 
         private void form(BlockPos origin, Direction facing, boolean value) {
+            boolean wasFormed = level.getBlockEntity(origin) instanceof Entity root && root.formed;
             for (ConsoleLayout.Part part : ConsoleLayout.parts(origin, facing)) {
                 if (!matches(part.pos(), facing, part.monitor())) {
                     continue;
@@ -470,6 +473,9 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
                             .setValue(BACK, part.back()).setValue(FORMED, value), Block.UPDATE_CLIENTS);
                     desk.changed();
                 }
+            }
+            if (value && !wasFormed && level instanceof ServerLevel server) {
+                CmsAdvancements.awardNearby(server, origin, 16, CmsEvent.LIGHTING_DESIGNER);
             }
         }
 

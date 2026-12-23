@@ -1,9 +1,12 @@
 package org.haruyq.createmediasystems.blocks.turntable.atlpa2;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.component.m700.HifiLayout;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableLayout.Part;
 import org.haruyq.createmediasystems.stream.DiscKind;
@@ -210,6 +213,9 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         private final PlaybackClock clock = PlaybackClock.unattended();
         /** Server: whether its listeners were loading the track at the last tick. */
         private boolean loading;
+        /** Server: last player who operated this turntable, for advancement credit. */
+        @Nullable
+        private UUID lastOperator;
 
         public Entity(BlockPos pos, BlockState state) {
             super(TurntableFeature.ENTITY.get(), pos, state);
@@ -301,11 +307,33 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
 
         /** Holds where the needle is now, and starts it playing on from there or not. */
         private void anchor(long now, boolean play) {
+            boolean wasPlaying = playing;
+            boolean endedNaturally = wasPlaying && !play && length > 0 && seconds(now) >= length
+                    && !record.isEmpty() && turning() && !onRest && !raised;
             at = length > 0 ? Math.min(seconds(now), length) : seconds(now);
             anchoredAt = now;
             playing = play;
             revision++;
             stream(now);
+            if (level instanceof ServerLevel server) {
+                if (!wasPlaying && play) {
+                    awardOperator(server, CmsEvent.DROP_THE_NEEDLE);
+                    if (MediaItem.kindOf(record) == null && speed == Speed.RPM_45) {
+                        awardOperator(server, CmsEvent.CHIPMUNK_SPEED);
+                    }
+                } else if (endedNaturally) {
+                    awardOperator(server, CmsEvent.NO_AUTO_RETURN);
+                }
+            }
+        }
+
+        private void awardOperator(ServerLevel server, CmsEvent event) {
+            Player operator = lastOperator == null ? null : server.getServer().getPlayerList().getPlayer(lastOperator);
+            if (operator != null) {
+                CmsAdvancements.award(operator, event);
+            } else {
+                CmsAdvancements.awardNearby(server, worldPosition, 16, event);
+            }
         }
 
         /** Its link's listeners start over on how it plays now: from where the needle is, or not at all. */
@@ -377,6 +405,9 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
          */
         public void use(Part part, Player player, ItemStack held, Vec3 inBlock) {
             long now = level.getGameTime();
+            if (player != null) {
+                lastOperator = player.getUUID();
+            }
             switch (part) {
                 case COVER, COVER_OPEN -> {
                     BlockState state = getBlockState();
@@ -401,6 +432,9 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
                         // Where it was is held at the old speed; it plays on from there at the new one.
                         anchor(now, playing);
                         speed = picked;
+                        if (playing && speed == Speed.RPM_45 && MediaItem.kindOf(record) == null) {
+                            CmsAdvancements.award(player, CmsEvent.CHIPMUNK_SPEED);
+                        }
                     }
                     click(1.2f);
                 }

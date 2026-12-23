@@ -46,6 +46,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.haruyq.createmediasystems.OwnNotes;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.piano.PianoPlacement;
 import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomCymbals.Cymbal;
 import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomCymbals.Pedal;
@@ -222,17 +224,21 @@ public final class StageCustomBlock extends Block implements EntityBlock {
             double cymbalDistance = cymbal == null ? Double.POSITIVE_INFINITY : cymbal.distance();
             if (pedal != null && pedal.distance() < Math.min(drumDistance, cymbalDistance)) {
                 // The client cannot know the hat's state as the server sees it, so only the server toggles it.
-                if (pedal.pedal() == Pedal.KICK) entity.strike(Drum.BASS, 0, 0, velocity);
-                else if (!level.isClientSide) entity.toggleHat(player);
+                if (pedal.pedal() == Pedal.KICK) {
+                    entity.strike(Drum.BASS, 0, 0, velocity);
+                    if (!level.isClientSide) CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_DRUM_KIT);
+                } else if (!level.isClientSide) entity.toggleHat(player);
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             if (cymbal != null && cymbalDistance < drumDistance) {
                 entity.strikeCymbal(cymbal, velocity);
+                if (!level.isClientSide) CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_DRUM_KIT);
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
         }
         if (hit == null) return InteractionResult.PASS;
         entity.strike(hit.drum(), hit.u(), hit.v(), velocity);
+        if (!level.isClientSide) CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_DRUM_KIT);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

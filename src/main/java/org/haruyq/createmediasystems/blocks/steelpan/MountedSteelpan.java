@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanPackets.Target;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,8 +70,10 @@ final class MountedSteelpan implements MovementBehaviour {
             int midi = SteelpanBlock.rayNote(localEye.subtract(Vec3.atBottomCenterOf(pos)), direction, state.getValue(SteelpanBlock.FACING));
             if (midi < 0) return false;
             if (SteelpanPackets.canPlay(player, target)) {
-                if (level instanceof ServerLevel server) strike(server, target, midi, 100);
-                else SteelpanPackets.played(target, midi, 100);
+                if (level instanceof ServerLevel server) {
+                    strike(server, target, midi, 100);
+                    CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
+                } else SteelpanPackets.played(target, midi, 100);
             }
             return true;
         }

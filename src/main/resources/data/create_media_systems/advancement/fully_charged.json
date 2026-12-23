@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:root",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:battery"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.fully_charged.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.fully_charged.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "charged": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "fully_charged"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:home_theater",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:equalizer"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.dr_acoustics.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.dr_acoustics.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "adjusted": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "dr_acoustics"
+      }
+    }
+  }
+}

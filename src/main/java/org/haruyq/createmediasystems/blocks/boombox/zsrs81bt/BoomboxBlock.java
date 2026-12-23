@@ -7,6 +7,8 @@ import java.util.function.Consumer;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.component.m700.HifiLayout;
 import org.haruyq.createmediasystems.blocks.radio.RadioFeature;
 import org.haruyq.createmediasystems.blocks.radio.RadioStations;
@@ -162,6 +164,8 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
         /** Client only: the sound of its hiss, while that plays (see client.BoomboxClient). */
         @Nullable
         public Object noise;
+        @Nullable
+        private java.util.UUID lastOperator;
 
         public Entity(BlockPos pos, BlockState state) {
             super(BoomboxFeature.ENTITY.get(), pos, state);
@@ -334,12 +338,16 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
                 signal = received;
                 changed();
             }
+            if (power && band == Band.FM && received > 0 && lastOperator != null) {
+                CmsAdvancements.award(level.getServer().getPlayerList().getPlayer(lastOperator), CmsEvent.BOOMBOX_GENERATION);
+            }
             Streams.relay(level, this, link, mouth, Optional.of(Streams.Sound.toward(facing)), Streams.Channel.MIX, heard);
         }
 
         /** {@code player} pressed {@code key}. Its lid works by hand; the rest only while it is switched on. */
         public void press(ServerPlayer player, BoomboxKey key) {
             long now = level.getGameTime();
+            lastOperator = player.getUUID();
             switch (key) {
                 case POWER -> {
                     power = !power;
@@ -394,6 +402,9 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
             // What its own speaker and those linked to it play follows at once, not at the next relay.
             Streams.changed((ServerLevel) level, worldPosition);
             relay((ServerLevel) level);
+            if (power && ((band == Band.CD && nowPlaying() != null) || (band == Band.FM && signal > 0))) {
+                CmsAdvancements.award(player, CmsEvent.BOOMBOX_GENERATION);
+            }
         }
 
         /**

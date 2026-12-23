@@ -108,6 +108,9 @@ public final class DiscLauncherItem extends Item {
         disc.remove(LauncherFeature.DISC_PLAYBACK.get());
         boolean aimed = aiming(player, stack);
         DiscProjectile projectile = DiscProjectile.forShot(player, disc, Vec3.directionFromRotation(pitch, yaw), aimed);
+        if (aimed && hasAimModule(stack) && LauncherAimLock.hasLock(player)) {
+            projectile.markLockedOn();
+        }
         if (!level.addFreshEntity(projectile)) {
             LauncherMagazine.setBatteries(stack, before);
             return false;

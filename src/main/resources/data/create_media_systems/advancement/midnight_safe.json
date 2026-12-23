@@ -1,0 +1,38 @@
+{
+  "parent": "create_media_systems:root",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:acoustic_panel"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.midnight_safe.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.midnight_safe.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sheet": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "apply_sound_insulation_sheet"
+      }
+    },
+    "panel": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "place_acoustic_panel"
+      }
+    },
+    "door": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "place_soundproof_door"
+      }
+    }
+  }
+}

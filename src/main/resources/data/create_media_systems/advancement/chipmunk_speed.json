@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:drop_the_needle",
+  "display": {
+    "icon": {
+      "id": "minecraft:music_disc_cat"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.chipmunk_speed.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.chipmunk_speed.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "fast": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "chipmunk_speed"
+      }
+    }
+  }
+}

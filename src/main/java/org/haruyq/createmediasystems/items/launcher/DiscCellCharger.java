@@ -1,14 +1,20 @@
 package org.haruyq.createmediasystems.items.launcher;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
+import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 import java.util.List;
+import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,6 +35,7 @@ public final class DiscCellCharger extends KineticBlockEntity {
     private long externallyChargedAt = Long.MIN_VALUE;
     private final EnergyStorage reserve = new EnergyStorage(RESERVE_CAPACITY, MAX_FE_PER_TICK);
     private boolean mountedDisplay, mountedCharging;
+    @Nullable private UUID lastUser;
     public final ItemStackHandler inventory = new ItemStackHandler(1) {
         @Override public int getSlotLimit(int slot) { return 1; }
         @Override public boolean isItemValid(int slot, ItemStack item) { return item.getItem() instanceof ChargeableItem; }
@@ -57,6 +64,7 @@ public final class DiscCellCharger extends KineticBlockEntity {
     @Override public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
     public ItemStack cell() { return inventory.getStackInSlot(0); }
     public void insert(ItemStack cell) { inventory.insertItem(0, cell, false); }
+    public void rememberUser(@Nullable Player player) { lastUser = player == null ? null : player.getUUID(); }
     public ItemStack take() { return inventory.extractItem(0, 1, false); }
 
     public float renderRpm() {
@@ -103,6 +111,15 @@ public final class DiscCellCharger extends KineticBlockEntity {
             }
         }
         boolean active = received > 0 || externallyChargedAt != Long.MIN_VALUE && level.getGameTime() - externallyChargedAt <= CABLE_ACTIVE_TICKS;
+        if (received > 0 && BatteryItem.fits(cell()) && port().getMaxEnergyStored() > 0
+                && port().getEnergyStored() >= port().getMaxEnergyStored() && level instanceof ServerLevel server) {
+            Player user = lastUser == null ? null : server.getServer().getPlayerList().getPlayer(lastUser);
+            if (user != null) {
+                CmsAdvancements.award(user, CmsEvent.FULLY_CHARGED);
+            } else {
+                CmsAdvancements.awardNearby(server, worldPosition, 16, CmsEvent.FULLY_CHARGED);
+            }
+        }
         if (getBlockState().getValue(DiscCellChargerBlock.CHARGING) != active)
             level.setBlockAndUpdate(worldPosition, getBlockState().setValue(DiscCellChargerBlock.CHARGING, active));
     }

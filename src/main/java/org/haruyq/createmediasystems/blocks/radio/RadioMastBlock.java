@@ -2,6 +2,8 @@ package org.haruyq.createmediasystems.blocks.radio;
 
 import java.util.function.Predicate;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.jetbrains.annotations.Nullable;
 
 import net.createmod.catnip.placement.IPlacementHelper;
@@ -94,6 +96,9 @@ public final class RadioMastBlock extends Block {
             SoundType sound = getSoundType(state, level, antenna, player);
             level.playSound(null, antenna, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * .8f);
             stack.consume(1, player);
+            if (RadioFeature.reach(masts(level, above)) >= CmsAdvancements.SKYTREE_MIN_REACH) {
+                CmsAdvancements.award(player, CmsEvent.SKYTREE);
+            }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

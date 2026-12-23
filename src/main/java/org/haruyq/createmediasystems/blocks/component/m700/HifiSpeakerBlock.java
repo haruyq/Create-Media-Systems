@@ -1,6 +1,7 @@
 package org.haruyq.createmediasystems.blocks.component.m700;
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.stream.Streams;
 
@@ -143,6 +144,7 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
                 cabled = true;
             }
             configure(level, from.stack().pos(), 1, from.channel());
+            CmsAdvancements.checkStereoSpeakers(player, level, from.stack().pos());
             HifiCableItem.done(player);
             level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4f, 1.3f);
             player.displayClientMessage(Component.translatable("create_media_systems.hifi.speaker_connected",

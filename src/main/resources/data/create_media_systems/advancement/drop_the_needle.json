@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:root",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:at_lpa2"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.drop_the_needle.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.drop_the_needle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "drop_the_needle"
+      }
+    }
+  }
+}

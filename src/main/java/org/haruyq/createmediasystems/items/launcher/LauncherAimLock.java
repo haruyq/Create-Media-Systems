@@ -35,6 +35,10 @@ final class LauncherAimLock {
         if (old != null) old.show(shooter, LauncherFeedback.Lock.NONE);
     }
 
+    static boolean hasLock(Player shooter) {
+        return shooter.getExistingData(LauncherFeature.AIM_LOCK).map(lock -> lock.focus != null).orElse(false);
+    }
+
     private static boolean active(Player shooter, ItemStack weapon) {
         return shooter.isAlive() && !shooter.isSpectator() && DiscLauncherItem.hasAimModule(weapon)
                 && DiscLauncherItem.aiming(shooter, weapon) && !LauncherMagazine.reloading(weapon);

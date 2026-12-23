@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.Remotable;
 import org.haruyq.createmediasystems.stream.Link;
 
@@ -48,6 +50,7 @@ public class RemoteItem extends Item {
             context.getItemInHand().set(VideoFeature.REMOTE_TARGET.get(), GlobalPos.of(context.getLevel().dimension(), link.pos()));
             context.getItemInHand().set(VideoFeature.REMOTE_SOURCE.get(), link.id());
             context.getItemInHand().remove(VideoFeature.REMOTE_ENTITY.get());
+            CmsAdvancements.award(player, CmsEvent.PAIR_REMOTE);
             player.displayClientMessage(Component.translatable("create_media_systems.remote.paired"), true);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
