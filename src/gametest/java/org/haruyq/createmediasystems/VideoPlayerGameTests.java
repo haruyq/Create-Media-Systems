@@ -81,7 +81,7 @@ public class VideoPlayerGameTests {
             helper.assertTrue(received.stream().anyMatch(StreamPackets.PlayAtBlock.class::isInstance),
                     "a listener in range got no stream: " + received);
             received.clear();
-            listener.setPos(speakerPos.getCenter().add(EmitterRange.DEFAULT_RANGE + EmitterRange.DROP_MARGIN + 1, 0, 0));
+            listener.setPos(speakerPos.getCenter().add(EmitterRange.PHYSICAL_REACH + EmitterRange.DROP_MARGIN + 1, 0, 0));
             speaker.configure(level, source, 1, Streams.Channel.MIX);
             helper.assertTrue(received.contains(new StreamPackets.StopAtBlock(speakerPos, source)),
                     "a listener out of range wasn't told to stop: " + received);
