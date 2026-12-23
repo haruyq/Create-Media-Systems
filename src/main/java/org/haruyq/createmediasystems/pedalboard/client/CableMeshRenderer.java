@@ -323,7 +323,18 @@ public final class CableMeshRenderer {
         List<Vec3> clean = dedupe(control, 1e-4);
         if (clean.size() < 2) return;
         if (clean.size() == 2) {
-            drawContinuousTube(pose, out, clean, radius, color, light);
+            if (color == CableColor.TWEED) {
+                Vec3 a = clean.get(0);
+                Vec3 b = clean.get(1);
+                int steps = Math.clamp((int) Math.ceil(a.distanceTo(b) * 24.0), 6, 24);
+                List<Vec3> subdivided = new ArrayList<>(steps + 1);
+                for (int i = 0; i <= steps; i++) {
+                    subdivided.add(a.lerp(b, i / (double) steps));
+                }
+                drawContinuousTube(pose, out, subdivided, radius, color, light);
+            } else {
+                drawContinuousTube(pose, out, clean, radius, color, light);
+            }
             return;
         }
         List<Vec3> pts = new ArrayList<>(clean.size() * subSteps + 1);

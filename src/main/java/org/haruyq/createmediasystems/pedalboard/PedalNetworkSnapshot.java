@@ -80,7 +80,7 @@ public record PedalNetworkSnapshot(
             CompoundTag tag = new CompoundTag();
             tag.putInt("Id", id);
             tag.putInt("Kind", kind.ordinal());
-            tag.putInt("Color", color.ordinal());
+            color.saveNbt(tag, "Color");
             tag.put("From", from.save());
             tag.put("To", to.save());
             return tag;
@@ -88,11 +88,10 @@ public record PedalNetworkSnapshot(
 
         public static WorldCable load(CompoundTag tag) {
             int kindIdx = Math.clamp(tag.getInt("Kind"), 0, PedalCableItem.Kind.values().length - 1);
-            int colorIdx = Math.clamp(tag.getInt("Color"), 0, CableColor.values().length - 1);
             return new WorldCable(
                     tag.getInt("Id"),
                     PedalCableItem.Kind.values()[kindIdx],
-                    CableColor.values()[colorIdx],
+                    CableColor.loadNbt(tag, "Color"),
                     JackAddress.load(tag.getCompound("From")),
                     JackAddress.load(tag.getCompound("To")));
         }
@@ -110,7 +109,7 @@ public record PedalNetworkSnapshot(
         public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putInt("Id", id);
-            tag.putInt("Color", color.ordinal());
+            color.saveNbt(tag, "Color");
             tag.put("Anchor", anchor.save());
             tag.putDouble("X", restPos.x);
             tag.putDouble("Y", restPos.y);
@@ -119,10 +118,9 @@ public record PedalNetworkSnapshot(
         }
 
         public static WaitingCable load(CompoundTag tag) {
-            int colorIdx = Math.clamp(tag.getInt("Color"), 0, CableColor.values().length - 1);
             return new WaitingCable(
                     tag.getInt("Id"),
-                    CableColor.values()[colorIdx],
+                    CableColor.loadNbt(tag, "Color"),
                     JackAddress.load(tag.getCompound("Anchor")),
                     new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")));
         }

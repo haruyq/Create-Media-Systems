@@ -5,10 +5,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.WaitingCable;
+import org.haruyq.createmediasystems.pedalboard.PedalNetworkSnapshot.WorldCable;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.BoardCable;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.CableKind;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.MountLayer;
@@ -55,6 +61,60 @@ final class PedalStateAndContentsTest {
 
         PedalboardContents restored = PedalboardContents.load(contents.save());
         assertEquals(contents, restored);
+    }
+
+    @Test
+    void allCableColorsRoundTripAcrossNbtLegacyOrdinalsCodecAndNetwork() {
+        List<BoardCable> boardCables = new ArrayList<>();
+        int id = 1;
+        for (CableColor color : CableColor.values()) {
+            BoardCable cable = new BoardCable(id++, CableKind.PATCH, color, 1, "out", 2, "in", List.of());
+            CompoundTag saved = cable.save();
+            assertTrue(saved.contains("Color", Tag.TAG_STRING), "BoardCable should persist Color by string id");
+            assertEquals(color.getSerializedName(), saved.getString("Color"));
+            assertEquals(cable, BoardCable.load(saved), "BoardCable string NBT round-trip failed for " + color);
+
+            // Legacy world saves stored Color as integer ordinal; verify lossless backwards compatibility.
+            CompoundTag legacy = saved.copy();
+            legacy.putInt("Color", color.ordinal());
+            assertEquals(color, BoardCable.load(legacy).color(), "BoardCable legacy ordinal load failed for " + color);
+
+            boardCables.add(cable);
+
+            JackAddress from = JackAddress.board(new BlockPos(1, 64, 2), 1, "out");
+            JackAddress to = JackAddress.floor(new BlockPos(3, 64, 4), "in");
+            WorldCable worldCable = new WorldCable(id++, PedalCableItem.Kind.SHIELD, color, from, to);
+            CompoundTag worldSaved = worldCable.save();
+            assertEquals(color.getSerializedName(), worldSaved.getString("Color"));
+            assertEquals(worldCable, WorldCable.load(worldSaved));
+            CompoundTag worldLegacy = worldSaved.copy();
+            worldLegacy.putInt("Color", color.ordinal());
+            assertEquals(color, WorldCable.load(worldLegacy).color());
+
+            WaitingCable waiting = new WaitingCable(id++, color, to, new Vec3(3.25, 64.0, 4.5));
+            CompoundTag waitingSaved = waiting.save();
+            assertEquals(color.getSerializedName(), waitingSaved.getString("Color"));
+            assertEquals(waiting, WaitingCable.load(waitingSaved));
+            CompoundTag waitingLegacy = waitingSaved.copy();
+            waitingLegacy.putInt("Color", color.ordinal());
+            assertEquals(color, WaitingCable.load(waitingLegacy).color());
+
+            var netBuf = Unpooled.buffer();
+            WorldCable.STREAM_CODEC.encode(netBuf, worldCable);
+            assertEquals(worldCable, WorldCable.STREAM_CODEC.decode(netBuf));
+            WaitingCable.STREAM_CODEC.encode(netBuf, waiting);
+            assertEquals(waiting, WaitingCable.STREAM_CODEC.decode(netBuf));
+        }
+
+        PedalboardContents contents = new PedalboardContents(BoardSize.Finish.WOOD_WALNUT, List.of(), boardCables);
+        assertEquals(contents, PedalboardContents.load(contents.save()));
+
+        var encodedJson = PedalboardContents.CODEC.encodeStart(JsonOps.INSTANCE, contents).getOrThrow();
+        assertEquals(contents, PedalboardContents.CODEC.parse(JsonOps.INSTANCE, encodedJson).getOrThrow());
+
+        var streamBuf = Unpooled.buffer();
+        PedalboardContents.STREAM_CODEC.encode(streamBuf, contents);
+        assertEquals(contents, PedalboardContents.STREAM_CODEC.decode(streamBuf));
     }
 
     @Test

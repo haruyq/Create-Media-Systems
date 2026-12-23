@@ -195,7 +195,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
             CompoundTag tag = new CompoundTag();
             tag.putInt("Id", id);
             tag.putInt("Kind", kind.ordinal());
-            tag.putInt("Color", color.ordinal());
+            color.saveNbt(tag, "Color");
             tag.putInt("FromUnit", fromUnit);
             tag.putString("FromJack", fromJack);
             tag.putInt("ToUnit", toUnit);
@@ -208,7 +208,6 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
 
         public static BoardCable load(CompoundTag tag) {
             int kindIdx = Math.clamp(tag.getInt("Kind"), 0, CableKind.values().length - 1);
-            int colorIdx = Math.clamp(tag.getInt("Color"), 0, CableColor.values().length - 1);
             List<Waypoint> wps = new ArrayList<>();
             for (Tag raw : tag.getList("Waypoints", Tag.TAG_COMPOUND)) {
                 wps.add(Waypoint.load((CompoundTag) raw));
@@ -216,7 +215,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
             return new BoardCable(
                     tag.getInt("Id"),
                     CableKind.values()[kindIdx],
-                    CableColor.values()[colorIdx],
+                    CableColor.loadNbt(tag, "Color"),
                     tag.getInt("FromUnit"),
                     tag.getString("FromJack"),
                     tag.getInt("ToUnit"),

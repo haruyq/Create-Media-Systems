@@ -2,6 +2,8 @@ package org.haruyq.createmediasystems.pedalboard;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -46,6 +48,28 @@ public enum CableColor implements StringRepresentable {
 
     public Component displayName() {
         return Component.translatable("cable_color.create_media_systems." + id);
+    }
+
+    public static CableColor byId(String id) {
+        for (CableColor c : values()) {
+            if (c.id.equals(id)) return c;
+        }
+        return BLACK;
+    }
+
+    public void saveNbt(CompoundTag tag, String key) {
+        tag.putString(key, id);
+    }
+
+    /** Loads a cable color by serialized name, falling back to legacy integer ordinal for older world saves. */
+    public static CableColor loadNbt(CompoundTag tag, String key) {
+        if (tag.contains(key, Tag.TAG_STRING)) {
+            return byId(tag.getString(key));
+        }
+        if (tag.contains(key, Tag.TAG_ANY_NUMERIC)) {
+            return values()[Math.clamp(tag.getInt(key), 0, values().length - 1)];
+        }
+        return BLACK;
     }
 
     public static CableColor byMaterial(Item item) {
