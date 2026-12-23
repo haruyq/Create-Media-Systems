@@ -9,6 +9,8 @@ import java.util.Set;
 
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.createmediasystems.client.TextPromptScreen;
@@ -167,10 +169,17 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
             BlockPos found = tower == null ? null : RadioMastBlock.antenna(level, tower);
             int count = found == null ? 0 : RadioMastBlock.masts(level, found);
             if (!Objects.equals(found, antenna) || count != masts) {
+                boolean reachedSkytree = found != null
+                        && RadioFeature.reach(count) >= CmsAdvancements.SKYTREE_MIN_REACH
+                        && (antenna == null || RadioFeature.reach(masts) < CmsAdvancements.SKYTREE_MIN_REACH);
                 antenna = found;
                 masts = count;
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                if (reachedSkytree) {
+                    CmsAdvancements.awardNearby(level, worldPosition, 32, CmsEvent.SKYTREE);
+                    CmsAdvancements.awardNearby(level, found, 32, CmsEvent.SKYTREE);
+                }
             }
         }
 

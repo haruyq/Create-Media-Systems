@@ -10,6 +10,8 @@ import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.dj.ddjflx4.client.DjClient;
 import org.haruyq.createmediasystems.stream.DiscTransport;
 import org.haruyq.createmediasystems.stream.MediaKind;
@@ -278,6 +280,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
                 (payload, context) -> {
                     if (near(context.player(), payload.pos()) instanceof Entity controller) {
                         controller.touch(payload);
+                        CmsAdvancements.award(context.player(), CmsEvent.DJ_M_NAGA);
                     }
                 }));
         registrar.playBidirectional(TrackPart.TYPE, TrackPart.CODEC, new DirectionalPayloadHandler<>(

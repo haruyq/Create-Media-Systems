@@ -12,6 +12,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.stream.Link;
@@ -56,6 +58,15 @@ final class MovingBroadcastTower implements MovementBehaviour {
             return;
         }
         runtime.base.putInt(BroadcastBaseBlock.ENERGY, energy - runtime.profile.energyPerTick);
+        if (!runtime.awarded) {
+            runtime.awarded = true;
+            var worldAt = SableCompat.toWorld(level, anchor, carrier.toGlobalVector(MovingBroadcastPackets.Frame.mouth(context.localPos), 1));
+            CmsAdvancements.awardNearby(level, worldAt, 32, CmsEvent.ROLLING_SIREN);
+            CmsAdvancements.awardNearby(level, worldAt, 32, CmsEvent.FIVE_PM_CHIME);
+            if (runtime.profile == BroadcastProfile.ARRAY) {
+                CmsAdvancements.awardNearby(level, worldAt, 32, CmsEvent.REACH_800M);
+            }
+        }
         var frame = MovingBroadcastPackets.Frame.at(carrier.getId(), context.localPos,
                 local -> SableCompat.toWorld(level, anchor, carrier.toGlobalVector(local, 1)));
         float gain = runtime.aboard != null ? runtime.aboard.gain()
@@ -87,6 +98,7 @@ final class MovingBroadcastTower implements MovementBehaviour {
         final float volume;
         @Nullable final CompoundTag base;
         @Nullable final CapturedBroadcastSource aboard;
+        boolean awarded;
 
         Runtime(MovementContext context) {
             link = Link.load(context.blockEntityData, "Source", "SourceId");

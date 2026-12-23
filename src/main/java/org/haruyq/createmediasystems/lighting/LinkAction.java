@@ -2,6 +2,8 @@ package org.haruyq.createmediasystems.lighting;
 
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.display.DisplayFeature;
 import org.haruyq.createmediasystems.blocks.radio.RadioFeature;
 import org.haruyq.createmediasystems.stream.Link;
@@ -121,6 +123,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                 player.getMainHandItem().remove(RadioFeature.RADIO_TARGET.get());
                 player.getMainHandItem().remove(DisplayFeature.DISPLAY_SOURCE.get());
                 console.refreshLinks();
+                CmsAdvancements.award(player, CmsEvent.LIGHTING_DESIGNER);
                 say(player, LightingText.message(LightingText.ON, "picked", groupName()));
             }
             case PICK_FIRST -> say(player, LightingText.message(LightingText.WARNING, "pick_first"));
@@ -132,6 +135,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
             case LINK -> {
                 BlockPos pos = target.getBlockPos();
                 if (console.bind((StageLightBlock.Entity) target, group)) {
+                    CmsAdvancements.checkLightingConsole(player, console);
                     say(player, LightingText.message(LightingText.ON, "linked", LightingText.group(console.settings, console.group(pos)),
                             LightingText.number(console.order(pos) + 1)));
                 } else {
@@ -147,6 +151,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                     console.setAudioSource(target.getBlockPos());
                 }
                 console.changed();
+                CmsAdvancements.checkLightingConsole(player, console);
                 say(player, LightingText.message(LightingText.ON,
                         !video ? "source_audio_linked" : shift ? "source_video_linked" : "source_av_linked"));
             }

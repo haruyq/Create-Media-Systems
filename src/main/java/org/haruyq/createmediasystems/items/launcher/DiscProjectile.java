@@ -2,6 +2,8 @@ package org.haruyq.createmediasystems.items.launcher;
 
 import org.haruyq.createmediasystems.ContraptionSurface;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import net.neoforged.neoforge.event.EventHooks;
 
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
@@ -75,6 +77,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     private int attachmentDeaths=-1;
     private BlockPos blockAnchor;
     private DiscSurfaceAnchor movingSurface;
+    private boolean lockedOn;
 
     public DiscProjectile(EntityType<? extends DiscProjectile> type, Level level) {
         super(type, level);
@@ -101,6 +104,10 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         projectile.setPos(SableCompat.eye(shooter, 1));
         projectile.shoot(direction.x, direction.y, direction.z, LAUNCH_SPEED, aimed ? 0f : .15f);
         return projectile;
+    }
+
+    void markLockedOn() {
+        lockedOn = true;
     }
 
     @Override
@@ -340,6 +347,18 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
                 float shield=target instanceof LivingEntity living?Math.max(0,absorbedBefore-living.getAbsorptionAmount()):0;
                 boolean broken=absorbedBefore>0 && target instanceof LivingEntity living && living.getAbsorptionAmount()<=0;
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(shooter,new LauncherFeedback.Hit(target.getId(),head,!target.isAlive(),dealt,shield,broken,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z));
+                if (target instanceof LivingEntity living) {
+                    CmsAdvancements.award(shooter, CmsEvent.FORCED_LISTENING);
+                    if (living.getType() == EntityType.WARDEN) {
+                        CmsAdvancements.award(shooter, CmsEvent.GOOD_EARS);
+                    }
+                }
+                if (lockedOn) {
+                    CmsAdvancements.award(shooter, CmsEvent.AIM_ASSIST);
+                }
+                if (head && !target.isAlive()) {
+                    CmsAdvancements.award(shooter, CmsEvent.MIND_BLOWING_MUSIC);
+                }
             }
             if(target instanceof LivingEntity living) {
                 embed(hit);
@@ -410,6 +429,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         tag.putDouble("CmsDiscDuration", length);
         if (blockAnchor != null) tag.putLong("CmsDiscBlockAnchor",blockAnchor.asLong());
         if (movingSurface != null) tag.put("CmsDiscMovingSurface", movingSurface.save());
+        if (lockedOn) tag.putBoolean("CmsDiscLockedOn", true);
         attachmentTargetUUID().ifPresent(id->tag.putUUID("CmsDiscAttachedTo",id));
         anchor().save(tag);tag.putInt("CmsDiscAttachmentDeaths",attachmentDeaths);
         writeVector(tag,"CmsDiscAttachPoint",entityData.get(ATTACH_POINT));writeVector(tag,"CmsDiscAttachForward",entityData.get(ATTACH_FORWARD));
@@ -426,6 +446,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         length = tag.contains("CmsDiscDuration") ? tag.getDouble("CmsDiscDuration") : -1;
         blockAnchor = tag.contains("CmsDiscBlockAnchor") ? BlockPos.of(tag.getLong("CmsDiscBlockAnchor")) : null;
         movingSurface = DiscSurfaceAnchor.read(tag.getCompound("CmsDiscMovingSurface"));
+        lockedOn = tag.getBoolean("CmsDiscLockedOn");
         entityData.set(ATTACHED_TO,tag.hasUUID("CmsDiscAttachedTo")?Optional.of(tag.getUUID("CmsDiscAttachedTo")):Optional.empty());
         entityData.set(ATTACHED_ID,-1);attachedTarget=null;
         var anchor=AttachmentAnchor.read(tag);keep(anchor);

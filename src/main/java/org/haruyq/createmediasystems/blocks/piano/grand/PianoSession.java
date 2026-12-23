@@ -19,6 +19,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoPackets.Action;
 
 final class PianoSession {
@@ -89,9 +91,19 @@ final class PianoSession {
         }
 
         refreshAudience(player.getUUID(), take, frame);
+        boolean struck = false;
         for (var event : events) {
             take.keys.apply(event);
-            if (event.kind() == PianoEvent.Kind.ON) take.lastStrike = now;
+            if (event.kind() == PianoEvent.Kind.ON) {
+                take.lastStrike = now;
+                struck = true;
+            }
+        }
+        if (struck) {
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_GRAND_PIANO);
+            if (frame.lidOpen()) {
+                CmsAdvancements.award(player, CmsEvent.CONCERT_HALL);
+            }
         }
         broadcast(take, frame, events);
     }
@@ -126,7 +138,13 @@ final class PianoSession {
                 return Component.translatable("death.attack.cms_piano_fallboard", victim.getDisplayName(), closer.getDisplayName());
             }
         };
-        caught.forEach(player -> player.hurt(source, Float.MAX_VALUE));
+        caught.forEach(player -> {
+            CmsAdvancements.award(player, CmsEvent.WATCH_YOUR_FINGERS);
+            player.hurt(source, Float.MAX_VALUE);
+            if (player.isDeadOrDying()) {
+                CmsAdvancements.award(player, CmsEvent.FINAL_RECITAL);
+            }
+        });
     }
 
     void tick() {

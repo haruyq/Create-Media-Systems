@@ -3,6 +3,8 @@ package org.haruyq.createmediasystems.blocks.display;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.radio.RadioFeature;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.lighting.LightingLinkItem;
@@ -155,6 +157,7 @@ public final class DisplayWrench {
                     say(player, message("too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED));
                 } else {
                     ((DisplayBlock.Entity) level.getBlockEntity(action.at)).link(action.picked);
+                    CmsAdvancements.award(player, CmsEvent.LINK_DISPLAY);
                     say(player, message("linked").withStyle(ChatFormatting.GREEN));
                 }
             }
@@ -166,6 +169,9 @@ public final class DisplayWrench {
             case FRAME -> {
                 BlockState state = level.getBlockState(action.at).cycle(ImageViewerBlock.FRAMED);
                 level.setBlockAndUpdate(action.at, state);
+                if (!state.getValue(ImageViewerBlock.FRAMED)) {
+                    CmsAdvancements.award(player, CmsEvent.OSHI_ON_THE_WALL);
+                }
                 say(player, Component.translatable(state.getValue(ImageViewerBlock.FRAMED)
                         ? "create_media_systems.image_viewer.framed" : "create_media_systems.image_viewer.frameless"));
             }
@@ -192,6 +198,9 @@ public final class DisplayWrench {
         ScreenEntity screen = withWrench(player, payload.display(), ScreenEntity.class);
         if (screen != null) {
             screen.resize(payload.width(), payload.height(), DisplayBlock.Ratio.byId(payload.ratio()));
+            if (screen instanceof DisplayBlock.Entity && screen.widthUnits() >= 8 * DisplayBlock.UNIT) {
+                CmsAdvancements.award(player, CmsEvent.DISPLAY_LARGE);
+            }
         }
     }
 
@@ -199,6 +208,9 @@ public final class DisplayWrench {
         DisplayBlock.Entity display = withWrench(player, payload.display(), DisplayBlock.Entity.class);
         if (display != null) {
             display.setLighting(payload.cinematic(), payload.ambient());
+            if (payload.cinematic() > 0) {
+                CmsAdvancements.award(player, CmsEvent.DISPLAY_CINEMATIC_LIGHT);
+            }
         }
     }
 

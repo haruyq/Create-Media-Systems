@@ -16,6 +16,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.CableKind;
 import org.haruyq.createmediasystems.pedalboard.PedalboardContents.Waypoint;
 
@@ -225,6 +227,9 @@ public final class PedalboardPackets {
             if (board.mountPedal(state, p.u(), p.v(), p.yawDeg(), p.under()) >= 0) {
                 if (!player.isCreative()) stack.shrink(1);
                 player.level().playSound(null, p.boardRoot(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 0.55f, 1.35f);
+                if (p.under()) {
+                    CmsAdvancements.award(player, CmsEvent.NEAT_WIRING);
+                }
             }
         });
 
@@ -288,6 +293,9 @@ public final class PedalboardPackets {
                     p.toUnit(), p.toJack(), p.waypoints())) {
                 if (!player.isCreative()) stack.shrink(1);
                 player.level().playSound(null, p.boardRoot(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.45f, 1.4f);
+                if (board.finish().slatted && p.waypoints().stream().anyMatch(Waypoint::underBoard)) {
+                    CmsAdvancements.award(player, CmsEvent.NEAT_WIRING);
+                }
             }
         });
 

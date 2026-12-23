@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:fully_charged",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:disc_launcher"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.forced_listening.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.forced_listening.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hit": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "forced_listening"
+      }
+    }
+  }
+}

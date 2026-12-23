@@ -1,6 +1,8 @@
 package org.haruyq.createmediasystems.items.partybox.stage320;
 
 import org.haruyq.createmediasystems.ContraptionSurface;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
@@ -202,6 +204,9 @@ public final class PartyBoxEntity extends Entity implements Portable {
                     : player.position().subtract(previousPullerPosition).subtract(ContraptionSurface.sharedStep(this, player)).multiply(1, 0, 1);
             previousPullerPosition=player.position();
             if(walking.horizontalDistanceSqr()>.45*.45)walking=Vec3.ZERO;
+            if (playing() && walking.horizontalDistanceSqr() > 0.0004) {
+                CmsAdvancements.award(player, CmsEvent.SIGMA_BOY);
+            }
             // Feed forward the puller's real step. A spring alone trails by v/k and leaves the handle behind the hand.
             Vec3 correction=distance<.04?Vec3.ZERO:delta.scale(PartyBoxSpecs.desiredSpeed(distance)/distance);
             horizontal=walking.add(correction);

@@ -7,6 +7,8 @@ import java.util.Objects;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.walkman.nws310.LoudmanItem;
 import org.haruyq.createmediasystems.stream.Streams;
 
@@ -102,6 +104,7 @@ public final class RadioStations extends SavedData {
             Reception best = strongest(level, frequency, SableCompat.eye(player, 1));
             if (best != null) {
                 audiences.computeIfAbsent(best.transmitter(), pos -> new HashMap<>()).put(player, best.signal());
+                CmsAdvancements.award(player, CmsEvent.RADIO_IN_POCKET);
             }
             // Also with nothing received, or a station that plays nothing: the receiver hisses by it.
             PacketDistributor.sendToPlayer(player, new RadioPackets.Signal(best == null ? 0 : best.signal()));

@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.items.launcher;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.SableCompat;
@@ -46,6 +48,7 @@ public final class DiscCellChargerBlock extends KineticBlock implements IBE<Disc
             if (player.isShiftKeyDown() && BatteryItem.fits(held)) {
                 charger.supplyReserve(player, held);
             } else if (charger.cell().isEmpty()) {
+                charger.rememberUser(player);
                 charger.insert(held.split(1));
             }
         }
@@ -56,8 +59,16 @@ public final class DiscCellChargerBlock extends KineticBlock implements IBE<Disc
         player.displayClientMessage(Component.translatable("equipment.reserve", energy, DiscCellCharger.RESERVE_CAPACITY), true);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof DiscCellCharger charger)
-            player.getInventory().placeItemBackInInventory(charger.take());
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof DiscCellCharger charger) {
+            ItemStack taken = charger.take();
+            if (BatteryItem.fits(taken)) {
+                var storage = ChargeableItem.storage(taken);
+                if (storage.getMaxEnergyStored() > 0 && storage.getEnergyStored() >= storage.getMaxEnergyStored()) {
+                    CmsAdvancements.award(player, CmsEvent.FULLY_CHARGED);
+                }
+            }
+            player.getInventory().placeItemBackInInventory(taken);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {

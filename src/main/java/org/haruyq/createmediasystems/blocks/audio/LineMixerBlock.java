@@ -12,6 +12,7 @@ import java.util.Set;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.stream.Link;
 import org.haruyq.createmediasystems.stream.MediaSource;
 import org.haruyq.createmediasystems.stream.MixBus;
@@ -205,6 +206,9 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide) {
             level.setBlock(pos.relative(right(state)), state.setValue(RIGHT, true), Block.UPDATE_ALL);
+            if (placer instanceof ServerPlayer player && level.getBlockEntity(pos) instanceof Entity mixer) {
+                CmsAdvancements.checkLineMixer(player, mixer);
+            }
         }
     }
 
@@ -554,6 +558,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
             return;
         }
         mixer.plug(player.serverLevel(), channel, payload.source());
+        CmsAdvancements.checkLineMixer(player, mixer);
         player.displayClientMessage(Component.translatable("create_media_systems.line_mixer.plugged", number,
                 player.level().getBlockState(payload.source()).getBlock().getName()), true);
     }

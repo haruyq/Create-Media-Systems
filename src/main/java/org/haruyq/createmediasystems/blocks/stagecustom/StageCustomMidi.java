@@ -19,6 +19,8 @@ import org.haruyq.createmediasystems.NoteRate;
 import org.haruyq.createmediasystems.OwnNotes;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomCymbals.Voice;
 import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomLayout.Drum;
 import org.jetbrains.annotations.Nullable;
@@ -175,6 +177,9 @@ public final class StageCustomMidi {
             if (cymbal == Voice.HAT_CLOSED || cymbal == Voice.HAT_OPEN) kit.setHatOpen(cymbal == Voice.HAT_OPEN);
             float radialHit = cymbal == Voice.RIDE_BELL ? 0 : .65f;
             kit.strikeCymbal(new StageCustomCymbals.Hit(cymbal.cymbal, 0, radialHit, 0, cymbal), hit.velocity());
+        }
+        if (player instanceof ServerPlayer) {
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_DRUM_KIT);
         }
         return true;
     }

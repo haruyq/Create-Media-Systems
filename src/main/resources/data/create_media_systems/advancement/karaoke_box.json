@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:probably_dolby_atmos",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:speaker_301v"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.karaoke_box.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.karaoke_box.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "flipped": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "karaoke_box"
+      }
+    }
+  }
+}

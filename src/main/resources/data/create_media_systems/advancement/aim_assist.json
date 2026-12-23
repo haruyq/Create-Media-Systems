@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:forced_listening",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:launcher_aim_module"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.aim_assist.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.aim_assist.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "locked": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "aim_assist"
+      }
+    }
+  }
+}

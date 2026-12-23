@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastTowerBlock;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.MediaSource;
@@ -179,6 +180,13 @@ public final class RangeQuill {
             return;
         }
         speaker.configure(player.serverLevel(), source, payload.volume(), payload.channel());
+        if (source != null) {
+            if (speaker instanceof BroadcastTowerBlock.Tower tower) {
+                tower.rememberLinker(player);
+            } else {
+                CmsAdvancements.checkStereoSpeakers(player, player.serverLevel(), source);
+            }
+        }
         sendBlockSettings(player, payload.speaker());
         player.displayClientMessage(Component.translatable("create_media_systems.speaker.saved"), true);
     }

@@ -6,6 +6,8 @@ import java.util.Locale;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.Tone;
 
 import org.jetbrains.annotations.Nullable;
@@ -86,6 +88,10 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
     static boolean isSecond(BlockGetter level, BlockPos pos) {
         return !touchesPlayer(level, pos) && Arrays.stream(Direction.values()).map(pos::relative)
                 .anyMatch(beside -> level.getBlockEntity(beside) instanceof Entity && touchesPlayer(level, beside));
+    }
+
+    private static boolean isSixBand(BlockGetter level, BlockPos pos) {
+        return isSecond(level, pos) || touchesPlayer(level, pos) && touching(level, pos) != null;
     }
 
     /**
@@ -252,6 +258,9 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         Entity equalizer = Reach.blockEntity(player, payload.equalizer(), Reach.HAND, Entity.class);
         if (equalizer != null) {
             equalizer.set(payload.fader(), payload.gain());
+            if (equalizer.getLevel() != null && isSixBand(equalizer.getLevel(), equalizer.getBlockPos())) {
+                CmsAdvancements.award(player, CmsEvent.DR_ACOUSTICS);
+            }
         }
     }
 

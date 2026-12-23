@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.Codec;
@@ -47,6 +49,7 @@ public final class NoteBlockLocks {
             held.consume(1, player);
             level.levelEvent(null, 3003, pos, 0);
             player.displayClientMessage(Component.translatable("create_media_systems.note_block.locked"), true);
+            CmsAdvancements.award(player, CmsEvent.DO_NOT_RETUNE);
         } else if (held.canPerformAction(ItemAbilities.AXE_WAX_OFF)
                 && (owner.equals(player.getUUID()) || player.hasPermissions(2))) {
             set(level, pos, null);

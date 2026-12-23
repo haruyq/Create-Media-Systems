@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.stream.Downloads;
 import org.haruyq.createmediasystems.stream.MediaItem;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
@@ -458,6 +459,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
                 if (playing != null) {
                     Streams.loading(this, by != null && !by.isRemoved() ? by : null,
                             source(playing.input()).clock(playing), now);
+                    CmsAdvancements.checkHifiFullStack(by, this);
                 }
             }
             PlaybackClock heard = playing == null ? null : source(playing.input()).clock(playing);

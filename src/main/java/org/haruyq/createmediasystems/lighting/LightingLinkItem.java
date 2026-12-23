@@ -2,6 +2,8 @@ package org.haruyq.createmediasystems.lighting;
 
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.display.DisplayWrench;
 import org.haruyq.createmediasystems.blocks.radio.RadioLink;
 import org.haruyq.createmediasystems.stream.Link;
@@ -73,6 +75,9 @@ public class LightingLinkItem extends Item {
             group.target = target.getUUID();
             group.motion = LightingSettings.Motion.TRACK;
             console.changed();
+            if (target == player) {
+                CmsAdvancements.award(player, CmsEvent.LOOK_AT_ME);
+            }
             player.displayClientMessage(LightingText.message(LightingText.ON, "following", target.getName().copy()), true);
         }
     }

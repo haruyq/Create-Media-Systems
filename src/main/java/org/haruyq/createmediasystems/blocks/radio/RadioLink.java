@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.blocks.radio;
 
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.display.DisplayFeature;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
@@ -105,8 +106,10 @@ public final class RadioLink {
         // ponytail: a source is replaced by linking another, never unlinked; add a toggle if stations need to go quiet.
         if (action.kind == Kind.SOURCE) {
             transmitter.configure(level, action.at, transmitter.volume(), transmitter.channel());
+            CmsAdvancements.checkRadioTransmitter(player, transmitter);
             say(player, message("source_linked").withStyle(ChatFormatting.GREEN));
         } else if (transmitter.linkTower(level, action.at)) {
+            CmsAdvancements.checkRadioTransmitter(player, transmitter);
             say(player, message("tower_linked").withStyle(ChatFormatting.GREEN));
         } else {
             say(player, message("no_antenna").withStyle(ChatFormatting.GOLD));

@@ -1,0 +1,29 @@
+{
+  "parent": "create_media_systems:watch_your_fingers",
+  "display": {
+    "icon": {
+      "id": "minecraft:skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.final_recital.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.final_recital.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "died": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "final_recital"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

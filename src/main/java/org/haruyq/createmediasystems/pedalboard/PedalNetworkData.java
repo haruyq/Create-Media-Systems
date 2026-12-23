@@ -23,6 +23,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.audio.LineMixerBlock;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.items.instrument.InstrumentItem;
@@ -348,6 +350,7 @@ public final class PedalNetworkData extends SavedData {
             }
         }
         for (UUID id : toWaitLength) {
+            CmsAdvancements.award(level.getServer().getPlayerList().getPlayer(id), CmsEvent.OOPS_UNPLUGGED);
             unplugToWaiting(level, id, null);
         }
         for (UUID id : toWaitStowed) {

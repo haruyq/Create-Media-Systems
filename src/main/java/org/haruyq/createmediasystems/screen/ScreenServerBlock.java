@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.disc.DriveEmulatorBlock;
 import org.haruyq.createmediasystems.disc.DriveEmulatorBlock.Viewer;
 import org.haruyq.createmediasystems.disc.DriveEmulatorBlock.Viewers;
@@ -243,6 +245,9 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
             hostName = player.getGameProfile().getName();
             if (changedLink) {
                 changed(player, relinked);
+                if (!next.isEmpty()) {
+                    CmsAdvancements.award(player, CmsEvent.ON_AIR);
+                }
             } else {
                 setChanged();
                 sendData();

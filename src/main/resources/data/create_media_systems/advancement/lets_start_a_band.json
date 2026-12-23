@@ -1,0 +1,26 @@
+{
+  "parent": "create_media_systems:first_tone",
+  "display": {
+    "icon": {
+      "id": "create_media_systems:stage_custom_birch_sbp2f5azm_dus"
+    },
+    "title": {
+      "translate": "advancements.create_media_systems.lets_start_a_band.title"
+    },
+    "description": {
+      "translate": "advancements.create_media_systems.lets_start_a_band.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "create_media_systems:cms_event",
+      "conditions": {
+        "event": "play_drum_kit"
+      }
+    }
+  }
+}

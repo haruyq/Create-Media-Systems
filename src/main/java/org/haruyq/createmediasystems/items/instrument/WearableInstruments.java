@@ -5,6 +5,8 @@ import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.jetbrains.annotations.Nullable;
 
@@ -98,6 +100,7 @@ public final class WearableInstruments implements Feature {
         int messages;
         double audioCredit = 8;
         long audioAt = System.nanoTime();
+        long lastGuitarCheckTick = Long.MIN_VALUE;
 
         boolean allowsAudio() {
             long now = System.nanoTime();
@@ -215,6 +218,10 @@ public final class WearableInstruments implements Feature {
         }
         if (!session.allows() || !session.notes.apply(message)) return;
         session.pay(player);
+        if (InstrumentState.command(message) == InstrumentState.NOTE && InstrumentState.second(message) > 0
+                && session.powered(player)) {
+            awardWearablePlayed(player, session);
+        }
         var visible = appearance(player, session);
         if (!visible.equals(outfit.previous)) broadcast(player, outfit, visible, false);
         PacketDistributor.sendToPlayersTrackingEntity(player, update(player, session, visible, false, List.of(message)));
@@ -224,10 +231,35 @@ public final class WearableInstruments implements Feature {
         Session session = player.getData(OUTFIT).session;
         if (session == null || session.token != token || session.notes.kind != Kind.STRATOCASTER
                 || !session.valid(player) || !session.allowsAudio() || !GuitarFrame.valid(frame)) return;
+        long now = player.level().getGameTime();
+        if (now - session.lastGuitarCheckTick >= 10) {
+            session.lastGuitarCheckTick = now;
+            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STRATOCASTER);
+            CmsAdvancements.checkGuitarRig(player);
+        }
         var packet = new WearablePackets.GuitarOutput(player.getUUID(), token, frame);
         for (var listener : player.serverLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {
             if (listener != player && listener.distanceToSqr(player) <= 48 * 48)
                 PacketDistributor.sendToPlayer(listener, packet);
+        }
+    }
+
+    private static void awardWearablePlayed(ServerPlayer player, Session session) {
+        switch (session.notes.kind) {
+            case MELODICA -> CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_MELODICA);
+            case KEYTAR -> {
+                CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_KEYTAR);
+                if (!KeytarFinish.of(session.stack).equals(KeytarFinish.DEFAULT)) {
+                    CmsAdvancements.award(player, CmsEvent.PLAY_CUSTOM_KEYTAR);
+                }
+                CmsAdvancements.checkGuitarRig(player);
+            }
+            case FLUTE -> CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_FLUTE);
+            case TRUMPET -> CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_TRUMPET);
+            case STRATOCASTER -> {
+                CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STRATOCASTER);
+                CmsAdvancements.checkGuitarRig(player);
+            }
         }
     }
 

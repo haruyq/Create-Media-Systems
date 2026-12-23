@@ -9,6 +9,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.Feature;
+import org.haruyq.createmediasystems.advancement.CmsAdvancements;
+import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
 
 import net.minecraft.core.BlockPos;
@@ -109,6 +111,7 @@ public final class SoundproofFeature implements Feature {
                 Soundproofing.set(level, pos, !has);
                 if (!has) {
                     context.getItemInHand().consume(1, player);
+                    CmsAdvancements.award(player, CmsEvent.APPLY_SOUND_INSULATION_SHEET);
                 } else if (player == null) {
                     Block.popResource(level, pos, new ItemStack(this));
                 } else if (!player.hasInfiniteMaterials()) {
