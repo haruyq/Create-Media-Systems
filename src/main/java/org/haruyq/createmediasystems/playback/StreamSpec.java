@@ -62,7 +62,7 @@ public record StreamSpec(String track, double startSeconds, Streams.Channel chan
         }
     }
 
-    /** A stream played at once, by nothing on the server: an announcement, a portable emitter. */
+    /** A stream played at once, by nothing on the server: e.g. a portable emitter. */
     public StreamSpec(String track, double startSeconds, Streams.Channel channel, SoundSource category,
                       Emitter emitter, DoubleConsumer started) {
         this(track, startSeconds, channel, category, emitter, started, null, 0, null, null, List.of());

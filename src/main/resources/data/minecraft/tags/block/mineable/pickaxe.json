@@ -38,8 +38,6 @@
     "create_media_systems:radio_mast",
     "create_media_systems:radio_antenna",
     "create_media_systems:disc_cell_charger",
-    "create_media_systems:train_detector",
-    "create_media_systems:train_signal_receiver",
     "create_media_systems:display",
     "create_media_systems:image_viewer",
     "create_media_systems:blu_ray_player",

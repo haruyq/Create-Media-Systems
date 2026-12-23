@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Sound handed to CMS rather than found at a web address. Each gives a link that plays anywhere a link does (see
- * MediaPlayer#play, api.train.TrainAnnouncements#play).
+ * MediaPlayer#play).
  */
 @ApiStatus.Experimental
 public final class RawAudio {

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** One text box and Done: a disc's URL, a train detector's or receiver's channel. */
+/** One text box and Done: a disc's URL, an image URL, a station link, or a radio frequency. */
 public final class TextPromptScreen extends Screen {
     private final String initial;
     private final int maxLength;

@@ -17,28 +17,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The one item a block holds (a disc, an announcement schedule), saved under {@code key}: right-clicked with an item
- * that {@code fits}, an empty one takes it; with an empty hand, a full one gives it back; broken, it drops it. Its
- * block hands it those through {@link #useItemOn}, {@link #useWithoutItem} and {@link #onRemove}.
+ * The one item a block holds (e.g. a disc), saved under {@code key}: right-clicked with an item that {@code fits}, an
+ * empty one takes it; with an empty hand, a full one gives it back; broken, it drops it. Its block hands it those
+ * through {@link #useItemOn}, {@link #useWithoutItem} and {@link #onRemove}.
  */
 public final class ItemSlot {
     private final String key;
     private final Predicate<ItemStack> fits;
-    /**
-     * Whether a right-click with anything gives back the item it holds (a train disc reader's schedule): else one
-     * with an item that fits leaves it in.
-     */
-    private final boolean swaps;
     private ItemStack stack = ItemStack.EMPTY;
 
     public ItemSlot(String key, Predicate<ItemStack> fits) {
-        this(key, fits, false);
-    }
-
-    public ItemSlot(String key, Predicate<ItemStack> fits, boolean swaps) {
         this.key = key;
         this.fits = fits;
-        this.swaps = swaps;
     }
 
     /** A block entity holding one: what goes in or comes out goes through {@link #insert}. */
@@ -71,7 +61,7 @@ public final class ItemSlot {
      */
     public ItemStack exchange(Player player, InteractionHand hand, ItemStack stored) {
         ItemStack held = player.getItemInHand(hand);
-        if (!stored.isEmpty() && (held.isEmpty() || swaps)) {
+        if (!stored.isEmpty() && held.isEmpty()) {
             player.getInventory().placeItemBackInInventory(stored);
             return ItemStack.EMPTY;
         }

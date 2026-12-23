@@ -42,7 +42,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class ServerConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOWED_HOSTS = BUILDER
-            .comment("Hosts (and their subdomains) a disc, announcement or image viewer may link to.")
+            .comment("Hosts (and their subdomains) a disc or image viewer may link to.")
             .defineListAllowEmpty("allowedHosts",
                     List.of("youtube.com", "youtu.be", "discordapp.com", "discordapp.net", "tver.jp"),
                     () -> "", o -> o instanceof String);

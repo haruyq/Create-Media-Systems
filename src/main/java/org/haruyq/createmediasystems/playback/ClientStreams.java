@@ -52,8 +52,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The streams playing on this computer, one per {@link Slot}: one side of a source's track (see Side), one train disc
- * reader's announcements, one music emitter's; different slots play at the same time.
+ * The streams playing on this computer, one per {@link Slot}: one side of a source's track (see Side), one moving
+ * broadcast or radio stream, one music emitter's; different slots play at the same time.
  */
 public final class ClientStreams {
     private static final Set<Slot> PLAYING = new LinkedHashSet<>();
@@ -84,7 +84,7 @@ public final class ClientStreams {
      */
     public static final class Slot {
         private final String name;
-        /** The side it plays, for a source's; null for one of its own (an announcement, a music emitter). */
+        /** The side it plays, for a source's; null for one of its own (a moving broadcast, a radio stream, a music emitter). */
         @Nullable
         private final Side side;
         @Nullable

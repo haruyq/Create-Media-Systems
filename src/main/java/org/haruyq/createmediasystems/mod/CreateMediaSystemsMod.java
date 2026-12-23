@@ -40,7 +40,6 @@ import org.haruyq.createmediasystems.blocks.steelpan.SteelpanFeature;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.PxS1100Feature;
 import org.haruyq.createmediasystems.stream.StreamFeature;
-import org.haruyq.createmediasystems.blocks.train.TrainFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 
 import net.minecraft.network.chat.Component;
@@ -55,7 +54,7 @@ import net.neoforged.fml.common.Mod;
 public final class CreateMediaSystemsMod {
     /** Making each loads its registry entries. */
     private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(), new MegaphoneFeature(),
-            new PartyBoxFeature(), new LauncherFeature(), new AudioFeature(), new TrainFeature(), new DiscFeature(), new VideoFeature(),
+            new PartyBoxFeature(), new LauncherFeature(), new AudioFeature(), new DiscFeature(), new VideoFeature(),
             new DisplayFeature(), new LightingFeature(), new HifiFeature(), new P2pFeature(), new BroadcastFeature(),
             new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new AmpFeature(), new SteelpanFeature(),
             new StageCustomFeature(), new ScreenFeature(),
@@ -130,9 +129,7 @@ public final class CreateMediaSystemsMod {
         sections.put("broadcast", List.of(
                 BroadcastFeature.BASE_ITEM, BroadcastFeature.MAST_ITEM, BroadcastFeature.HORN_ITEM,
                 BroadcastFeature.DIGITAL_HORN_ITEM, BroadcastFeature.ARRAY_ITEM,
-                RadioFeature.TRANSMITTER_ITEM, RadioFeature.MAST_ITEM, RadioFeature.ANTENNA_ITEM, BoomboxFeature.ITEM,
-                TrainFeature.TRAIN_DISC_READER_ITEM, TrainFeature.TRAIN_DETECTOR_ITEM,
-                TrainFeature.TRAIN_SIGNAL_RECEIVER_ITEM, TrainFeature.ANNOUNCEMENT_SCHEDULE));
+                RadioFeature.TRANSMITTER_ITEM, RadioFeature.MAST_ITEM, RadioFeature.ANTENNA_ITEM, BoomboxFeature.ITEM));
         sections.put("tools", List.of(
                 AudioFeature.RANGE_QUILL, LightingFeature.LIGHTING_LINK, VideoFeature.REMOTE));
         sections.put("portable", portable);

@@ -40,9 +40,8 @@ public interface MediaSource {
     }
 
     /**
-     * A source that is no block entity (a train's disc reader, carried by its train), known by the id it keeps; its
-     * emitters relay it to an audience they pick (see Streams#relay). Its listeners play its track as soon as they
-     * have it, as nothing tells them to (see StreamPackets.Target), so its clock counts on from when the first has it.
+     * A source that is no block entity (such as a captured deck moving on a contraption), known by the id it keeps;
+     * its emitters relay it to an audience they pick (see Streams#relay).
      */
     interface Keyed extends MediaSource {
         UUID id();
