@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.AllKeys;
 
 import net.createmod.catnip.outliner.Outliner;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -21,17 +22,27 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Tuning Wrench's controls on screens, beside its right-clicks (DisplayWrench, sent by LightingLinkHandler).
- * Looking at a display or image viewer: scroll makes it a block wider or narrower (with Shift, a sixteenth), its height
- * following its ratio; Ctrl+scroll steps through the ratios (free, 16:9, 4:3, 21:9, 1:1, the video's or image's own),
- * keeping the width; Alt+scroll sets the height alone (and the ratio to free). Ctrl+right-click on a display opens
- * its lighting panel. The screen looked at and the picked player are outlined.
+ * Right-click a display or image viewer to select it first, then scroll makes it a block wider or narrower (with Shift,
+ * a sixteenth), its height following its ratio; Ctrl+scroll steps through the ratios (free, 16:9, 4:3, 21:9, 1:1, the
+ * video's or image's own), keeping the width; Alt+scroll sets the height alone (and the ratio to free). Ctrl+right-click
+ * on a display (or while one is selected) opens its lighting panel. The selected screen, the hovered screen, and the
+ * picked player are outlined.
  */
 public final class DisplayWrenchHandler {
     private static final Object SCREEN_OUTLINE = new Object();
+    private static final Object SELECTED_OUTLINE = new Object();
     private static final Object SOURCE_OUTLINE = new Object();
+    /** Keeps rapid scroll notches chaining smoothly while the previous resize packet is in flight. */
+    private static final long PENDING_RESIZE_MS = 250;
 
     @Nullable
     private static BlockPos hovered;
+    @Nullable
+    private static BlockPos pendingPos;
+    private static int pendingWidth;
+    private static int pendingHeight;
+    private static DisplayBlock.Ratio pendingRatio = DisplayBlock.Ratio.WIDE;
+    private static long pendingAt;
 
     private DisplayWrenchHandler() {
     }
@@ -43,12 +54,29 @@ public final class DisplayWrenchHandler {
     @Nullable
     private static ScreenEntity screen(@Nullable BlockPos pos) {
         var level = Minecraft.getInstance().level;
-        return pos != null && level.getBlockEntity(pos) instanceof ScreenEntity screen ? screen : null;
+        return pos != null && level != null && level.getBlockEntity(pos) instanceof ScreenEntity screen ? screen : null;
     }
 
-    /** On Ctrl+right-click at a display, opens its lighting panel; false if this right-click is not that. */
+    @Nullable
+    private static ScreenEntity selectedScreen() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || !mc.player.mayBuild()) {
+            return null;
+        }
+        BlockPos pos = DisplayWrench.selected(mc.player.getMainHandItem(), mc.level);
+        if (pos == null || !SableCompat.mayInteract(mc.level, mc.player, pos)) {
+            return null;
+        }
+        return ScreenEntity.near(mc.player, pos, Reach.WRENCH_ALLOWED, ScreenEntity.class);
+    }
+
+    /** On Ctrl+right-click at a display (or with one selected), opens its lighting panel; false if not that. */
     public static boolean openPanel() {
-        if (!isActive() || !AllKeys.ctrlDown() || !(screen(hovered) instanceof DisplayBlock.Entity display)) {
+        if (!isActive() || !AllKeys.ctrlDown()) {
+            return false;
+        }
+        ScreenEntity target = hovered != null ? screen(hovered) : selectedScreen();
+        if (!(target instanceof DisplayBlock.Entity display)) {
             return false;
         }
         Minecraft.getInstance().setScreen(new DisplayLightingScreen(display));
@@ -56,7 +84,7 @@ public final class DisplayWrenchHandler {
     }
 
     private static boolean mouseScrolled(double delta) {
-        ScreenEntity display = isActive() ? screen(hovered) : null;
+        ScreenEntity display = isActive() ? selectedScreen() : null;
         if (display == null) {
             return false;
         }
@@ -64,26 +92,31 @@ public final class DisplayWrenchHandler {
         if (direction == 0) {
             return true;
         }
+        BlockPos pos = display.getBlockPos();
+        boolean usePending = pos.equals(pendingPos) && Util.getMillis() - pendingAt < PENDING_RESIZE_MS;
+        int curWidth = usePending ? pendingWidth : display.widthUnits();
+        int curHeight = usePending ? pendingHeight : display.heightUnits();
+        DisplayBlock.Ratio curRatio = usePending ? pendingRatio : display.ratio();
         int step = direction * (Screen.hasShiftDown() ? 1 : DisplayBlock.UNIT);
         if (Screen.hasAltDown()) {
-            resize(display, display.widthUnits(), display.heightUnits() + step, DisplayBlock.Ratio.FREE);
+            resize(display, curWidth, curHeight + step, DisplayBlock.Ratio.FREE);
         } else if (AllKeys.ctrlDown()) {
-            DisplayBlock.Ratio ratio = display.ratio().step(direction);
-            resize(display, display.widthUnits(), heightFor(display, ratio, display.widthUnits()), ratio);
+            DisplayBlock.Ratio ratio = curRatio.step(direction);
+            resize(display, curWidth, heightFor(display, ratio, curWidth, curHeight), ratio);
         } else {
-            int width = DisplayBlock.clampSize(display.widthUnits() + step);
-            resize(display, width, heightFor(display, display.ratio(), width), display.ratio());
+            int width = DisplayBlock.clampSize(curWidth + step);
+            resize(display, width, heightFor(display, curRatio, width, curHeight), curRatio);
         }
         return true;
     }
 
-    /** The height (sixteenths) a screen {@code width} wide has at {@code ratio}; as it is now when free. */
-    private static int heightFor(ScreenEntity display, DisplayBlock.Ratio ratio, int width) {
+    /** The height (sixteenths) a screen {@code width} wide has at {@code ratio}; {@code currentHeight} when free. */
+    private static int heightFor(ScreenEntity display, DisplayBlock.Ratio ratio, int width, int currentHeight) {
         double value = ratio.value;
         if (ratio == DisplayBlock.Ratio.VIDEO) {
             value = pictureRatio(display);
         }
-        return value <= 0 ? display.heightUnits() : DisplayBlock.clampSize((int) Math.round(width / value));
+        return value <= 0 ? currentHeight : DisplayBlock.clampSize((int) Math.round(width / value));
     }
 
     /** Width over height of the picture {@code screen} shows: its image, or its video; 16:9 while it shows none. */
@@ -103,6 +136,11 @@ public final class DisplayWrenchHandler {
     private static void resize(ScreenEntity display, int width, int height, DisplayBlock.Ratio ratio) {
         int w = DisplayBlock.clampSize(width);
         int h = DisplayBlock.clampSize(height);
+        pendingPos = display.getBlockPos();
+        pendingWidth = w;
+        pendingHeight = h;
+        pendingRatio = ratio;
+        pendingAt = Util.getMillis();
         PacketDistributor.sendToServer(new DisplayWrench.ResizeDisplay(display.getBlockPos(), w, h, ratio.ordinal()));
         Minecraft.getInstance().player.displayClientMessage(DisplayBlock.sizeText(w, h, ratio), true);
     }
@@ -110,20 +148,30 @@ public final class DisplayWrenchHandler {
     private static void tick() {
         if (!isActive()) {
             hovered = null;
+            pendingPos = null;
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         BlockHitResult trace = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY ? null : Quill.pointedAt(Reach.WRENCH);
         hovered = trace == null ? null : DisplayBlock.anchor(mc.level, trace.getBlockPos());
-        BlockPos picked = DisplayWrench.picked(mc.player.getMainHandItem(), mc.level);
-        ScreenEntity display = screen(hovered);
-        if (display == null) {
+        ScreenEntity aimed = screen(hovered);
+        if (aimed == null) {
             hovered = null;
-        } else {
-            boolean linked = !(display instanceof DisplayBlock.Entity linkable)
-                    || picked != null && linkable.source().filter(picked::equals).isPresent();
-            Outliner.getInstance().showAABB(SCREEN_OUTLINE, SableCompat.toWorld(mc.level, display.box(0, 0)))
-                    .colored(linked ? Quill.SETTING : Quill.PICKED).lineWidth(Quill.LINE_WIDTH);
+        }
+        ScreenEntity selected = selectedScreen();
+        if (selected == null || !selected.getBlockPos().equals(pendingPos)) {
+            pendingPos = null;
+        }
+        BlockPos picked = DisplayWrench.picked(mc.player.getMainHandItem(), mc.level);
+        if (selected != null) {
+            Outliner.getInstance().showAABB(SELECTED_OUTLINE, SableCompat.toWorld(mc.level, selected.box(0, 0)))
+                    .colored(Quill.SETTING).lineWidth(Quill.LINE_WIDTH);
+        }
+        if (aimed != null && aimed != selected) {
+            boolean linked = aimed instanceof DisplayBlock.Entity linkable
+                    && picked != null && linkable.source().filter(picked::equals).isPresent();
+            Outliner.getInstance().showAABB(SCREEN_OUTLINE, SableCompat.toWorld(mc.level, aimed.box(0, 0)))
+                    .colored(linked ? Quill.SETTING : Quill.PICKED).lineWidth(1 / 32f);
         }
         if (picked != null) {
             Outliner.getInstance().showAABB(SOURCE_OUTLINE, SableCompat.toWorld(mc.level, new AABB(picked)))

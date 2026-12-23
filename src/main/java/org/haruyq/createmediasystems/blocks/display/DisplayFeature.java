@@ -31,6 +31,9 @@ public final class DisplayFeature implements Feature {
     /** The Blu-ray player or hi-fi stack a Tuning Wrench has picked, which it links displays to. */
     public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_SOURCE = COMPONENTS.registerComponentType(
             "display_source", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    /** The display or image viewer a Tuning Wrench has selected for resizing. */
+    public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_TARGET = COMPONENTS.registerComponentType(
+            "display_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
     public static final DeferredBlock<DisplayBlock> DISPLAY = BLOCKS.register("display",
             () -> new DisplayBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_CONCRETE).strength(1).noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));

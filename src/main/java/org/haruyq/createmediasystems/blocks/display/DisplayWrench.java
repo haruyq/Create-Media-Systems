@@ -23,6 +23,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,26 +33,28 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * What the Tuning Wrench does for screens. A right-click on a Blu-ray player or hi-fi stack picks it, while no lighting
  * console or transmitter is picked (a click on the player is theirs then). A right-click on a display links it to the
- * picked player, Shift+right-click unlinks it, and one on an image viewer takes its frame away or puts it back.
+ * picked player if not yet linked to it, or selects the display for resizing (and clicking the selected screen again,
+ * or empty space, clears the selection). Shift+right-click unlinks a display or toggles an image viewer's frame.
  * Decided in one place, from the wrench and the block clicked, so the client knows whether it is a target (targets)
  * and the server does it (perform). Sizes and lighting come in packets of their own (see DisplayWrenchHandler).
  */
 public final class DisplayWrench {
+    /** How far a player may step back before a selected screen is automatically cleared. */
+    private static final double KEEP_SELECTED_REACH = Reach.WRENCH_ALLOWED * 2;
+
     private enum Kind {
         /** Picks the player clicked. */
         PICK,
         /** Links the display to the picked player. */
         LINK,
-        /** The display shows the picked player already. */
-        LINKED,
+        /** Selects the display or image viewer clicked for resizing. */
+        SELECT,
+        /** Clears the selected display or image viewer. */
+        DESELECT,
         /** Unlinks the display (Shift). */
         UNLINK,
-        /** Takes the image viewer's frame away, or puts it back. */
-        FRAME,
-        /** A display, with no player picked. */
-        PICK_FIRST,
-        /** A display, with a console or transmitter picked: puts that down, for a player to be picked. */
-        PUT_DOWN
+        /** Takes the image viewer's frame away, or puts it back (Shift). */
+        FRAME
     }
 
     private record Action(Kind kind, BlockPos at, @Nullable BlockPos picked) {
@@ -98,6 +101,39 @@ public final class DisplayWrench {
         return picked != null && picked.dimension().equals(level.dimension()) ? picked.pos() : null;
     }
 
+    /** The display or image viewer {@code wrench} has selected for resizing in {@code level}; null for none. */
+    @Nullable
+    public static BlockPos selected(ItemStack wrench, Level level) {
+        GlobalPos selected = wrench.get(DisplayFeature.DISPLAY_TARGET.get());
+        return selected != null && selected.dimension().equals(level.dimension()) ? selected.pos() : null;
+    }
+
+    /** Clears any screen selected for resizing on {@code player}'s wrench and tells them; false if none was selected. */
+    public static boolean clearSelected(Player player) {
+        ItemStack wrench = player.getMainHandItem();
+        if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+            return false;
+        }
+        wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+        say(player, message("put_down").withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+
+    /** Drops a screen selection once the wrench leaves the player's hand, the screen goes, or they move far away. */
+    public static void tickSelected(ItemStack wrench, Level level, Entity holder, boolean isSelected) {
+        if (level.isClientSide || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+            return;
+        }
+        if (!isSelected || !(holder instanceof Player player)) {
+            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            return;
+        }
+        BlockPos pos = selected(wrench, level);
+        if (pos == null || ScreenEntity.near(player, pos, KEEP_SELECTED_REACH, ScreenEntity.class) == null) {
+            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+        }
+    }
+
     @Nullable
     private static Action resolve(Player player, BlockPos pos) {
         Level level = player.level();
@@ -108,19 +144,25 @@ public final class DisplayWrench {
         }
         BlockPos anchor = DisplayBlock.anchor(level, pos);
         ScreenEntity screen = ScreenEntity.near(player, anchor, Reach.WRENCH_ALLOWED, ScreenEntity.class);
+        BlockPos selected = selected(wrench, level);
         if (screen instanceof ImageViewerBlock.Entity) {
-            return new Action(Kind.FRAME, anchor, null);
+            if (player.isShiftKeyDown()) {
+                return new Action(Kind.FRAME, anchor, null);
+            }
+            return new Action(anchor.equals(selected) ? Kind.DESELECT : Kind.SELECT, anchor, null);
         }
         BlockPos picked = picked(wrench, level);
         if (screen instanceof DisplayBlock.Entity display) {
             if (player.isShiftKeyDown()) {
-                return display.source().isPresent() ? new Action(Kind.UNLINK, anchor, null) : null;
+                if (display.source().isPresent()) {
+                    return new Action(Kind.UNLINK, anchor, null);
+                }
+                return anchor.equals(selected) ? new Action(Kind.DESELECT, anchor, null) : null;
             }
-            if (picked != null) {
-                return new Action(display.source().filter(picked::equals).isPresent() ? Kind.LINKED : Kind.LINK, anchor, picked);
+            if (picked != null && display.source().filter(picked::equals).isEmpty()) {
+                return new Action(Kind.LINK, anchor, picked);
             }
-            boolean others = wrench.has(LightingFeature.LIGHTING_TARGET.get()) || wrench.has(RadioFeature.RADIO_TARGET.get());
-            return new Action(others ? Kind.PUT_DOWN : Kind.PICK_FIRST, anchor, null);
+            return new Action(anchor.equals(selected) ? Kind.DESELECT : Kind.SELECT, anchor, null);
         }
         boolean near = player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) <= Reach.WRENCH_ALLOWED * Reach.WRENCH_ALLOWED;
         return near && level.getBlockEntity(pos) instanceof VideoSource && LightingLinkItem.selected(player) == null
@@ -147,9 +189,11 @@ public final class DisplayWrench {
                 wrench.remove(LightingFeature.LIGHTING_TARGET.get());
                 wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
                 wrench.remove(RadioFeature.RADIO_TARGET.get());
+                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
                 say(player, message("picked", level.getBlockState(pos).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case LINK -> {
+                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
                 if (!level.isLoaded(action.picked) || !(level.getBlockEntity(action.picked) instanceof VideoSource)) {
                     wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
                     say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
@@ -161,7 +205,18 @@ public final class DisplayWrench {
                     say(player, message("linked").withStyle(ChatFormatting.GREEN));
                 }
             }
-            case LINKED -> say(player, message("already_linked").withStyle(ChatFormatting.GRAY));
+            case SELECT -> {
+                wrench.set(DisplayFeature.DISPLAY_TARGET.get(), GlobalPos.of(level.dimension(), action.at.immutable()));
+                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
+                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
+                wrench.remove(RadioFeature.RADIO_TARGET.get());
+                wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+                say(player, message("picked", level.getBlockState(action.at).getBlock().getName()).withStyle(ChatFormatting.GREEN));
+            }
+            case DESELECT -> {
+                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                say(player, message("put_down").withStyle(ChatFormatting.GRAY));
+            }
             case UNLINK -> {
                 ((DisplayBlock.Entity) level.getBlockEntity(action.at)).link(null);
                 say(player, message("unlinked").withStyle(ChatFormatting.GRAY));
@@ -174,13 +229,6 @@ public final class DisplayWrench {
                 }
                 say(player, Component.translatable(state.getValue(ImageViewerBlock.FRAMED)
                         ? "create_media_systems.image_viewer.framed" : "create_media_systems.image_viewer.frameless"));
-            }
-            case PICK_FIRST -> say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
-            case PUT_DOWN -> {
-                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-                wrench.remove(RadioFeature.RADIO_TARGET.get());
-                say(player, message("put_down").withStyle(ChatFormatting.GRAY));
             }
         }
         return true;
@@ -195,6 +243,9 @@ public final class DisplayWrench {
     }
 
     static void resizeDisplay(ServerPlayer player, ResizeDisplay payload) {
+        if (!payload.display().equals(selected(player.getMainHandItem(), player.level()))) {
+            return;
+        }
         ScreenEntity screen = withWrench(player, payload.display(), ScreenEntity.class);
         if (screen != null) {
             screen.resize(payload.width(), payload.height(), DisplayBlock.Ratio.byId(payload.ratio()));

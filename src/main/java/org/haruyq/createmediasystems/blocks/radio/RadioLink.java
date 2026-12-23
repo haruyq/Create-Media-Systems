@@ -90,6 +90,7 @@ public final class RadioLink {
             wrench.remove(LightingFeature.LIGHTING_TARGET.get());
             wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
             wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
             say(player, message("picked").withStyle(ChatFormatting.GREEN));
             return true;
         }

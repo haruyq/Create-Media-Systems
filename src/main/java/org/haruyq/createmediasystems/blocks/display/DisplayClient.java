@@ -71,11 +71,14 @@ public final class DisplayClient implements ClientFeature {
         scene.overlay().showControls(util.vector().centerOf(display), Pointing.DOWN, 30).rightClick().withItem(wrench);
         say(scene, 110, util.vector().centerOf(display), PonderPalette.GREEN, "Hold a Tuning Wrench, right-click a Blu-ray Player to pick it, then right-click displays to link them; Shift+right-click a display to unlink it. Any number of displays can show one player.");
 
+        scene.overlay().showControls(util.vector().centerOf(display), Pointing.DOWN, 30).rightClick().withItem(wrench);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, display, new AABB(display), 60);
+        scene.idle(35);
         scene.overlay().showControls(util.vector().centerOf(display), Pointing.DOWN, 40).scroll().withItem(wrench);
         scene.idle(10);
         scene.world().modifyBlockEntity(display, DisplayBlock.Entity.class, entity -> entity.resize(3 * DisplayBlock.UNIT,
                 (int) Math.round(3 * DisplayBlock.UNIT / DisplayBlock.Ratio.WIDE.value), DisplayBlock.Ratio.WIDE));
-        say(scene, 110, picture, "Looking at a display with the wrench, scroll makes it a block wider or narrower (a sixteenth with Shift). It grows right and up, and its height follows its ratio.");
+        say(scene, 110, picture, "Right-click a display with the wrench to select it, then scroll to make it a block wider or narrower (a sixteenth with Shift). It grows right and up, and its height follows its ratio. Right-click again to clear the selection.");
 
         scene.overlay().showControls(picture, Pointing.DOWN, 40).scroll().whileCTRL().withItem(wrench);
         say(scene, 110, picture, "Ctrl+scroll steps through the ratios: free, 16:9, 4:3, 21:9, 1:1, and the video's own. Alt+scroll sets the height alone.");
@@ -107,18 +110,21 @@ public final class DisplayClient implements ClientFeature {
         say(scene, 120, util.vector().centerOf(viewer), "Right-click it with a Wrench to type the image's link: a PNG, JPEG, GIF (its first frame) or BMP, from a site the server allows. Each player's game downloads it.");
 
         ItemStack wrench = new ItemStack(LightingFeature.LIGHTING_LINK.get());
+        scene.overlay().showControls(util.vector().centerOf(viewer), Pointing.DOWN, 30).rightClick().withItem(wrench);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, viewer, new AABB(viewer), 60);
+        scene.idle(35);
         scene.overlay().showControls(util.vector().centerOf(viewer), Pointing.DOWN, 40).scroll().withItem(wrench);
         scene.idle(10);
         scene.world().modifyBlockEntity(viewer, ImageViewerBlock.Entity.class, entity -> entity.resize(3 * DisplayBlock.UNIT,
                 (int) Math.round(3 * DisplayBlock.UNIT / DisplayBlock.Ratio.WIDE.value), DisplayBlock.Ratio.WIDE));
-        say(scene, 120, picture, "Size it with a Tuning Wrench, just like a display. The last ratio Ctrl+scroll steps to is the image's own.");
+        say(scene, 120, picture, "Right-click it with a Tuning Wrench to select it and size it just like a display. The last ratio Ctrl+scroll steps to is the image's own.");
 
-        scene.overlay().showControls(util.vector().centerOf(viewer), Pointing.DOWN, 40).rightClick().withItem(wrench);
+        scene.overlay().showControls(util.vector().centerOf(viewer), Pointing.DOWN, 40).rightClick().whileSneaking().withItem(wrench);
         scene.idle(10);
         scene.world().cycleBlockProperty(viewer, ImageViewerBlock.FRAMED);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, viewer,
                 new AABB(1, 1, 2.9, 4, 2 + 11 / 16.0, 3), 120);
-        say(scene, 120, picture, PonderPalette.GREEN, "Right-click it with the wrench to take its frame away: only the picture is left, and the wall shows through where the image is transparent. Right-click again to put the frame back.");
+        say(scene, 120, picture, PonderPalette.GREEN, "Shift+right-click it with the wrench to take its frame away: only the picture is left, and the wall shows through where the image is transparent. Shift+right-click again to put the frame back.");
 
         say(scene, 90, picture, "Through Engineer's Goggles it shows its link and size.");
     }

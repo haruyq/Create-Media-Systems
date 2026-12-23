@@ -122,6 +122,7 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
                 player.getMainHandItem().set(LightingFeature.LIGHTING_SOURCE.get(), link.id());
                 player.getMainHandItem().remove(RadioFeature.RADIO_TARGET.get());
                 player.getMainHandItem().remove(DisplayFeature.DISPLAY_SOURCE.get());
+                player.getMainHandItem().remove(DisplayFeature.DISPLAY_TARGET.get());
                 console.refreshLinks();
                 CmsAdvancements.award(player, CmsEvent.LIGHTING_DESIGNER);
                 say(player, LightingText.message(LightingText.ON, "picked", groupName()));
