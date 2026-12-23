@@ -101,19 +101,36 @@ public final class DiscAttachmentGameTests {
         other.setChunkForced(0,0,true);
         // Entity-ticking readiness also needs the surrounding FULL chunks on a freshly generated world.
         for (int x=-2;x<=2;x++) for (int z=-2;z<=2;z++) other.getChunk(x,z);
-        var target=EntityType.IRON_GOLEM.create(h.getLevel());target.setNoAi(true);target.setNoGravity(true);target.setInvulnerable(true);target.setPos(base(h));h.getLevel().addFreshEntity(target);
-        var d=disc(h,h.makeMockPlayer(GameType.CREATIVE));d.onHitEntity(new EntityHitResult(target,target.position().add(-.76,1,0)));h.getLevel().addFreshEntity(d);
-        var id=d.getUUID();double before=d.elapsedMusicSeconds();
-        var moved=target.changeDimension(new DimensionTransition(other,new Vec3(0,80,0),Vec3.ZERO,0,0,DimensionTransition.PLACE_PORTAL_TICKET));
-        h.assertTrue(moved!=null,"The target really changed dimension");
+        // Land inside chunk (0, 0) so the attached disc's negative-X offset stays in the same forced chunk,
+        // and wait for destination entity ticking & loading before starting the 10-second entity-attachment timer
+        // (GameTestServer ticks at full CPU speed, so async chunk promotion can otherwise outlast 200 ticks).
+        Vec3 destination=new Vec3(8,80,8);
+        BlockPos destBlock=BlockPos.containing(destination);
+        long destChunk=net.minecraft.world.level.ChunkPos.asLong(0,0);
+        final DiscProjectile[] discRef={null};
+        final Entity[] movedRef={null};
+        final double[] beforeRef={0};
         h.succeedWhen(()->{
+            if (discRef[0]==null) {
+                h.assertTrue(other.isPositionEntityTicking(destBlock) && other.areEntitiesLoaded(destChunk),
+                        "Nether destination chunk (0, 0) did not finish loading entities");
+                var target=EntityType.IRON_GOLEM.create(h.getLevel());target.setNoAi(true);target.setNoGravity(true);target.setInvulnerable(true);target.setPos(base(h));h.getLevel().addFreshEntity(target);
+                var d=disc(h,h.makeMockPlayer(GameType.CREATIVE));d.onHitEntity(new EntityHitResult(target,target.position().add(-.76,1,0)));h.getLevel().addFreshEntity(d);
+                beforeRef[0]=d.elapsedMusicSeconds();
+                var moved=target.changeDimension(new DimensionTransition(other,destination,Vec3.ZERO,0,0,DimensionTransition.PLACE_PORTAL_TICKET));
+                h.assertTrue(moved!=null,"The target really changed dimension");
+                discRef[0]=d;
+                movedRef[0]=moved;
+            }
+            var d=discRef[0];
+            var moved=movedRef[0];
             // GameTest structures can be outside entity-ticking chunks; drive the fixture's server tick explicitly.
             if (!d.isRemoved()) d.tick();
-            var found=other.getEntity(id);
+            var found=other.getEntity(d.getUUID());
             h.assertTrue(found instanceof DiscProjectile pinned && pinned.attachmentTargetUUID().orElseThrow().equals(moved.getUUID())
-                    && pinned.elapsedMusicSeconds()>=before && pinned.position().distanceTo(moved.position())<2,
+                    && pinned.elapsedMusicSeconds()>=beforeRef[0] && pinned.position().distanceTo(moved.position())<2,
                     "The same UUID and server clock follow the target through an actual dimension change; oldRemoved="+d.isRemoved()
-                            +", oldPos="+d.position()+", target="+d.attachmentTarget()+", found="+found
+                            +", oldReason="+d.getRemovalReason()+", oldPos="+d.position()+", target="+d.attachmentTarget()+", found="+found
                             +", movedPos="+moved.position()+", movedRemoved="+moved.getRemovalReason()+", movedVisible="+(other.getEntity(moved.getUUID())==moved));
             found.discard();moved.discard();
             if (!destinationWasForced) other.setChunkForced(0,0,false);
