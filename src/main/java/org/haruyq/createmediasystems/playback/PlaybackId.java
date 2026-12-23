@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
  * a native player (NativeAudio), an emitter group (ClientStreams) and a start clock (SyncClock), all by
  * {@link #same}, so the three never disagree.
  *
- * @param source what plays it on the server (a source block); null for none (an announcement, a portable emitter)
+ * @param source what plays it on the server (a source block); null for none (a portable emitter, a moving broadcast)
  * @param load   which load of the source's track (see Streams.Load); 0 if unknown
  * @param disc   a moving disc's own identity (see StreamSpec#movingDisc); null for none
  * @param revision a portable device's transport revision: seeks and track changes start a fresh player

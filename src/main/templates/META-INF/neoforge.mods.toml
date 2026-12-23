@@ -17,9 +17,6 @@ config="${mod_id}.mixins.json"
 config="${mod_id}.audio.mixins.json"
 
 [[mixins]]
-config="${mod_id}.train.mixins.json"
-
-[[mixins]]
 config="${mod_id}.lighting.mixins.json"
 
 [[mixins]]

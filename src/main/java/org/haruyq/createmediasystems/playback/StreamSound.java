@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 public final class StreamSound extends AbstractTickableSoundInstance {
     /**
      * Ticks to fade from silence to full volume and back: a stream fades in as it starts and as its volume rises,
-     * and out before it stops for the listener leaving (getting off a train), so nothing cuts in or off.
+     * and out before it stops for the listener leaving, so nothing cuts in or off.
      */
     private static final int FADE_TICKS = 20;
     /** How often (ticks) a stream the engine had no channel for asks again, after the first tick (see waitingForChannel). */
@@ -43,7 +43,7 @@ public final class StreamSound extends AbstractTickableSoundInstance {
     private final long requestedAt = System.nanoTime();
     /**
      * The server's word to play, which a source's stream waits for once loaded (see NativeAudio#open); null for one
-     * that plays at once (an announcement, a portable emitter).
+     * that plays at once (a portable emitter).
      */
     @Nullable
     private final CompletableFuture<NativeAudio.Go> go;
@@ -207,7 +207,7 @@ public final class StreamSound extends AbstractTickableSoundInstance {
         return spec.video() != null;
     }
 
-    /** Source block position if backed by a block source; null for portable/announcement streams. */
+    /** Source block position if backed by a block source; null for portable/unattached streams. */
     @Nullable
     public BlockPos sourceBlock() {
         return spec.source();

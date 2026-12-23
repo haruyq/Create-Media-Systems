@@ -650,8 +650,8 @@ public final class Streams {
 
     /**
      * {@link #relay} for {@code emitter} of a source that is no block, whose listeners its clients know it by
-     * {@code target}, to {@code audience} (those aboard a train): each that joins it gets {@code play} of what it plays,
-     * with its load (see Load#id); those who left are dropped, and stop it themselves (see StreamPackets.Target).
+     * {@code target}, to {@code audience}: each that joins it gets {@code play} of what it plays, with its load
+     * (see Load#id); those who left are told to stop (see StreamPackets.Target).
      */
     public static void relay(ServerLevel level, Object emitter, StreamPackets.Target target, MediaSource.Keyed source,
                              Collection<ServerPlayer> audience, BiFunction<Source, Long, CustomPacketPayload> play) {

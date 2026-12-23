@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Sound another mod makes on this client, played by CMS like any track: a source given
- * {@link RawAudio#feed its feed's link} (a media block, a train's announcement) sounds through the speakers linked to
+ * {@link RawAudio#feed its feed's link} (a media block, a moving broadcast) sounds through the speakers linked to
  * it, each with its range, direction and volume. Getting the sound to each client (a synth, a voice) is the mod's own.
  */
 @ApiStatus.Experimental
@@ -39,9 +39,9 @@ public final class LiveAudioFeeds {
     @ApiStatus.OverrideOnly
     public interface Opener {
         /**
-         * A feed for one speaker of the source at {@code source} (null for one that is no block, such as a train's);
-         * null to leave that speaker silent. Anyone who can type a link can play a feed, so refuse here what is not
-         * theirs to play. Called off the game thread.
+         * A feed for one speaker of the source at {@code source} (null for one that is no block, such as a moving
+         * broadcast's); null to leave that speaker silent. Anyone who can type a link can play a feed, so refuse here
+         * what is not theirs to play. Called off the game thread.
          */
         @Nullable
         Feed open(@Nullable BlockPos source);

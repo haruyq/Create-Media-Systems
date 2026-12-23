@@ -49,30 +49,25 @@ public final class StreamPackets {
     }
 
     /**
-     * The emitter a client tells the server about: a block's, by its place, or one that is no block, by the channel its
-     * clients play it on (a train's disc reader's; see MediaSource.Keyed). A channel's clients play it as soon as they
-     * have it and stop it themselves (getting off the train), so the server tells them neither.
+     * The emitter a client tells the server about: a block's, by its place, a moving broadcaster's, or a radio
+     * transmitter's.
      */
     public sealed interface Target {
         StreamCodec<ByteBuf, Target> CODEC = ByteBufCodecs.VAR_INT.dispatch(target -> switch (target) {
             case Block ignored -> 0;
-            case Channel ignored -> 1;
-            case Mobile ignored -> 2;
-            case Radio ignored -> 3;
+            case Mobile ignored -> 1;
+            case Radio ignored -> 2;
         }, id -> switch (id) {
             case 0 -> Block.CODEC;
-            case 1 -> Channel.CODEC;
-            case 2 -> Mobile.CODEC;
-            case 3 -> Radio.CODEC;
+            case 1 -> Mobile.CODEC;
+            case 2 -> Radio.CODEC;
             default -> throw new IllegalArgumentException("Unknown stream target " + id);
         });
 
-        /** What tells its listener to play what it has loaded, from {@code seconds} in; null for none. */
-        @Nullable
+        /** What tells its listener to play what it has loaded, from {@code seconds} in. */
         CustomPacketPayload sync(float seconds);
 
-        /** What tells its listener it stopped; null for none. */
-        @Nullable
+        /** What tells its listener it stopped. */
         CustomPacketPayload stop();
 
         /** The emitter at {@code pos} as it plays the source at {@code source}: one linked to a mixer plays several. */
@@ -90,22 +85,6 @@ public final class StreamPackets {
             @Override
             public CustomPacketPayload stop() {
                 return new StopAtBlock(pos, source);
-            }
-        }
-
-        record Channel(String id) implements Target {
-            static final StreamCodec<ByteBuf, Channel> CODEC = ByteBufCodecs.STRING_UTF8.map(Channel::new, Channel::id);
-
-            @Override
-            @Nullable
-            public CustomPacketPayload sync(float seconds) {
-                return null;
-            }
-
-            @Override
-            @Nullable
-            public CustomPacketPayload stop() {
-                return null;
             }
         }
 

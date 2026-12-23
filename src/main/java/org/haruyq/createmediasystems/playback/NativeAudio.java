@@ -25,7 +25,7 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.core.BlockPos;
 
 /**
- * A record/announcement plays on a native player, whose PCM goes through Minecraft's existing sound engine. Every
+ * A stream plays on a native player, whose PCM goes through Minecraft's existing sound engine. Every
  * stream of one playback on this client (a jukebox and its speakers) taps the same player, so a speaker linked
  * mid-way plays the very samples the others do, at the same moment, instead of seeking a player of its own. The
  * streams of a display's playback share a player with video, whose pictures the display shows (see
@@ -366,7 +366,7 @@ public final class NativeAudio {
             }
             long now = System.nanoTime();
             Go told = go == null ? null : go.getNow(null);
-            // Without the server's word (an announcement, or it never came): where the server was when it sent the
+            // Without the server's word (a portable emitter, or it never came): where the server was when it sent the
             // stream, plus the time it took to load here.
             // A moving disc's player opened where its clock was, and plays on from there (see Backend#start).
             long target = shared.disc != null ? shared.disc.millis() * 1_000_000

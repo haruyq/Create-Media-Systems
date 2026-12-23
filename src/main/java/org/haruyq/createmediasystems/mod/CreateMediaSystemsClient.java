@@ -55,7 +55,6 @@ import org.haruyq.createmediasystems.playback.ClientStreams;
 import org.haruyq.createmediasystems.playback.EmitterAudioManager;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.client.PxS1100Client;
 import org.haruyq.createmediasystems.items.power.client.BatteryRenderer;
-import org.haruyq.createmediasystems.blocks.train.TrainClient;
 import org.haruyq.createmediasystems.blocks.video.VideoClient;
 
 import net.createmod.ponder.api.registration.PonderPlugin;
@@ -83,7 +82,7 @@ public final class CreateMediaSystemsClient {
             ClientFeature.withPonder(AmpClient::register, AmpPonder::register),
             new AudioClient(),
             PxS1100Client.INSTANCE, new DisplayClient(),
-            new VideoClient(), new HifiClient(), new TrainClient(), new LightingClient(), P2pClient::register,
+            new VideoClient(), new HifiClient(), new LightingClient(), P2pClient::register,
             ClientFeature.withPonder(DiscClient::register, DrivePonder::register),
             ClientFeature.withPonder(BroadcastClient::register, BroadcastPonder::register), new KeyboardClient(),
             ClientFeature.withPonder(PianoClient::register, PianoPonder::register),
