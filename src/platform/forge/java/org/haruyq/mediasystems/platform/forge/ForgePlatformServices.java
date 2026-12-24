@@ -54,9 +54,9 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 
 /** Forge 1.20.1 implementation of {@link PlatformServices}. */
 public final class ForgePlatformServices implements PlatformServices {
-    private static final ResourceLocation ITEM_ENERGY_CAP_ID = MediaSystems.id("energy");
-    private static volatile IEventBus modBus;
     private static final List<DeferredRegister<?>> REGISTERED = new ArrayList<>();
+    private static final ResourceLocation ITEM_ENERGY_CAP_ID = new ResourceLocation(MediaSystems.MOD_ID, "energy");
+    private static volatile IEventBus modBus;
 
     private final Legacy120Attachments attachments = new Legacy120Attachments();
     private final Legacy120ItemData itemData = new Legacy120ItemData();

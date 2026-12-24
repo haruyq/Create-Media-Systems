@@ -108,6 +108,13 @@ if (isLegacy120) {
             }
         }
 
+        // Rewrite MC 1.21 fog_distance(Position, FogShape) -> MC 1.20.1 fog_distance(ModelViewMat, Position, FogShape).
+        filesMatching('assets/*/shaders/**/*.vsh') {
+            filter { String line ->
+                line.replace('fog_distance(Position, FogShape)', 'fog_distance(ModelViewMat, Position, FogShape)')
+            }
+        }
+
         // Rewrite NeoForge model loader IDs to Forge 1.20.1 equivalents.
         if (loader == 'forge') {
             filesMatching('assets/*/models/**/*.json') {
@@ -148,7 +155,14 @@ if (isLegacy120) {
                     def json = slurper.parse(f, 'UTF-8')
                     boolean changed = false
                     if (json instanceof Map && json.result instanceof Map && json.result.containsKey('id')) {
-                        json.result.item = json.result.remove('id')
+                        if (json.type == 'minecraft:stonecutting') {
+                            def itemId = json.result.id
+                            def count = json.result.count ?: 1
+                            json.result = itemId
+                            json.count = count
+                        } else {
+                            json.result.item = json.result.remove('id')
+                        }
                         changed = true
                     }
                     if (changed) {
@@ -164,6 +178,13 @@ if (isLegacy120) {
                     }
                     if (changed) {
                         f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+                    }
+                } else if (rel.matches('data/[^/]+/tags/entity_types/.*\\.json')) {
+                    def json = slurper.parse(f, 'UTF-8')
+                    if (json instanceof Map && json.values instanceof List) {
+                        if (json.values.removeAll { it == 'minecraft:bogged' }) {
+                            f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+                        }
                     }
                 }
             }
