@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 /** Tick-based critically damped springs. Rendering only interpolates; FPS never changes recoil or ADS time. */
 public final class LauncherGunMotion {
     private float aim,oldAim,aimVelocity,kick,oldKick,kickVelocity;
@@ -12,7 +14,7 @@ public final class LauncherGunMotion {
         kick=(kick+term*dt)*e;kickVelocity=(kickVelocity-term*w*dt)*e;
     }
     public void shot(){kickVelocity=Math.min(90,kickVelocity+52);}
-    public float aim(float partial){return Math.clamp(oldAim+(aim-oldAim)*partial,0,1);}
-    public float kick(float partial){return Math.clamp(oldKick+(kick-oldKick)*partial,0,2);}
+    public float aim(float partial){return MsMath.clamp(oldAim+(aim-oldAim)*partial,0,1);}
+    public float kick(float partial){return MsMath.clamp(oldKick+(kick-oldKick)*partial,0,2);}
     public void reset(){aim=oldAim=aimVelocity=kick=oldKick=kickVelocity=0;}
 }

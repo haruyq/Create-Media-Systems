@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -180,8 +184,8 @@ public final class CableMeshRenderer {
             Vec3 firstAim = bPos;
             Vec3 lastAim = aPos;
             if (!cable.waypoints().isEmpty()) {
-                firstAim = waypointPos(size, finish, cable.waypoints().getFirst());
-                lastAim = waypointPos(size, finish, cable.waypoints().getLast());
+                firstAim = waypointPos(size, finish, cable.waypoints().get(0));
+                lastAim = waypointPos(size, finish, MsLists.last(cable.waypoints()));
             }
 
             PlugExit exitA = drawBoardPlug(pose, out, aPos, aDir, firstAim, isDc, PedalSpec.BOARD_SCALE, light);
@@ -200,7 +204,7 @@ public final class CableMeshRenderer {
                     double handle = Math.min(gap * 0.36, 0.085);
                     Vec3 c0 = exitA.tip.add(exitA.exitDir.scale(handle));
                     Vec3 c1 = exitB.tip.add(exitB.exitDir.scale(handle));
-                    int steps = Math.clamp((int) Math.ceil(gap * 42.0), 6, 18);
+                    int steps = MsMath.clamp((int) Math.ceil(gap * 42.0), 6, 18);
                     List<Vec3> pts = new ArrayList<>(steps + 1);
                     for (int i = 0; i <= steps; i++) {
                         double t = i / (double) steps;
@@ -227,7 +231,7 @@ public final class CableMeshRenderer {
                 control.add(dropA);
                 control.add(dropB);
             } else {
-                Vec3 firstWp = waypointPos(size, finish, cable.waypoints().getFirst());
+                Vec3 firstWp = waypointPos(size, finish, cable.waypoints().get(0));
                 double stubA = Math.min(0.022, exitA.tip.distanceTo(firstWp) * 0.25);
                 if (stubA > 0.005) control.add(exitA.tip.add(exitA.exitDir.scale(stubA)));
 
@@ -235,7 +239,7 @@ public final class CableMeshRenderer {
                     control.add(waypointPos(size, finish, wp));
                 }
 
-                Vec3 lastWp = waypointPos(size, finish, cable.waypoints().getLast());
+                Vec3 lastWp = waypointPos(size, finish, MsLists.last(cable.waypoints()));
                 double stubB = Math.min(0.022, exitB.tip.distanceTo(lastWp) * 0.25);
                 if (stubB > 0.005) control.add(exitB.tip.add(exitB.exitDir.scale(stubB)));
             }
@@ -287,12 +291,12 @@ public final class CableMeshRenderer {
         Vec3 toExit = toPos.add(tDir.scale(stubLen));
         double span = fromExit.distanceTo(toExit);
 
-        double slackRatio = Math.clamp(1.0 - dist / Math.max(1.0, maxLength), 0.0, 1.0);
+        double slackRatio = MsMath.clamp(1.0 - dist / Math.max(1.0, maxLength), 0.0, 1.0);
         double sag = Math.min(0.82, (0.08 + span * 0.10) * Math.pow(slackRatio, 0.75));
         if (span < 0.35) {
             sag *= span / 0.35;
         }
-        int segments = Math.clamp((int) Math.ceil(span * 7.0), 12, 52);
+        int segments = MsMath.clamp((int) Math.ceil(span * 7.0), 12, 52);
 
         double handle = Math.min(0.24, Math.max(0.04, span * 0.28));
         Vec3 c0 = fromExit.add(fDir.scale(handle));
@@ -326,7 +330,7 @@ public final class CableMeshRenderer {
             if (color == CableColor.TWEED) {
                 Vec3 a = clean.get(0);
                 Vec3 b = clean.get(1);
-                int steps = Math.clamp((int) Math.ceil(a.distanceTo(b) * 24.0), 6, 24);
+                int steps = MsMath.clamp((int) Math.ceil(a.distanceTo(b) * 24.0), 6, 24);
                 List<Vec3> subdivided = new ArrayList<>(steps + 1);
                 for (int i = 0; i <= steps; i++) {
                     subdivided.add(a.lerp(b, i / (double) steps));
@@ -338,7 +342,7 @@ public final class CableMeshRenderer {
             return;
         }
         List<Vec3> pts = new ArrayList<>(clean.size() * subSteps + 1);
-        pts.add(clean.getFirst());
+        pts.add(clean.get(0));
         for (int i = 0; i < clean.size() - 1; i++) {
             Vec3 p1 = clean.get(i);
             Vec3 p2 = clean.get(i + 1);
@@ -387,7 +391,7 @@ public final class CableMeshRenderer {
         List<Vec3> out = new ArrayList<>(raw.size());
         double minSq = minDist * minDist;
         for (Vec3 p : raw) {
-            if (out.isEmpty() || out.getLast().distanceToSqr(p) > minSq) {
+            if (out.isEmpty() || MsLists.last(out).distanceToSqr(p) > minSq) {
                 out.add(p);
             }
         }

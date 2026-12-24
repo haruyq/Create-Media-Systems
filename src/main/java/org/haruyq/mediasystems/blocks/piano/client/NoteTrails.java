@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -95,10 +97,10 @@ public final class NoteTrails {
             for (int i = first; i < last; i++) {
                 var span = active.get(i);
                 if (i > first && span.part != active.get(i - 1).part) lane++;
-                float head = Math.clamp((position - span.start) / (float) TRAVEL, 0, 1);
+                float head = MsMath.clamp((position - span.start) / (float) TRAVEL, 0, 1);
                 float tail = span.end == HELD ? 0 : Math.max(0, (position - Math.max(span.end, span.start + MIN_LENGTH)) / (float) TRAVEL);
                 int seed = 31 * (31 * span.note + span.part) + Long.hashCode(span.start);
-                trails.add(new Trail(span.note, span.color, Math.clamp(span.velocity / 127f, .24f, 1), head, tail, lane, lanes, seed));
+                trails.add(new Trail(span.note, span.color, MsMath.clamp(span.velocity / 127f, .24f, 1), head, tail, lane, lanes, seed));
             }
             first = last;
         }

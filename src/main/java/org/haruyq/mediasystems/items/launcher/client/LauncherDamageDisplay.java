@@ -20,7 +20,7 @@ public final class LauncherDamageDisplay {
         boolean continues=latest!=null && latest.target==hit.target && hit.at>=latest.at && hit.at-latest.at<STACK_SECONDS-1e-9;
         total=continues?total+hit.damage():hit.damage();latest=hit;
         floating.removeIf(e->hit.at-e.at>=FLOAT_SECONDS);
-        if(floating.size()>=12)floating.removeFirst();floating.add(hit);
+        if(floating.size()>=12)floating.remove(0);floating.add(hit);
     }
     public Entry latest(){return latest;}
     public float total(){return total;}

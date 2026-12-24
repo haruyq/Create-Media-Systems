@@ -209,18 +209,21 @@ class LightingSettingsTest {
     /** {@code tag} with every number in it {@code bad} ({@code badInt} if a whole number), and its colours too. */
     private static CompoundTag corrupt(CompoundTag tag, float bad, int badInt) {
         for (String key : tag.getAllKeys()) {
-            switch (tag.get(key)) {
-                case FloatTag ignored -> tag.putFloat(key, bad);
-                case IntTag ignored -> tag.putInt(key, badInt);
-                case IntArrayTag ignored -> tag.putIntArray(key, new int[] {badInt, -1, 0xFF123456});
-                case CompoundTag compound -> corrupt(compound, bad, badInt);
-                case ListTag list -> list.forEach(each -> {
+            var value = tag.get(key);
+            if (value instanceof FloatTag) {
+                tag.putFloat(key, bad);
+            } else if (value instanceof IntTag) {
+                tag.putInt(key, badInt);
+            } else if (value instanceof IntArrayTag) {
+                tag.putIntArray(key, new int[] {badInt, -1, 0xFF123456});
+            } else if (value instanceof CompoundTag compound) {
+                corrupt(compound, bad, badInt);
+            } else if (value instanceof ListTag list) {
+                list.forEach(each -> {
                     if (each instanceof CompoundTag compound) {
                         corrupt(compound, bad, badInt);
                     }
                 });
-                default -> {
-                }
             }
         }
         return tag;

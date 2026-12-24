@@ -711,7 +711,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         polygon.add(new LightingGeometry.Vertex(d, colorA, ad));
         polygon = LightingGeometry.clip(LightingGeometry.clip(LightingGeometry.clip(polygon, first), second), third);
         for (int i = 1; i + 1 < polygon.size(); i++) {
-            geometryVertex(out, matrix, polygon.getFirst());
+            geometryVertex(out, matrix, polygon.get(0));
             geometryVertex(out, matrix, polygon.get(i));
             geometryVertex(out, matrix, polygon.get(i + 1));
             geometryVertex(out, matrix, polygon.get(i + 1));

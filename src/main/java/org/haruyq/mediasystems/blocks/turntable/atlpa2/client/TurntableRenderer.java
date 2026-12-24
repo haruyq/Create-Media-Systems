@@ -961,7 +961,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
         }
         List<Integer> colours = new ArrayList<>(counts.keySet());
         colours.sort(Comparator.comparing(counts::get).reversed());
-        int first = colours.isEmpty() ? 0xE8DCC0 : colours.getFirst();
+        int first = colours.isEmpty() ? 0xE8DCC0 : colours.get(0);
         int second = colours.size() > 1 ? colours.get(1) : first >> 1 & 0x7F7F7F;
         return new int[] {first | 0xFF000000, second | 0xFF000000};
     }

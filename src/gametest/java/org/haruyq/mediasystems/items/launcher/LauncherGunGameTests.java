@@ -37,7 +37,7 @@ public final class LauncherGunGameTests {
         h.assertTrue(p.isUsingItem() && LauncherMagazine.count(gun)==24 && !LauncherMagazine.reloading(gun),"RMB only enters ADS without spending energy or swapping batteries");
         h.assertTrue(DiscLauncherItem.fire(p,0,0),"Server accepts the first trigger shot");
         var rounds=h.getLevel().getEntitiesOfClass(DiscProjectile.class,p.getBoundingBox().inflate(2));
-        h.assertTrue(rounds.size()==1,"One projectile is spawned");var d=rounds.getFirst();
+        h.assertTrue(rounds.size()==1,"One projectile is spawned");var d=rounds.get(0);
         h.assertTrue(d.position().distanceTo(p.getEyePosition())<1e-7 && Math.abs(d.getDeltaMovement().x)<1e-7
                 && Math.abs(d.getDeltaMovement().y)<1e-7 && Math.abs(d.getDeltaMovement().z-5.2)<1e-5,
                 "ADS has no random spread, lowered muzzle origin or inherited strafe velocity");

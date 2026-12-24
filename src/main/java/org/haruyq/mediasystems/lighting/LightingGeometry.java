@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +46,7 @@ final class LightingGeometry {
             return polygon;
         }
         List<Vertex> result = new ArrayList<>(polygon.size() + 1);
-        Vertex previous = polygon.getLast();
+        Vertex previous = MsLists.last(polygon);
         double before = plane.distance(previous.point) - CLEARANCE;
         for (Vertex current : polygon) {
             double after = plane.distance(current.point) - CLEARANCE;

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -149,7 +151,7 @@ public final class ControlMidi {
         Control control = Control.ofSlot(slot);
         int deck = slot & 1, velocity = value != 0 ? 0x7F : 0;
         switch (control.kind) {
-            case SWITCH -> out.accept(message(NOTE | FX, FX_CHANNEL[Math.clamp(value, 0, 2)], 0x7F));
+            case SWITCH -> out.accept(message(NOTE | FX, FX_CHANNEL[MsMath.clamp(value, 0, 2)], 0x7F));
             case JOG -> out.accept(message(NOTE | deck, shifted ? Control.JOG_TOUCH_SHIFTED : Control.JOG_TOUCH, velocity));
             case ENCODER -> out.accept(message(NOTE | MIXER, shifted ? Control.BROWSE_PRESS_SHIFTED : Control.BROWSE_PRESS, velocity));
             case PAD -> out.accept(message(NOTE | PADS + deck * 2 + (shifted ? 1 : 0), mode.note() + control.number, velocity));
@@ -207,7 +209,7 @@ public final class ControlMidi {
         int deck = slot & 1;
         // A message carries at most 63 steps either way.
         for (int left = steps; left != 0; ) {
-            int now = Math.clamp(left, -63, 63);
+            int now = MsMath.clamp(left, -63, 63);
             left -= now;
             if (control.kind == Kind.JOG) {
                 out.accept(message(CHANGE | deck, shifted ? control.shifted : control.number, 0x40 + now));

@@ -159,8 +159,8 @@ final class NativeMediaResolver {
             media = manifest(live ? LivePlaylists.serve(content, NativeMedia.httpHeaders(tracks)) : content, ".m3u8");
         } else if (tracks.size() == 1 || tracks.stream().anyMatch(t -> NativeMedia.text(t, "kind", "").equals("muxed"))) {
             if (tracks.isEmpty()) throw new IOException("The source has no playable tracks");
-            media = NativeMedia.origin(tracks.getFirst());
-            if (audioOnly && !live && NativeMedia.text(tracks.getFirst(), "kind", "").equals("audio")) {
+            media = NativeMedia.origin(tracks.get(0));
+            if (audioOnly && !live && NativeMedia.text(tracks.get(0), "kind", "").equals("audio")) {
                 download = NativeMedia.httpHeaders(tracks);
             }
         } else {

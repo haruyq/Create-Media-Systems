@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -28,7 +30,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
 
         public static final Codec<MountLayer> CODEC = StringRepresentable.fromEnum(MountLayer::values);
         public static final StreamCodec<ByteBuf, MountLayer> STREAM_CODEC =
-                ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+                ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
         private final String id;
 
         MountLayer(String id) {
@@ -47,7 +49,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
 
         public static final Codec<CableKind> CODEC = StringRepresentable.fromEnum(CableKind::values);
         public static final StreamCodec<ByteBuf, CableKind> STREAM_CODEC =
-                ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+                ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
         private final String id;
 
         CableKind(String id) {
@@ -111,7 +113,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
             float u = tag.getFloat("U");
             float v = tag.getFloat("V");
             float yaw = tag.getFloat("Yaw");
-            int layerIdx = Math.clamp(tag.getInt("Layer"), 0, MountLayer.values().length - 1);
+            int layerIdx = MsMath.clamp(tag.getInt("Layer"), 0, MountLayer.values().length - 1);
             int riser = tag.contains("Riser") ? tag.getInt("Riser") : -1;
             PedalState state = PedalState.load(tag.getCompound("State"), PedalRegistry.METAL_ZONE_ID);
             return new MountedPedal(unitId, u, v, yaw, MountLayer.values()[layerIdx], riser, state);
@@ -207,7 +209,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
         }
 
         public static BoardCable load(CompoundTag tag) {
-            int kindIdx = Math.clamp(tag.getInt("Kind"), 0, CableKind.values().length - 1);
+            int kindIdx = MsMath.clamp(tag.getInt("Kind"), 0, CableKind.values().length - 1);
             List<Waypoint> wps = new ArrayList<>();
             for (Tag raw : tag.getList("Waypoints", Tag.TAG_COMPOUND)) {
                 wps.add(Waypoint.load((CompoundTag) raw));

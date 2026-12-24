@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Comparator;
@@ -257,7 +259,7 @@ public final class KeyboardAudio {
 
         float gain(Level level, Vec3 ear) {
             Vec3 listener = SableCompat.toBlockSpace(level, pos, ear);
-            return (float) (volume * Math.clamp(1 - listener.distanceTo(origin) / reach, 0, 1)
+            return (float) (volume * MsMath.clamp(1 - listener.distanceTo(origin) / reach, 0, 1)
                     * new Streams.Sound(origin, aim, side, pos).directivity(listener));
         }
     }
@@ -438,7 +440,7 @@ public final class KeyboardAudio {
                 int at = (int) (from + i & SIZE - 1);
                 float sample = side == Streams.Channel.LEFT ? left[at] : side == Streams.Channel.RIGHT ? right[at]
                         : (left[at] + right[at]) * 0.7f;
-                out.putShort((short) Math.round(Math.clamp(sample, -1, 1) * 32767));
+                out.putShort((short) Math.round(MsMath.clamp(sample, -1, 1) * 32767));
             }
             out.flip();
         }
@@ -449,7 +451,7 @@ public final class KeyboardAudio {
          */
         void fit(int period) {
             int queued = period + Math.max(period / 2, Synth.RATE * 6 / 1000);
-            chunk = Math.clamp((queued / QUEUED + Synth.BLOCK - 1) / Synth.BLOCK * Synth.BLOCK, chunk, MAX_CHUNK);
+            chunk = MsMath.clamp((queued / QUEUED + Synth.BLOCK - 1) / Synth.BLOCK * Synth.BLOCK, chunk, MAX_CHUNK);
         }
 
         /** A source ran dry: half as much again is read at a time from now on. Once for all the sources it happened to at once. */

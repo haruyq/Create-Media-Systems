@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -99,7 +101,7 @@ public final class ScreenClient {
         }
         server = pos.immutable();
         what = name(settings.source());
-        Thread.ofPlatform().daemon().name("CMS screen share setup").start(() -> {
+        MsThreads.startDaemon("CMS screen share setup", () -> {
             try {
                 ScreenShare share = ScreenShare.start(me, settings);
                 mc.execute(() -> {
@@ -121,7 +123,7 @@ public final class ScreenClient {
         }
         what = name(settings.source());
         send(server, share.url.toString(), what);
-        Thread.ofPlatform().daemon().name("CMS screen share setup").start(() -> share.change(settings));
+        MsThreads.startDaemon("CMS screen share setup", () -> share.change(settings));
     }
 
     static void stop() {

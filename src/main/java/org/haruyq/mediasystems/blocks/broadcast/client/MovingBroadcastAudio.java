@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.broadcast.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -146,7 +148,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
             if (SableCompat.containing(level, frame.head()) != null) {
                 current = Frame.at(-1, frame.head(), local -> SableCompat.toRenderWorld(level, frame.head(), local));
             } else {
-                double blend = Math.clamp((level.getGameTime() - receivedAt) / (double) Streams.RELAY_TICKS, 0, 1);
+                double blend = MsMath.clamp((level.getGameTime() - receivedAt) / (double) Streams.RELAY_TICKS, 0, 1);
                 Vec3 at = before.origin().lerp(frame.origin(), blend);
                 current = new Frame(frame.contraption(), frame.head(), at, frame.east(), frame.up());
             }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -1470,8 +1472,8 @@ final class SpatialAcousticsTest {
             mixer.renderBlock(outL, outR, block);
             for (int i = 0; i < block; i++) {
                 int idx = (b * block + i) * 4;
-                short sl = (short) Math.round(Math.clamp(outL[i], -1f, 1f) * 32767f);
-                short sr = (short) Math.round(Math.clamp(outR[i], -1f, 1f) * 32767f);
+                short sl = (short) Math.round(MsMath.clamp(outL[i], -1f, 1f) * 32767f);
+                short sr = (short) Math.round(MsMath.clamp(outR[i], -1f, 1f) * 32767f);
                 pcm[idx] = (byte) sl;
                 pcm[idx + 1] = (byte) (sl >> 8);
                 pcm[idx + 2] = (byte) sr;

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -57,7 +59,7 @@ public final class DistortionDsp implements PedalDsp {
             double x = preBite.next(preHp.next(s)) * driveGain;
             // Classic DS-1 hard silicon diode clip (sharp knee, bright odd-order crunch)
             double hard = Math.tanh(x * 1.45);
-            double knee = Math.clamp(hard * 1.18, -0.78, 0.78);
+            double knee = MsMath.clamp(hard * 1.18, -0.78, 0.78);
             driven = aa2.next(aa1.next(0.68 * knee + 0.32 * hard));
         }
         prevInput = in;

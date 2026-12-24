@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +56,7 @@ public final class AmpSpec {
             int min, int max,
             IntFunction<String> readout) {
         public int clamp(int v) {
-            return Math.clamp(v, min, max);
+            return MsMath.clamp(v, min, max);
         }
 
         public float normalized(int v) {
@@ -186,7 +188,7 @@ public final class AmpSpec {
     public int activeChannelIndex(AmpState state) {
         if (channels.isEmpty()) return 0;
         if (channelControlIndex < 0) return 0;
-        return Math.clamp(state.value(channelControlIndex), 0, channels.size() - 1);
+        return MsMath.clamp(state.value(channelControlIndex), 0, channels.size() - 1);
     }
 
     @Nullable

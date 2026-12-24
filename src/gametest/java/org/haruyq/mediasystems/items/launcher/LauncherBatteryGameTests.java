@@ -109,7 +109,7 @@ public final class LauncherBatteryGameTests {
         player.getInventory().setItem(40, ItemStack.EMPTY);
         h.assertTrue(DiscLauncherItem.disc(player) == inPack, "Without one in the off hand, the inventory's first disc is used");
         h.assertTrue(DiscLauncherItem.fire(player, 0, 0), "It fires");
-        var disc = h.getLevel().getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).getFirst();
+        var disc = h.getLevel().getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).get(0);
         h.assertTrue(disc.playbackPositionTicks() == 0
                 && !disc.getItem().get(LauncherFeature.DISC_PLAYBACK.get()).id().equals(playback.id()),
                 "The projection has its own identity and starts from the beginning");

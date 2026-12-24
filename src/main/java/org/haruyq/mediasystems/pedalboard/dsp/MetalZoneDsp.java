@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -64,7 +66,7 @@ public final class MetalZoneDsp implements PedalDsp {
             sample += step;
             double shaped = presence.next(inputCut.next(sample)) * firstGain;
             double overdrive = shaped / (1 + .80 * Math.abs(shaped));
-            double diode = Math.clamp(overdrive * secondGain, -1, 1);
+            double diode = MsMath.clamp(overdrive * secondGain, -1, 1);
             driven = antialiasSecond.next(antialias.next(diode * (1.5 - .5 * diode * diode)));
         }
         previousInput = input;

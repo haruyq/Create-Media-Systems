@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +33,7 @@ import com.sun.jna.Pointer;
  */
 public final class CachedDecoder {
     private static final ThreadPoolExecutor WORKER = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(2), Thread.ofPlatform().daemon().name("CMS cached decoder").factory());
+            new ArrayBlockingQueue<>(2), MsThreads.daemonFactory("CMS cached decoder"));
     /** Pictures offered (see MediaTap#picture): small and few, which is all a tap of their colours needs. */
     private static final int WIDTH = 96;
     private static final int HEIGHT = 54;

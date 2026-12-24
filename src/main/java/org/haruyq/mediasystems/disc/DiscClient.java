@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
@@ -190,7 +192,7 @@ public final class DiscClient {
         clear();
         int request = generation;
         UUID owner = mc.player.getUUID();
-        reading = Thread.ofPlatform().daemon().name("CMS disc reader").start(() -> {
+        reading = MsThreads.startDaemon("CMS disc reader", () -> {
             try {
                 Path disc = Path.of(path).toRealPath();
                 DiscSource opened = DiscReaders.open(ClientFiles.DIR.resolve("ffmpeg"), ClientConfig.DISC_FFMPEG_PATH.get(),

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -48,17 +50,18 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
      */
     public record Track(String language, String codec, int channels) {
         /** Its language's name in {@code locale}; its code if that has no name, and empty for none. */
+        @SuppressWarnings("deprecation")
         public String languageName(Locale locale) {
             if (language.isEmpty() || language.equals("und")) {
                 return "";
             }
-            String name = Locale.of(language).getDisplayLanguage(locale);
+            String name = new Locale(language).getDisplayLanguage(locale);
             if (name.equals(language)) {
                 // Java names a language by its two-letter code, or the three-letter one libraries use ("fre"): not
                 // by the other three-letter one ("fra"), which discs use as well.
                 for (String code : Locale.getISOLanguages()) {
-                    if (Locale.of(code).getISO3Language().equals(language)) {
-                        return Locale.of(code).getDisplayLanguage(locale);
+                    if (new Locale(code).getISO3Language().equals(language)) {
+                        return new Locale(code).getDisplayLanguage(locale);
                     }
                 }
             }
@@ -99,8 +102,8 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
         }
 
         public void choose(int audio, int subtitle) {
-            sound = Math.clamp(audio, 0, Math.max(0, this.audio.size() - 1));
-            this.subtitle = Math.clamp(subtitle, -1, subtitles.size() - 1);
+            sound = MsMath.clamp(audio, 0, Math.max(0, this.audio.size() - 1));
+            this.subtitle = MsMath.clamp(subtitle, -1, subtitles.size() - 1);
         }
     }
 
@@ -529,7 +532,7 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
         } catch (IOException missing) {
             throw new IOException("FFmpeg/FFprobe could not start; set discFfmpegPath and discFfprobePath in cms-client.toml");
         }
-        try (var io = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (var io = org.haruyq.mediasystems.platform.MsThreads.virtualScope()) {
             io.submit(() -> {
                 try (var out = process.getOutputStream()) {
                     out.write(input);

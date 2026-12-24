@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 
 /**
@@ -58,11 +60,11 @@ public final class Panel {
         }
         arpeggio = all[at++] != 0;
         hold = all[at++] != 0;
-        range = Math.clamp(all[at++], 1, 4);
-        order = Math.clamp(all[at++], 0, 3);
-        step = Math.clamp(all[at++], 0, 5);
-        gate = Math.clamp(all[at++], 0, 1);
-        tempo = Math.clamp(all[at++] & 255, MIN_TEMPO, MAX_TEMPO);
+        range = MsMath.clamp(all[at++], 1, 4);
+        order = MsMath.clamp(all[at++], 0, 3);
+        step = MsMath.clamp(all[at++], 0, 5);
+        gate = MsMath.clamp(all[at++], 0, 1);
+        tempo = MsMath.clamp(all[at++] & 255, MIN_TEMPO, MAX_TEMPO);
         int stored = all[at++];
         for (int i = 0; i < SNAPSHOTS; i++) {
             if ((stored >> i & 1) != 0) {
@@ -124,22 +126,22 @@ public final class Panel {
     public void restore(byte[] kept) {
         int at = 0;
         zones = kept[at] & 7;
-        target = Math.clamp(kept[at++] >> 4 & 3, LOWER, UPPER_2);
+        target = MsMath.clamp(kept[at++] >> 4 & 3, LOWER, UPPER_2);
         if (zones == 0) {
             zones = 1 << target;
         }
         split = kept[at++] != 0;
-        splitPoint = Math.clamp(kept[at++], 0, 127);
+        splitPoint = MsMath.clamp(kept[at++], 0, 127);
         for (int zone = 0; zone < 3; zone++) {
             channel[zone] = kept[at++] & 15;
         }
         for (int zone = 0; zone < 3; zone++) {
             program[zone] = kept[at++] & 127;
         }
-        octave = Math.clamp(kept[at++], MIN_OCTAVE, MAX_OCTAVE);
-        transpose = Math.clamp(kept[at++], MIN_TRANSPOSE, MAX_TRANSPOSE);
-        curve = Math.clamp(kept[at++], 0, CURVES - 1);
-        padMode = Math.clamp(kept[at++], PROGRAMS, NOTES);
+        octave = MsMath.clamp(kept[at++], MIN_OCTAVE, MAX_OCTAVE);
+        transpose = MsMath.clamp(kept[at++], MIN_TRANSPOSE, MAX_TRANSPOSE);
+        curve = MsMath.clamp(kept[at++], 0, CURVES - 1);
+        padMode = MsMath.clamp(kept[at++], PROGRAMS, NOTES);
         for (int mode = 0; mode < 3; mode++) {
             bank[mode] = kept[at++] & BANKS - 1;
         }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -270,7 +272,7 @@ public final class InstrumentAnimation {
         return t * t * (3 - 2 * t);
     }
 
-    static float clamp(float value) { return Float.isFinite(value) ? Math.clamp(value, 0, 1) : 0; }
+    static float clamp(float value) { return Float.isFinite(value) ? MsMath.clamp(value, 0, 1) : 0; }
 
     private static final class Channel {
         float from, target;

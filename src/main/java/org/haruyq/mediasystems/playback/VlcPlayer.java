@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import static org.haruyq.mediasystems.playback.Vlc.LIB;
 
 import java.io.IOException;
@@ -29,7 +31,7 @@ import net.minecraft.client.sounds.AudioStream;
  */
 public final class VlcPlayer implements NativeAudio.Backend {
     private static final ExecutorService RELEASER = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().daemon().name("CMS VLC release").factory());
+            MsThreads.daemonFactory("CMS VLC release"));
 
     private final ReentrantLock lock = new ReentrantLock();
     /** Its taps (see MediaTaps), on VLC's clock: offered its audio as heard and its pictures as shown. */

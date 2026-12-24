@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -99,7 +101,7 @@ public final class AudioSourceNode {
 
     /** Creates an in-memory shared waveform clip node. */
     public static AudioSourceNode clip(float[] interleavedPcm, int channels, boolean looping) {
-        return new AudioSourceNode(Mode.CLIP, null, interleavedPcm.clone(), Math.clamp(channels, 1, 2), looping);
+        return new AudioSourceNode(Mode.CLIP, null, interleavedPcm.clone(), MsMath.clamp(channels, 1, 2), looping);
     }
 
     public boolean hasVideo() {
@@ -275,7 +277,7 @@ public final class AudioSourceNode {
                         pullScratch = new float[frames * 2];
                     }
                     try {
-                        filled = Math.clamp(callback.read(pullScratch, frames), 0, frames);
+                        filled = MsMath.clamp(callback.read(pullScratch, frames), 0, frames);
                     } catch (RuntimeException e) {
                         callbackFailed = true;
                         LogUtils.getLogger().warn("SpatialAudio PcmProvider threw; muting source", e);
@@ -353,7 +355,7 @@ public final class AudioSourceNode {
      * delayed by {@code delaySamples} (fractional linear interpolation for smooth Doppler / propagation delay).
      */
     float readDelayed(Speakers.Channel channel, int sampleOffset, float delaySamples) {
-        float d = Math.clamp(delaySamples, 0f, MAX_DELAY_SAMPLES);
+        float d = MsMath.clamp(delaySamples, 0f, MAX_DELAY_SAMPLES);
         int dInt = (int) d;
         float frac = d - dInt;
         int pos0 = (blockStart + sampleOffset - dInt) & RING_MASK;

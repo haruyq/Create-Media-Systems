@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -18,7 +20,7 @@ public record DiscAttachmentFrame(Vec3 origin,float yaw,float pitch,double width
     }
     /** Dragon hitboxes have their own animated positions and cannot use the parent's torso frame. */
     public static DiscAttachmentFrame atDragonPart(EnderDragon dragon,int index,float partial) {
-        var parts=dragon.getSubEntities();index=Math.clamp(index,0,parts.length-1);var part=parts[index];
+        var parts=dragon.getSubEntities();index=MsMath.clamp(index,0,parts.length-1);var part=parts[index];
         Vec3 origin=interpolated(part,partial);
         float yaw=Mth.rotLerp(partial,dragon.yRotO,dragon.getYRot()),pitch=0;
         if(index==0 || index==1 || index>=3 && index<=5) {

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.items.launcher.LauncherFeature;
 import org.haruyq.mediasystems.items.launcher.*;
@@ -49,9 +51,9 @@ public final class LauncherHud {
         int status=reload?AMBER:!r.hasDisc()||r.shots()==0||low?RED:accent;
         float partial=delta.getGameTimeDeltaPartialTick(true),aim=LauncherClient.aim(partial);
         float age=reload?LauncherTimeline.reloadAge(gun,mc.level,partial):0;
-        float progress=Math.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
+        float progress=MsMath.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
         refreshReserves(mc);
-        float pixels=Math.clamp(mc.getWindow().getHeight()/760f,.72f,2.5f),unit=pixels/(float)mc.getWindow().getGuiScale();
+        float pixels=MsMath.clamp(mc.getWindow().getHeight()/760f,.72f,2.5f),unit=pixels/(float)mc.getWindow().getGuiScale();
         float freeSide=mc.getWindow().getWidth()/2f-92*(float)mc.getWindow().getGuiScale();
         float bottom=freeSide>(WIDTH+12)*pixels?15:(float)mc.getWindow().getGuiScale()*24/pixels+9;
         g.pose().pushPose();g.pose().translate(g.guiWidth()-(WIDTH+12)*unit,g.guiHeight()-(HEIGHT+bottom)*unit,0);g.pose().scale(unit,unit,1);
@@ -198,7 +200,7 @@ public final class LauncherHud {
             for(var e:display.floating(now)) {
                 double age=now-e.at();var at=project(mc,g,e.x(),e.y()+.15+age*.7,e.z(),partial);
                 if(at==null)continue;
-                int alpha=(int)Math.clamp((LauncherDamageDisplay.FLOAT_SECONDS-age)*650,0,255);
+                int alpha=(int)MsMath.clamp((LauncherDamageDisplay.FLOAT_SECONDS-age)*650,0,255);
                 String number=Integer.toString(Math.round(e.damage()));
                 g.pose().pushPose();g.pose().translate(at[0],at[1],0);g.pose().scale(unit,unit,1);
                 outlined(g,number,12+(index%3)*10,(float)-age*12,1.2f,damageColor(e,alpha));g.pose().popPose();index++;

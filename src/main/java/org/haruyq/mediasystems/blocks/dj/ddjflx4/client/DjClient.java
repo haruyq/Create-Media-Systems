@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import static org.haruyq.mediasystems.client.PonderScenes.notes;
@@ -397,7 +401,7 @@ public final class DjClient implements ClientFeature {
                 return;
             }
             if (control.kind.continuous()) {
-                ControlMidi.move(slot, Math.clamp(value, 0, Control.FULL), shifted, fx, this::send);
+                ControlMidi.move(slot, MsMath.clamp(value, 0, Control.FULL), shifted, fx, this::send);
             } else {
                 ControlMidi.press(slot, value, shifted, state.padMode[deck], fx, this::send);
             }
@@ -454,7 +458,7 @@ public final class DjClient implements ClientFeature {
                 if (!looking && ticks >= lookAt && Util.getPlatform() == Util.OS.WINDOWS) {
                     looking = true;
                     Path offsets = ClientFiles.DIR.resolve("rekordbox-offsets.properties");
-                    Thread.ofPlatform().daemon().name("CMS rekordbox").start(() -> {
+                    MsThreads.startDaemon("CMS rekordbox", () -> {
                         Rekordbox found = null;
                         try {
                             found = Rekordbox.attach(offsets);
@@ -517,7 +521,7 @@ public final class DjClient implements ClientFeature {
 
         /** Reads {@code deck}'s track from rekordbox's analysis of it, off the game thread, and sends it. */
         private void load(int deck, Rekordbox.Deck read) {
-            Thread.ofPlatform().daemon().name("CMS DJ track").start(() -> {
+            MsThreads.startDaemon("CMS DJ track", () -> {
                 Anlz.Track analysis;
                 try {
                     analysis = Anlz.read(Path.of(read.anlz()));
@@ -570,7 +574,7 @@ public final class DjClient implements ClientFeature {
             }
             int pid = rekordbox == null ? 0 : rekordbox.pid();
             List<String> source = device.isEmpty() ? List.of("include", Integer.toString(pid)) : List.of("device", device);
-            Thread.ofPlatform().daemon().name("CMS DJ sound").start(() -> {
+            MsThreads.startDaemon("CMS DJ sound", () -> {
                 try {
                     SoundShare started = SoundShare.start(me, source);
                     Minecraft.getInstance().execute(() -> {

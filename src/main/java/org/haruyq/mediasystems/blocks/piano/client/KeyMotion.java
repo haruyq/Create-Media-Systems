@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 
 /** Keeps key travel visible when a press and release arrive between two rendered frames. */
@@ -42,8 +44,8 @@ public final class KeyMotion {
         long attack = pressedAt[index];
         if (attack == UNSET) return 0;
         long release = releasedAt[index];
-        if (release != UNSET && now >= release) return Math.clamp(1 - (now - release) / (float) RELEASE, 0, 1);
-        return Math.clamp((now - attack) / (float) PRESS, 0, 1);
+        if (release != UNSET && now >= release) return MsMath.clamp(1 - (now - release) / (float) RELEASE, 0, 1);
+        return MsMath.clamp((now - attack) / (float) PRESS, 0, 1);
     }
 
     public synchronized boolean moving(long now) {

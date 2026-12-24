@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -81,7 +83,7 @@ class GuitarInputTest {
         for (int block=0; block<21; block++) {
             var pcm = new short[GuitarFrame.SAMPLES];
             for (int i=0; i<pcm.length; i++) {
-                double semitones = Math.clamp((block+i/(double)pcm.length-6)/7,0,1);
+                double semitones = MsMath.clamp((block+i/(double)pcm.length-6)/7,0,1);
                 phase += Math.TAU*440*Math.pow(2,(67+semitones-69)/12)/48000;
                 pcm[i]=(short)(11000*(Math.sin(phase)+.19*Math.sin(phase*2)));
             }

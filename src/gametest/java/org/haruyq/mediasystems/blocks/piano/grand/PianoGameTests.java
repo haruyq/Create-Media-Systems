@@ -144,7 +144,7 @@ public class PianoGameTests {
         }
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(4),
                 entity -> entity.getItem().is(item));
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Expected exactly one piano drop");
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Expected exactly one piano drop");
         helper.assertTrue(level.getRecipeManager().byKey(MediaSystems.id("grand_piano"))
                 .filter(recipe -> recipe.value().getResultItem(level.registryAccess()).is(item)).isPresent(),
                 "The shaped recipe is missing");

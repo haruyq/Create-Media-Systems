@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.power;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
@@ -13,12 +15,12 @@ public interface ChargeableItem {
 
     static int energy(ItemStack stack) {
         return stack.getItem() instanceof ChargeableItem item
-                ? Math.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), item.capacity()), 0, item.capacity()) : 0;
+                ? MsMath.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), item.capacity()), 0, item.capacity()) : 0;
     }
 
     static void setEnergy(ItemStack stack, int energy) {
         if (stack.getItem() instanceof ChargeableItem item) {
-            stack.set(PowerFeature.ENERGY.get(), Math.clamp(energy, 0, item.capacity()));
+            stack.set(PowerFeature.ENERGY.get(), MsMath.clamp(energy, 0, item.capacity()));
         }
     }
 

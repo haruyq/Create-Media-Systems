@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,7 +75,7 @@ public final class PedalClientState {
     public static void reportTunerPitch(List<JackAddress> tuners, int midiNote, float cents) {
         if (tuners.isEmpty() || midiNote <= 0) return;
         long now = System.nanoTime();
-        TunerReading reading = new TunerReading(midiNote, Math.clamp(cents, -50f, 50f), now);
+        TunerReading reading = new TunerReading(midiNote, MsMath.clamp(cents, -50f, 50f), now);
         for (JackAddress addr : tuners) {
             TUNERS.put(tunerKey(addr.pos().asLong(), addr.unitId()), reading);
         }

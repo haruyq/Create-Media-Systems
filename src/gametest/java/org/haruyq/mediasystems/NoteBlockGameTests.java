@@ -49,7 +49,7 @@ public class NoteBlockGameTests {
                     BlockState state = helper.getBlockState(pos).setValue(NoteBlock.NOTE, note);
                     helper.assertTrue(state.triggerEvent(helper.getLevel(), absolute, 0, 0), "Note event was rejected");
                     helper.assertTrue(sounds.size() == 1, "Expected one note sound");
-                    PlayLevelSoundEvent.AtPosition sound = sounds.getFirst();
+                    PlayLevelSoundEvent.AtPosition sound = sounds.get(0);
                     helper.assertTrue(sound.getSound().value().getLocation().equals(
                             MediaSystems.id("block.note_block." + names[i])), "Wrong copper instrument");
                     helper.assertTrue(sound.getOriginalPitch() == NoteBlock.getPitchFromNote(note), "Note pitch changed");
@@ -104,7 +104,7 @@ public class NoteBlockGameTests {
                                     ResourceLocation expected) {
         sounds.clear();
         helper.getBlockState(pos).triggerEvent(helper.getLevel(), helper.absolutePos(pos), 0, 0);
-        helper.assertTrue(sounds.size() == 1 && sounds.getFirst().getSound().value().getLocation().equals(expected),
+        helper.assertTrue(sounds.size() == 1 && sounds.get(0).getSound().value().getLocation().equals(expected),
                 "Expected " + expected);
     }
 }

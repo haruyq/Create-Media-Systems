@@ -204,8 +204,8 @@ class WorldMigrationTest {
         boardTag.put("Pedals", list);
         PedalboardContents contents = PedalboardContents.load(boardTag);
         assertEquals(1, contents.pedals().size());
-        assertEquals(PedalRegistry.METAL_ZONE_ID, contents.pedals().getFirst().state().pedalId());
-        assertEquals(91, contents.pedals().getFirst().state().value(5));
+        assertEquals(PedalRegistry.METAL_ZONE_ID, contents.pedals().get(0).state().pedalId());
+        assertEquals(91, contents.pedals().get(0).state().value(5));
 
         // AmpState NBT & Codec from legacy create_media_systems:marshall_jcm800
         CompoundTag ampTag = new CompoundTag();

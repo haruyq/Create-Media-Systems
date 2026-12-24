@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.broadcast;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -12,7 +14,7 @@ public final class BroadcastOcclusion {
 
     public static boolean obstructed(Entity listener, Vec3 ear, Vec3 mouth) {
         Vec3 direction = mouth.subtract(ear);
-        Vec3 end = ear.add(direction.normalize().scale(Math.clamp(direction.length() - .9, 0, 96)));
+        Vec3 end = ear.add(direction.normalize().scale(MsMath.clamp(direction.length() - .9, 0, 96)));
         BlockState hit = firstObstacle(listener, ear, end);
         if (hit == null) return false;
         if (!(hit.getBlock() instanceof BroadcastMastBlock || hit.getBlock() instanceof BroadcastBaseBlock)) return true;

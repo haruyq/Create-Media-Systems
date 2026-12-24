@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.net.URI;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -571,7 +573,7 @@ public final class ClientStreams {
 
             @Override
             public void resolve(String url) {
-                Thread.ofVirtual().name("CMS title lookup").start(() -> {
+                org.haruyq.mediasystems.platform.MsThreads.startVirtual("CMS title lookup", () -> {
                     try {
                         TITLE_LOOKUPS.acquire();
                         try {
@@ -604,7 +606,7 @@ public final class ClientStreams {
         });
         modBus.addListener((FMLClientSetupEvent event) -> {
             // Loading Vlc downloads it the first time, so its class is first touched on a thread of its own.
-            Thread.ofPlatform().daemon().name("CMS VLC loader").start(Vlc::preload);
+            MsThreads.startDaemon("CMS VLC loader", Vlc::preload);
             Tools.preload();
             if (ClientConfig.YOUTUBE_COOKIES.get()) {
                 CookieReceiver.start();

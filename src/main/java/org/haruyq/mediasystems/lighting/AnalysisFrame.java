@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.Rgb;
 import org.haruyq.mediasystems.api.lighting.AudioLevels;
 
@@ -38,7 +40,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
 
     /** How fast the lights' motion runs: with the level, and pushed on by each beat. */
     public double motionSpeed() {
-        return Math.clamp(0.35 + level * 0.65 + pulse * 0.9, 0.2, 2);
+        return MsMath.clamp(0.35 + level * 0.65 + pulse * 0.9, 0.2, 2);
     }
 
     public AnalysisFrame phase(double phase) {
@@ -62,7 +64,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
     }
 
     public AnalysisFrame blend(AnalysisFrame next, long time) {
-        float amount = Math.clamp((float) (time - millis) / Math.max(1, next.millis - millis), 0, 1);
+        float amount = MsMath.clamp((float) (time - millis) / Math.max(1, next.millis - millis), 0, 1);
         return new AnalysisFrame(time, mix(level, next.level, amount), mix(bass, next.bass, amount),
                 mix(mid, next.mid, amount), mix(high, next.high, amount), pulseAt(time),
                 mix(bpm, next.bpm, amount), Rgb.mix(left, next.left, amount), Rgb.mix(right, next.right, amount),

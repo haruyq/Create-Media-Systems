@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
@@ -45,7 +47,7 @@ class DiscToolsTest {
         });
         server.start();
         AtomicReference<Throwable> failure = new AtomicReference<>();
-        Thread loading = Thread.ofPlatform().daemon().start(() -> {
+        Thread loading = MsThreads.startDaemon(() -> {
             try {
                 DiscTools.install(directory, URI.create("http://127.0.0.1:" + server.getAddress().getPort()), "0".repeat(64), () -> {});
             } catch (Throwable error) {

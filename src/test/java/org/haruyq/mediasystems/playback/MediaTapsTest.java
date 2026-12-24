@@ -63,7 +63,7 @@ class MediaTapsTest {
         MediaTaps.open(source, relay);
         try {
             assertEquals(1, MediaTaps.relays(source).size());
-            assertEquals("track", MediaTaps.relays(source).getFirst().track());
+            assertEquals("track", MediaTaps.relays(source).get(0).track());
         } finally {
             MediaTaps.close(source, relay);
         }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
@@ -48,7 +50,7 @@ final class InstrumentPlayerArms {
         float distance = direction.length();
         if (distance < .0001f) direction.set(0,1,0);
         else direction.div(distance);
-        distance = Math.clamp(distance, .07f, upper + forearm - .0002f);
+        distance = MsMath.clamp(distance, .07f, upper + forearm - .0002f);
         var bend = new Vector3f(hint).fma(-hint.dot(direction), direction);
         if (bend.lengthSquared() <= .000001f) bend = direction.cross(0,0,1,new Vector3f());
         if (bend.lengthSquared() <= .000001f) bend.set(0,1,0);

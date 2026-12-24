@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.function.IntUnaryOperator;
 
 import org.haruyq.mediasystems.Rgb;
@@ -74,7 +76,7 @@ final class LightingAnalyzer implements MediaTap {
         return new AnalysisFrame(millis, sound == null ? 0 : sound.level, sound == null ? 0 : sound.bass,
                 sound == null ? 0 : sound.mid, sound == null ? 0 : sound.high, sound == null ? 0 : sound.pulse,
                 sound == null ? AnalysisFrame.DEFAULT_BPM
-                        : Math.clamp(sound.bpm, AnalysisFrame.MIN_BPM, AnalysisFrame.MAX_BPM),
+                        : MsMath.clamp(sound.bpm, AnalysisFrame.MIN_BPM, AnalysisFrame.MAX_BPM),
                 colors == null ? 0 : colors.left, colors == null ? 0 : colors.right, sound != null, colors != null);
     }
 

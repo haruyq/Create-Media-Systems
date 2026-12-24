@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -96,7 +98,7 @@ public final class P2pClient {
         NeoForge.EVENT_BUS.addListener(P2pClient::registerCommands);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> logout());
         // Fetches native WebRTC at startup, so a first session needn't wait for it; a session tries again if this fails.
-        modBus.addListener((FMLClientSetupEvent event) -> Thread.ofPlatform().daemon().name("CMS WebRTC loader").start(() -> {
+        modBus.addListener((FMLClientSetupEvent event) -> MsThreads.startDaemon("CMS WebRTC loader", () -> {
             try {
                 Transport.loadNatives(ClientFiles.DIR.resolve("webrtc"));
             } catch (IOException | LinkageError e) {
@@ -317,7 +319,7 @@ public final class P2pClient {
             }
         });
         CompletableFuture.supplyAsync(() -> open.open(assigned, listener, signalSink),
-                task -> Thread.ofPlatform().daemon().name("CMS P2P open").start(task))
+                task -> MsThreads.startDaemon("CMS P2P open", task))
                 .whenComplete((opened, error) -> game.execute(() -> {
             if (seat.session != request || seat.sessionId != assigned.sessionId()) {
                 // Left, logged out or replaced while it opened.

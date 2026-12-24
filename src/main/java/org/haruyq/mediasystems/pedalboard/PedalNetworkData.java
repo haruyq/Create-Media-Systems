@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -406,7 +408,7 @@ public final class PedalNetworkData extends SavedData {
         if (ch >= 0 && level.getBlockEntity(target.pos()) instanceof LineMixerBlock.Entity mixer && ch < mixer.channels()) {
             var row = mixer.row();
             if (row.isEmpty()) return List.of();
-            float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(row.getLast().fader(LineMixerBlock.MASTER));
+            float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(MsLists.last(row).fader(LineMixerBlock.MASTER));
             if (gain <= 0f) return List.of();
             var mixerPositions = new java.util.HashSet<BlockPos>();
             for (var unit : row) mixerPositions.add(unit.getBlockPos());

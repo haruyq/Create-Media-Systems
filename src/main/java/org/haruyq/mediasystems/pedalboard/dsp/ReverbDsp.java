@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
@@ -55,7 +57,7 @@ public final class ReverbDsp implements PedalDsp {
     }
 
     public static int modeIndex(int knob) {
-        return Math.clamp(knob * 6 / 101, 0, 5);
+        return MsMath.clamp(knob * 6 / 101, 0, 5);
     }
 
     public static String modeName(int knob) {

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -62,7 +64,7 @@ final class WearableScreen extends KeysScreen {
         this.hand = hand;
         base = kind == Kind.STRATOCASTER ? 40 : keytar() ? 48 : 60;
         lowest = kind.model == null ? base - (keytar() ? 24 : 12) : base + 12 * Math.floorDiv(kind.first - base, 12);
-        highest = kind.model == null ? base + (keytar() ? 24 : 12) : base + 12 * Math.max(0, Math.ceilDiv(kind.last() - base - 28, 12));
+        highest = kind.model == null ? base + (keytar() ? 24 : 12) : base + 12 * Math.max(0, MsMath.ceilDiv(kind.last() - base - 28, 12));
         if (kind == Kind.STRATOCASTER || kind == Kind.TRUMPET) {
             lamp = 0xFFFFCE78;
             lit = new int[] {0xFFFFE2AA, 0xFFE3AA58};
@@ -98,7 +100,7 @@ final class WearableScreen extends KeysScreen {
         devices = GuitarInput.devices();
         device = devices.isEmpty() ? -1 : 0;
         for (int i = 0; i < devices.size(); i++) if (devices.get(i).name().equals(preferredLine)) { device = i; break; }
-        channel = device < 0 ? 0 : Math.clamp(preferredChannel, 0, devices.get(device).channels()-1);
+        channel = device < 0 ? 0 : MsMath.clamp(preferredChannel, 0, devices.get(device).channels()-1);
     }
 
     private void drainGuitar() {

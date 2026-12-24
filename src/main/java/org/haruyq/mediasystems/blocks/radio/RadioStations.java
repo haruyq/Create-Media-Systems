@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,7 +54,7 @@ public final class RadioStations extends SavedData {
     public record Station(int frequency, BlockPos antenna, int reach, @Nullable BlockPos source) {
         /** How strong a receiver at {@code listener} gets it: 1 near, fading over the edge of its reach, 0 beyond. */
         public float signal(Vec3 antennaAt, Vec3 listener) {
-            return (float) Math.clamp((reach - antennaAt.distanceTo(listener)) / (reach * EDGE), 0, 1);
+            return (float) MsMath.clamp((reach - antennaAt.distanceTo(listener)) / (reach * EDGE), 0, 1);
         }
     }
 

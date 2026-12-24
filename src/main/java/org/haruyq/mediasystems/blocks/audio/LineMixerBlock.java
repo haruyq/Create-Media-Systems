@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -350,7 +352,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                     BlockPos source = mixer.input(channel);
                     if (source != null && fed.add(source)) {
                         feeds.add(new Feed(source, LineMixerBlock.gain(mixer.faders[channel])
-                                * LineMixerBlock.gain(row.getLast().faders[MASTER])));
+                                * LineMixerBlock.gain(MsLists.last(row).faders[MASTER])));
                     }
                 }
             }

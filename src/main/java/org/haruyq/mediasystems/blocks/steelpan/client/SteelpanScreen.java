@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.steelpan.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -164,7 +166,7 @@ final class SteelpanScreen extends InstrumentScreen {
         if (button == 0 && at >= 0) {
             var note = SteelpanLayout.note(at);
             double offset = ((y - centerY) / scale - note.center()[2]) / note.axes()[1];
-            play(at, 81 + (int) Math.round(42 * Math.clamp(offset, -1, 1)));
+            play(at, 81 + (int) Math.round(42 * MsMath.clamp(offset, -1, 1)));
             return true;
         }
         return super.mouseClicked(x, y, button);

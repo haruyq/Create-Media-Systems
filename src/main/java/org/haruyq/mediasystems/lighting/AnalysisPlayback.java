@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -184,13 +188,13 @@ public final class AnalysisPlayback {
         }
         boolean accepted = playback.timeline(batch.track()).add(batch.frames(), batch.prepared());
         if (accepted && !batch.prepared() && !batch.frames().isEmpty()) {
-            long lag = playback.samplePosition() - batch.frames().getLast().millis();
+            long lag = playback.samplePosition() - MsLists.last(batch.frames()).millis();
             playback.lagMillis = lag >= 0 && lag <= AnalysisDelay.MAX_MILLIS ? (int) lag : -1;
             playback.lagAt = System.nanoTime();
         }
         if (accepted && batch.prepared() && !batch.frames().isEmpty()) {
             PacketDistributor.sendToServer(new AnalysisPackets.Received(batch.source(), batch.session(), batch.track(),
-                    batch.frames().getLast().millis()));
+                    MsLists.last(batch.frames()).millis()));
         }
     }
 
@@ -371,7 +375,7 @@ public final class AnalysisPlayback {
         double phase = audio == null ? Double.NaN : audio.phaseAt(audioAt);
         // How fast the phase runs till the next tick: as the timeline has it a tick on.
         double ahead = Double.isFinite(phase) ? audio.phaseAt(audioAt + PHASE_STEP_MILLIS) : Double.NaN;
-        double speed = Double.isFinite(ahead) ? Math.clamp((ahead - phase) * 1000 / PHASE_STEP_MILLIS, 0, 2) : 1;
+        double speed = Double.isFinite(ahead) ? MsMath.clamp((ahead - phase) * 1000 / PHASE_STEP_MILLIS, 0, 2) : 1;
         if (!Double.isFinite(phase) && audio != null) {
             phase = audioAt / 1000.0;
         }

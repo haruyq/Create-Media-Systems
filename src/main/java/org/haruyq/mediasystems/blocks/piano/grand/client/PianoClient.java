@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.grand.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -230,7 +232,7 @@ public final class PianoClient implements PianoPackets.Client {
                 var frame = frame(mc, takes.values().iterator().next());
                 double distance = frame.origin().distanceTo(ear);
                 double range = PianoBlockEntity.AUDIBLE_RANGE;
-                float distGain = (float) (Math.clamp((range - distance) / 10, 0, 1)
+                float distGain = (float) (MsMath.clamp((range - distance) / 10, 0, 1)
                         / (1 + distance * distance / 196));
                 var dryPos = new PianoAudio.Position(1f, 0f, frame.lidOpen());
                 for (var instrument : takes.values()) {
@@ -275,7 +277,7 @@ public final class PianoClient implements PianoPackets.Client {
             Vec3 offset = frame.origin().subtract(ear);
             double distance = offset.length();
             double range = PianoBlockEntity.AUDIBLE_RANGE;
-            float gain = (float) (volume * Math.clamp((range - distance) / 10, 0, 1)
+            float gain = (float) (volume * MsMath.clamp((range - distance) / 10, 0, 1)
                     / (1 + distance * distance / 196));
             float pan = (float) (right.dot(offset.normalize()) * Math.min(.92, distance / 3));
             var position = new PianoAudio.Position(gain, pan, frame.lidOpen());

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client.mesh;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -30,8 +32,8 @@ public final class CellLight {
 
     /** A surface colour channel {@code base} under a light channel {@code lightChannel} at {@code amount} 0..1. */
     public static int channel(int base, int lightChannel, float amount) {
-        float blend = Math.clamp(amount * .9f, 0f, .95f);
-        return Math.clamp(Math.round(base * (1 - blend * (1 - lightChannel / 255f))), 0, 255);
+        float blend = MsMath.clamp(amount * .9f, 0f, .95f);
+        return MsMath.clamp(Math.round(base * (1 - blend * (1 - lightChannel / 255f))), 0, 255);
     }
 
     private final class Lit implements VertexConsumer {

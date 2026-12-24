@@ -57,7 +57,7 @@ class DiscStreamTest {
         data.putInt(64, 600 * 45000).putInt(68, 632 * 45000);
         BlurayPlaylist playlist = BlurayPlaylist.parse(bytes, 0);
         assertEquals(32, playlist.duration());
-        assertEquals("00000", playlist.clips().getFirst().id());
+        assertEquals("00000", playlist.clips().get(0).id());
         data.putInt(68, 599 * 45000);
         assertThrows(IOException.class, () -> BlurayPlaylist.parse(bytes, 0));
         data.putInt(68, 632 * 45000);
@@ -240,7 +240,7 @@ class DiscStreamTest {
         assertTrue(lines.get(2).text().contains("Disc transfer timed out"), "why the last request failed: " + lines.get(2));
         var brief = new DiscStream.Stats(false, 38, now - s / 10, 37, 4 * 1024 * 1024, 520_000_000, 1,
                 "Disc transfer timed out", null, -1, null);
-        assertNotEquals(brief.lines(false, now).getFirst().color(), lines.getFirst().color(),
+        assertNotEquals(brief.lines(false, now).get(0).color(), lines.get(0).color(),
                 "past a segment's length the wait shows as a warning");
         assertTrue(stats.lines(true, now).isEmpty(), "a viewer's stream shows nothing to a host");
     }
@@ -251,7 +251,7 @@ class DiscStreamTest {
         List<P2pOverlay.Line> lines = stats.lines(true, 0);
         assertEquals(1, lines.size(), lines.toString());
         for (String fact : List.of("h264_nvenc", "12", "1080p60 8000 kbps")) {
-            assertTrue(lines.getFirst().text().contains(fact), fact + " in " + lines.getFirst());
+            assertTrue(lines.get(0).text().contains(fact), fact + " in " + lines.get(0));
         }
     }
 }

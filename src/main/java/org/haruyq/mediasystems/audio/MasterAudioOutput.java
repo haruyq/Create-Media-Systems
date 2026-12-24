@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -83,7 +87,7 @@ public final class MasterAudioOutput {
         } else {
             alNeedsReinit = true;
             if (pumpStarted.compareAndSet(false, true)) {
-                Thread.ofPlatform().daemon().name("CMS Spatial Audio Pump").start(this::runOpenAlPump);
+                MsThreads.startDaemon("CMS Spatial Audio Pump", this::runOpenAlPump);
             }
         }
     }
@@ -238,7 +242,7 @@ public final class MasterAudioOutput {
 
     private synchronized void startDirectLine() {
         if (directThread != null && directThread.isAlive()) return;
-        directThread = Thread.ofPlatform().daemon().name("CMS Spatial Audio DirectLine").start(() -> {
+        directThread = MsThreads.startDaemon("CMS Spatial Audio DirectLine", () -> {
             byte[] pcm = new byte[BLOCK_BYTES];
             float[] l = new float[BLOCK_FRAMES];
             float[] r = new float[BLOCK_FRAMES];
@@ -266,7 +270,7 @@ public final class MasterAudioOutput {
                 backend = Backend.OPENAL_SINGLE;
                 alNeedsReinit = true;
                 if (pumpStarted.compareAndSet(false, true)) {
-                    Thread.ofPlatform().daemon().name("CMS Spatial Audio Pump").start(this::runOpenAlPump);
+                    MsThreads.startDaemon("CMS Spatial Audio Pump", this::runOpenAlPump);
                 }
             } finally {
                 directThread = null;
@@ -281,7 +285,7 @@ public final class MasterAudioOutput {
     }
 
     private static short toShort(float sample) {
-        int s = Math.round(Math.clamp(sample, -1.0f, 1.0f) * 32767.0f);
-        return (short) Math.clamp(s, Short.MIN_VALUE, Short.MAX_VALUE);
+        int s = Math.round(MsMath.clamp(sample, -1.0f, 1.0f) * 32767.0f);
+        return (short) MsMath.clamp(s, Short.MIN_VALUE, Short.MAX_VALUE);
     }
 }

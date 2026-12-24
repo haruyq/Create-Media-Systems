@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import org.haruyq.mediasystems.items.instrument.GuitarFrame;
 import org.haruyq.mediasystems.items.instrument.InstrumentState;
@@ -71,8 +73,8 @@ final class GuitarTracker {
             if (base[s] < 0) continue;
             int fret = InstrumentState.fret(s, base[s]);
             result[at] |= (byte) fret;
-            result[at+1] = (byte) Math.clamp(Math.round(180*Math.sqrt(envelope[s])), 1, 127);
-            result[at+2] = (byte) Math.clamp(Math.round(50*(previous[s]-base[s])), -100, 100);
+            result[at+1] = (byte) MsMath.clamp(Math.round(180*Math.sqrt(envelope[s])), 1, 127);
+            result[at+2] = (byte) MsMath.clamp(Math.round(50*(previous[s]-base[s])), -100, 100);
             if (fret > 0) { sum += fret; fretted++; }
         }
         if (fretted > 0) hand += .3*(sum/(double)fretted - hand);
@@ -167,7 +169,7 @@ final class GuitarTracker {
                 }
             }
             double pitch = midi(weightedHz / weights);
-            int note = Math.clamp((int)Math.round(pitch), FIRST, LAST);
+            int note = MsMath.clamp((int)Math.round(pitch), FIRST, LAST);
             int insert = count++;
             while (insert > 0 && pitches[insert-1] > note) {
                 pitches[insert] = pitches[insert-1]; levels[insert] = levels[insert-1];
@@ -180,7 +182,7 @@ final class GuitarTracker {
     private int nearPeak(double hz) {
         int center = (int)Math.round(hz/BIN);
         int radius = Math.max(2, Math.min(6, (int)(center*.007)));
-        int best = Math.clamp(center, 1, magnitude.length-2);
+        int best = MsMath.clamp(center, 1, magnitude.length-2);
         for (int j = Math.max(1,center-radius); j <= Math.min(magnitude.length-2,center+radius); j++)
             if (magnitude[j] > magnitude[best]) best = j;
         return best;
@@ -189,7 +191,7 @@ final class GuitarTracker {
     private double peakBin(int bin) {
         double a = Math.log(Math.max(1e-12,magnitude[bin-1])), b = Math.log(Math.max(1e-12,magnitude[bin]));
         double c = Math.log(Math.max(1e-12,magnitude[bin+1])), denominator = a - 2*b + c;
-        return bin + (denominator < -1e-9 ? Math.clamp(.5*(a-c)/denominator,-.5,.5) : 0);
+        return bin + (denominator < -1e-9 ? MsMath.clamp(.5*(a-c)/denominator,-.5,.5) : 0);
     }
 
     private static double midi(double hz) { return 69 + 12*Math.log(hz/440)/Math.log(2); }

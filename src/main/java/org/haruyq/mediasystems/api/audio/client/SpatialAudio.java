@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.api.audio.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Objects;
 
 import org.haruyq.mediasystems.api.media.Speakers;
@@ -69,7 +71,7 @@ public final class SpatialAudio {
     public record ClipSource(float[] interleavedPcm, int channels, boolean looping) implements Source {
         public ClipSource {
             Objects.requireNonNull(interleavedPcm, "interleavedPcm");
-            channels = Math.clamp(channels, 1, 2);
+            channels = MsMath.clamp(channels, 1, 2);
             interleavedPcm = interleavedPcm.clone();
         }
     }
@@ -85,10 +87,10 @@ public final class SpatialAudio {
             float outerHighCutHz
     ) {
         public Directivity {
-            innerConeDegrees = Math.clamp(innerConeDegrees, 5f, 360f);
-            outerConeDegrees = Math.clamp(outerConeDegrees, innerConeDegrees, 360f);
-            outerGain = Math.clamp(outerGain, 0.02f, 1.0f);
-            outerHighCutHz = Math.clamp(outerHighCutHz, 250f, 20_000f);
+            innerConeDegrees = MsMath.clamp(innerConeDegrees, 5f, 360f);
+            outerConeDegrees = MsMath.clamp(outerConeDegrees, innerConeDegrees, 360f);
+            outerGain = MsMath.clamp(outerGain, 0.02f, 1.0f);
+            outerHighCutHz = MsMath.clamp(outerHighCutHz, 250f, 20_000f);
         }
 
         public static final Directivity OMNI = new Directivity(360f, 360f, 1.0f, 20_000f);
@@ -119,8 +121,8 @@ public final class SpatialAudio {
             Objects.requireNonNull(channel, "channel");
             Objects.requireNonNull(category, "category");
             direction = direction.lengthSqr() > 1e-6 ? direction.normalize() : new Vec3(0, 0, 1);
-            volume = Math.clamp(volume, 0f, 2.0f);
-            maxRange = Math.clamp(maxRange, 1f, 256f);
+            volume = MsMath.clamp(volume, 0f, 2.0f);
+            maxRange = MsMath.clamp(maxRange, 1f, 256f);
         }
 
         /** Omnidirectional virtual speaker at {@code position}. */

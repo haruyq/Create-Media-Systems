@@ -47,8 +47,8 @@ final class KeyboardToneHistory {
     void used(String bank, Tone tone) {
         var key = key(bank, tone);
         recent.remove(key);
-        recent.addFirst(key);
-        if (recent.size() > 32) recent.removeLast();
+        recent.add(0, key);
+        if (recent.size() > 32) recent.remove(recent.size() - 1);
         save();
     }
 

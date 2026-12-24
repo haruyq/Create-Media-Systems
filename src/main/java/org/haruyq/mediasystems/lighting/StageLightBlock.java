@@ -77,7 +77,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
 
         /** The pattern it draws for a group set to {@code pattern}. */
         public LightingSettings.Pattern pattern(LightingSettings.Pattern pattern) {
-            return patterns.contains(pattern) ? pattern : patterns.getFirst();
+            return patterns.contains(pattern) ? pattern : patterns.get(0);
         }
     }
 

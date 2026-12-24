@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -325,7 +327,7 @@ public final class PedalMeshRenderer {
         int centerIdx = bars / 2;
         int activeBar = -1;
         if (powered && reading != null) {
-            activeBar = Math.clamp(Math.round(centerIdx + reading.cents() / 7f), 0, bars - 1);
+            activeBar = MsMath.clamp(Math.round(centerIdx + reading.cents() / 7f), 0, bars - 1);
         }
         // Unlit LED arc segments along the exact curved dark meter track of tu_3/controls.png
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
@@ -590,7 +592,7 @@ public final class PedalMeshRenderer {
     public static float pressTravel(long pressed, long now) {
         if (pressed == 0) return 0;
         double elapsed = (now - pressed) / 1e9;
-        float travel = Math.clamp((float) Math.min(elapsed / .030, (0.158 - elapsed) / .128), 0f, 1f);
+        float travel = MsMath.clamp((float) Math.min(elapsed / .030, (0.158 - elapsed) / .128), 0f, 1f);
         return travel * travel * (3f - 2f * travel);
     }
 

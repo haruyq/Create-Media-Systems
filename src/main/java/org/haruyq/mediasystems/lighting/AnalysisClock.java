@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 public final class AnalysisClock {
     private long lastSent = Long.MIN_VALUE;
     private long anchorAt = Long.MIN_VALUE;
@@ -23,7 +25,7 @@ public final class AnalysisClock {
             anchorMillis = target;
         } else {
             anchorMillis = projected(now);
-            speed = 1 + Math.clamp((target - anchorMillis) / 2000, -0.2, 0.2);
+            speed = 1 + MsMath.clamp((target - anchorMillis) / 2000, -0.2, 0.2);
         }
         anchorAt = now;
     }

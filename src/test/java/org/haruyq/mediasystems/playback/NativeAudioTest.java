@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
@@ -420,7 +422,7 @@ class NativeAudioTest {
         CountDownLatch start = new CountDownLatch(1);
         List<Thread> threads = new ArrayList<>();
         for (int i = 0; i < 16; i++) {
-            Thread thread = Thread.ofPlatform().start(() -> {
+            Thread thread = MsThreads.startThread(() -> {
                 try { start.await(); } catch (InterruptedException error) { throw new AssertionError(error); }
                 owned.close();
             });

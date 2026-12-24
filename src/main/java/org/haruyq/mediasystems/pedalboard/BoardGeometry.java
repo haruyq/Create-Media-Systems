@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -113,7 +115,7 @@ public final class BoardGeometry {
     /** Top deck surface Y (in 1/16 blocks) at coordinate {@code v} ∈ [0, depthPx]. */
     public static float deckY(BoardSize size, BoardSize.Finish finish, float v) {
         if (!finish.slatted) return CASE_DECK_Y;
-        float t = Math.clamp(v / size.depthPx(), 0f, 1f);
+        float t = MsMath.clamp(v / size.depthPx(), 0f, 1f);
         return size.slattedBackY + (size.slattedFrontY - size.slattedBackY) * t;
     }
 

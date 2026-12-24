@@ -53,10 +53,11 @@ public final class StreamPackets {
      * transmitter's.
      */
     public sealed interface Target {
-        StreamCodec<ByteBuf, Target> CODEC = ByteBufCodecs.VAR_INT.dispatch(target -> switch (target) {
-            case Block ignored -> 0;
-            case Mobile ignored -> 1;
-            case Radio ignored -> 2;
+        StreamCodec<ByteBuf, Target> CODEC = ByteBufCodecs.VAR_INT.dispatch(target -> {
+            if (target instanceof Block) return 0;
+            if (target instanceof Mobile) return 1;
+            if (target instanceof Radio) return 2;
+            throw new IllegalArgumentException("Unknown stream target " + target);
         }, id -> switch (id) {
             case 0 -> Block.CODEC;
             case 1 -> Mobile.CODEC;

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Locale;
 
 import org.haruyq.mediasystems.blocks.dj.ddjflx4.Control;
@@ -209,7 +211,7 @@ final class DjScreen extends InstrumentScreen {
             DjClient.touch(pos, moved, movedTo, false);
         }
         moved = slot;
-        movedTo = Math.clamp(to, 0, Control.FULL);
+        movedTo = MsMath.clamp(to, 0, Control.FULL);
         unsent = true;
         keep = 0;
     }
@@ -218,7 +220,7 @@ final class DjScreen extends InstrumentScreen {
     private int along(Control control, int deck, double mouseX, double mouseY) {
         float place = control.kind == Kind.CROSSFADER ? (viewX(mouseX) - (control.x(deck) - control.width / 2)) / control.width
                 : (control.y + control.depth / 2 - viewY(mouseY)) / control.depth;
-        place = Math.clamp(place, 0, 1);
+        place = MsMath.clamp(place, 0, 1);
         // As DjState#place has it.
         return Math.round((control == Control.TEMPO ? 1 - place : place) * Control.FULL);
     }

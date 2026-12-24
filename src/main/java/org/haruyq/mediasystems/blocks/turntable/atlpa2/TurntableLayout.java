@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.turntable.atlpa2;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -161,11 +163,11 @@ public final class TurntableLayout {
 
     /** How far through a record's side (0 at its first groove, 1 at its run-out) the groove at {@code radius} is. */
     public static double fractionAt(double radius) {
-        return Math.clamp((LEAD_IN - radius) / (LEAD_IN - RUN_OUT), 0, 1);
+        return MsMath.clamp((LEAD_IN - radius) / (LEAD_IN - RUN_OUT), 0, 1);
     }
 
     public static double radiusAt(double fraction) {
-        return LEAD_IN - Math.clamp(fraction, 0, 1) * (LEAD_IN - RUN_OUT);
+        return LEAD_IN - MsMath.clamp(fraction, 0, 1) * (LEAD_IN - RUN_OUT);
     }
 
     /**
@@ -174,7 +176,7 @@ public final class TurntableLayout {
      */
     public static double armAngleFor(double radius) {
         double d = PIVOT_TO_SPINDLE, l = ARM_LENGTH;
-        double cos = Math.clamp((d * d + l * l - radius * radius) / (2 * d * l), -1, 1);
+        double cos = MsMath.clamp((d * d + l * l - radius * radius) / (2 * d * l), -1, 1);
         return SPINDLE_BEARING - Math.toDegrees(Math.acos(cos));
     }
 

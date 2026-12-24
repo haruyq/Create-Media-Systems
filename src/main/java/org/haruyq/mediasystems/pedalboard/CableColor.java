@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +29,7 @@ public enum CableColor implements StringRepresentable {
 
     public static final Codec<CableColor> CODEC = StringRepresentable.fromEnum(CableColor::values);
     public static final StreamCodec<ByteBuf, CableColor> STREAM_CODEC =
-            ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+            ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
 
     public final String id;
     public final int color;
@@ -67,7 +69,7 @@ public enum CableColor implements StringRepresentable {
             return byId(tag.getString(key));
         }
         if (tag.contains(key, Tag.TAG_ANY_NUMERIC)) {
-            return values()[Math.clamp(tag.getInt(key), 0, values().length - 1)];
+            return values()[MsMath.clamp(tag.getInt(key), 0, values().length - 1)];
         }
         return BLACK;
     }

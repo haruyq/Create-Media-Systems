@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -24,7 +26,7 @@ import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardSettings.Tone;
 final class KeyboardSoundbank {
     private static final int MAX_BYTES = 192 * 1024 * 1024;
     private static final java.util.concurrent.ExecutorService IO = Executors.newSingleThreadExecutor(task ->
-            Thread.ofPlatform().name("CMS keyboard synth").daemon().unstarted(task));
+            MsThreads.newDaemon("CMS keyboard synth", task));
     // Not on IO: a custom bank that fails waits there for this one.
     private static final CompletableFuture<Bank> DEFAULT = SoundFont.bundled()
             .thenApply(font -> bank(KeyboardSettings.DEFAULT_FONT, font));

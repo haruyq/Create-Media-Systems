@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -27,7 +29,7 @@ public final class DiscDragonAttachment {
     private static final Map<EnderDragon,Cached> CACHE=Collections.synchronizedMap(new WeakHashMap<>());
     private static final float DEG=(float)(Math.PI/180);
     private DiscDragonAttachment(){}
-    public static Bone bone(EnderDragon dragon,int id,float partial){var bones=bones(dragon,partial);return bones.get(Math.clamp(id,0,bones.size()-1));}
+    public static Bone bone(EnderDragon dragon,int id,float partial){var bones=bones(dragon,partial);return bones.get(MsMath.clamp(id,0,bones.size()-1));}
     public static Contact contact(EnderDragon dragon,int part,Vec3 point,Vec3 incoming) {
         Bone selected=null;Vec3 chosen=null;double nearest=Double.POSITIVE_INFINITY;
         for(var bone:bones(dragon,1))if(bone.part==part) {
@@ -39,11 +41,11 @@ public final class DiscDragonAttachment {
             }
         }
         if(selected==null)selected=bone(dragon,BODY_BONE,1);
-        var direction=selected.localDirection(incoming);if(chosen==null)chosen=surface(selected.boxes.getFirst(),selected.local(point));
+        var direction=selected.localDirection(incoming);if(chosen==null)chosen=surface(selected.boxes.get(0),selected.local(point));
         return new Contact(selected.id,chosen.add(direction.scale(.08)),direction);
     }
     private static Vec3 surface(AABB box,Vec3 p) {
-        double x=Math.clamp(p.x,box.minX,box.maxX),y=Math.clamp(p.y,box.minY,box.maxY),z=Math.clamp(p.z,box.minZ,box.maxZ);
+        double x=MsMath.clamp(p.x,box.minX,box.maxX),y=MsMath.clamp(p.y,box.minY,box.maxY),z=MsMath.clamp(p.z,box.minZ,box.maxZ);
         if(box.contains(p)) {
             double[] d={p.x-box.minX,box.maxX-p.x,p.y-box.minY,box.maxY-p.y,p.z-box.minZ,box.maxZ-p.z};int face=0;
             for(int i=1;i<6;i++)if(d[i]<d[face])face=i;

@@ -256,11 +256,10 @@ public final class DriveScreen extends Screen {
      * silver, which shows the colours of its sheen in rings, or the bare grey of one whose kind is not known yet.
      */
     private static void disc(PoseStack p, VertexConsumer v, @Nullable DriveEmulatorBlock.Disc disc, int light) {
-        switch (disc) {
-            case null -> {
-                Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0xC9CED4, light);
-                Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0xE3E6EA, light);
-            }
+        if (disc == null) {
+            Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0xC9CED4, light);
+            Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0xE3E6EA, light);
+        } else switch (disc) {
             case BLU_RAY -> {
                 Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0x2B63C9, light);
                 Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0x9CC7F2, light);

@@ -28,8 +28,8 @@ public final class RadioApiGameTests {
         h.assertTrue(Radio.setTower(level, transmitter, mast), "On a tower that is an antenna alone");
         // On air at once, linked to nothing yet.
         var stations = Radio.stations(level).stream().filter(station -> station.transmitter().equals(transmitter)).toList();
-        h.assertTrue(stations.size() == 1 && stations.getFirst().frequency() == Radio.MAX_FREQUENCY
-                && stations.getFirst().antenna().equals(mast) && stations.getFirst().source() == null, "On air: " + stations);
+        h.assertTrue(stations.size() == 1 && stations.get(0).frequency() == Radio.MAX_FREQUENCY
+                && stations.get(0).antenna().equals(mast) && stations.get(0).source() == null, "On air: " + stations);
         Radio.Reception heard = Radio.receive(level, Radio.MAX_FREQUENCY, mast.getCenter());
         h.assertTrue(heard != null && heard.signal() == 1 && heard.station().transmitter().equals(transmitter),
                 "Heard beside its antenna: " + heard);

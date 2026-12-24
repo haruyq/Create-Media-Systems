@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -78,7 +80,7 @@ final class VlcSpatialSyncTest {
                     if (sIdx % 960 < 12) {
                         v += 0.55 * Math.cos(Math.PI * (sIdx % 960) / 12.0);
                     }
-                    short s16 = (short) Math.round(Math.clamp(v, -1.0, 1.0) * 30000.0);
+                    short s16 = (short) Math.round(MsMath.clamp(v, -1.0, 1.0) * 30000.0);
                     int off = i * 4;
                     stereo[off] = (byte) s16;
                     stereo[off + 1] = (byte) (s16 >> 8);

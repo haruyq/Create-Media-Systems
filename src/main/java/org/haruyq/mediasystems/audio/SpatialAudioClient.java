@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -341,7 +343,7 @@ public final class SpatialAudioClient {
         @Override
         public void setVolume(float volume) {
             if (!active) return;
-            speaker.volume = Math.clamp(volume, 0f, 2f);
+            speaker.volume = MsMath.clamp(volume, 0f, 2f);
         }
 
         @Override

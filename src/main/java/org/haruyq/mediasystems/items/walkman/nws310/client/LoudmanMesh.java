@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.walkman.nws310.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import static org.haruyq.mediasystems.client.mesh.Mesh.box;
 
 import org.haruyq.mediasystems.blocks.radio.RadioFeature;
@@ -25,9 +27,9 @@ final class LoudmanMesh {
 
     /** {@code rgb} with each channel times {@code factor}. */
     static int shade(int rgb, float factor) {
-        int r = Math.clamp(Math.round((rgb >> 16 & 0xFF) * factor), 0, 255);
-        int g = Math.clamp(Math.round((rgb >> 8 & 0xFF) * factor), 0, 255);
-        int b = Math.clamp(Math.round((rgb & 0xFF) * factor), 0, 255);
+        int r = MsMath.clamp(Math.round((rgb >> 16 & 0xFF) * factor), 0, 255);
+        int g = MsMath.clamp(Math.round((rgb >> 8 & 0xFF) * factor), 0, 255);
+        int b = MsMath.clamp(Math.round((rgb & 0xFF) * factor), 0, 255);
         return r << 16 | g << 8 | b;
     }
 

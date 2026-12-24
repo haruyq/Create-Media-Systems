@@ -90,7 +90,7 @@ final class AudioCache {
         if (maxAgeMillis.getAsLong() <= 0 || maxBytes.getAsLong() <= 0 || !downloading.add(name)) {
             return;
         }
-        Thread.ofVirtual().name("CMS audio cache").start(() -> {
+        org.haruyq.mediasystems.platform.MsThreads.startVirtual("CMS audio cache", () -> {
             try {
                 download(media, headers, name);
                 prune();

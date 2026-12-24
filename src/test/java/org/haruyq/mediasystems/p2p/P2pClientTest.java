@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -86,9 +88,9 @@ class P2pClientTest {
     @Test
     void aRoomOfItsOwnAndAnothersOpenSideBySide() throws Exception {
         P2pClient.request(P2p.Action.HOST, P2pTest.VIEWER, "");
-        int own = ((P2p.Request) sent.getLast()).id();
+        int own = ((P2p.Request) MsLists.last(sent)).id();
         P2pClient.request(P2p.Action.JOIN, P2pTest.HOST, "Host");
-        int joined = ((P2p.Request) sent.getLast()).id();
+        int joined = ((P2p.Request) MsLists.last(sent)).id();
         P2pClient.session(new P2p.Session(new Protocol.Session(1, P2pTest.VIEWER, P2pTest.VIEWER, true, List.of()), own));
         P2pClient.session(new P2p.Session(new Protocol.Session(2, P2pTest.VIEWER, P2pTest.HOST, false, List.of()), joined));
         await(() -> opening.size() == 2);
@@ -101,7 +103,7 @@ class P2pClientTest {
     @Test
     void aRefusedRequestIsAskedForNoLonger() {
         P2pClient.request(P2p.Action.JOIN, P2pTest.HOST, "Host");
-        int refused = ((P2p.Request) sent.getLast()).id();
+        int refused = ((P2p.Request) MsLists.last(sent)).id();
         int own = hostOwn();
         P2pClient.notice(net.minecraft.network.chat.Component.empty(), refused);
         P2pClient.session(new P2p.Session(new Protocol.Session(1, P2pTest.VIEWER, P2pTest.HOST, false, List.of()), refused));
@@ -138,12 +140,12 @@ class P2pClientTest {
 
     private int host() {
         P2pClient.request(P2p.Action.HOST, P2pTest.HOST, "");
-        return ((P2p.Request) sent.getLast()).id();
+        return ((P2p.Request) MsLists.last(sent)).id();
     }
 
     private int hostOwn() {
         P2pClient.request(P2p.Action.HOST, P2pTest.VIEWER, "");
-        return ((P2p.Request) sent.getLast()).id();
+        return ((P2p.Request) MsLists.last(sent)).id();
     }
 
     private static P2p.Session hostSession(long id, int request) {

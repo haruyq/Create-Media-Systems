@@ -107,7 +107,7 @@ class ApiCompatibilityTest {
         List<Info> found = new ArrayList<>();
         List<String> next = new ArrayList<>(List.of(name));
         while (!next.isEmpty()) {
-            String each = next.removeFirst();
+            String each = next.remove(0);
             Info info = each.startsWith(CMS) ? info(each) : null;
             if (info != null && found.stream().noneMatch(i -> i.name.equals(each))) {
                 found.add(info);

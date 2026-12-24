@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -59,7 +61,7 @@ public final class Phase90Dsp implements PedalDsp {
     }
 
     private static double allPassCoeff(double freqHz) {
-        double t = Math.tan(Math.PI * Math.clamp(freqHz, 60.0, 8_000.0) / Pcm.RATE);
+        double t = Math.tan(Math.PI * MsMath.clamp(freqHz, 60.0, 8_000.0) / Pcm.RATE);
         return (1.0 - t) / (1.0 + t);
     }
 

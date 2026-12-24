@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -18,7 +20,7 @@ public record AnalysisDelay(int from, int to, long start) {
             buf -> new AnalysisDelay(buf.readInt(), buf.readInt(), buf.readLong()));
 
     public double at(long millis) {
-        double amount = Math.clamp((millis - start) / (double) RAMP_MILLIS, 0, 1);
+        double amount = MsMath.clamp((millis - start) / (double) RAMP_MILLIS, 0, 1);
         return from + (to - from) * amount;
     }
 

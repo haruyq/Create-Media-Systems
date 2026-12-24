@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -66,10 +68,10 @@ public final class RatDsp implements PedalDsp {
             double xR = midPunchR.next(inHpR.next(prevR + (inR - prevR) * t)) * gain;
 
             // LM308 op-amp slew-rate limiting before hard silicon diode clipping
-            double dL = Math.clamp(xL - slewL, -maxSlew, maxSlew);
-            double dR = Math.clamp(xR - slewR, -maxSlew, maxSlew);
-            slewL = Math.clamp(slewL + dL, -2.5, 2.5);
-            slewR = Math.clamp(slewR + dR, -2.5, 2.5);
+            double dL = MsMath.clamp(xL - slewL, -maxSlew, maxSlew);
+            double dR = MsMath.clamp(xR - slewR, -maxSlew, maxSlew);
+            slewL = MsMath.clamp(slewL + dL, -2.5, 2.5);
+            slewR = MsMath.clamp(slewR + dR, -2.5, 2.5);
 
             outL = aaL.next(hardSiliconClip(slewL));
             outR = aaR.next(hardSiliconClip(slewR));

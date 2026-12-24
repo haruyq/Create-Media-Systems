@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.steelpan.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.List;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanLayout;
@@ -19,7 +21,7 @@ public final class SteelpanState {
         if (!SteelpanLayout.contains(midi) || !Float.isFinite(velocity) || velocity <= 0 || hand < 0 || hand > 1) return false;
         for (var s : strokes) if (s.hand() == hand && s.impact() >= impactNanos) return false;
         strokes.add(new Stroke(midi, Math.min(1, velocity), hand, impactNanos));
-        if (strokes.size() > 64) strokes.removeFirst();
+        if (strokes.size() > 64) strokes.remove(0);
         return true;
     }
 
@@ -55,7 +57,7 @@ public final class SteelpanState {
             if (s.midi() != midi || age < 0 || age > .6) continue;
             response += .0006 * s.velocity() * Math.exp(-age / .085) * Math.sin(age * Math.PI * 2 * (22 + (midi-60)*.13));
         }
-        return (float) Math.clamp(response, -.0008, .0008);
+        return (float) MsMath.clamp(response, -.0008, .0008);
     }
 
     public float sway(long now) {
@@ -64,7 +66,7 @@ public final class SteelpanState {
             double age = (now - s.impact()) * 1e-9;
             if (age >= 0 && age < .8) angle += .045 * s.velocity() * Math.exp(-age / .16) * Math.sin(age * Math.PI * 14);
         }
-        return (float) Math.clamp(angle, -.09, .09);
+        return (float) MsMath.clamp(angle, -.09, .09);
     }
 
     public Mallet mallet(int hand, long now) {
@@ -95,10 +97,10 @@ public final class SteelpanState {
     }
 
     private static float rebound(double seconds) {
-        return .12f * (float) Math.sin(Math.PI/2 * Math.clamp(seconds/.085, 0, 1));
+        return .12f * (float) Math.sin(Math.PI/2 * MsMath.clamp(seconds/.085, 0, 1));
     }
     private static float activity(double age) { return age <= .55 ? 1 : 1-smooth((float)((age-.55)/.45)); }
-    private static float smooth(float t) { t = Math.clamp(t, 0, 1); return t*t*(3-2*t); }
+    private static float smooth(float t) { t = MsMath.clamp(t, 0, 1); return t*t*(3-2*t); }
     public void reset() { strokes.clear(); nextHand = 0; }
     public int queuedStrokes() { return strokes.size(); }
 }

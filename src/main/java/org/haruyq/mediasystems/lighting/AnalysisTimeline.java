@@ -48,7 +48,7 @@ public final class AnalysisTimeline {
         if (appended.isEmpty()) {
             return true;
         }
-        AnalysisFrame first = appended.getFirst();
+        AnalysisFrame first = appended.get(0);
         double offset = previous.at(first.millis()).motionPhase() - first.motionPhase();
         return add(appended.stream().map(frame -> frame.phase(frame.motionPhase() + offset)).toList(), true);
     }

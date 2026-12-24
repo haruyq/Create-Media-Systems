@@ -17,10 +17,10 @@ class MidiDecoderTest {
         assertTrue(midi.decode(new ShortMessage(CONTROL_CHANGE, 3, 88, 47)).isEmpty());
         assertTrue(midi.decode(new ShortMessage(TIMING_CLOCK)).isEmpty());
         assertEquals(new PianoEvent(Kind.ON, 21, (42 << 7) | 47),
-                midi.decode(new ShortMessage(NOTE_ON, 3, 21, 42)).getFirst());
-        assertEquals(release(21, 57), midi.decode(new ShortMessage(NOTE_OFF, 3, 21, 57)).getFirst());
-        assertEquals(press(108, 127), midi.decode(new ShortMessage(NOTE_ON, 3, 108, 127)).getFirst());
-        assertEquals(release(108, 0), midi.decode(new ShortMessage(NOTE_ON, 3, 108, 0)).getFirst());
+                midi.decode(new ShortMessage(NOTE_ON, 3, 21, 42)).get(0));
+        assertEquals(release(21, 57), midi.decode(new ShortMessage(NOTE_OFF, 3, 21, 57)).get(0));
+        assertEquals(press(108, 127), midi.decode(new ShortMessage(NOTE_ON, 3, 108, 127)).get(0));
+        assertEquals(release(108, 0), midi.decode(new ShortMessage(NOTE_ON, 3, 108, 0)).get(0));
         assertTrue(midi.decode(new ShortMessage(NOTE_ON, 3, 109, 70)).isEmpty());
     }
 

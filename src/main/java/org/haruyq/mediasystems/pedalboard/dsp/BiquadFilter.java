@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 /** RBJ Audio EQ Cookbook biquad filter in transposed direct form II, reusable across all pedal DSPs. */
 public final class BiquadFilter {
     private double b0 = 1, b1, b2, a1, a2, z1, z2;
@@ -33,14 +35,14 @@ public final class BiquadFilter {
     }
 
     public void setBandPassPeak(double frequency, double q, int rate) {
-        double angle = 2 * Math.PI * Math.clamp(frequency, 20, rate * .45) / rate;
+        double angle = 2 * Math.PI * MsMath.clamp(frequency, 20, rate * .45) / rate;
         double alpha = Math.sin(angle) / (2 * Math.max(.1, q));
         set(alpha, 0, -alpha, 1 + alpha, -2 * Math.cos(angle), 1 - alpha);
     }
 
     public void setPeak(double frequency, double q, double db, int rate) {
         double a = Math.pow(10, db / 40);
-        double angle = 2 * Math.PI * Math.clamp(frequency, 20, rate * .45) / rate;
+        double angle = 2 * Math.PI * MsMath.clamp(frequency, 20, rate * .45) / rate;
         double mid = -2 * Math.cos(angle);
         double alpha = Math.sin(angle) / (2 * Math.max(.1, q));
         set(1 + alpha * a, mid, 1 - alpha * a, 1 + alpha / a, mid, 1 - alpha / a);
@@ -48,7 +50,7 @@ public final class BiquadFilter {
 
     public void setShelf(double frequency, double db, boolean high, int rate) {
         double a = Math.pow(10, db / 40);
-        double angle = 2 * Math.PI * Math.clamp(frequency, 20, rate * .45) / rate;
+        double angle = 2 * Math.PI * MsMath.clamp(frequency, 20, rate * .45) / rate;
         double sign = high ? 1 : -1;
         double cos = sign * Math.cos(angle);
         double slope = Math.sqrt(2 * a) * Math.sin(angle);

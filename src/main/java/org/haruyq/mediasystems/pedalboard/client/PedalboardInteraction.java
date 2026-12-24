@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.createmod.catnip.outliner.Outliner;
@@ -499,8 +501,8 @@ public final class PedalboardInteraction {
                     Vec3 pt = BoardGeometry.raycastDeck(root, board.facing(), board.size(), board.finish(),
                             look.eye(), look.along(), 0f);
                     if (pt != null && pendingCable.waypoints.size() < 12) {
-                        float u = Math.clamp(BoardGeometry.snap((float) pt.x), 0.4f, board.size().widthPx() - 0.4f);
-                        float v = Math.clamp(BoardGeometry.snap((float) pt.z), 0.4f, board.size().depthPx() - 0.4f);
+                        float u = MsMath.clamp(BoardGeometry.snap((float) pt.x), 0.4f, board.size().widthPx() - 0.4f);
+                        float v = MsMath.clamp(BoardGeometry.snap((float) pt.z), 0.4f, board.size().depthPx() - 0.4f);
                         boolean under = board.finish().slatted && (player.isShiftKeyDown()
                                 || BoardGeometry.isInSlatGap(board.size(), board.finish(), v));
                         pendingCable.waypoints.add(new Waypoint(u, v, under));

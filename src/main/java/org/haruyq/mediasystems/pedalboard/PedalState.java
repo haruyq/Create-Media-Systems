@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -89,7 +91,7 @@ public final class PedalState {
         if (index < 0 || index >= values.length) return this;
         PedalSpec spec = PedalRegistry.get(pedalId);
         int clamped = spec != null && index < spec.controls.size()
-                ? spec.controls.get(index).clamp(value) : Math.clamp(value, 0, 100);
+                ? spec.controls.get(index).clamp(value) : MsMath.clamp(value, 0, 100);
         if (values[index] == clamped) return this;
         int[] copy = values.clone();
         copy[index] = clamped;

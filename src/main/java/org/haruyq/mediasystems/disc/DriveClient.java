@@ -80,7 +80,7 @@ public final class DriveClient {
     private static volatile boolean drive;
     /** When the real drive was last seen making a disc out. The looking thread's. */
     private static long settling = System.nanoTime() - SETTLE_NANOS;
-    private static Thread looking = Thread.ofVirtual().unstarted(() -> {});
+    private static Thread looking = org.haruyq.mediasystems.platform.MsThreads.newVirtualUnstarted(() -> {});
     private static int ticks;
     /** How long (ticks) the look now going on has taken. */
     private static int waited;
@@ -142,7 +142,7 @@ public final class DriveClient {
             Path root = loaded;
             unload(true);
             // Off the game thread: a drive stops its disc before it lets go of it.
-            Thread.ofVirtual().start(() -> open(root));
+            org.haruyq.mediasystems.platform.MsThreads.startVirtual(() -> open(root));
         } else {
             ejected = false;
         }
@@ -193,7 +193,7 @@ public final class DriveClient {
             waited = 0;
             // Twice a second while it waits for a disc, to see the real drive close on one.
             if (tick % (loadable ? 10 : 20) == 0) {
-                looking = Thread.ofVirtual().start(() -> found = look(loadable));
+                looking = org.haruyq.mediasystems.platform.MsThreads.startVirtual(() -> found = look(loadable));
             }
         }
         if (tick % 20 == 0 && ready) {

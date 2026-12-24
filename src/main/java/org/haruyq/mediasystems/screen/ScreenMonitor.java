@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -129,7 +131,7 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
             this.link = link;
             opened = now;
             DiscUrl url = DiscUrl.parse(link);
-            Thread.ofPlatform().daemon().name("CMS screen monitor").start(() -> {
+            MsThreads.startDaemon("CMS screen monitor", () -> {
                 try {
                     if (url == null) {
                         throw new IOException("Not a screen share: " + link);

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Locale;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -133,8 +135,8 @@ public final class DjDisplay {
                     tallest = in;
                 }
             }
-            float left = Math.clamp(x + width / 2 + (float) (column - middle) * ZOOM, x, x + width);
-            float right = Math.clamp(x + width / 2 + (float) (column + stride - middle) * ZOOM, x, x + width);
+            float left = MsMath.clamp(x + width / 2 + (float) (column - middle) * ZOOM, x, x + width);
+            float right = MsMath.clamp(x + width / 2 + (float) (column + stride - middle) * ZOOM, x, x + width);
             if (tall != 0 && right > left) {
                 canvas.fill(left, axis - reach * tall / 31, right, axis + reach * tall / 31, 2, track.color(tallest));
             }
@@ -238,9 +240,9 @@ public final class DjDisplay {
         if (columns == 0) {
             return;
         }
-        float at = (float) Math.clamp(seconds * Track.COLUMNS / columns, 0, 1) * width;
+        float at = (float) MsMath.clamp(seconds * Track.COLUMNS / columns, 0, 1) * width;
         // A bar to a pixel, and no finer than four to a unit.
-        int bars = (int) (width * Math.clamp(canvas.pixels, 1, 4));
+        int bars = (int) (width * MsMath.clamp(canvas.pixels, 1, 4));
         for (int bar = 0; bar < bars; bar++) {
             int from = (int) ((long) bar * columns / bars), to = Math.max(from + 1, (int) ((long) (bar + 1) * columns / bars));
             int tall = 0, tallest = from;
@@ -345,7 +347,7 @@ public final class DjDisplay {
          */
         void ring(float x, float y, float outer, float inner, float from, float to, int layer, int color) {
             float z = layer * LAYER;
-            int around = Math.clamp(Math.round(2 * (float) Math.PI * outer * pixels / 3), 16, 160);
+            int around = MsMath.clamp(Math.round(2 * (float) Math.PI * outer * pixels / 3), 16, 160);
             int segments = Math.max(1, Math.round((to - from) * around));
             for (int i = 0; i < segments; i++) {
                 double a = (from + (to - from) * i / segments) * 2 * Math.PI, b = (from + (to - from) * (i + 1) / segments) * 2 * Math.PI;

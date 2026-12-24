@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import org.haruyq.mediasystems.amp.nam.CabinetIrConvolver;
 import org.haruyq.mediasystems.amp.nam.NamAssetLibrary;
@@ -161,7 +163,7 @@ public final class AmpDsp {
                     double clipped = Math.tanh(x * d) / (0.65 + 0.35 * Math.tanh(d * 0.4));
                     x = x * (1.0 - jcDist) + clipped * jcDist * 0.85;
                 }
-                monoIn[i] = (float) Math.clamp(x, -2.5, 2.5);
+                monoIn[i] = (float) MsMath.clamp(x, -2.5, 2.5);
             }
 
             // 2. Neural Amp Modeler block inference (zero-allocation WaveNet/LSTM/ConvNet/Linear!)
@@ -193,7 +195,7 @@ public final class AmpDsp {
                 active += (activeTarget - active) * PARAM_SMOOTH;
                 double y = highShelf.next(midPeak.next(lowShelf.next(monoOut[i])));
                 y = dcBlock.next(y) * active;
-                float out = (float) Math.clamp(y, -1.8, 1.8);
+                float out = (float) MsMath.clamp(y, -1.8, 1.8);
                 left[i] = out;
                 right[i] = out;
             }
@@ -202,7 +204,7 @@ public final class AmpDsp {
         private static float computeAmpNormGain(NamModel model) {
             if (!model.metadata().hasLoudness()) return 1.0f;
             // Calibrate model RMS to -12 dB stage reference so clean & high-gain captures balance nicely.
-            double db = Math.clamp(-12.0 - model.metadata().loudnessDb(), -12.0, 12.0);
+            double db = MsMath.clamp(-12.0 - model.metadata().loudnessDb(), -12.0, 12.0);
             return (float) Math.pow(10.0, db / 20.0);
         }
 
@@ -482,8 +484,8 @@ public final class AmpDsp {
             convR.process(right, outR, frames);
             for (int i = 0; i < frames; i++) {
                 // Slight cabinet makeup gain (cab IRs cut harsh ultrasonic fizz, so +2.5 dB balances perceived loudness)
-                left[i] = Math.clamp(outL[i] * 1.32f, -1.0f, 1.0f);
-                right[i] = Math.clamp(outR[i] * 1.32f, -1.0f, 1.0f);
+                left[i] = MsMath.clamp(outL[i] * 1.32f, -1.0f, 1.0f);
+                right[i] = MsMath.clamp(outR[i] * 1.32f, -1.0f, 1.0f);
             }
         }
     }

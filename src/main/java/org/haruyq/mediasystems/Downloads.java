@@ -12,10 +12,9 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-
+import org.haruyq.mediasystems.platform.MsThreads;
 import org.jetbrains.annotations.Nullable;
 
 /** SHA-256, and downloads checked against one. */
@@ -46,7 +45,7 @@ public final class Downloads {
         String retry = hint == null ? "" : "; " + hint;
         try {
             var response = http.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream input = response.body(); var worker = Executors.newVirtualThreadPerTaskExecutor()) {
+            try (InputStream input = response.body(); var worker = MsThreads.virtualScope()) {
                 try {
                     if (response.statusCode() != 200 || response.headers().firstValueAsLong("Content-Length").orElse(0) > maxBytes) {
                         throw new IOException(what + " download failed (HTTP " + response.statusCode() + ")" + retry);

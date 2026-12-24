@@ -143,7 +143,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             float units = state.getValue(KeyboardBlock.FULL_SIZE) ? 1 / MODEL.fullScale : 1;
             NoteTrailRenderer.world(pose, buffers, instrument.trails.visible(renderTime), units, note -> {
                 var key = MODEL.keys.get(note - KeyboardLayout.FIRST);
-                var hit = key.hits().getFirst();
+                var hit = key.hits().get(0);
                 return new NoteTrailRenderer.Key((float) ((hit.minX() + hit.maxX()) / 2), (float) hit.y(),
                         (float) ((hit.minZ() + hit.maxZ()) / 2), (float) (hit.maxX() - hit.minX()));
             });
@@ -277,7 +277,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             float x = 0;
             for (int at = 0; at < vertices.length; at += stride) x += Float.intBitsToFloat(vertices[at]);
             x /= vertices.length / stride;
-            var nearest = keys.getFirst();
+            var nearest = keys.get(0);
             for (var key : keys) {
                 if (Math.abs(x - key.pivot().x) < Math.abs(x - nearest.pivot().x)) nearest = key;
             }

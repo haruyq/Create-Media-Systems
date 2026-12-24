@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -88,7 +90,7 @@ public final class AudioClips {
             PacketDistributor.sendToPlayer(player, new Part(hash, 0, 0, new byte[0]));
             return;
         }
-        int parts = Math.ceilDiv(clip.length, PART_BYTES);
+        int parts = MsMath.ceilDiv(clip.length, PART_BYTES);
         for (int i = 0; i < parts; i++) {
             int from = i * PART_BYTES;
             PacketDistributor.sendToPlayer(player, new Part(hash, i, parts,

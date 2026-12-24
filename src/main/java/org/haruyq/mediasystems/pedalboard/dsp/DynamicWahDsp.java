@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -51,7 +53,7 @@ public final class DynamicWahDsp implements PedalDsp {
         double release = -Math.expm1(-1.0 / (releaseSec * Pcm.RATE));
         envelope += (mono - envelope) * (mono > envelope ? ATTACK : release);
 
-        double open = Math.clamp(envelope * (3.6 + 8.4 * sens), 0.0, 1.0);
+        double open = MsMath.clamp(envelope * (3.6 + 8.4 * sens), 0.0, 1.0);
         if ((update++ & 15) == 0) {
             if (mode == 3) {
                 // Iconic BOSS AW-3 Humanizer: dual vocal formants morphing "oo" (u) -> "ah" (a) on pick attack!

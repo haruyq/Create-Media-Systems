@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Comparator;
@@ -242,7 +244,7 @@ final class WearableAudio {
                 .sorted(Comparator.comparingDouble(o -> SableCompat.toBlockSpace(level, o.pos(), ear).distanceTo(o.origin())))
                 .limit(MAX_FALLBACK_SPEAKERS).toList();
         // Keep only the single closest speaker pulling audio directly (prevents multi-thread synth races).
-        LiveOutputTracker.Output primary = chosen.getFirst();
+        LiveOutputTracker.Output primary = chosen.get(0);
         fallbackSpeakers.entrySet().removeIf(entry -> {
             if (entry.getKey().equals(primary.pos()) && mc.getSoundManager().isActive(entry.getValue())) {
                 entry.getValue().updateTarget(level, primary);
@@ -275,8 +277,8 @@ final class WearableAudio {
         }
         keytarChain.processBlock(outL, outR, frames);
         for (int i = 0; i < frames; i++) {
-            outL[i] = Math.clamp(outL[i], -1f, 1f);
-            outR[i] = Math.clamp(outR[i], -1f, 1f);
+            outL[i] = MsMath.clamp(outL[i], -1f, 1f);
+            outR[i] = MsMath.clamp(outR[i], -1f, 1f);
         }
     }
 
@@ -417,7 +419,7 @@ final class WearableAudio {
             long context = ALC10.alcGetCurrentContext();
             if (context != 0) {
                 int hz = ALC10.alcGetInteger(ALC10.alcGetContextsDevice(context), ALC10.ALC_REFRESH);
-                if (hz > 0) frames = Math.clamp((Synth.RATE * 3 / (8 * hz) + Synth.BLOCK - 1) / Synth.BLOCK
+                if (hz > 0) frames = MsMath.clamp((Synth.RATE * 3 / (8 * hz) + Synth.BLOCK - 1) / Synth.BLOCK
                         * Synth.BLOCK, 256, CAPACITY);
             }
             return 0;
@@ -427,7 +429,7 @@ final class WearableAudio {
             if (emitter.guitar != null) {
                 emitter.guitar.renderAcoustic(left, frames);
                 pcm.clear();
-                for (int i = 0; i < frames; i++) pcm.putShort((short) Math.round(Math.clamp(left[i], -1, 1) * 32767));
+                for (int i = 0; i < frames; i++) pcm.putShort((short) Math.round(MsMath.clamp(left[i], -1, 1) * 32767));
                 return pcm.flip();
             }
             if (emitter.voices == null) {
@@ -440,7 +442,7 @@ final class WearableAudio {
             }
             pcm.clear();
             for (int frame = 0; frame < frames; frame++) {
-                pcm.putShort((short) Math.round(Math.clamp((left[frame] + right[frame]) * .7f, -1, 1) * 32767));
+                pcm.putShort((short) Math.round(MsMath.clamp((left[frame] + right[frame]) * .7f, -1, 1) * 32767));
             }
             return pcm.flip();
         }
@@ -493,7 +495,7 @@ final class WearableAudio {
             Vec3 ear = SableCompat.toBlockSpace(level, target.pos(), mc.gameRenderer.getMainCamera().getPosition());
             double reach = EmitterRange.DEFAULT_RANGE;
             double dist = ear.distanceTo(target.origin());
-            float gain = (float) (target.volume() * Math.clamp(1 - dist / reach, 0, 1)
+            float gain = (float) (target.volume() * MsMath.clamp(1 - dist / reach, 0, 1)
                     * new Streams.Sound(target.origin(), target.aim(), target.channel(), target.pos()).directivity(ear));
             volume = Math.max(0.0001f, gain);
         }
@@ -527,7 +529,7 @@ final class WearableAudio {
             long context = ALC10.alcGetCurrentContext();
             if (context != 0) {
                 int hz = ALC10.alcGetInteger(ALC10.alcGetContextsDevice(context), ALC10.ALC_REFRESH);
-                if (hz > 0) frames = Math.clamp((Synth.RATE * 3 / (8 * hz) + Synth.BLOCK - 1) / Synth.BLOCK
+                if (hz > 0) frames = MsMath.clamp((Synth.RATE * 3 / (8 * hz) + Synth.BLOCK - 1) / Synth.BLOCK
                         * Synth.BLOCK, 256, CAPACITY);
             }
             return 0;
@@ -547,7 +549,7 @@ final class WearableAudio {
                     case RIGHT -> right[i];
                     case MIX -> (left[i] + right[i]) * .5f;
                 };
-                pcm.putShort((short) Math.round(Math.clamp(sample, -1, 1) * 32767));
+                pcm.putShort((short) Math.round(MsMath.clamp(sample, -1, 1) * 32767));
             }
             return pcm.flip();
         }

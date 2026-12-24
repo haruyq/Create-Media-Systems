@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
@@ -81,7 +83,7 @@ public final class LiveFeeds {
             int filled = 0;
             if (!failed) {
                 try {
-                    filled = Math.clamp(feed.read(stereo, FRAMES), 0, FRAMES);
+                    filled = MsMath.clamp(feed.read(stereo, FRAMES), 0, FRAMES);
                 } catch (RuntimeException error) {
                     // The sound thread is everyone's: a broken feed goes silent rather than take it down.
                     failed = true;

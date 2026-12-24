@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.ArrayDeque;
@@ -98,7 +100,7 @@ public final class InstrumentClient {
     private static void pointArm(ModelPart arm, Vector3f target) {
         var direction = new Vector3f(target).sub(arm.x / 16, arm.y / 16, arm.z / 16).normalize();
         arm.yRot = 0;
-        arm.xRot = (float)Math.asin(Math.clamp(direction.z,-1,1));
+        arm.xRot = (float)Math.asin(MsMath.clamp(direction.z,-1,1));
         arm.zRot = (float)Math.atan2(-direction.x,direction.y);
     }
 

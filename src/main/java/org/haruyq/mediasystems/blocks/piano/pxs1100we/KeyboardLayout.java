@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +58,7 @@ public final class KeyboardLayout {
         });
         keys = List.copyOf(keyboard);
         // Match the pitch of all 52 white keys to the Koland keybed, excluding the case.
-        double span = keys.getFirst().hits().getFirst().maxX() - keys.getLast().hits().getFirst().minX();
+        double span = keys.get(0).hits().get(0).maxX() - MsLists.last(keys).hits().get(0).minX();
         fullScale = (float) ((Layout.KEYS_RIGHT - Layout.KEYS_LEFT) / (16 * span));
         var audio = new ArrayList<Vec3>();
         layout.getAsJsonArray("speakers").forEach(point -> audio.add(vec(point.getAsJsonArray())));

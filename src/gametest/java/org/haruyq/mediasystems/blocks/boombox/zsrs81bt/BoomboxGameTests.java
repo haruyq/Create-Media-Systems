@@ -56,7 +56,7 @@ public final class BoomboxGameTests {
             h.assertTrue(!set.lidOpen() && set.transport().playing() && set.index() == 0 && set.nowPlaying() != null,
                     "Play shuts the lid, and the disc plays from its first track");
             h.assertTrue(received.stream().anyMatch(p -> p instanceof StreamPackets.PlayAtBlock play && play.pos().equals(pos)
-                    && play.sound().source().equals(pos) && play.url().equals(tracks.getFirst()) && play.range().volume() > 0),
+                    && play.sound().source().equals(pos) && play.url().equals(tracks.get(0)) && play.range().volume() > 0),
                     "The listener is sent the track from the set: " + received);
             set.press(listener, BoomboxKey.NEXT);
             h.assertTrue(set.index() == 1 && set.transport().playing(), "The next key goes to the second track");

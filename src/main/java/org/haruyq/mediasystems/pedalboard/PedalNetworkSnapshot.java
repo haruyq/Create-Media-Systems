@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -56,7 +60,7 @@ public record PedalNetworkSnapshot(
     public record WorldCable(int id, PedalCableItem.Kind kind, CableColor color, JackAddress from, JackAddress to) {
         public static final StreamCodec<ByteBuf, WorldCable> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, WorldCable::id,
-                ByteBufCodecs.idMapper(i -> PedalCableItem.Kind.values()[Math.clamp(i, 0, PedalCableItem.Kind.values().length - 1)], Enum::ordinal),
+                ByteBufCodecs.idMapper(i -> PedalCableItem.Kind.values()[MsMath.clamp(i, 0, PedalCableItem.Kind.values().length - 1)], Enum::ordinal),
                 WorldCable::kind,
                 CableColor.STREAM_CODEC, WorldCable::color,
                 JackAddress.STREAM_CODEC, WorldCable::from,
@@ -87,7 +91,7 @@ public record PedalNetworkSnapshot(
         }
 
         public static WorldCable load(CompoundTag tag) {
-            int kindIdx = Math.clamp(tag.getInt("Kind"), 0, PedalCableItem.Kind.values().length - 1);
+            int kindIdx = MsMath.clamp(tag.getInt("Kind"), 0, PedalCableItem.Kind.values().length - 1);
             return new WorldCable(
                     tag.getInt("Id"),
                     PedalCableItem.Kind.values()[kindIdx],
@@ -483,7 +487,7 @@ public record PedalNetworkSnapshot(
         if (ch < 0 || ch >= mixer.channels()) return List.of();
         var row = mixer.row();
         if (row.isEmpty()) return List.of();
-        float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(row.getLast().fader(LineMixerBlock.MASTER));
+        float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(MsLists.last(row).fader(LineMixerBlock.MASTER));
         if (gain <= 0f) return List.of();
         Set<BlockPos> mixerPositions = new HashSet<>();
         for (var unit : row) mixerPositions.add(unit.getBlockPos());

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp.nam;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -138,7 +140,7 @@ public final class WavIrLoader {
         buf.putInt(0x61746164); // "data"
         buf.putInt(dataBytes);
         for (float s : samples) {
-            int v = (int) Math.round(Math.clamp(s, -1.0f, 1.0f) * 8388607.0);
+            int v = (int) Math.round(MsMath.clamp(s, -1.0f, 1.0f) * 8388607.0);
             buf.put((byte) (v & 0xFF));
             buf.put((byte) ((v >>> 8) & 0xFF));
             buf.put((byte) ((v >>> 16) & 0xFF));

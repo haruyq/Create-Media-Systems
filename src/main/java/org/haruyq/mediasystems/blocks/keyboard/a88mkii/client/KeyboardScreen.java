@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -284,7 +286,7 @@ final class KeyboardScreen extends KeysScreen {
         drawKeys(g, note -> ((note < 64 ? low : high) >> note & 1) != 0);
         if (panel.split || controller.lit(Control.SPLIT)) {
             int gap = Math.max(1, Math.round(keyWidth / 11f));
-            int x = keysX + (Layout.across(Math.clamp(panel.splitPoint, Layout.LOWEST, Layout.HIGHEST)) + 1) * keyWidth - gap;
+            int x = keysX + (Layout.across(MsMath.clamp(panel.splitPoint, Layout.LOWEST, Layout.HIGHEST)) + 1) * keyWidth - gap;
             g.fill(x, keysY - felt, x + gap, keysY + keysHeight, 0xFF000000 | PanelLook.RED);
         }
     }

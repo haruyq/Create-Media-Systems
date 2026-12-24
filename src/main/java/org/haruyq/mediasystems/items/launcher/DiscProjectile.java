@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -436,6 +438,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     }
     private static Vector3f readVector(CompoundTag parent,String name,Vector3f fallback,float bound) {
         if(!parent.contains(name))return fallback;var tag=parent.getCompound(name);float x=tag.getFloat("X"),y=tag.getFloat("Y"),z=tag.getFloat("Z");
-        return Float.isFinite(x)&&Float.isFinite(y)&&Float.isFinite(z)?new Vector3f(Math.clamp(x,-bound,bound),Math.clamp(y,-bound,bound),Math.clamp(z,-bound,bound)):fallback;
+        return Float.isFinite(x)&&Float.isFinite(y)&&Float.isFinite(z)?new Vector3f(MsMath.clamp(x,-bound,bound),MsMath.clamp(y,-bound,bound),MsMath.clamp(z,-bound,bound)):fallback;
     }
 }

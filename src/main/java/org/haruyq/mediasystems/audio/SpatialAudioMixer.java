@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -121,7 +123,7 @@ public final class SpatialAudioMixer {
         }
 
         public void setVolume(float volume) {
-            this.volume = Math.clamp(volume, 0f, 2f);
+            this.volume = MsMath.clamp(volume, 0f, 2f);
         }
 
         public void setCustomDistanceGain(float gain) {
@@ -306,7 +308,7 @@ public final class SpatialAudioMixer {
         float invLaw = 1.0f / (1.0f + d / 16.0f);
         float airGround = (float) Math.exp(-0.0065f * d);
         float taperWidth = Math.max(4.0f, maxRange * 0.15f);
-        float edge = Math.clamp((maxRange - dist) / taperWidth, 0f, 1f);
+        float edge = MsMath.clamp((maxRange - dist) / taperWidth, 0f, 1f);
         float smoothEdge = edge * edge * (3f - 2f * edge);
         return invLaw * airGround * smoothEdge;
     }
@@ -385,11 +387,11 @@ public final class SpatialAudioMixer {
     }
 
     public void configure(int maxVoices, int maxStreams, boolean propDelay, float videoDelayMs, float reverbScale) {
-        this.maxIndividualVoices = Math.clamp(maxVoices, 8, MAX_INDIVIDUAL_VOICES_LIMIT);
-        this.maxActiveStreams = Math.clamp(maxStreams, 2, 128);
+        this.maxIndividualVoices = MsMath.clamp(maxVoices, 8, MAX_INDIVIDUAL_VOICES_LIMIT);
+        this.maxActiveStreams = MsMath.clamp(maxStreams, 2, 128);
         this.propagationDelayEnabled = propDelay;
-        this.videoMaxDelayMs = Math.clamp(videoDelayMs, 0f, 350f);
-        this.reverbWetScale = Math.clamp(reverbScale, 0f, 2.0f);
+        this.videoMaxDelayMs = MsMath.clamp(videoDelayMs, 0f, 350f);
+        this.reverbWetScale = MsMath.clamp(reverbScale, 0f, 2.0f);
     }
 
     public void setCategoryVolumes(float[] volumes) {
@@ -548,12 +550,12 @@ public final class SpatialAudioMixer {
             if (d.innerConeDegrees() < 359f && dist > 0.1f) {
                 // Vector from speaker toward listener is -toSpNorm
                 float cosAngle = (float) (-toSpNorm.dot(sp.direction));
-                float angleDeg = (float) Math.toDegrees(Math.acos(Math.clamp(cosAngle, -1f, 1f)));
+                float angleDeg = (float) Math.toDegrees(Math.acos(MsMath.clamp(cosAngle, -1f, 1f)));
                 float halfInner = d.innerConeDegrees() * 0.5f;
                 float halfOuter = d.outerConeDegrees() * 0.5f;
                 if (angleDeg > halfInner) {
                     float t = halfOuter > halfInner
-                            ? Math.clamp((angleDeg - halfInner) / (halfOuter - halfInner), 0f, 1f)
+                            ? MsMath.clamp((angleDeg - halfInner) / (halfOuter - halfInner), 0f, 1f)
                             : 1.0f;
                     float smooth = t * t * (3f - 2f * t);
                     dirGain = 1.0f + (d.outerGain() - 1.0f) * smooth;
@@ -580,7 +582,7 @@ public final class SpatialAudioMixer {
             if (!blocksChanged && sp.spatialAcoustics && sp.pathTick != Long.MIN_VALUE) {
                 float trans = Math.max(sp.cachedPath.directLow(),
                         Math.max(sp.cachedPath.portalLow(), sp.cachedPath.portalMid()));
-                occWeight = Math.clamp(trans, 0.05f, 1.0f);
+                occWeight = MsMath.clamp(trans, 0.05f, 1.0f);
             }
             float tier0Score = acousticGain * occWeight * (src.isVirtualized() ? 1.0f : 1.35f);
             float prevMax = sourceMaxScore.getOrDefault(src, 0f);
@@ -596,7 +598,7 @@ public final class SpatialAudioMixer {
             // Gentle atmospheric high-frequency absorption ONLY past 24 blocks so close/mid-field music stays 100% hi-fi!
             float airCutoff = dist <= 24f
                     ? 20_000f
-                    : Math.clamp(20_000f / (1.0f + (dist - 24f) * 0.035f), 1800f, 20_000f);
+                    : MsMath.clamp(20_000f / (1.0f + (dist - 24f) * 0.035f), 1800f, 20_000f);
             audible.add(new Candidate(sp, dist, acousticGain * occWeight, acousticGain, preGain, dirCutoff, airCutoff, toSpNorm));
         }
 
@@ -674,13 +676,13 @@ public final class SpatialAudioMixer {
                 continue;
             }
 
-            float pan = Math.clamp((float) (c.toSpeakerNorm.x * rX + c.toSpeakerNorm.y * rY + c.toSpeakerNorm.z * rZ), -1f, 1f);
+            float pan = MsMath.clamp((float) (c.toSpeakerNorm.x * rX + c.toSpeakerNorm.y * rY + c.toSpeakerNorm.z * rZ), -1f, 1f);
             float fwdDot = (float) (c.toSpeakerNorm.x * fX + c.toSpeakerNorm.y * fY + c.toSpeakerNorm.z * fZ);
             float delaySec = computeDelaySeconds(c.distance, sp);
 
             // Subtle natural pinna warmth cue ONLY behind the listener's head (front hemisphere stays 100% +0.00 dB flat!)
             float backCutoff = fwdDot < -0.25f
-                    ? Math.clamp(20_000f - 10_500f * ((-fwdDot - 0.25f) / 0.75f), 9_500f, 20_000f)
+                    ? MsMath.clamp(20_000f - 10_500f * ((-fwdDot - 0.25f) / 0.75f), 9_500f, 20_000f)
                     : 20_000f;
 
             // Physically matched 1-pole LPF cutoff: unoccluded -> 20 kHz bypass; closed soundproof door -> ~575 Hz;
@@ -691,12 +693,12 @@ public final class SpatialAudioMixer {
             float directCutoff = Math.min(Math.min(Math.min(c.airCutoffHz, c.dirCutoffHz), backCutoff), occCutoff);
 
             float portalPan = portalGain > 1e-4f
-                    ? Math.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
+                    ? MsMath.clamp(path.portalDirX() * rX + path.portalDirY() * rY + path.portalDirZ() * rZ, -1f, 1f)
                     : pan;
             float portalDelaySec = propagationDelayEnabled ? (delaySec + path.portalExtraDelaySec()) : 0f;
             // Open doorways pass bright highs; closed-door leak portals apply their door's muffled LPF cutoff!
             float extraMeters = path.portalExtraDelaySec() * AcousticProbe.SPEED_OF_SOUND;
-            float naturalPortalCut = Math.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
+            float naturalPortalCut = MsMath.clamp(11_000f / (1.0f + extraMeters * 0.65f), 2600f, 11_000f);
             float portalOccCut = (path.portalLow() > 1e-4f && path.portalHigh() / path.portalLow() < 0.65f)
                     ? solveOcclusionCutoffHz(path.portalLow(), path.portalMid(), path.portalHigh())
                     : 20_000f;
@@ -775,10 +777,10 @@ public final class SpatialAudioMixer {
                 float gain = Math.min(1.5f, (float) Math.sqrt(acc.powerSum));
                 double invP = 1.0 / acc.powerSum;
                 double mx = acc.dx * invP, my = acc.dy * invP, mz = acc.dz * invP;
-                float focus = (float) Math.clamp(Math.sqrt(mx * mx + my * my + mz * mz), 0.0, 1.0);
+                float focus = (float) MsMath.clamp(Math.sqrt(mx * mx + my * my + mz * mz), 0.0, 1.0);
                 float spread = 1.0f - focus;
                 float pan = focus > 1e-3f
-                        ? Math.clamp((float) ((mx * rX + my * rY + mz * rZ) / focus), -1f, 1f)
+                        ? MsMath.clamp((float) ((mx * rX + my * rY + mz * rZ) / focus), -1f, 1f)
                         : 0f;
                 float delaySec = (float) (acc.delaySum * invP);
                 float cutoff = (float) (acc.cutoffSum * invP);
@@ -837,12 +839,12 @@ public final class SpatialAudioMixer {
      */
     static float solveOcclusionCutoffHz(float low, float mid, float high) {
         if (low <= 1e-5f) return 240f;
-        float midRatio = Math.clamp(mid / low, 0.02f, 0.995f);
-        float highRatio = Math.clamp(high / low, 0.005f, 0.995f);
+        float midRatio = MsMath.clamp(mid / low, 0.02f, 0.995f);
+        float highRatio = MsMath.clamp(high / low, 0.005f, 0.995f);
         if (midRatio >= 0.98f && highRatio >= 0.95f) return 20_000f;
         double fcMid = 1000.0 / Math.sqrt(Math.max(1e-4, 1.0 / (midRatio * midRatio) - 1.0));
         double fcHigh = 4000.0 / Math.sqrt(Math.max(1e-4, 1.0 / (highRatio * highRatio) - 1.0));
-        return (float) Math.clamp(Math.sqrt(fcMid * fcHigh), 240.0, 16_000.0);
+        return (float) MsMath.clamp(Math.sqrt(fcMid * fcHigh), 240.0, 16_000.0);
     }
 
     private PathResult evaluatePath(@Nullable VoxelWorld world, VirtualSpeaker sp, Vec3 ear, boolean blocksChanged) {
@@ -963,13 +965,13 @@ public final class SpatialAudioMixer {
         for (VoiceSlot v : voices) {
             if (!v.active || v.source == null) continue;
             // Smooth LPF cutoff logarithmically per 10 ms block (~40 ms glide -> zero 1-sample wah/click on jumps!)
-            float dTarget = Math.clamp(v.targetDirectCutoffHz, 200f, 20_000f);
+            float dTarget = MsMath.clamp(v.targetDirectCutoffHz, 200f, 20_000f);
             if (Math.abs(dTarget - v.directCutoffHz) < 15f) {
                 v.directCutoffHz = dTarget;
             } else {
                 v.directCutoffHz = (float) (v.directCutoffHz * Math.pow(dTarget / Math.max(200f, v.directCutoffHz), 0.28));
             }
-            float pTarget = Math.clamp(v.targetPortalCutoffHz, 200f, 20_000f);
+            float pTarget = MsMath.clamp(v.targetPortalCutoffHz, 200f, 20_000f);
             if (Math.abs(pTarget - v.portalCutoffHz) < 15f) {
                 v.portalCutoffHz = pTarget;
             } else {
@@ -1005,7 +1007,7 @@ public final class SpatialAudioMixer {
 
                 // Phase-pure equal-power stereo panning (zero cross-ear ITD comb-filtering on stereo L/R speaker pairs!)
                 float effPan = v.pan * (1.0f - 0.65f * v.spread);
-                int panIdx = Math.clamp((int) ((effPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
+                int panIdx = MsMath.clamp((int) ((effPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
                 float panL = PAN_COS[panIdx];
                 float panR = PAN_SIN[panIdx];
 
@@ -1028,7 +1030,7 @@ public final class SpatialAudioMixer {
                         pRaw = v.source.readDelayed(v.channel, i, v.portalDelaySamples);
                     }
                     float pShaped = v.portalLp.process(pRaw) * v.portalGain;
-                    int pIdx = Math.clamp((int) ((v.portalPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
+                    int pIdx = MsMath.clamp((int) ((v.portalPan + 1.0f) * (PAN_LUT_SIZE * 0.5f) + 0.5f), 0, PAN_LUT_SIZE);
                     sampleL += pShaped * PAN_COS[pIdx];
                     sampleR += pShaped * PAN_SIN[pIdx];
                 }

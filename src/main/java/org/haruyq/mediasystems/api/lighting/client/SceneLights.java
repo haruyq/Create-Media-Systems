@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.api.lighting.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Objects;
 
 import org.haruyq.mediasystems.lighting.scene.SceneLightEngine;
@@ -89,9 +91,9 @@ public final class SceneLights {
             Objects.requireNonNull(direction, "direction");
             Objects.requireNonNull(right, "right");
             Objects.requireNonNull(up, "up");
-            range = Math.clamp(range, 1f, 64f);
+            range = MsMath.clamp(range, 1f, 64f);
             color &= 0xFFFFFF;
-            strength = Math.clamp(strength, 0f, 8f);
+            strength = MsMath.clamp(strength, 0f, 8f);
         }
 
         /** Rectangular architectural area light anchored at lower-left {@code origin} with orthonormal basis {@code right, up, out}. */
@@ -105,10 +107,10 @@ public final class SceneLights {
         /** Conical spotlight / recessed downlight pointing along {@code direction}. */
         public static Spec spot(Vec3 origin, Vec3 direction, float halfAngleDegrees, float softness, float range,
                                 int color, float strength, Mobility mobility, boolean bounceGi, boolean specular) {
-            float halfRad = (float) Math.toRadians(Math.clamp(halfAngleDegrees, 2f, 80f));
+            float halfRad = (float) Math.toRadians(MsMath.clamp(halfAngleDegrees, 2f, 80f));
             float tan = (float) Math.tan(halfRad);
             return new Spec(Kind.SPOT, mobility, origin, direction.normalize(), Vec3.ZERO, Vec3.ZERO,
-                    tan, Math.clamp(softness, 0.05f, 1f), range, color, strength, bounceGi, specular, true);
+                    tan, MsMath.clamp(softness, 0.05f, 1f), range, color, strength, bounceGi, specular, true);
         }
 
         /** Omnidirectional point light (lamp, lantern, sconce, chandelier). */

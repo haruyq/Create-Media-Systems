@@ -44,7 +44,7 @@ public interface MediaItem {
     @Nullable
     static String url(ItemStack stack) {
         List<String> links = linksOf(stack);
-        return links.isEmpty() || links.getFirst().isBlank() ? null : links.getFirst();
+        return links.isEmpty() || links.get(0).isBlank() ? null : links.get(0);
     }
 
     static boolean silent(ItemStack stack) {

@@ -10,6 +10,7 @@ import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
 
 import org.haruyq.mediasystems.api.disc.DiscAccess;
+import org.haruyq.mediasystems.platform.MsThreads;
 
 /**
  * One FFmpeg pass over a DVD title, cut into the stream's segments as it goes (see DiscSource#run). Only as far ahead
@@ -50,7 +51,7 @@ final class DiscRun implements AutoCloseable {
             throw new IOException("FFmpeg/FFprobe could not start; set discFfmpegPath and discFfprobePath in cms-client.toml");
         }
         process.getOutputStream().close();
-        errorReader = Thread.ofVirtual().start(() -> {
+        errorReader = MsThreads.startVirtual(() -> {
             try (var err = new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8)) {
                 char[] buffer = new char[1024];
                 for (int read; (read = err.read(buffer)) != -1;) {
@@ -63,7 +64,7 @@ final class DiscRun implements AutoCloseable {
                 // The process was stopped.
             }
         });
-        reader = Thread.ofVirtual().start(() -> {
+        reader = MsThreads.startVirtual(() -> {
             try (InputStream out = process.getInputStream()) {
                 long[] from = {System.nanoTime()};
                 Sink publish = segment -> {

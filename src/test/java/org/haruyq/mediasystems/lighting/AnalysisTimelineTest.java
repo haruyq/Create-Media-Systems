@@ -134,8 +134,8 @@ class AnalysisTimelineTest {
                 frame(200, 0).phase(0.24), frame(300, 1).phase(0.36));
         List<AnalysisFrame> aligned = AnalysisTimeline.align(original, 150, 0.03);
         assertEquals(0.03, AnalysisTimeline.phaseAt(aligned, 150), 1e-6);
-        assertEquals(-0.15, aligned.getFirst().motionPhase(), 1e-6);
-        assertEquals(0, original.getFirst().motionPhase(), 1e-6, "alignment must not change the original next-track analysis");
+        assertEquals(-0.15, aligned.get(0).motionPhase(), 1e-6);
+        assertEquals(0, original.get(0).motionPhase(), 1e-6, "alignment must not change the original next-track analysis");
 
         AnalysisTimeline timeline = new AnalysisTimeline();
         assertTrue(timeline.add(aligned.subList(0, 2), true));
@@ -160,12 +160,12 @@ class AnalysisTimelineTest {
         existing.add(server.after(-1, 64), true);
         assertTrue(server.publishPrepared(List.of(frame(0, 1).phase(10), frame(100, 1).phase(10.1),
                 frame(200, 1).phase(10.2), frame(300, 0).phase(10.3))));
-        assertEquals(first.getFirst(), server.samplePrepared(0));
+        assertEquals(first.get(0), server.samplePrepared(0));
         assertEquals(2.07, server.samplePrepared(200).motionPhase(), 1e-6);
         existing.add(server.after(100, 64), true);
         assertEquals(server.samplePrepared(250), existing.samplePrepared(250));
         existing.add(List.of(frame(0, 1).phase(20)), true);
-        assertEquals(first.getFirst(), existing.samplePrepared(0));
+        assertEquals(first.get(0), existing.samplePrepared(0));
         assertFalse(server.publishPrepared(List.of(frame(400, 0), frame(500, 0).phase(Double.NaN))));
         assertEquals(300, server.end());
     }

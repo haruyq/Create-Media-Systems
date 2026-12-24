@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.turntable.atlpa2;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -296,7 +298,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
 
         /** How far through the record's side the needle is (0 at its first groove, 1 at its run-out); 0 if unknown. */
         public double fraction(long now) {
-            return length > 0 ? Math.clamp(seconds(now) / length, 0, 1) : 0;
+            return length > 0 ? MsMath.clamp(seconds(now) / length, 0, 1) : 0;
         }
 
         /** Whether the needle is down in the record's grooves and they turn under it at speed, before its run-out. */

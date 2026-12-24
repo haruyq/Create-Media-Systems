@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -282,7 +284,7 @@ public final class AnalysisCoordinator {
         Audience audience = session == null ? null : session.audience.get(player.getUUID());
         AnalysisPackets.Batch pending = audience == null ? null : audience.pending;
         if (pending != null && pending.track().equals(received.track())
-                && pending.frames().getLast().millis() == received.millis()) {
+                && MsLists.last(pending.frames()).millis() == received.millis()) {
             audience.sent.put(received.track(), received.millis());
             audience.pending = null;
         }

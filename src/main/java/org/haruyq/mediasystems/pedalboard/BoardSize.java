@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
@@ -18,7 +20,7 @@ public enum BoardSize implements StringRepresentable {
 
     public static final Codec<BoardSize> CODEC = StringRepresentable.fromEnum(BoardSize::values);
     public static final StreamCodec<ByteBuf, BoardSize> STREAM_CODEC =
-            ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+            ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
 
     public final String blockId;
     public final int widthBlocks;
@@ -61,7 +63,7 @@ public enum BoardSize implements StringRepresentable {
 
         public static final Codec<Finish> CODEC = StringRepresentable.fromEnum(Finish::values);
         public static final StreamCodec<ByteBuf, Finish> STREAM_CODEC =
-                ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+                ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
 
         public final String id;
         public final boolean slatted;

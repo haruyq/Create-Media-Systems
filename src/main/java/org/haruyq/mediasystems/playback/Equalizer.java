@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 
 /**
@@ -74,7 +76,7 @@ final class Equalizer {
     }
 
     private static void put(byte[] stereo, int at, double value) {
-        int sample = Math.clamp(Math.round(value), Short.MIN_VALUE, Short.MAX_VALUE);
+        int sample = MsMath.clamp(Math.round(value), Short.MIN_VALUE, Short.MAX_VALUE);
         stereo[at] = (byte) sample;
         stereo[at + 1] = (byte) (sample >> 8);
     }

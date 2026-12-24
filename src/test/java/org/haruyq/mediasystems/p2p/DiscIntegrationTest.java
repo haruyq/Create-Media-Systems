@@ -41,9 +41,9 @@ class DiscIntegrationTest {
                     }, sig -> peers[1 - side].signal(new Transport.Signal(sig.kind(), self, sig.data(), sig.sdpMid(), sig.sdpMlineIndex())),
                     () -> {});
         }
+        HttpClient http = HttpClient.newHttpClient();
         try (DiscStream host = streams[0] = new DiscStream(peers[0], id, source, log::add);
-             DiscStream viewer = streams[1] = new DiscStream(peers[1], id, null, log::add);
-             HttpClient http = HttpClient.newHttpClient()) {
+             DiscStream viewer = streams[1] = new DiscStream(peers[1], id, null, log::add)) {
             peers[1].peers(List.of());
             peers[0].peers(List.of(viewerId));
             URI remote = viewer.prepare(0);
@@ -97,6 +97,7 @@ class DiscIntegrationTest {
             }
             Files.write(Path.of("build", "disc-integration.log"), log);
         } finally {
+            org.haruyq.mediasystems.platform.MsThreads.closeHttpClient(http);
             Files.write(Path.of("build", "disc-integration.log"), log);
             peers[0].close();
             peers[1].close();

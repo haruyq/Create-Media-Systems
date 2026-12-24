@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -90,8 +92,8 @@ public final class KeyboardGameTests {
         test.assertTrue(keyboard != null && KeyboardBlock.part(level.getBlockState(treble), KeyboardBlock.Part.TOP_TREBLE, placed)
                 && level.getBlockEntity(treble) == null, "The upper treble part did not share the root block entity");
         var model = KeyboardLayout.PX;
-        var low = model.keys.getFirst().hits().getFirst();
-        var high = model.keys.getLast().hits().getFirst();
+        var low = model.keys.get(0).hits().get(0);
+        var high = MsLists.last(model.keys).hits().get(0);
         var a = KeyboardBlock.point(root, placed, new Vec3(low.maxX(), low.y(), low.minZ()));
         var b = KeyboardBlock.point(root, placed, new Vec3(high.minX(), low.y(), low.minZ()));
         test.assertTrue(Math.abs(a.distanceTo(b) - (Layout.KEYS_RIGHT - Layout.KEYS_LEFT) / 16) < .00001
@@ -125,7 +127,7 @@ public final class KeyboardGameTests {
             test.assertTrue(level.getBlockState(part.at(root, rotated)).isAir(), "Breaking the bass part left " + part);
         }
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(3), drop -> drop.getItem().is(item));
-        test.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Expected exactly one keyboard drop");
+        test.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Expected exactly one keyboard drop");
         test.succeed();
     }
 
@@ -168,8 +170,8 @@ public final class KeyboardGameTests {
         speaker.configure(level, root, .75f, Streams.Channel.MIX);
         var routing = keyboard.runtime().routing(ear);
         test.assertTrue(routing.external() && routing.outputs().size() == 1
-                && routing.outputs().getFirst().pos().equals(speakerPos), "An audible speaker must receive the instrument");
-        var origin = routing.outputs().getFirst().sound().origin();
+                && routing.outputs().get(0).pos().equals(speakerPos), "An audible speaker must receive the instrument");
+        var origin = routing.outputs().get(0).sound().origin();
         test.assertTrue(keyboard.runtime().routing(origin.add(EmitterRange.DEFAULT_RANGE + 1, 0, 0))
                 .equals(KeyboardPackets.Routing.INTERNAL), "A speaker past its audible range took over the sound");
         speaker.configure(level, root, 0, Streams.Channel.MIX);

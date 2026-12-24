@@ -91,7 +91,7 @@ final class PlaylistScreen extends Screen {
         status = Component.translatable("media_systems.screen.playlist.reading");
         rebuildWidgets();
         int room = capacity - (int) rows.stream().filter(row -> !row.isBlank() && !YtDlp.isPlaylist(row)).count();
-        Thread.ofVirtual().name("CMS playlist").start(() -> {
+        org.haruyq.mediasystems.platform.MsThreads.startVirtual("CMS playlist", () -> {
             Map<String, List<String>> videos = new LinkedHashMap<>();
             Component failed = null;
             try {

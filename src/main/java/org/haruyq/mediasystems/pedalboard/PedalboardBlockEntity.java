@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.DeviceInfo;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -239,8 +241,8 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         for (Waypoint wp : orderedWps) {
             if (cleanWps.size() >= 12) break;
             cleanWps.add(new Waypoint(
-                    Math.clamp(BoardGeometry.snap(wp.u()), 0.3f, size().widthPx() - 0.3f),
-                    Math.clamp(BoardGeometry.snap(wp.v()), 0.3f, size().depthPx() - 0.3f),
+                    MsMath.clamp(BoardGeometry.snap(wp.u()), 0.3f, size().widthPx() - 0.3f),
+                    MsMath.clamp(BoardGeometry.snap(wp.v()), 0.3f, size().depthPx() - 0.3f),
                     finish.slatted && wp.underBoard()));
         }
         cables.add(new BoardCable(nextCableId++, kind, kind == CableKind.DC ? CableColor.BLACK : color,

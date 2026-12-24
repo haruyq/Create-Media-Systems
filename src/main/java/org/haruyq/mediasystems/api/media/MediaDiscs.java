@@ -77,7 +77,7 @@ public final class MediaDiscs {
             return stack;
         }
         if (kind == Kind.CUSTOM_DISC) {
-            stack.set(AudioFeature.URL.get(), kept.getFirst());
+            stack.set(AudioFeature.URL.get(), kept.get(0));
         } else {
             stack.set(DiscFeature.PLAYLIST.get(), kept);
         }

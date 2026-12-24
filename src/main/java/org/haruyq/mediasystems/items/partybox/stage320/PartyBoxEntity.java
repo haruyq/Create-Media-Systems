@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
 import org.haruyq.mediasystems.items.power.BatteryItem;
@@ -185,7 +187,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
         return true;
     }
     @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=Math.clamp(steps,1,2);
+        targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=MsMath.clamp(steps,1,2);
     }
     @Override public void tick() {
         super.tick(); previousWheelTravel=wheelTravel; previousLean=lean;

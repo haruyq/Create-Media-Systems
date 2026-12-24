@@ -143,9 +143,9 @@ final class LivePlaylists {
         if (server == null) {
             HttpServer created = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             created.createContext("/", LivePlaylists::handle);
-            created.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+            created.setExecutor(org.haruyq.mediasystems.platform.MsThreads.newVirtualExecutor());
             // Its dispatcher thread is a daemon only if the thread starting it is: it must not keep the game open.
-            Thread starter = Thread.ofPlatform().daemon().unstarted(created::start);
+            Thread starter = org.haruyq.mediasystems.platform.MsThreads.newDaemon(null, created::start);
             starter.start();
             try {
                 starter.join();
