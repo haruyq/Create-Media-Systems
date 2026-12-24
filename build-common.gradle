@@ -195,9 +195,6 @@ if (isLegacy120) {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs.add '-Xlint:deprecation'
-    if (project.hasProperty('maxerrs')) {
-        options.compilerArgs.addAll(['-Xmaxerrs', project.property('maxerrs').toString()])
-    }
 }
 
 dependencies {

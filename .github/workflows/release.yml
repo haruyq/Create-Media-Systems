@@ -14,11 +14,25 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
+          java-version: 17
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      # The tag (v1.2.3 -> 1.2.3) sets the mod version, so the jar and mods.toml match the release. Nothing is
-      # released unless the unit and game tests pass.
-      - run: ./gradlew build runGameTestServer -Pmod_version=${GITHUB_REF_NAME#v}
-      - run: gh release create "$GITHUB_REF_NAME" build/libs/*.jar --generate-notes
+      # The tag (v1.2.3 -> 1.2.3) sets the mod version across all 4 targets, so every jar and metadata file matches.
+      # Nothing is released unless all 4 builds, unit tests, and game tests pass.
+      - run: ./gradlew :1.21.1-neoforge:build :1.21.1-fabric:build -Pmod_version=${GITHUB_REF_NAME#v}
+      - run: ./gradlew :1.20.1-forge:build :1.20.1-fabric:build -Pmod_version=${GITHUB_REF_NAME#v}
+      - run: ./gradlew :1.21.1-neoforge:runGameTestServer -Pmod_version=${GITHUB_REF_NAME#v}
+      - run: ./gradlew :1.21.1-neoforge:runGameTestServer -PsableTests -Pmod_version=${GITHUB_REF_NAME#v}
+      - run: |
+          VER="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "versions/1.21.1-neoforge/build/libs/media_systems-${VER}+mc1.21.1-neoforge.jar" \
+            "versions/1.21.1-fabric/build/libs/media_systems-${VER}+mc1.21.1-fabric.jar" \
+            "versions/1.20.1-forge/build/libs/media_systems-${VER}+mc1.20.1-forge.jar" \
+            "versions/1.20.1-fabric/build/libs/media_systems-${VER}+mc1.20.1-fabric.jar" \
+            --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
