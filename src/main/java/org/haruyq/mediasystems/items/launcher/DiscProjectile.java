@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import org.haruyq.mediasystems.platform.MsMath;
@@ -334,7 +336,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
                 float dealt=target instanceof LivingEntity living?Math.max(0,before-living.getHealth()):amount;
                 float shield=target instanceof LivingEntity living?Math.max(0,absorbedBefore-living.getAbsorptionAmount()):0;
                 boolean broken=absorbedBefore>0 && target instanceof LivingEntity living && living.getAbsorptionAmount()<=0;
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(shooter,new LauncherFeedback.Hit(target.getId(),head,!target.isAlive(),dealt,shield,broken,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z));
+                MsNetwork.sendToPlayer(shooter,new LauncherFeedback.Hit(target.getId(),head,!target.isAlive(),dealt,shield,broken,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z));
                 if (target instanceof LivingEntity living) {
                     CmsAdvancements.award(shooter, CmsEvent.FORCED_LISTENING);
                     if (living.getType() == EntityType.WARDEN) {

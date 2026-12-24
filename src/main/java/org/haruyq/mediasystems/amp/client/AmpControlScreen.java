@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.amp.AmpBlockEntity;
 import org.haruyq.mediasystems.amp.AmpPackets;
 import org.haruyq.mediasystems.amp.AmpSpec;
@@ -128,7 +129,7 @@ public final class AmpControlScreen extends Screen {
         if (be != null) be.setControl(idx, clamped);
 
         if (immediatePacket) {
-            PacketDistributor.sendToServer(new AmpPackets.SetAmpControl(pos, idx, clamped));
+            MsNetwork.sendToServer(new AmpPackets.SetAmpControl(pos, idx, clamped));
             if (pendingSyncControl == idx) pendingSyncControl = -1;
         } else {
             if (pendingSyncControl >= 0 && pendingSyncControl != idx) flushPendingSync();
@@ -139,7 +140,7 @@ public final class AmpControlScreen extends Screen {
 
     private void flushPendingSync() {
         if (pendingSyncControl >= 0) {
-            PacketDistributor.sendToServer(new AmpPackets.SetAmpControl(pos, pendingSyncControl, pendingSyncValue));
+            MsNetwork.sendToServer(new AmpPackets.SetAmpControl(pos, pendingSyncControl, pendingSyncValue));
             pendingSyncControl = -1;
         }
     }

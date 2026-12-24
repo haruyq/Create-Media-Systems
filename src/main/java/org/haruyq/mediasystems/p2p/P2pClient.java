@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsThreads;
 
 import java.io.IOException;
@@ -28,13 +32,11 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * {@code /cms p2p}: this client's side of direct P2P (see P2p). Signaling runs over NeoForge packets through the
@@ -72,9 +74,9 @@ public final class P2pClient {
     private static int requests;
     /** The game thread, the server, and how a session's Transport opens; overridden in tests. */
     static Executor game = task -> Minecraft.getInstance().execute(task);
-    static Consumer<CustomPacketPayload> server = payload -> {
+    static Consumer<MsPacket> server = payload -> {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(payload);
+            MsNetwork.sendToServer(payload);
         }
     };
     static Opener open = (session, listener, signal) -> {

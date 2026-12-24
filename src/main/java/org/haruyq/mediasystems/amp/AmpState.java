@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.amp;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -7,8 +11,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.haruyq.mediasystems.MediaSystems;
 
@@ -23,9 +25,9 @@ public record AmpState(ResourceLocation ampId, int[] values) {
             Codec.INT.listOf().optionalFieldOf("values", List.of()).forGetter(s -> IntStream.of(s.values).boxed().toList())
     ).apply(instance, (id, vals) -> new AmpState(id, vals.stream().mapToInt(Integer::intValue).toArray())));
 
-    public static final StreamCodec<ByteBuf, AmpState> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, AmpState::ampId,
-            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(32)), s -> IntStream.of(s.values).boxed().toList(),
+    public static final PacketCodec<ByteBuf, AmpState> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.RESOURCE_LOCATION, AmpState::ampId,
+            PacketCodecs.VAR_INT.apply(PacketCodecs.list(32)), s -> IntStream.of(s.values).boxed().toList(),
             (id, vals) -> new AmpState(id, vals.stream().mapToInt(Integer::intValue).toArray()));
 
     public AmpState {

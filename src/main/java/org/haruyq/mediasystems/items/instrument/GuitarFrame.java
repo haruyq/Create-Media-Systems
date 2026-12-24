@@ -1,14 +1,16 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /** Twenty milliseconds of mono IMA ADPCM. Each packet carries its own decoder state and six fingerings. */
 public final class GuitarFrame {
     public static final int STRINGS = 6, SAMPLES = 960, FINGERING = STRINGS * 3;
     public static final int BYTES = FINGERING + 3 + SAMPLES / 2;
-    public static final StreamCodec<ByteBuf, byte[]> CODEC = ByteBufCodecs.byteArray(BYTES);
+    public static final PacketCodec<ByteBuf, byte[]> CODEC = PacketCodecs.byteArray(BYTES);
 
     private GuitarFrame() {}
 

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -13,7 +15,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.HolderEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
@@ -30,7 +31,7 @@ public final class KeyboardFeature implements Feature {
             SOUNDS.register("midi_keyboard", SoundEvent::createVariableRangeEvent);
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         KeyboardPackets.register(registrar.versioned("28"));
     }
 }

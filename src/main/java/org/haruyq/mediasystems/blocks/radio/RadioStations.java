@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.Comparator;
@@ -28,7 +30,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A dimension's radio stations, by their transmitter, and who hears each now. Every relay tick each player carrying a
@@ -109,7 +110,7 @@ public final class RadioStations extends SavedData {
                 CmsAdvancements.award(player, CmsEvent.RADIO_IN_POCKET);
             }
             // Also with nothing received, or a station that plays nothing: the receiver hisses by it.
-            PacketDistributor.sendToPlayer(player, new RadioPackets.Signal(best == null ? 0 : best.signal()));
+            MsNetwork.sendToPlayer(player, new RadioPackets.Signal(best == null ? 0 : best.signal()));
         }
         audiences.keySet().forEach(transmitter -> keepLoaded(level, transmitter));
     }

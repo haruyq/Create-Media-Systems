@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.steelpan.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.HashSet;
@@ -22,7 +24,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanLayout;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanLayout.Note;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets;
@@ -157,7 +158,7 @@ final class SteelpanScreen extends InstrumentScreen {
 
     private void play(int midi, int velocity) {
         if (minecraft != null && minecraft.player != null) SteelpanPackets.playLocally(minecraft.player, target, midi, velocity);
-        PacketDistributor.sendToServer(new SteelpanPackets.Play(target, midi, velocity));
+        MsNetwork.sendToServer(new SteelpanPackets.Play(target, midi, velocity));
     }
 
     @Override

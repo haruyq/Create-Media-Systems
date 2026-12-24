@@ -1,8 +1,9 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.MediaSystems;
@@ -11,7 +12,7 @@ import org.haruyq.mediasystems.items.instrument.WearableInstruments.Kind;
 
 public final class InstrumentFeature implements Feature {
     /** Kept registered for legacy save compatibility; new wiring lives in PedalNetworkData. */
-    public static final MsItemData.Key<GuitarPatch> PATCH = MsItemData.registerStream(
+    public static final MsItemData.Key<GuitarPatch> PATCH = MsItemData.register(
             "guitar_patch", GuitarPatch.CODEC, GuitarPatch.STREAM_CODEC);
     static final MsItemData.Key<GuitarAmp> GUITAR_AMP = MsItemData.registerPersistentOnly(
             "guitar_amp", GuitarAmp.CODEC);
@@ -25,7 +26,7 @@ public final class InstrumentFeature implements Feature {
     public static final List<ItemEntry<InstrumentItem>> ITEMS = List.of(CORAL_RED, POLAR_WHITE, SUNBURST, BLACK, FLUTE, TRUMPET);
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
     }
 
     private static ItemEntry<InstrumentItem> stratocaster(String finish) {

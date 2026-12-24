@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.haruyq.mediasystems.platform.MsPacket;
 
 /** The server's NeoForge-native P2P room manager and signaling router. */
 class P2pServerTest {
@@ -24,8 +24,8 @@ class P2pServerTest {
     static final String HOST_CAND = "candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host generation 0";
     static final String RELAY_CAND = "candidate:3 1 udp 41885439 198.51.100.7 3478 typ relay raddr 192.168.1.2 rport 54321";
 
-    final List<CustomPacketPayload> hostOut = new ArrayList<>();
-    final List<CustomPacketPayload> viewerOut = new ArrayList<>();
+    final List<MsPacket> hostOut = new ArrayList<>();
+    final List<MsPacket> viewerOut = new ArrayList<>();
     final AtomicLong now = new AtomicLong(1_000_000_000L);
 
     @BeforeEach
@@ -84,7 +84,7 @@ class P2pServerTest {
 
         // Viewer cannot signal another viewer.
         UUID third = new UUID(0, 3);
-        List<CustomPacketPayload> thirdOut = new ArrayList<>();
+        List<MsPacket> thirdOut = new ArrayList<>();
         P2p.request(player(third, thirdOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
         P2p.ready(third, new P2p.Ready(sid, HOST));
         int beforeThird = thirdOut.size();
@@ -180,7 +180,7 @@ class P2pServerTest {
         return (P2p.Session) MsLists.last(viewerOut);
     }
 
-    private static P2p.Player player(UUID id, List<CustomPacketPayload> sent) {
+    private static P2p.Player player(UUID id, List<MsPacket> sent) {
         return new P2p.Player(id, () -> false, sent::add);
     }
 }

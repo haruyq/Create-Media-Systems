@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.MOD_ID;
@@ -15,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class PartyBoxFeature implements Feature {
     public static final MsItemData.Key<CompoundTag> PARTYBOX_STATE = MsItemData.register(
@@ -28,6 +29,6 @@ public final class PartyBoxFeature implements Feature {
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":partybox_stage_320"));
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
     }
 }

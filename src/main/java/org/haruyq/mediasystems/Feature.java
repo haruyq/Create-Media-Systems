@@ -1,7 +1,8 @@
 package org.haruyq.mediasystems;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * One feature of the mod. Its blocks, items and other registry entries, and its server settings, are static fields of
@@ -12,6 +13,6 @@ public interface Feature {
     default void register(IEventBus modBus) {
     }
 
-    default void registerPayloads(PayloadRegistrar registrar) {
+    default void registerPayloads(MsNetwork.Registrar registrar) {
     }
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.pedalboard.JackAddress;
 import org.haruyq.mediasystems.pedalboard.PedalBlockEntity;
 import org.haruyq.mediasystems.pedalboard.PedalRegistry;
@@ -190,7 +191,7 @@ public final class PedalControlScreen extends Screen {
             }
         }
         if (immediatePacket) {
-            PacketDistributor.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, controlIndex, clamped));
+            MsNetwork.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, controlIndex, clamped));
             if (pendingSyncControl == controlIndex) pendingSyncControl = -1;
         } else {
             if (pendingSyncControl >= 0 && pendingSyncControl != controlIndex) {
@@ -203,7 +204,7 @@ public final class PedalControlScreen extends Screen {
 
     private void flushPendingSync() {
         if (pendingSyncControl >= 0) {
-            PacketDistributor.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, pendingSyncControl, pendingSyncValue));
+            MsNetwork.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, pendingSyncControl, pendingSyncValue));
             pendingSyncControl = -1;
         }
     }
@@ -212,7 +213,7 @@ public final class PedalControlScreen extends Screen {
         PedalSpec spec = resolveSpec();
         if (spec == null || !spec.hasFootSwitch()) return;
         localStompPressNanos = System.nanoTime();
-        PacketDistributor.sendToServer(new PedalboardPackets.ToggleBoardStomp(pos, unitId));
+        MsNetwork.sendToServer(new PedalboardPackets.ToggleBoardStomp(pos, unitId));
     }
 
     @Override

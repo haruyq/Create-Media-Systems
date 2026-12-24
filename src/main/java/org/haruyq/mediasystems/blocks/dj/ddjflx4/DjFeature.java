@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -12,7 +14,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -25,7 +26,7 @@ public final class DjFeature implements Feature {
             () -> BlockEntityType.Builder.of(DdjFlx4Block.Entity::new, BLOCK.get()).build(null));
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         DdjFlx4Block.registerPayloads(registrar);
     }
 }

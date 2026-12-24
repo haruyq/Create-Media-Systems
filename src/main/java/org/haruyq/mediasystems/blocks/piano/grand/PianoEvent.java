@@ -1,9 +1,11 @@
 package org.haruyq.mediasystems.blocks.piano.grand;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 public record PianoEvent(Kind kind, int number, int value) {
     public static final int FIRST_NOTE = 21, LAST_NOTE = 108, KEYS = 88, MAX_VELOCITY = 16_383;
@@ -12,7 +14,7 @@ public record PianoEvent(Kind kind, int number, int value) {
 
     public enum Kind { ON, OFF, CONTROL }
 
-    public static final StreamCodec<ByteBuf, PianoEvent> CODEC = ByteBufCodecs.VAR_INT.map(PianoEvent::unpack, PianoEvent::pack);
+    public static final PacketCodec<ByteBuf, PianoEvent> CODEC = PacketCodecs.VAR_INT.map(PianoEvent::unpack, PianoEvent::pack);
 
     public static boolean acceptsControl(int controller) {
         return switch (controller) {

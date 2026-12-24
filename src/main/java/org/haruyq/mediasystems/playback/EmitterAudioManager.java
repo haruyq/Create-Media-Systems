@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -28,7 +30,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Plays the music emitters near this listener (see MusicEmitter): the nearest of each kind, up to its cap, each from
@@ -171,7 +172,7 @@ public final class EmitterAudioManager {
         if (Double.isFinite(seconds) && seconds > 0) {
             mc.execute(() -> {
                 if (mc.getConnection() != null && emitter.present() && emitter.revision() == revision) {
-                    PacketDistributor.sendToServer(new Portable.Length(emitter.id(), revision, seconds));
+                    MsNetwork.sendToServer(new Portable.Length(emitter.id(), revision, seconds));
                 }
             });
         }

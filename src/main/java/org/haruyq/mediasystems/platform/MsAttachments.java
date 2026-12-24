@@ -9,7 +9,6 @@ import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -40,7 +39,7 @@ public final class MsAttachments {
         <T> Key<T> registerPersistentCustom(String name, Supplier<T> defaultValue, Serializer<T> serializer);
 
         <T> Key<T> registerSyncedPersistent(String name, Supplier<T> defaultValue, Codec<T> codec,
-                                            StreamCodec<ByteBuf, T> syncCodec);
+                                            PacketCodec<ByteBuf, T> syncCodec);
 
         <T> T get(BlockEntity holder, Key<T> key);
 
@@ -98,7 +97,7 @@ public final class MsAttachments {
     }
 
     public static <T> Key<T> registerSyncedPersistent(String name, Supplier<T> defaultValue, Codec<T> codec,
-                                                      StreamCodec<ByteBuf, T> syncCodec) {
+                                                      PacketCodec<ByteBuf, T> syncCodec) {
         return backend().registerSyncedPersistent(name, defaultValue, codec, syncCodec);
     }
 

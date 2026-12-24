@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -33,7 +35,6 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class AudioFeature implements Feature {
     public static final HolderEntry<SoundEvent> NOTE_BLOCK_TRUMPET =
@@ -107,7 +108,7 @@ public final class AudioFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         RangeQuill.registerPayloads(registrar);
         LineMixerBlock.registerPayloads(registrar);
         CustomDiscItem.registerPayloads(registrar);

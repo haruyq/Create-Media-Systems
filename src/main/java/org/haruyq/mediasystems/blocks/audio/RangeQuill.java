@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Optional;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -22,15 +32,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class RangeQuill {
     /** Largest area side, so one jukebox can't make a whole region stream it. */
@@ -62,46 +67,46 @@ public final class RangeQuill {
      * jukebox's block space; it is stored relative to the jukebox.
      */
     public record SetJukeboxSettings(BlockPos jukebox, Optional<BoundingBox> area, boolean keepArea, float volume)
-            implements CustomPacketPayload {
-        public static final Type<SetJukeboxSettings> TYPE = new Type<>(MediaSystems.id("set_jukebox_settings"));
-        public static final StreamCodec<ByteBuf, SetJukeboxSettings> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetJukeboxSettings::jukebox,
-                ByteBufCodecs.optional(ByteBufCodecs.fromCodec(BoundingBox.CODEC)), SetJukeboxSettings::area,
-                ByteBufCodecs.BOOL, SetJukeboxSettings::keepArea,
-                ByteBufCodecs.FLOAT, SetJukeboxSettings::volume,
+            implements MsPacket {
+        public static final PacketType<SetJukeboxSettings> TYPE = PacketType.of(MediaSystems.id("set_jukebox_settings"), SetJukeboxSettings.class);
+        public static final PacketCodec<ByteBuf, SetJukeboxSettings> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetJukeboxSettings::jukebox,
+                PacketCodecs.optional(PacketCodecs.fromCodec(BoundingBox.CODEC)), SetJukeboxSettings::area,
+                PacketCodecs.BOOL, SetJukeboxSettings::keepArea,
+                PacketCodecs.FLOAT, SetJukeboxSettings::volume,
                 SetJukeboxSettings::new);
 
         @Override
-        public Type<SetJukeboxSettings> type() {
+        public PacketType<SetJukeboxSettings> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: range quill wants the current settings of the jukebox or speaker at {@code pos}. */
-    public record QueryBlockSettings(BlockPos pos) implements CustomPacketPayload {
-        public static final Type<QueryBlockSettings> TYPE = new Type<>(MediaSystems.id("query_block_settings"));
-        public static final StreamCodec<ByteBuf, QueryBlockSettings> CODEC =
-                BlockPos.STREAM_CODEC.map(QueryBlockSettings::new, QueryBlockSettings::pos);
+    public record QueryBlockSettings(BlockPos pos) implements MsPacket {
+        public static final PacketType<QueryBlockSettings> TYPE = PacketType.of(MediaSystems.id("query_block_settings"), QueryBlockSettings.class);
+        public static final PacketCodec<ByteBuf, QueryBlockSettings> CODEC =
+                PacketCodecs.BLOCK_POS.map(QueryBlockSettings::new, QueryBlockSettings::pos);
 
         @Override
-        public Type<QueryBlockSettings> type() {
+        public PacketType<QueryBlockSettings> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: a speaker's current source and volume, in reply to a query or after saving. */
     public record SpeakerInfo(BlockPos speaker, Optional<BlockPos> source, float volume, Streams.Channel channel)
-            implements CustomPacketPayload {
-        public static final Type<SpeakerInfo> TYPE = new Type<>(MediaSystems.id("speaker_info"));
-        public static final StreamCodec<ByteBuf, SpeakerInfo> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SpeakerInfo::speaker,
-                ByteBufCodecs.optional(BlockPos.STREAM_CODEC), SpeakerInfo::source,
-                ByteBufCodecs.FLOAT, SpeakerInfo::volume,
+            implements MsPacket {
+        public static final PacketType<SpeakerInfo> TYPE = PacketType.of(MediaSystems.id("speaker_info"), SpeakerInfo.class);
+        public static final PacketCodec<ByteBuf, SpeakerInfo> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SpeakerInfo::speaker,
+                PacketCodecs.optional(PacketCodecs.BLOCK_POS), SpeakerInfo::source,
+                PacketCodecs.FLOAT, SpeakerInfo::volume,
                 Streams.Channel.CODEC, SpeakerInfo::channel,
                 SpeakerInfo::new);
 
         @Override
-        public Type<SpeakerInfo> type() {
+        public PacketType<SpeakerInfo> packetType() {
             return TYPE;
         }
     }
@@ -111,32 +116,32 @@ public final class RangeQuill {
      * its source), or unlinking it when {@code disconnect}.
      */
     public record SetSpeaker(BlockPos speaker, Optional<BlockPos> connectTo, boolean disconnect, float volume,
-                             Streams.Channel channel) implements CustomPacketPayload {
-        public static final Type<SetSpeaker> TYPE = new Type<>(MediaSystems.id("set_speaker"));
-        public static final StreamCodec<ByteBuf, SetSpeaker> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetSpeaker::speaker,
-                ByteBufCodecs.optional(BlockPos.STREAM_CODEC), SetSpeaker::connectTo,
-                ByteBufCodecs.BOOL, SetSpeaker::disconnect,
-                ByteBufCodecs.FLOAT, SetSpeaker::volume,
+                             Streams.Channel channel) implements MsPacket {
+        public static final PacketType<SetSpeaker> TYPE = PacketType.of(MediaSystems.id("set_speaker"), SetSpeaker.class);
+        public static final PacketCodec<ByteBuf, SetSpeaker> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetSpeaker::speaker,
+                PacketCodecs.optional(PacketCodecs.BLOCK_POS), SetSpeaker::connectTo,
+                PacketCodecs.BOOL, SetSpeaker::disconnect,
+                PacketCodecs.FLOAT, SetSpeaker::volume,
                 Streams.Channel.CODEC, SetSpeaker::channel,
                 SetSpeaker::new);
 
         @Override
-        public Type<SetSpeaker> type() {
+        public PacketType<SetSpeaker> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: a jukebox's current settings, in reply to a query or after saving. */
-    public record JukeboxSettingsInfo(BlockPos jukebox, EmitterRange settings) implements CustomPacketPayload {
-        public static final Type<JukeboxSettingsInfo> TYPE = new Type<>(MediaSystems.id("jukebox_settings_info"));
-        public static final StreamCodec<ByteBuf, JukeboxSettingsInfo> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, JukeboxSettingsInfo::jukebox,
+    public record JukeboxSettingsInfo(BlockPos jukebox, EmitterRange settings) implements MsPacket {
+        public static final PacketType<JukeboxSettingsInfo> TYPE = PacketType.of(MediaSystems.id("jukebox_settings_info"), JukeboxSettingsInfo.class);
+        public static final PacketCodec<ByteBuf, JukeboxSettingsInfo> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, JukeboxSettingsInfo::jukebox,
                 EmitterRange.STREAM_CODEC, JukeboxSettingsInfo::settings,
                 JukeboxSettingsInfo::new);
 
         @Override
-        public Type<JukeboxSettingsInfo> type() {
+        public PacketType<JukeboxSettingsInfo> packetType() {
             return TYPE;
         }
     }
@@ -149,10 +154,10 @@ public final class RangeQuill {
     static void sendBlockSettings(ServerPlayer player, BlockPos pos) {
         BlockEntity target = quillTarget(player, pos);
         if (target instanceof JukeboxBlockEntity jukebox) {
-            PacketDistributor.sendToPlayer(player,
+            MsNetwork.sendToPlayer(player,
                     new JukeboxSettingsInfo(pos, MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS)));
         } else if (target instanceof SpeakerBlock.Entity speaker) {
-            PacketDistributor.sendToPlayer(player,
+            MsNetwork.sendToPlayer(player,
                     new SpeakerInfo(pos, speaker.source(), speaker.volume(), speaker.channel()));
         }
     }
@@ -215,7 +220,7 @@ public final class RangeQuill {
         return box.moved(-jukebox.getX(), -jukebox.getY(), -jukebox.getZ());
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(SetJukeboxSettings.TYPE, SetJukeboxSettings.CODEC,
                 (payload, context) -> applyJukeboxSettings((ServerPlayer) context.player(), payload));
         registrar.playToServer(QueryBlockSettings.TYPE, QueryBlockSettings.CODEC,

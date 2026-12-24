@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.boombox.zsrs81bt;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -35,10 +45,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -64,7 +71,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * The Sunny ZS-RS81BT: a CD radio in one block, worked by pointing at its keys (see BoomboxKey). On FM it plays, to
@@ -493,17 +499,17 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /** Client → server: the key {@code key} of the set at {@code pos} was pressed. */
-    public record Press(BlockPos pos, int key) implements CustomPacketPayload {
-        public static final Type<Press> TYPE = new Type<>(MediaSystems.id("boombox_press"));
-        public static final StreamCodec<ByteBuf, Press> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Press::pos, ByteBufCodecs.VAR_INT, Press::key, Press::new);
+    public record Press(BlockPos pos, int key) implements MsPacket {
+        public static final PacketType<Press> TYPE = PacketType.of(MediaSystems.id("boombox_press"), Press.class);
+        public static final PacketCodec<ByteBuf, Press> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Press::pos, PacketCodecs.VAR_INT, Press::key, Press::new);
 
         @Override
-        public Type<Press> type() {
+        public PacketType<Press> packetType() {
             return TYPE;
         }
 
-        static void handle(Press payload, IPayloadContext context) {
+        static void handle(Press payload, MsNetwork.ServerContext context) {
             Entity set = Reach.blockEntity(context.player(), payload.pos(), Reach.HAND, Entity.class);
             if (set != null) {
                 set.press((ServerPlayer) context.player(), BoomboxKey.byId(payload.key()));

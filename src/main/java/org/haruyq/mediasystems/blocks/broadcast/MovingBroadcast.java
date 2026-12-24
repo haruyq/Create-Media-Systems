@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.broadcast;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -7,7 +9,6 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.stream.EmitterRange;
 import org.haruyq.mediasystems.stream.PlaybackClock;
@@ -35,7 +36,7 @@ final class MovingBroadcast {
         Streams.relayMoving(level, this, target, link, channel, profile, audience,
                 (source, load) -> play(source, load, link, channel, profile, frame));
         var update = new MovingBroadcastPackets.Update(target.id(), seconds(playing), volume, frame);
-        audience.forEach(player -> PacketDistributor.sendToPlayer(player, update));
+        audience.forEach(player -> MsNetwork.sendToPlayer(player, update));
     }
 
     private MovingBroadcastPackets.Play play(Streams.Source source, long load, @Nullable BlockPos link,

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.Quill;
@@ -29,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class LightingControls {
     private static Hit held;
@@ -273,7 +274,7 @@ public final class LightingControls {
                 case COLOR -> Math.floorMod(light.individualColor + step, LightingSettings.COLORS);
                 case MOVE -> step;
             };
-            PacketDistributor.sendToServer(new LightingPackets.Fixture(light.getBlockPos(), action, value));
+            MsNetwork.sendToServer(new LightingPackets.Fixture(light.getBlockPos(), action, value));
             return true;
         }
         return false;

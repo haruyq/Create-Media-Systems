@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,7 +37,6 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * This computer's real disc drive, in the drive emulator its player uses (see DriveEmulatorBlock). A disc in the real
@@ -293,7 +294,7 @@ public final class DriveClient {
         List<DriveEmulatorBlock.Viewer> viewers = transport.links().stream().limit(64)
                 .map(link -> new DriveEmulatorBlock.Viewer(link.peer(), link.open() && link.measured(),
                         (int) Math.max(0, link.rttNanos() / 1_000_000), (int) (link.bps() / 1000))).toList();
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Viewers(DriveEmulatorBlock.Viewers.TYPE, block, viewers));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Viewers(DriveEmulatorBlock.Viewers.TYPE, block, viewers));
     }
 
     /**
@@ -317,7 +318,7 @@ public final class DriveClient {
 
     /** Tells the server its real drive is in {@code state}, with a disc of {@code kind} (null while that is not known). */
     private static void send(BlockPos emulator, Drive state, String text, @Nullable DriveEmulatorBlock.Disc kind) {
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Update(emulator, state, text == null ? "" : text, kind));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Update(emulator, state, text == null ? "" : text, kind));
     }
 
     /**

@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -21,16 +31,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * What the Tuning Wrench does for screens. A right-click on a Blu-ray player or hi-fi stack picks it, while no lighting
@@ -66,32 +72,32 @@ public final class DisplayWrench {
     }
 
     /** Client → server: the wrench resized a screen (sixteenths of a block) and set its {@link DisplayBlock.Ratio}. */
-    public record ResizeDisplay(BlockPos display, int width, int height, int ratio) implements CustomPacketPayload {
-        public static final Type<ResizeDisplay> TYPE = new Type<>(MediaSystems.id("resize_display"));
-        public static final StreamCodec<ByteBuf, ResizeDisplay> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, ResizeDisplay::display,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::width,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::height,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::ratio,
+    public record ResizeDisplay(BlockPos display, int width, int height, int ratio) implements MsPacket {
+        public static final PacketType<ResizeDisplay> TYPE = PacketType.of(MediaSystems.id("resize_display"), ResizeDisplay.class);
+        public static final PacketCodec<ByteBuf, ResizeDisplay> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, ResizeDisplay::display,
+                PacketCodecs.VAR_INT, ResizeDisplay::width,
+                PacketCodecs.VAR_INT, ResizeDisplay::height,
+                PacketCodecs.VAR_INT, ResizeDisplay::ratio,
                 ResizeDisplay::new);
 
         @Override
-        public Type<ResizeDisplay> type() {
+        public PacketType<ResizeDisplay> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: the wrench's lighting panel set a display's cinematic and ambient lighting, in percent. */
-    public record LightDisplay(BlockPos display, int cinematic, int ambient) implements CustomPacketPayload {
-        public static final Type<LightDisplay> TYPE = new Type<>(MediaSystems.id("light_display"));
-        public static final StreamCodec<ByteBuf, LightDisplay> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, LightDisplay::display,
-                ByteBufCodecs.VAR_INT, LightDisplay::cinematic,
-                ByteBufCodecs.VAR_INT, LightDisplay::ambient,
+    public record LightDisplay(BlockPos display, int cinematic, int ambient) implements MsPacket {
+        public static final PacketType<LightDisplay> TYPE = PacketType.of(MediaSystems.id("light_display"), LightDisplay.class);
+        public static final PacketCodec<ByteBuf, LightDisplay> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, LightDisplay::display,
+                PacketCodecs.VAR_INT, LightDisplay::cinematic,
+                PacketCodecs.VAR_INT, LightDisplay::ambient,
                 LightDisplay::new);
 
         @Override
-        public Type<LightDisplay> type() {
+        public PacketType<LightDisplay> packetType() {
             return TYPE;
         }
     }
@@ -267,7 +273,7 @@ public final class DisplayWrench {
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(ResizeDisplay.TYPE, ResizeDisplay.CODEC,
                 (payload, context) -> resizeDisplay((ServerPlayer) context.player(), payload));
         registrar.playToServer(LightDisplay.TYPE, LightDisplay.CODEC,

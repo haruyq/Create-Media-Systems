@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.walkman.nws310.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.items.walkman.nws310.client.LoudmanMesh.shade;
 
 import org.haruyq.mediasystems.blocks.radio.RadioFeature;
@@ -18,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Loudman's controls, drawn as the player itself: its screen shows the frequency, whether a station is received
@@ -92,7 +93,7 @@ final class LoudmanScreen extends Screen {
     private void set(Tuning next) {
         if (!next.equals(tuning)) {
             tuning = next;
-            PacketDistributor.sendToServer(new LoudmanItem.Set(hand, next));
+            MsNetwork.sendToServer(new LoudmanItem.Set(hand, next));
         }
     }
 

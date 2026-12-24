@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -29,9 +39,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -52,7 +59,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The disc drive of a real computer, beside what plays its disc: the Blu-ray or DVD in the drive of whoever uses it
@@ -199,11 +205,11 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
      * round trip (ms), and the rate (kbps) the host sends them at, which falls when they fall behind.
      */
     public record Viewer(UUID id, boolean measured, int rttMillis, int kbps) {
-        public static final StreamCodec<ByteBuf, Viewer> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, Viewer::id,
-                ByteBufCodecs.BOOL, Viewer::measured,
-                ByteBufCodecs.VAR_INT, Viewer::rttMillis,
-                ByteBufCodecs.VAR_INT, Viewer::kbps,
+        public static final PacketCodec<ByteBuf, Viewer> CODEC = PacketCodec.composite(
+                PacketCodecs.UUID, Viewer::id,
+                PacketCodecs.BOOL, Viewer::measured,
+                PacketCodecs.VAR_INT, Viewer::rttMillis,
+                PacketCodecs.VAR_INT, Viewer::kbps,
                 Viewer::new);
         /** Round trips (ms) from which a connection is unstable, and poor. Tuning knobs. */
         static final int SLOW_RTT = 150, POOR_RTT = 300;
@@ -220,13 +226,13 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
      * kind {@code disc} (-1 while it is not known: open, or still loading). {@code text} is the disc's label as it is
      * read, its link once it is shared (see DiscUrl), or why it failed.
      */
-    public record Update(BlockPos pos, int drive, String text, int disc) implements CustomPacketPayload {
-        public static final Type<Update> TYPE = new Type<>(MediaSystems.id("drive_update"));
-        public static final StreamCodec<ByteBuf, Update> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Update::pos,
-                ByteBufCodecs.VAR_INT, Update::drive,
-                ByteBufCodecs.stringUtf8(256), Update::text,
-                ByteBufCodecs.VAR_INT, Update::disc,
+    public record Update(BlockPos pos, int drive, String text, int disc) implements MsPacket {
+        public static final PacketType<Update> TYPE = PacketType.of(MediaSystems.id("drive_update"), Update.class);
+        public static final PacketCodec<ByteBuf, Update> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Update::pos,
+                PacketCodecs.VAR_INT, Update::drive,
+                PacketCodecs.stringUtf8(256), Update::text,
+                PacketCodecs.VAR_INT, Update::disc,
                 Update::new);
 
         public Update(BlockPos pos, Drive drive, String text, @Nullable Disc disc) {
@@ -234,7 +240,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
         }
 
         @Override
-        public Type<Update> type() {
+        public PacketType<Update> packetType() {
             return TYPE;
         }
     }
@@ -243,18 +249,18 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
      * Client → server: the viewers of what this player shares through the block at {@code pos}, once a second: an
      * emulator's disc ({@link #TYPE}) or a screen server's share, each under its own type.
      */
-    public record Viewers(Type<Viewers> type, BlockPos pos, List<Viewer> viewers) implements CustomPacketPayload {
-        public static final Type<Viewers> TYPE = new Type<>(MediaSystems.id("drive_viewers"));
+    public record Viewers(PacketType<Viewers> packetType, BlockPos pos, List<Viewer> viewers) implements MsPacket {
+        public static final PacketType<Viewers> TYPE = PacketType.of(MediaSystems.id("drive_viewers"), Viewers.class);
 
-        public static StreamCodec<ByteBuf, Viewers> codec(Type<Viewers> type) {
-            return StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, Viewers::pos,
-                    Viewer.CODEC.apply(ByteBufCodecs.list(64)), Viewers::viewers,
+        public static PacketCodec<ByteBuf, Viewers> codec(PacketType<Viewers> type) {
+            return PacketCodec.composite(
+                    PacketCodecs.BLOCK_POS, Viewers::pos,
+                    Viewer.CODEC.apply(PacketCodecs.list(64)), Viewers::viewers,
                     (pos, viewers) -> new Viewers(type, pos, viewers));
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Update.TYPE, Update.CODEC, (payload, context) -> {
             if (emulator(context.player(), payload.pos()) instanceof Entity emulator) {
                 emulator.update((ServerPlayer) context.player(), Drive.byId(payload.drive()), payload.text(),

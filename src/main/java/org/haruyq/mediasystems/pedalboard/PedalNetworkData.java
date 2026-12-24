@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsLists;
 
 import java.util.ArrayList;
@@ -23,7 +25,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -67,13 +68,13 @@ public final class PedalNetworkData extends SavedData {
     }
 
     public void syncTo(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new PedalboardPackets.NetworkSync(snapshot()));
+        MsNetwork.sendToPlayer(player, new PedalboardPackets.NetworkSync(snapshot()));
     }
 
     public void syncAll(ServerLevel level) {
         var packet = new PedalboardPackets.NetworkSync(snapshot());
         for (ServerPlayer player : level.players()) {
-            PacketDistributor.sendToPlayer(player, packet);
+            MsNetwork.sendToPlayer(player, packet);
         }
     }
 

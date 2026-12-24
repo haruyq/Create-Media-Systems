@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.function.Supplier;
 
 import net.minecraft.sounds.SoundEvent;
@@ -11,7 +13,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.MediaSystems;
@@ -33,7 +34,7 @@ public final class PxS1100Feature implements Feature {
     public static final Supplier<BlockEntityType<KeyboardBlockEntity>> ENTITY = MediaSystems.BLOCK_ENTITIES.register(
             "px_s1100", () -> BlockEntityType.Builder.of(KeyboardBlockEntity::new, BLOCK.get()).build(null));
 
-    @Override public void registerPayloads(PayloadRegistrar registrar) {
+    @Override public void registerPayloads(MsNetwork.Registrar registrar) {
         KeyboardPackets.register(registrar.versioned("6"));
     }
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsThreads;
 
 import java.net.URI;
@@ -51,7 +53,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The streams playing on this computer, one per {@link Slot}: one side of a source's track (see Side), one moving
@@ -551,7 +552,7 @@ public final class ClientStreams {
                 if (mc != null && mc.getConnection() != null) {
                     mc.execute(() -> {
                         if (mc.getConnection() != null) {
-                            PacketDistributor.sendToServer(new TitleCache.Query(url));
+                            MsNetwork.sendToServer(new TitleCache.Query(url));
                         }
                     });
                 }
@@ -565,7 +566,7 @@ public final class ClientStreams {
                             ? duration.floatValue() : 0f;
                     mc.execute(() -> {
                         if (mc.getConnection() != null) {
-                            PacketDistributor.sendToServer(new TitleCache.Report(url, title, seconds));
+                            MsNetwork.sendToServer(new TitleCache.Report(url, title, seconds));
                         }
                     });
                 }
@@ -686,7 +687,7 @@ public final class ClientStreams {
                 // Through any one of its emitters: the server tells the source's listeners, not each emitter's.
                 seconds -> Minecraft.getInstance().execute(() -> {
                     LogUtils.getLogger().info("CMS stream {} loaded, {}s long (0: unknown)", side, seconds);
-                    fresh.emitters.keySet().stream().findFirst().ifPresent(at -> PacketDistributor.sendToServer(
+                    fresh.emitters.keySet().stream().findFirst().ifPresent(at -> MsNetwork.sendToServer(
                             new StreamPackets.Started(new StreamPackets.Target.Block(at, side.source()), (float) seconds)));
                 })).from(side.source(), payload.load(), payload.video().orElse(null));
         if (side.profile().outdoor()) {
@@ -804,7 +805,7 @@ public final class ClientStreams {
             NativeAudio.Progress progress = playback == null ? null : playback.progress();
             double downloaded = progress != null && !progress.loading() ? 1
                     : Math.max(0, MediaSources.downloaded(sound.track(), video));
-            PacketDistributor.sendToServer(new StreamPackets.DownloadedAtBlock(video.player(), sound.track(),
+            MsNetwork.sendToServer(new StreamPackets.DownloadedAtBlock(video.player(), sound.track(),
                     (float) downloaded));
         }
     }

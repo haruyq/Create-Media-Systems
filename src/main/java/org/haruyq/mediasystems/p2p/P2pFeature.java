@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.Feature;
@@ -7,7 +9,6 @@ import org.haruyq.mediasystems.ServerConfig;
 import org.haruyq.mediasystems.platform.MsConfig;
 
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class P2pFeature implements Feature {
     /** STUN servers players use to find their public address for direct P2P (default: Cloudflare). Never TURN. */
@@ -38,7 +39,7 @@ public final class P2pFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         P2p.registerPayloads(registrar);
     }
 }

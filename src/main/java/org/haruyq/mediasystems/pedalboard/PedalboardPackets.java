@@ -1,11 +1,18 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -13,7 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
@@ -36,80 +42,80 @@ public final class PedalboardPackets {
         clientReceiver = receiver;
     }
 
-    private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+    private static final PacketCodec<ByteBuf, Vec3> VEC3 = PacketCodec.composite(
+            PacketCodecs.DOUBLE, Vec3::x, PacketCodecs.DOUBLE, Vec3::y, PacketCodecs.DOUBLE, Vec3::z, Vec3::new);
 
     /** S -> C: Full network snapshot for the player's current dimension. */
-    public record NetworkSync(PedalNetworkSnapshot snapshot) implements CustomPacketPayload {
-        public static final Type<NetworkSync> TYPE = new Type<>(MediaSystems.id("pedal_network_sync"));
-        public static final StreamCodec<ByteBuf, NetworkSync> CODEC =
+    public record NetworkSync(PedalNetworkSnapshot snapshot) implements MsPacket {
+        public static final PacketType<NetworkSync> TYPE = PacketType.of(MediaSystems.id("pedal_network_sync"), NetworkSync.class);
+        public static final PacketCodec<ByteBuf, NetworkSync> CODEC =
                 PedalNetworkSnapshot.STREAM_CODEC.map(NetworkSync::new, NetworkSync::snapshot);
 
         @Override
-        public Type<NetworkSync> type() {
+        public PacketType<NetworkSync> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Mount held PedalItem onto a pedalboard at exact (u, v, yawDeg, under). */
     public record MountPedal(BlockPos boardRoot, boolean mainHand, float u, float v, float yawDeg, boolean under)
-            implements CustomPacketPayload {
-        public static final Type<MountPedal> TYPE = new Type<>(MediaSystems.id("board_mount_pedal"));
-        public static final StreamCodec<ByteBuf, MountPedal> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, MountPedal::boardRoot,
-                ByteBufCodecs.BOOL, MountPedal::mainHand,
-                ByteBufCodecs.FLOAT, MountPedal::u,
-                ByteBufCodecs.FLOAT, MountPedal::v,
-                ByteBufCodecs.FLOAT, MountPedal::yawDeg,
-                ByteBufCodecs.BOOL, MountPedal::under,
+            implements MsPacket {
+        public static final PacketType<MountPedal> TYPE = PacketType.of(MediaSystems.id("board_mount_pedal"), MountPedal.class);
+        public static final PacketCodec<ByteBuf, MountPedal> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, MountPedal::boardRoot,
+                PacketCodecs.BOOL, MountPedal::mainHand,
+                PacketCodecs.FLOAT, MountPedal::u,
+                PacketCodecs.FLOAT, MountPedal::v,
+                PacketCodecs.FLOAT, MountPedal::yawDeg,
+                PacketCodecs.BOOL, MountPedal::under,
                 MountPedal::new);
 
         @Override
-        public Type<MountPedal> type() {
+        public PacketType<MountPedal> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Unmount a pedal from a pedalboard (returning pedal + attached cables). */
-    public record UnmountPedal(BlockPos boardRoot, int unitId) implements CustomPacketPayload {
-        public static final Type<UnmountPedal> TYPE = new Type<>(MediaSystems.id("board_unmount_pedal"));
-        public static final StreamCodec<ByteBuf, UnmountPedal> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, UnmountPedal::boardRoot,
-                ByteBufCodecs.VAR_INT, UnmountPedal::unitId,
+    public record UnmountPedal(BlockPos boardRoot, int unitId) implements MsPacket {
+        public static final PacketType<UnmountPedal> TYPE = PacketType.of(MediaSystems.id("board_unmount_pedal"), UnmountPedal.class);
+        public static final PacketCodec<ByteBuf, UnmountPedal> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, UnmountPedal::boardRoot,
+                PacketCodecs.VAR_INT, UnmountPedal::unitId,
                 UnmountPedal::new);
 
         @Override
-        public Type<UnmountPedal> type() {
+        public PacketType<UnmountPedal> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Set a knob/control value on either a floor pedal (unitId = -1) or mounted board pedal (unitId >= 0). */
-    public record SetPedalControl(BlockPos pos, int unitId, int controlIndex, int value) implements CustomPacketPayload {
-        public static final Type<SetPedalControl> TYPE = new Type<>(MediaSystems.id("pedal_set_control"));
-        public static final StreamCodec<ByteBuf, SetPedalControl> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetPedalControl::pos,
-                ByteBufCodecs.VAR_INT, SetPedalControl::unitId,
-                ByteBufCodecs.VAR_INT, SetPedalControl::controlIndex,
-                ByteBufCodecs.VAR_INT, SetPedalControl::value,
+    public record SetPedalControl(BlockPos pos, int unitId, int controlIndex, int value) implements MsPacket {
+        public static final PacketType<SetPedalControl> TYPE = PacketType.of(MediaSystems.id("pedal_set_control"), SetPedalControl.class);
+        public static final PacketCodec<ByteBuf, SetPedalControl> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetPedalControl::pos,
+                PacketCodecs.VAR_INT, SetPedalControl::unitId,
+                PacketCodecs.VAR_INT, SetPedalControl::controlIndex,
+                PacketCodecs.VAR_INT, SetPedalControl::value,
                 SetPedalControl::new);
 
         @Override
-        public Type<SetPedalControl> type() {
+        public PacketType<SetPedalControl> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Stomp/toggle bypass on a mounted board pedal. */
-    public record ToggleBoardStomp(BlockPos boardRoot, int unitId) implements CustomPacketPayload {
-        public static final Type<ToggleBoardStomp> TYPE = new Type<>(MediaSystems.id("board_toggle_stomp"));
-        public static final StreamCodec<ByteBuf, ToggleBoardStomp> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, ToggleBoardStomp::boardRoot,
-                ByteBufCodecs.VAR_INT, ToggleBoardStomp::unitId,
+    public record ToggleBoardStomp(BlockPos boardRoot, int unitId) implements MsPacket {
+        public static final PacketType<ToggleBoardStomp> TYPE = PacketType.of(MediaSystems.id("board_toggle_stomp"), ToggleBoardStomp.class);
+        public static final PacketCodec<ByteBuf, ToggleBoardStomp> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, ToggleBoardStomp::boardRoot,
+                PacketCodecs.VAR_INT, ToggleBoardStomp::unitId,
                 ToggleBoardStomp::new);
 
         @Override
-        public Type<ToggleBoardStomp> type() {
+        public PacketType<ToggleBoardStomp> packetType() {
             return TYPE;
         }
     }
@@ -117,101 +123,101 @@ public final class PedalboardPackets {
     /** C -> S: Connect two jacks inside a pedalboard with a Patch or DC cable (with optional waypoints/under-board). */
     public record ConnectBoardCable(BlockPos boardRoot, boolean mainHand,
                                     int fromUnit, String fromJack, int toUnit, String toJack,
-                                    List<Waypoint> waypoints) implements CustomPacketPayload {
-        public static final Type<ConnectBoardCable> TYPE = new Type<>(MediaSystems.id("board_connect_cable"));
-        public static final StreamCodec<ByteBuf, ConnectBoardCable> CODEC = StreamCodec.of(
+                                    List<Waypoint> waypoints) implements MsPacket {
+        public static final PacketType<ConnectBoardCable> TYPE = PacketType.of(MediaSystems.id("board_connect_cable"), ConnectBoardCable.class);
+        public static final PacketCodec<ByteBuf, ConnectBoardCable> CODEC = PacketCodec.of(
                 (buf, p) -> {
-                    BlockPos.STREAM_CODEC.encode(buf, p.boardRoot);
+                    PacketCodecs.BLOCK_POS.encode(buf, p.boardRoot);
                     buf.writeBoolean(p.mainHand);
-                    ByteBufCodecs.VAR_INT.encode(buf, p.fromUnit);
-                    ByteBufCodecs.STRING_UTF8.encode(buf, p.fromJack);
-                    ByteBufCodecs.VAR_INT.encode(buf, p.toUnit);
-                    ByteBufCodecs.STRING_UTF8.encode(buf, p.toJack);
-                    Waypoint.STREAM_CODEC.apply(ByteBufCodecs.list(16)).encode(buf, p.waypoints);
+                    PacketCodecs.VAR_INT.encode(buf, p.fromUnit);
+                    PacketCodecs.STRING_UTF8.encode(buf, p.fromJack);
+                    PacketCodecs.VAR_INT.encode(buf, p.toUnit);
+                    PacketCodecs.STRING_UTF8.encode(buf, p.toJack);
+                    Waypoint.STREAM_CODEC.apply(PacketCodecs.list(16)).encode(buf, p.waypoints);
                 },
                 buf -> new ConnectBoardCable(
-                        BlockPos.STREAM_CODEC.decode(buf),
+                        PacketCodecs.BLOCK_POS.decode(buf),
                         buf.readBoolean(),
-                        ByteBufCodecs.VAR_INT.decode(buf),
-                        ByteBufCodecs.STRING_UTF8.decode(buf),
-                        ByteBufCodecs.VAR_INT.decode(buf),
-                        ByteBufCodecs.STRING_UTF8.decode(buf),
-                        Waypoint.STREAM_CODEC.apply(ByteBufCodecs.list(16)).decode(buf)));
+                        PacketCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.STRING_UTF8.decode(buf),
+                        PacketCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.STRING_UTF8.decode(buf),
+                        Waypoint.STREAM_CODEC.apply(PacketCodecs.list(16)).decode(buf)));
 
         @Override
-        public Type<ConnectBoardCable> type() {
+        public PacketType<ConnectBoardCable> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Connect two jacks across world blocks with a Shield, Patch, or DC cable. */
-    public record ConnectWorldCable(boolean mainHand, JackAddress from, JackAddress to) implements CustomPacketPayload {
-        public static final Type<ConnectWorldCable> TYPE = new Type<>(MediaSystems.id("world_connect_cable"));
-        public static final StreamCodec<ByteBuf, ConnectWorldCable> CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, ConnectWorldCable::mainHand,
+    public record ConnectWorldCable(boolean mainHand, JackAddress from, JackAddress to) implements MsPacket {
+        public static final PacketType<ConnectWorldCable> TYPE = PacketType.of(MediaSystems.id("world_connect_cable"), ConnectWorldCable.class);
+        public static final PacketCodec<ByteBuf, ConnectWorldCable> CODEC = PacketCodec.composite(
+                PacketCodecs.BOOL, ConnectWorldCable::mainHand,
                 JackAddress.STREAM_CODEC, ConnectWorldCable::from,
                 JackAddress.STREAM_CODEC, ConnectWorldCable::to,
                 ConnectWorldCable::new);
 
         @Override
-        public Type<ConnectWorldCable> type() {
+        public PacketType<ConnectWorldCable> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Plug a Shield Cable into an AUDIO_IN jack and rest its loose plug on the floor nearby. */
-    public record PlaceWaitingShield(boolean mainHand, JackAddress anchor, Vec3 restPos) implements CustomPacketPayload {
-        public static final Type<PlaceWaitingShield> TYPE = new Type<>(MediaSystems.id("place_waiting_shield"));
-        public static final StreamCodec<ByteBuf, PlaceWaitingShield> CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, PlaceWaitingShield::mainHand,
+    public record PlaceWaitingShield(boolean mainHand, JackAddress anchor, Vec3 restPos) implements MsPacket {
+        public static final PacketType<PlaceWaitingShield> TYPE = PacketType.of(MediaSystems.id("place_waiting_shield"), PlaceWaitingShield.class);
+        public static final PacketCodec<ByteBuf, PlaceWaitingShield> CODEC = PacketCodec.composite(
+                PacketCodecs.BOOL, PlaceWaitingShield::mainHand,
                 JackAddress.STREAM_CODEC, PlaceWaitingShield::anchor,
                 VEC3, PlaceWaitingShield::restPos,
                 PlaceWaitingShield::new);
 
         @Override
-        public Type<PlaceWaitingShield> type() {
+        public PacketType<PlaceWaitingShield> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Unplug any internal, external, waiting, or instrument cable at a jack and return the cable item. */
-    public record DisconnectJack(JackAddress jack) implements CustomPacketPayload {
-        public static final Type<DisconnectJack> TYPE = new Type<>(MediaSystems.id("pedal_disconnect_jack"));
-        public static final StreamCodec<ByteBuf, DisconnectJack> CODEC =
+    public record DisconnectJack(JackAddress jack) implements MsPacket {
+        public static final PacketType<DisconnectJack> TYPE = PacketType.of(MediaSystems.id("pedal_disconnect_jack"), DisconnectJack.class);
+        public static final PacketCodec<ByteBuf, DisconnectJack> CODEC =
                 JackAddress.STREAM_CODEC.map(DisconnectJack::new, DisconnectJack::jack);
 
         @Override
-        public Type<DisconnectJack> type() {
+        public PacketType<DisconnectJack> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Plug the player's held instrument into an AUDIO_IN jack (or waiting shield plug). */
-    public record PlugInstrument(JackAddress anchor, Vec3 fallbackRestPos) implements CustomPacketPayload {
-        public static final Type<PlugInstrument> TYPE = new Type<>(MediaSystems.id("instrument_plug_shield"));
-        public static final StreamCodec<ByteBuf, PlugInstrument> CODEC = StreamCodec.composite(
+    public record PlugInstrument(JackAddress anchor, Vec3 fallbackRestPos) implements MsPacket {
+        public static final PacketType<PlugInstrument> TYPE = PacketType.of(MediaSystems.id("instrument_plug_shield"), PlugInstrument.class);
+        public static final PacketCodec<ByteBuf, PlugInstrument> CODEC = PacketCodec.composite(
                 JackAddress.STREAM_CODEC, PlugInstrument::anchor,
                 VEC3, PlugInstrument::fallbackRestPos,
                 PlugInstrument::new);
 
         @Override
-        public Type<PlugInstrument> type() {
+        public PacketType<PlugInstrument> packetType() {
             return TYPE;
         }
     }
 
     /** C -> S: Manually unplug the player's instrument, leaving the shield plug waiting on the floor. */
-    public record UnplugInstrument() implements CustomPacketPayload {
-        public static final Type<UnplugInstrument> TYPE = new Type<>(MediaSystems.id("instrument_unplug_shield"));
-        public static final StreamCodec<ByteBuf, UnplugInstrument> CODEC = StreamCodec.unit(new UnplugInstrument());
+    public record UnplugInstrument() implements MsPacket {
+        public static final PacketType<UnplugInstrument> TYPE = PacketType.of(MediaSystems.id("instrument_unplug_shield"), UnplugInstrument.class);
+        public static final PacketCodec<ByteBuf, UnplugInstrument> CODEC = PacketCodec.unit(new UnplugInstrument());
 
         @Override
-        public Type<UnplugInstrument> type() {
+        public PacketType<UnplugInstrument> packetType() {
             return TYPE;
         }
     }
 
-    public static void register(PayloadRegistrar registrar) {
+    public static void register(MsNetwork.Registrar registrar) {
         registrar.playToClient(NetworkSync.TYPE, NetworkSync.CODEC, (packet, ctx) -> {
             if (clientReceiver != null) clientReceiver.onNetworkSync(packet.snapshot());
         });

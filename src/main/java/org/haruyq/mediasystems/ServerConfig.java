@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,14 +29,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The server config, synced to clients, and {@code /cms config ...}, with which operators read, change and reload it
@@ -73,7 +78,7 @@ public final class ServerConfig {
         NeoForge.EVENT_BUS.addListener(ServerConfig::registerCommand);
     }
 
-    static void registerPayloads(PayloadRegistrar registrar) {
+    static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToClient(Changed.TYPE, Changed.CODEC, (payload, context) -> {
             // The integrated server's client already shares its config.
             if (MsPlatform.currentServer() == null) {
@@ -217,7 +222,7 @@ public final class ServerConfig {
     }
 
     private static void sync() {
-        PacketDistributor.sendToAllPlayers(new Changed(spec.toToml()));
+        MsNetwork.sendToAllPlayers(new Changed(spec.toToml()));
     }
 
     static java.nio.file.Path filePath() {
@@ -230,13 +235,13 @@ public final class ServerConfig {
     private record StunSetting(String key, MsConfig.Value<List<? extends String>> value, List<String> defaults) {
     }
 
-    record Changed(String toml) implements CustomPacketPayload {
-        static final Type<Changed> TYPE = new Type<>(MediaSystems.id("server_config"));
-        static final StreamCodec<ByteBuf, Changed> CODEC =
-                ByteBufCodecs.stringUtf8(1 << 20).map(Changed::new, Changed::toml);
+    record Changed(String toml) implements MsPacket {
+        static final PacketType<Changed> TYPE = PacketType.of(MediaSystems.id("server_config"), Changed.class);
+        static final PacketCodec<ByteBuf, Changed> CODEC =
+                PacketCodecs.stringUtf8(1 << 20).map(Changed::new, Changed::toml);
 
         @Override
-        public Type<Changed> type() {
+        public PacketType<Changed> packetType() {
             return TYPE;
         }
     }

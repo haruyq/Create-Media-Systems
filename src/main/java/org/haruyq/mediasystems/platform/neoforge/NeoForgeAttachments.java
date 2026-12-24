@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.PacketCodec;
 
 import com.mojang.serialization.Codec;
 
@@ -67,9 +68,10 @@ final class NeoForgeAttachments implements MsAttachments.Backend {
 
     @Override
     public <T> MsAttachments.Key<T> registerSyncedPersistent(String name, Supplier<T> defaultValue, Codec<T> codec,
-                                                             StreamCodec<ByteBuf, T> syncCodec) {
+                                                             PacketCodec<ByteBuf, T> syncCodec) {
+        StreamCodec<ByteBuf, T> vanilla = syncCodec.toStreamCodec();
         Supplier<AttachmentType<T>> type = register.register(name,
-                () -> AttachmentType.builder(defaultValue).serialize(codec).sync(syncCodec).build());
+                () -> AttachmentType.builder(defaultValue).serialize(codec).sync(vanilla).build());
         return new NeoKey<>(name, type);
     }
 

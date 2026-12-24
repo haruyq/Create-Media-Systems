@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import org.haruyq.mediasystems.blocks.broadcast.MovingBroadcastPackets;
@@ -14,16 +24,11 @@ import org.jetbrains.annotations.Nullable;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class StreamPackets {
-    public static final StreamCodec<ByteBuf, String> URL = ByteBufCodecs.stringUtf8(UrlPolicy.MAX_LENGTH);
+    public static final PacketCodec<ByteBuf, String> URL = PacketCodecs.stringUtf8(UrlPolicy.MAX_LENGTH);
 
     /** What a client does with the server's words: ClientStreams, which sets it as the client starts. */
     private static Client client;
@@ -53,7 +58,7 @@ public final class StreamPackets {
      * transmitter's.
      */
     public sealed interface Target {
-        StreamCodec<ByteBuf, Target> CODEC = ByteBufCodecs.VAR_INT.dispatch(target -> {
+        PacketCodec<ByteBuf, Target> CODEC = PacketCodecs.VAR_INT.dispatch(target -> {
             if (target instanceof Block) return 0;
             if (target instanceof Mobile) return 1;
             if (target instanceof Radio) return 2;
@@ -66,57 +71,57 @@ public final class StreamPackets {
         });
 
         /** What tells its listener to play what it has loaded, from {@code seconds} in. */
-        CustomPacketPayload sync(float seconds);
+        MsPacket sync(float seconds);
 
         /** What tells its listener it stopped. */
-        CustomPacketPayload stop();
+        MsPacket stop();
 
         /** The emitter at {@code pos} as it plays the source at {@code source}: one linked to a mixer plays several. */
         record Block(BlockPos pos, BlockPos source) implements Target {
-            static final StreamCodec<ByteBuf, Block> CODEC = StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, Block::pos,
-                    BlockPos.STREAM_CODEC, Block::source,
+            static final PacketCodec<ByteBuf, Block> CODEC = PacketCodec.composite(
+                    PacketCodecs.BLOCK_POS, Block::pos,
+                    PacketCodecs.BLOCK_POS, Block::source,
                     Block::new);
 
             @Override
-            public CustomPacketPayload sync(float seconds) {
+            public MsPacket sync(float seconds) {
                 return new SyncAtBlock(pos, source, seconds);
             }
 
             @Override
-            public CustomPacketPayload stop() {
+            public MsPacket stop() {
                 return new StopAtBlock(pos, source);
             }
         }
 
         record Mobile(UUID id) implements Target {
-            static final StreamCodec<ByteBuf, Mobile> CODEC = UUIDUtil.STREAM_CODEC.map(Mobile::new, Mobile::id);
+            static final PacketCodec<ByteBuf, Mobile> CODEC = PacketCodecs.UUID.map(Mobile::new, Mobile::id);
 
             @Override
-            public CustomPacketPayload sync(float seconds) {
+            public MsPacket sync(float seconds) {
                 return new MovingBroadcastPackets.Sync(id, seconds);
             }
 
             @Override
-            public CustomPacketPayload stop() {
+            public MsPacket stop() {
                 return new MovingBroadcastPackets.Stop(id);
             }
         }
 
         /** The radio transmitter at {@code pos} as it sends the source at {@code source} to the receivers tuned to it. */
         record Radio(BlockPos pos, BlockPos source) implements Target {
-            public static final StreamCodec<ByteBuf, Radio> CODEC = StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, Radio::pos,
-                    BlockPos.STREAM_CODEC, Radio::source,
+            public static final PacketCodec<ByteBuf, Radio> CODEC = PacketCodec.composite(
+                    PacketCodecs.BLOCK_POS, Radio::pos,
+                    PacketCodecs.BLOCK_POS, Radio::source,
                     Radio::new);
 
             @Override
-            public CustomPacketPayload sync(float seconds) {
+            public MsPacket sync(float seconds) {
                 return new RadioPackets.Sync(this, seconds);
             }
 
             @Override
-            public CustomPacketPayload stop() {
+            public MsPacket stop() {
                 return new RadioPackets.Stop(this);
             }
         }
@@ -130,20 +135,20 @@ public final class StreamPackets {
      * loads, every one of them says 0 s, so their time can't tell); 0 if unknown.
      */
     public record PlayAtBlock(String url, BlockPos pos, float startSeconds, EmitterRange range,
-                              Streams.Sound sound, Optional<Streams.Video> video, long load) implements CustomPacketPayload {
-        public static final Type<PlayAtBlock> TYPE = new Type<>(MediaSystems.id("play_at_block"));
-        public static final StreamCodec<ByteBuf, PlayAtBlock> CODEC = NeoForgeStreamCodecs.composite(
-                ByteBufCodecs.STRING_UTF8, PlayAtBlock::url,
-                BlockPos.STREAM_CODEC, PlayAtBlock::pos,
-                ByteBufCodecs.FLOAT, PlayAtBlock::startSeconds,
+                              Streams.Sound sound, Optional<Streams.Video> video, long load) implements MsPacket {
+        public static final PacketType<PlayAtBlock> TYPE = PacketType.of(MediaSystems.id("play_at_block"), PlayAtBlock.class);
+        public static final PacketCodec<ByteBuf, PlayAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.STRING_UTF8, PlayAtBlock::url,
+                PacketCodecs.BLOCK_POS, PlayAtBlock::pos,
+                PacketCodecs.FLOAT, PlayAtBlock::startSeconds,
                 EmitterRange.STREAM_CODEC, PlayAtBlock::range,
                 Streams.Sound.CODEC, PlayAtBlock::sound,
-                ByteBufCodecs.optional(Streams.Video.CODEC), PlayAtBlock::video,
-                ByteBufCodecs.VAR_LONG, PlayAtBlock::load,
+                PacketCodecs.optional(Streams.Video.CODEC), PlayAtBlock::video,
+                PacketCodecs.VAR_LONG, PlayAtBlock::load,
                 PlayAtBlock::new);
 
         @Override
-        public Type<PlayAtBlock> type() {
+        public PacketType<PlayAtBlock> packetType() {
             return TYPE;
         }
     }
@@ -152,16 +157,16 @@ public final class StreamPackets {
      * Server → client: the stream of the source at {@code source} from the block at {@code pos} keeps playing with
      * new range and volume.
      */
-    public record RetuneAtBlock(BlockPos pos, BlockPos source, EmitterRange range) implements CustomPacketPayload {
-        public static final Type<RetuneAtBlock> TYPE = new Type<>(MediaSystems.id("retune_at_block"));
-        public static final StreamCodec<ByteBuf, RetuneAtBlock> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, RetuneAtBlock::pos,
-                BlockPos.STREAM_CODEC, RetuneAtBlock::source,
+    public record RetuneAtBlock(BlockPos pos, BlockPos source, EmitterRange range) implements MsPacket {
+        public static final PacketType<RetuneAtBlock> TYPE = PacketType.of(MediaSystems.id("retune_at_block"), RetuneAtBlock.class);
+        public static final PacketCodec<ByteBuf, RetuneAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, RetuneAtBlock::pos,
+                PacketCodecs.BLOCK_POS, RetuneAtBlock::source,
                 EmitterRange.STREAM_CODEC, RetuneAtBlock::range,
                 RetuneAtBlock::new);
 
         @Override
-        public Type<RetuneAtBlock> type() {
+        public PacketType<RetuneAtBlock> packetType() {
             return TYPE;
         }
     }
@@ -170,15 +175,15 @@ public final class StreamPackets {
      * Client → server: the stream of the emitter {@code target} is loaded here, its track {@code duration} seconds long
      * (0 if unknown; see Streams#started); a block's waits paused until SyncAtBlock says to play it.
      */
-    public record Started(Target target, float duration) implements CustomPacketPayload {
-        public static final Type<Started> TYPE = new Type<>(MediaSystems.id("started_at_block"));
-        public static final StreamCodec<ByteBuf, Started> CODEC = StreamCodec.composite(
+    public record Started(Target target, float duration) implements MsPacket {
+        public static final PacketType<Started> TYPE = PacketType.of(MediaSystems.id("started_at_block"), Started.class);
+        public static final PacketCodec<ByteBuf, Started> CODEC = PacketCodec.composite(
                 Target.CODEC, Started::target,
-                ByteBufCodecs.FLOAT, Started::duration,
+                PacketCodecs.FLOAT, Started::duration,
                 Started::new);
 
         @Override
-        public Type<Started> type() {
+        public PacketType<Started> packetType() {
             return TYPE;
         }
     }
@@ -188,30 +193,30 @@ public final class StreamPackets {
      * said was loaded, from {@code seconds} in: the top, once every listener of a fresh track has it, or where it is,
      * for one that loaded it later or joined it playing (see Streams#started).
      */
-    public record SyncAtBlock(BlockPos pos, BlockPos source, float seconds) implements CustomPacketPayload {
-        public static final Type<SyncAtBlock> TYPE = new Type<>(MediaSystems.id("sync_at_block"));
-        public static final StreamCodec<ByteBuf, SyncAtBlock> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SyncAtBlock::pos,
-                BlockPos.STREAM_CODEC, SyncAtBlock::source,
-                ByteBufCodecs.FLOAT, SyncAtBlock::seconds,
+    public record SyncAtBlock(BlockPos pos, BlockPos source, float seconds) implements MsPacket {
+        public static final PacketType<SyncAtBlock> TYPE = PacketType.of(MediaSystems.id("sync_at_block"), SyncAtBlock.class);
+        public static final PacketCodec<ByteBuf, SyncAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SyncAtBlock::pos,
+                PacketCodecs.BLOCK_POS, SyncAtBlock::source,
+                PacketCodecs.FLOAT, SyncAtBlock::seconds,
                 SyncAtBlock::new);
 
         @Override
-        public Type<SyncAtBlock> type() {
+        public PacketType<SyncAtBlock> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: the block at {@code pos} stopped streaming the source at {@code source}. */
-    public record StopAtBlock(BlockPos pos, BlockPos source) implements CustomPacketPayload {
-        public static final Type<StopAtBlock> TYPE = new Type<>(MediaSystems.id("stop_at_block"));
-        public static final StreamCodec<ByteBuf, StopAtBlock> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, StopAtBlock::pos,
-                BlockPos.STREAM_CODEC, StopAtBlock::source,
+    public record StopAtBlock(BlockPos pos, BlockPos source) implements MsPacket {
+        public static final PacketType<StopAtBlock> TYPE = PacketType.of(MediaSystems.id("stop_at_block"), StopAtBlock.class);
+        public static final PacketCodec<ByteBuf, StopAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, StopAtBlock::pos,
+                PacketCodecs.BLOCK_POS, StopAtBlock::source,
                 StopAtBlock::new);
 
         @Override
-        public Type<StopAtBlock> type() {
+        public PacketType<StopAtBlock> packetType() {
             return TYPE;
         }
     }
@@ -224,7 +229,7 @@ public final class StreamPackets {
             float portalExtraDelaySec, float occlusionFactor
     ) {
         public static final PathOcclusion BLOCKED = from(AcousticProbe.PathResult.BLOCKED);
-        public static final StreamCodec<ByteBuf, PathOcclusion> CODEC = StreamCodec.of(
+        public static final PacketCodec<ByteBuf, PathOcclusion> CODEC = PacketCodec.of(
                 (buf, p) -> {
                     buf.writeFloat(p.directLow);
                     buf.writeFloat(p.directMid);
@@ -280,16 +285,16 @@ public final class StreamPackets {
      * when a speaker or its path extends near/past the player's client render distance, so placed walls
      * in client-unloaded chunks never become acoustically transparent.
      */
-    public record OcclusionAtBlock(BlockPos pos, BlockPos source, PathOcclusion occlusion) implements CustomPacketPayload {
-        public static final Type<OcclusionAtBlock> TYPE = new Type<>(MediaSystems.id("occlusion_at_block"));
-        public static final StreamCodec<ByteBuf, OcclusionAtBlock> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, OcclusionAtBlock::pos,
-                BlockPos.STREAM_CODEC, OcclusionAtBlock::source,
+    public record OcclusionAtBlock(BlockPos pos, BlockPos source, PathOcclusion occlusion) implements MsPacket {
+        public static final PacketType<OcclusionAtBlock> TYPE = PacketType.of(MediaSystems.id("occlusion_at_block"), OcclusionAtBlock.class);
+        public static final PacketCodec<ByteBuf, OcclusionAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, OcclusionAtBlock::pos,
+                PacketCodecs.BLOCK_POS, OcclusionAtBlock::source,
                 PathOcclusion.CODEC, OcclusionAtBlock::occlusion,
                 OcclusionAtBlock::new);
 
         @Override
-        public Type<OcclusionAtBlock> type() {
+        public PacketType<OcclusionAtBlock> packetType() {
             return TYPE;
         }
     }
@@ -298,21 +303,21 @@ public final class StreamPackets {
      * Client → server: {@code downloaded} (0..1) of the video {@code url} the source at {@code pos} plays is kept on
      * that client (see VideoSource#downloaded).
      */
-    public record DownloadedAtBlock(BlockPos pos, String url, float downloaded) implements CustomPacketPayload {
-        public static final Type<DownloadedAtBlock> TYPE = new Type<>(MediaSystems.id("downloaded_at_block"));
-        public static final StreamCodec<ByteBuf, DownloadedAtBlock> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, DownloadedAtBlock::pos,
-                ByteBufCodecs.STRING_UTF8, DownloadedAtBlock::url,
-                ByteBufCodecs.FLOAT, DownloadedAtBlock::downloaded,
+    public record DownloadedAtBlock(BlockPos pos, String url, float downloaded) implements MsPacket {
+        public static final PacketType<DownloadedAtBlock> TYPE = PacketType.of(MediaSystems.id("downloaded_at_block"), DownloadedAtBlock.class);
+        public static final PacketCodec<ByteBuf, DownloadedAtBlock> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, DownloadedAtBlock::pos,
+                PacketCodecs.STRING_UTF8, DownloadedAtBlock::url,
+                PacketCodecs.FLOAT, DownloadedAtBlock::downloaded,
                 DownloadedAtBlock::new);
 
         @Override
-        public Type<DownloadedAtBlock> type() {
+        public PacketType<DownloadedAtBlock> packetType() {
             return TYPE;
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToClient(PlayAtBlock.TYPE, PlayAtBlock.CODEC, (payload, context) -> client.play(payload));
         registrar.playToClient(RetuneAtBlock.TYPE, RetuneAtBlock.CODEC, (payload, context) -> client.retune(payload));
         registrar.playToClient(SyncAtBlock.TYPE, SyncAtBlock.CODEC, (payload, context) -> client.sync(payload));

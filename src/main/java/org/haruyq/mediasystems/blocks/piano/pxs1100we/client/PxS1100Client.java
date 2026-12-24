@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +16,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.mediasystems.blocks.piano.client.NoteTrails;
@@ -269,7 +270,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
         var target = Target.placed(KeyboardBlock.root(hit.getBlockPos(), state));
         if (!KeyboardBlock.onKnob(mc.level, hit, target)) return;
         int direction = event.getScrollDeltaY() > 0 ? 1 : -1;
-        PacketDistributor.sendToServer(new KeyboardPackets.Command(target, 0, Action.WHEEL.ordinal(), direction, 0, ""));
+        MsNetwork.sendToServer(new KeyboardPackets.Command(target, 0, Action.WHEEL.ordinal(), direction, 0, ""));
         event.setCanceled(true);
     }
 

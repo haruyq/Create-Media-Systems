@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsPacket;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import java.util.UUID;
@@ -34,7 +36,6 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -161,7 +162,7 @@ public final class KeyboardClient implements ClientFeature {
     }
 
     /** To the server, from any thread; nothing once the connection is gone. */
-    private static void tell(CustomPacketPayload payload) {
+    private static void tell(MsPacket payload) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection != null) {
             connection.send(payload);

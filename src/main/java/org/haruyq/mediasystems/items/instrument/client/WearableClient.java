@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +29,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class WearableClient implements WearablePackets.Client {
     private static final WearableClient INSTANCE = new WearableClient();
@@ -208,7 +209,7 @@ public final class WearableClient implements WearablePackets.Client {
         if (view.session != session) return;
         if (message != WearablePackets.CLOSE) view.play(message);
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(new WearablePackets.Input(session, message));
+            MsNetwork.sendToServer(new WearablePackets.Input(session, message));
         }
     }
 

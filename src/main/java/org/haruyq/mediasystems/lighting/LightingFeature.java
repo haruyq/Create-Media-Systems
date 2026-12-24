@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -18,7 +20,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -59,7 +60,7 @@ public final class LightingFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         LightingPackets.register(registrar);
         AnalysisPackets.register(registrar);
     }

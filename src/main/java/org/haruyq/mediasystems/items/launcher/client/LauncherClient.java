@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.ArmPoses;
 import org.haruyq.mediasystems.client.PointLights;
 import org.haruyq.mediasystems.client.mesh.CellLight;
@@ -38,7 +40,6 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
@@ -137,11 +138,11 @@ public final class LauncherClient {
         }
         boolean fire=active && mc.options.keyAttack.isDown();
         if(player!=null && mc.getConnection()!=null && (fire || triggerDown))
-            PacketDistributor.sendToServer(new DiscLauncherTrigger.Input(fire,player.getYRot(),player.getXRot()));
+            MsNetwork.sendToServer(new DiscLauncherTrigger.Input(fire,player.getYRot(),player.getXRot()));
         triggerDown=fire;
         while (RELOAD_KEY.consumeClick()) {
             if (active) {
-                PacketDistributor.sendToServer(DiscLauncherReloadPacket.INSTANCE);
+                MsNetwork.sendToServer(DiscLauncherReloadPacket.INSTANCE);
             }
         }
     }

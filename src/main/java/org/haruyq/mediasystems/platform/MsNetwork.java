@@ -4,6 +4,7 @@ import java.util.function.BiConsumer;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -27,16 +28,26 @@ public final class MsNetwork {
     }
 
     public interface Registrar {
-        <P extends MsPacket> void playToServer(PacketType<P> type, BiConsumer<P, ServerContext> handler);
+        default Registrar versioned(String version) {
+            return this;
+        }
 
-        <P extends MsPacket> void playToClient(PacketType<P> type, BiConsumer<P, ClientContext> handler);
+        <P extends MsPacket> void playToServer(PacketType<P> type,
+                                               PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
+                                               BiConsumer<P, ServerContext> handler);
+
+        <P extends MsPacket> void playToClient(PacketType<P> type,
+                                               PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
+                                               BiConsumer<P, ClientContext> handler);
 
         <P extends MsPacket> void playBidirectional(PacketType<P> type,
+                                                    PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                     BiConsumer<P, ClientContext> clientHandler,
                                                     BiConsumer<P, ServerContext> serverHandler);
 
         /** Registers a bidirectional packet handled directly on the Netty I/O thread for minimal latency. */
         <P extends MsPacket> void playBidirectionalOnNetworkThread(PacketType<P> type,
+                                                                   PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                                    BiConsumer<P, ClientContext> clientHandler,
                                                                    BiConsumer<P, ServerContext> serverHandler);
     }

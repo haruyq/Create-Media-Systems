@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -24,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import org.haruyq.mediasystems.platform.MsConfig;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -85,7 +86,7 @@ public final class RadioFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         RadioPackets.register(registrar);
     }
 }

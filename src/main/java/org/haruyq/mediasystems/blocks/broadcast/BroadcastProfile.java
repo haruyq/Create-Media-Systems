@@ -1,8 +1,10 @@
 package org.haruyq.mediasystems.blocks.broadcast;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 /** Outdoor speech acoustics, with one block approximating one metre. */
@@ -14,8 +16,8 @@ public enum BroadcastProfile {
 
     private static final double EDGE_FADE = .08;
 
-    public static final StreamCodec<ByteBuf, BroadcastProfile> CODEC =
-            ByteBufCodecs.idMapper(BroadcastProfile::byId, profile -> profile.id);
+    public static final PacketCodec<ByteBuf, BroadcastProfile> CODEC =
+            PacketCodecs.idMapper(BroadcastProfile::byId, profile -> profile.id);
 
     private final int id;
     public final int reach;

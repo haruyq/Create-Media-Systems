@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.EXTENSION_CHANNELS;
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.HEIGHT;
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.MASTER;
@@ -42,7 +44,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A line mixer on a client: its body and panel drawn (both blocks, from the left one), its faders held and dragged,
@@ -183,7 +184,7 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
             if (moved != position) {
                 position = moved;
                 // ponytail: one packet a step as it is dragged, 20 a second at most; send every few ticks if that is too many.
-                PacketDistributor.sendToServer(new LineMixerBlock.SetFader(pos, fader, position));
+                MsNetwork.sendToServer(new LineMixerBlock.SetFader(pos, fader, position));
             }
             mc.player.displayClientMessage(Component.literal(label + "  " + LineMixerBlock.percent(position)), true);
         }

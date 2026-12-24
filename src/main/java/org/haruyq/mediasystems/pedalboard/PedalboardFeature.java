@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +18,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
@@ -29,11 +30,11 @@ import org.haruyq.mediasystems.amp.AmpFeature;
  * DataComponents, custom finish/color recipes, and server network synchronization.
  */
 public final class PedalboardFeature implements Feature {
-    public static final MsItemData.Key<PedalState> PEDAL_STATE = MsItemData.registerStream(
+    public static final MsItemData.Key<PedalState> PEDAL_STATE = MsItemData.register(
             "pedal_state", PedalState.CODEC, PedalState.STREAM_CODEC);
-    public static final MsItemData.Key<PedalboardContents> BOARD_CONTENTS = MsItemData.registerStream(
+    public static final MsItemData.Key<PedalboardContents> BOARD_CONTENTS = MsItemData.register(
             "pedalboard_contents", PedalboardContents.CODEC, PedalboardContents.STREAM_CODEC);
-    public static final MsItemData.Key<CableColor> CABLE_COLOR = MsItemData.registerStream(
+    public static final MsItemData.Key<CableColor> CABLE_COLOR = MsItemData.register(
             "cable_color", CableColor.CODEC, CableColor.STREAM_CODEC);
 
     // Unified Pedal & Utility Blocks (preserving legacy IDs for MT-2 and the 4 upgraded pedals)
@@ -236,7 +237,7 @@ public final class PedalboardFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         PedalboardPackets.register(registrar);
     }
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,7 +24,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What this player's receiver plays: each track of the station the server says it gets, in their ears alone (at the
@@ -176,7 +177,7 @@ public final class RadioAudio implements RadioPackets.Client {
             slot.play(new StreamSound(new StreamSpec(play.url(), positionSeconds(), Streams.Channel.MIX, SoundSource.RECORDS,
                     ears, length -> Minecraft.getInstance().execute(() -> {
                         if (present() && Minecraft.getInstance().level == level) {
-                            PacketDistributor.sendToServer(new StreamPackets.Started(play.station(), (float) length));
+                            MsNetwork.sendToServer(new StreamPackets.Started(play.station(), (float) length));
                         }
                     })).from(play.station().source(), play.load(), null)));
         }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.broadcast.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.HashMap;
@@ -12,7 +14,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastOcclusion;
 import org.haruyq.mediasystems.blocks.broadcast.MovingBroadcastPackets;
@@ -131,7 +132,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
             var spec = new StreamSpec(signal.url(), positionSeconds(), play.channel(), SoundSource.RECORDS, emitter,
                     length -> Minecraft.getInstance().execute(() -> {
                         if (present() && Minecraft.getInstance().level == level) {
-                            PacketDistributor.sendToServer(new StreamPackets.Started(
+                            MsNetwork.sendToServer(new StreamPackets.Started(
                                     new StreamPackets.Target.Mobile(play.id()), (float) length));
                         }
                     })).decorated(audio -> BroadcastAudioStream.wrap(audio, play.profile(), () -> path));

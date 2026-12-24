@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.client.TextPromptScreen;
@@ -16,8 +26,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -33,8 +41,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.haruyq.mediasystems.platform.MsTags;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * A picture on a wall, like WaterMedia's images in WaterFrames' frames: a display (same size and quill) that shows
@@ -70,7 +76,7 @@ public class ImageViewerBlock extends DisplayBlock {
         }
         if (level.isClientSide && level.getBlockEntity(anchor(level, pos)) instanceof Entity viewer) {
             TextPromptScreen.open("media_systems.screen.image", viewer.image(), UrlPolicy.MAX_LENGTH,
-                    value -> PacketDistributor.sendToServer(new SetImage(viewer.getBlockPos(), value)));
+                    value -> MsNetwork.sendToServer(new SetImage(viewer.getBlockPos(), value)));
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -146,15 +152,15 @@ public class ImageViewerBlock extends DisplayBlock {
     }
 
     /** Client → server: a wrench set the link of the image viewer at {@code viewer}; empty clears it. */
-    public record SetImage(BlockPos viewer, String url) implements CustomPacketPayload {
-        public static final Type<SetImage> TYPE = new Type<>(MediaSystems.id("set_image"));
-        public static final StreamCodec<ByteBuf, SetImage> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetImage::viewer,
+    public record SetImage(BlockPos viewer, String url) implements MsPacket {
+        public static final PacketType<SetImage> TYPE = PacketType.of(MediaSystems.id("set_image"), SetImage.class);
+        public static final PacketCodec<ByteBuf, SetImage> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetImage::viewer,
                 StreamPackets.URL, SetImage::url,
                 SetImage::new);
 
         @Override
-        public Type<SetImage> type() {
+        public PacketType<SetImage> packetType() {
             return TYPE;
         }
     }
@@ -174,7 +180,7 @@ public class ImageViewerBlock extends DisplayBlock {
         viewer.setImage(url);
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(SetImage.TYPE, SetImage.CODEC,
                 (payload, context) -> setImage((ServerPlayer) context.player(), payload));
     }

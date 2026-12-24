@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.PanelWidgets;
 import org.haruyq.mediasystems.client.PanelWidgets.Icon;
 import org.haruyq.mediasystems.client.PanelWidgets.IconButton;
@@ -15,7 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A display's lighting panel, opened by Ctrl+right-clicking it with the Tuning Wrench, on the panel the range quill
@@ -103,7 +104,7 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
     }
 
     private void send(int cinematic, int ambient) {
-        PacketDistributor.sendToServer(new DisplayWrench.LightDisplay(display, cinematic, ambient));
+        MsNetwork.sendToServer(new DisplayWrench.LightDisplay(display, cinematic, ambient));
     }
 
     @Override

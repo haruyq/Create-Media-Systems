@@ -1,11 +1,13 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -26,10 +28,10 @@ public record JackAddress(BlockPos pos, int unitId, String jackName) {
     public static final String SPEAKER_IN = "speaker_in";
     public static final String MIXER_CH_PREFIX = "ch_";
 
-    public static final StreamCodec<ByteBuf, JackAddress> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, JackAddress::pos,
-            ByteBufCodecs.VAR_INT, JackAddress::unitId,
-            ByteBufCodecs.STRING_UTF8, JackAddress::jackName,
+    public static final PacketCodec<ByteBuf, JackAddress> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.BLOCK_POS, JackAddress::pos,
+            PacketCodecs.VAR_INT, JackAddress::unitId,
+            PacketCodecs.STRING_UTF8, JackAddress::jackName,
             JackAddress::new);
 
     public JackAddress {

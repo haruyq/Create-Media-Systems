@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.SOUNDS;
 
 import java.util.UUID;
@@ -15,7 +17,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class StreamFeature implements Feature {
     /** Placeholder event: every stream plays through it, the audio itself comes from {@code getStream}. */
@@ -37,7 +38,7 @@ public final class StreamFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         StreamPackets.registerPayloads(registrar);
         Portable.Length.register(registrar);
         AudioClips.registerPayloads(registrar);

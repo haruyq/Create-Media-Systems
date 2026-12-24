@@ -4,7 +4,9 @@ import java.util.List;
 
 import org.haruyq.mediasystems.platform.MsBlockRegistry;
 import org.haruyq.mediasystems.platform.MsItemRegistry;
+import org.haruyq.mediasystems.platform.MsNetwork;
 import org.haruyq.mediasystems.platform.MsRegistry;
+import org.haruyq.mediasystems.platform.neoforge.NeoForgeNetwork;
 import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,7 +62,7 @@ public final class MediaSystems {
         NeoForgePlatformServices.registerAll(modBus, LEGACY_IDS);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WorldMigration::onServerAboutToStart);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
-            var registrar = event.registrar(PROTOCOL);
+            MsNetwork.Registrar registrar = NeoForgeNetwork.wrap(event.registrar(PROTOCOL));
             ServerConfig.registerPayloads(registrar);
             features.forEach(feature -> feature.registerPayloads(registrar));
         });

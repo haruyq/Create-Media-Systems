@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ControlDrag;
@@ -30,7 +32,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** An equalizer's three faders, side by side on its top and running from its front (lowest gain) to its back. */
 public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock.Entity> {
@@ -128,7 +129,7 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
         @Override
         public void release(boolean gone) {
             if (!gone && Minecraft.getInstance().level.getBlockEntity(pos) instanceof EqualizerBlock.Entity equalizer) {
-                PacketDistributor.sendToServer(new EqualizerBlock.SetEqualizer(pos, fader, equalizer.gain(fader)));
+                MsNetwork.sendToServer(new EqualizerBlock.SetEqualizer(pos, fader, equalizer.gain(fader)));
             }
         }
     }

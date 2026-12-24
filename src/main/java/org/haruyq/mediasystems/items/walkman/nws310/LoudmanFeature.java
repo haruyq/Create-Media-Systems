@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.walkman.nws310;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.List;
@@ -9,11 +11,10 @@ import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** The Sunny Loudman, a pocket FM receiver in three colours (see LoudmanItem). */
 public final class LoudmanFeature implements Feature {
-    public static final MsItemData.Key<LoudmanItem.Tuning> TUNING = MsItemData.registerStream(
+    public static final MsItemData.Key<LoudmanItem.Tuning> TUNING = MsItemData.register(
             "loudman_tuning", LoudmanItem.Tuning.CODEC, LoudmanItem.Tuning.STREAM_CODEC);
     public static final ItemEntry<LoudmanItem> BLACK = item("loudman_black", 0x1B1C20);
     public static final ItemEntry<LoudmanItem> BLUE = item("loudman_blue", 0x18B7C4);
@@ -28,7 +29,7 @@ public final class LoudmanFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         LoudmanItem.Set.register(registrar);
     }
 }

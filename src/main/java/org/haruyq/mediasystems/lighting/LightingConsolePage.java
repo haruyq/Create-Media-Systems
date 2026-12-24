@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -10,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A console page as Create: Large Lights 0.1.0 implements and registers it (src/test/resources/api/legacy-links.txt),
@@ -75,6 +76,6 @@ public interface LightingConsolePage extends ConsolePage {
         LightingPackets.Change change = new LightingPackets.Change(console.getBlockPos(), group, control, index,
                 value, other);
         LightingPackets.apply(console, change, Minecraft.getInstance().player);
-        PacketDistributor.sendToServer(change);
+        MsNetwork.sendToServer(change);
     }
 }

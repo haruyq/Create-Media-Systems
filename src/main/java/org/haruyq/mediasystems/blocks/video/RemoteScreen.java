@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import java.util.List;
@@ -21,7 +23,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A remote's buttons for its paired device. What it shows of the device is what this client has of it (the
@@ -129,7 +130,7 @@ final class RemoteScreen extends Screen {
     }
 
     private void send(Remotable.Action action, int value) {
-        PacketDistributor.sendToServer(new RemoteItem.RemoteControl(hand, action, value));
+        MsNetwork.sendToServer(new RemoteItem.RemoteControl(hand, action, value));
     }
 
     @Override

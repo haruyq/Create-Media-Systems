@@ -1,17 +1,22 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.MediaSystems;
 
 /** The server meters automatic fire; input packets cannot increase fire rate or invent ammunition. */
@@ -19,12 +24,12 @@ public final class DiscLauncherTrigger {
     private record Held(ItemStack weapon,long updated,float yaw,float pitch) {}
     private static final Map<UUID,Held> HELD=new HashMap<>();
     private DiscLauncherTrigger() {}
-    public record Input(boolean pressed,float yaw,float pitch) implements CustomPacketPayload {
-        public static final Type<Input> TYPE=new Type<>(MediaSystems.id("launcher_trigger"));
-        public static final StreamCodec<ByteBuf,Input> CODEC=StreamCodec.of(
+    public record Input(boolean pressed,float yaw,float pitch) implements MsPacket {
+        public static final PacketType<Input> TYPE = PacketType.of(MediaSystems.id("launcher_trigger"), Input.class);
+        public static final PacketCodec<ByteBuf,Input> CODEC=PacketCodec.of(
                 (b,p)->{b.writeBoolean(p.pressed);b.writeFloat(p.yaw);b.writeFloat(p.pitch);},
                 b->new Input(b.readBoolean(),b.readFloat(),b.readFloat()));
-        @Override public Type<Input> type(){return TYPE;}
+        @Override public PacketType<Input> packetType(){return TYPE;}
     }
     public static void input(ServerPlayer p,Input input) {
         if(!input.pressed || !Float.isFinite(input.yaw) || !Float.isFinite(input.pitch)
@@ -44,5 +49,5 @@ public final class DiscLauncherTrigger {
         DiscLauncherItem.fire(p,held.yaw,held.pitch);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){HELD.remove(event.getEntity().getUUID());}
-    public static void register(PayloadRegistrar r){r.playToServer(Input.TYPE,Input.CODEC,(p,c)->input((ServerPlayer)c.player(),p));}
+    public static void register(MsNetwork.Registrar r){r.playToServer(Input.TYPE,Input.CODEC,(p,c)->input((ServerPlayer)c.player(),p));}
 }

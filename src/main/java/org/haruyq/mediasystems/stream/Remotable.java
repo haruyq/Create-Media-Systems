@@ -1,11 +1,13 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import org.jetbrains.annotations.Nullable;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
@@ -33,7 +35,7 @@ public interface Remotable extends PlaylistView, MediaSource {
         PLAY_PAUSE(0), STOP(1), PREVIOUS(2), NEXT(3), SELECT(4), VOLUME(5), SEEK(6), SEEK_BY(7);
 
         private static final Action[] BY_ID = new Action[values().length];
-        public static final StreamCodec<ByteBuf, Action> CODEC = ByteBufCodecs.idMapper(Action::byId, action -> action.id);
+        public static final PacketCodec<ByteBuf, Action> CODEC = PacketCodecs.idMapper(Action::byId, action -> action.id);
 
         static {
             for (Action action : values()) {

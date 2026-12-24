@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +29,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The range quill's save panel for jukebox ranges and speaker/tower linking. */
 final class RangeQuillScreen extends AbstractSimiScreen {
@@ -84,7 +85,7 @@ final class RangeQuillScreen extends AbstractSimiScreen {
                 ? new ItemStack(block) : new ItemStack(AudioFeature.SPEAKER_ITEM.get());
         return new RangeQuillScreen(Component.translatable("media_systems.speaker.title"), icon,
                 info.volume(), channels, info.channel().ordinal(), status, Component.translatable("media_systems.speaker.disconnect"),
-                (volume, reset, channel) -> PacketDistributor.sendToServer(new RangeQuill.SetSpeaker(
+                (volume, reset, channel) -> MsNetwork.sendToServer(new RangeQuill.SetSpeaker(
                         info.speaker(), reset ? Optional.empty() : connectTo, reset, volume, Streams.Channel.byId(channel))),
                 () -> { });
     }

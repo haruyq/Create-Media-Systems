@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.steelpan;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.function.Supplier;
 
 import net.minecraft.sounds.SoundEvent;
@@ -9,7 +11,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.MediaSystems;
@@ -26,7 +27,7 @@ public final class SteelpanFeature implements Feature {
     public static final Supplier<SoundEvent> PLAYED = MediaSystems.SOUNDS.register("steelpan", SoundEvent::createVariableRangeEvent);
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         SteelpanPackets.register(registrar);
     }
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -16,7 +18,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -43,7 +44,7 @@ public final class HifiFeature implements Feature {
             "hifi_speaker", () -> BlockEntityType.Builder.of(HifiSpeakerBlock.Entity::new, HIFI_SPEAKER.get()).build(null));
     public static final ItemEntry<HifiCableItem> HIFI_CABLE = ITEMS.register("audio_cable",
             () -> new HifiCableItem(new Item.Properties()));
-    public static final MsItemData.Key<TapePosition> TAPE_POSITION = MsItemData.registerStream(
+    public static final MsItemData.Key<TapePosition> TAPE_POSITION = MsItemData.register(
             "tape_position", TapePosition.CODEC, TapePosition.STREAM_CODEC);
 
     public static HifiUnitItem hifiUnit(Unit unit) {
@@ -56,7 +57,7 @@ public final class HifiFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         HifiStackBlock.registerPayloads(registrar);
     }
 }

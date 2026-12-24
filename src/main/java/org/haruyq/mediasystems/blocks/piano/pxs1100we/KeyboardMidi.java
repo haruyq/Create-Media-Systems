@@ -1,15 +1,17 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 public record KeyboardMidi(int status, int key, int value) {
     public static final int OFF = 0x80, ON = 0x90, CONTROL = 0xB0, PROGRAM = 0xC0, BEND = 0xE0;
     public static final int SUSTAIN = 64, SOSTENUTO = 66, SOFT = 67, CLICK = 84, VELOCITY_PREFIX = 88,
             SILENCE = 120, RESET = 121, NOTES_OFF = 123;
-    public static final StreamCodec<ByteBuf, KeyboardMidi> CODEC = ByteBufCodecs.VAR_INT.map(KeyboardMidi::unpack, KeyboardMidi::pack);
+    public static final PacketCodec<ByteBuf, KeyboardMidi> CODEC = PacketCodecs.VAR_INT.map(KeyboardMidi::unpack, KeyboardMidi::pack);
 
     public static KeyboardMidi note(int key, int velocity) {
         return new KeyboardMidi(velocity == 0 ? OFF : ON, key, velocity);

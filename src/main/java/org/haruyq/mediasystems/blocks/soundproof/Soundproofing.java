@@ -7,14 +7,14 @@ import java.util.function.Predicate;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.PacketCodec;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 
 import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -37,8 +37,8 @@ public final class Soundproofing {
     public static final double LAYER = 0.25;
 
     static final Codec<Set<BlockPos>> SHEETS_CODEC = BlockPos.CODEC.listOf().xmap(Set::copyOf, List::copyOf);
-    static final StreamCodec<ByteBuf, Set<BlockPos>> SHEETS_STREAM_CODEC =
-            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.<ByteBuf, BlockPos, Set<BlockPos>>collection(HashSet::new));
+    static final PacketCodec<ByteBuf, Set<BlockPos>> SHEETS_STREAM_CODEC =
+            PacketCodecs.BLOCK_POS.apply(PacketCodecs.<ByteBuf, BlockPos, Set<BlockPos>>collection(HashSet::new));
 
     private Soundproofing() {}
 

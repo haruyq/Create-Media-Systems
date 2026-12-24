@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsThreads;
 
 import org.haruyq.mediasystems.platform.MsMath;
@@ -76,7 +78,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The DDJ-FLX4 on a client. For everyone: the tracks its decks have loaded, asked of the server as they are seen, and
@@ -179,7 +180,7 @@ public final class DjClient implements ClientFeature {
         long now = System.nanoTime();
         if (now - WANTED_AT[deck] > 1_000_000_000L) {
             WANTED_AT[deck] = now;
-            PacketDistributor.sendToServer(new Want(pos, deck, id));
+            MsNetwork.sendToServer(new Want(pos, deck, id));
         }
         return null;
     }
@@ -209,7 +210,7 @@ public final class DjClient implements ClientFeature {
         if (hosting != null && hosting.pos.equals(pos)) {
             hosting.touch(slot, value, turned);
         } else {
-            PacketDistributor.sendToServer(new Touch(pos, slot, value, turned));
+            MsNetwork.sendToServer(new Touch(pos, slot, value, turned));
         }
     }
 
@@ -232,12 +233,12 @@ public final class DjClient implements ClientFeature {
         Host host = new Host(pos.immutable(), mc.player.getUUID(), new DjState(controller.state().bytes()));
         hosting = host;
         MidiPort.onDevices(host::openOut);
-        PacketDistributor.sendToServer(new Claim(pos, true, ""));
+        MsNetwork.sendToServer(new Claim(pos, true, ""));
     }
 
     static void stop() {
         if (hosting != null) {
-            PacketDistributor.sendToServer(new Claim(hosting.pos, false, ""));
+            MsNetwork.sendToServer(new Claim(hosting.pos, false, ""));
             hosting.close();
         }
     }
@@ -448,7 +449,7 @@ public final class DjClient implements ClientFeature {
                     state.rate[deck] = rates[deck];
                 }
                 sent = state.bytes();
-                PacketDistributor.sendToServer(new Live(pos, sent));
+                MsNetwork.sendToServer(new Live(pos, sent));
             }
         }
 
@@ -546,7 +547,7 @@ public final class DjClient implements ClientFeature {
 
         private void sendTrack(int deck) {
             if (tracks[deck] != null) {
-                TrackPart.split(pos, deck, state.track[deck], tracks[deck], PacketDistributor::sendToServer);
+                TrackPart.split(pos, deck, state.track[deck], tracks[deck], MsNetwork::sendToServer);
             }
         }
 
@@ -562,7 +563,7 @@ public final class DjClient implements ClientFeature {
                 }
                 sound = null;
                 soundTried = !again;
-                PacketDistributor.sendToServer(new Claim(pos, true, ""));
+                MsNetwork.sendToServer(new Claim(pos, true, ""));
             }
             if (soundTried || device.isEmpty() && rekordbox == null) {
                 return;
@@ -582,7 +583,7 @@ public final class DjClient implements ClientFeature {
                             sound = started;
                             soundPid = pid;
                             problem = Component.empty();
-                            PacketDistributor.sendToServer(new Claim(pos, true, started.url.toString()));
+                            MsNetwork.sendToServer(new Claim(pos, true, started.url.toString()));
                         } else if (SoundShare.current() == started) {
                             SoundShare.stopCurrent();
                         }

@@ -1,11 +1,13 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * Where a cassette was stopped, kept on the tape as on a real one: the track, and how far into it (ticks). A deck
@@ -17,8 +19,8 @@ public record TapePosition(int track, int ticks) {
             Codec.INT.fieldOf("track").forGetter(TapePosition::track),
             Codec.INT.fieldOf("ticks").forGetter(TapePosition::ticks)
     ).apply(i, TapePosition::new));
-    public static final StreamCodec<ByteBuf, TapePosition> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, TapePosition::track,
-            ByteBufCodecs.VAR_INT, TapePosition::ticks,
+    public static final PacketCodec<ByteBuf, TapePosition> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.VAR_INT, TapePosition::track,
+            PacketCodecs.VAR_INT, TapePosition::ticks,
             TapePosition::new);
 }

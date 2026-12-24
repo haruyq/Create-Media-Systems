@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.ArrayList;
@@ -24,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.amp.AmpBlock;
 import org.haruyq.mediasystems.amp.AmpBlockEntity;
@@ -323,7 +324,7 @@ public final class PedalboardInteraction {
         // 1. Placing a PedalItem onto a Pedalboard via live ghost preview!
         if (main.getItem() instanceof PedalItem && activePreview != null) {
             if (activePreview.check().valid()) {
-                PacketDistributor.sendToServer(new PedalboardPackets.MountPedal(
+                MsNetwork.sendToServer(new PedalboardPackets.MountPedal(
                         activePreview.boardRoot(), true,
                         activePreview.u(), activePreview.v(), activePreview.yawDeg(), activePreview.under()));
             }
@@ -338,13 +339,13 @@ public final class PedalboardInteraction {
         // 3. Holding Electric Guitar / Keytar -> click Waiting Shield Plug, AUDIO_IN jack, or pedal with free IN!
         if (PedalNetworkData.isShieldInstrument(main)) {
             if (player.isShiftKeyDown() && PedalClientState.snapshot().instrumentOf(player.getUUID()) != null) {
-                PacketDistributor.sendToServer(new PedalboardPackets.UnplugInstrument());
+                MsNetwork.sendToServer(new PedalboardPackets.UnplugInstrument());
                 return true;
             }
             // Recompute target live on click so it is NEVER stale and NEVER accidentally opens the keyboard UI!
             GuitarTarget target = findGuitarTarget(mc);
             if (target.waiting() != null) {
-                PacketDistributor.sendToServer(new PedalboardPackets.PlugInstrument(
+                MsNetwork.sendToServer(new PedalboardPackets.PlugInstrument(
                         target.waiting().anchor(), target.waiting().restPos()));
                 return true;
             }
@@ -355,7 +356,7 @@ public final class PedalboardInteraction {
                 Vec3 dir = target.jack().worldDir();
                 Vec3 rest = target.jack().worldPos().add(dir.x * 0.45, 0, dir.z * 0.45);
                 rest = new Vec3(rest.x, Math.floor(target.jack().worldPos().y), rest.z);
-                PacketDistributor.sendToServer(new PedalboardPackets.PlugInstrument(target.jack().address(), rest));
+                MsNetwork.sendToServer(new PedalboardPackets.PlugInstrument(target.jack().address(), rest));
                 return true;
             }
             return false;
@@ -368,12 +369,12 @@ public final class PedalboardInteraction {
         if (player.isShiftKeyDown()) {
             WaitingCable waiting = findAimedWaitingPlug(mc);
             if (waiting != null) {
-                PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(waiting.anchor()));
+                MsNetwork.sendToServer(new PedalboardPackets.DisconnectJack(waiting.anchor()));
                 return true;
             }
             AimedJack jack = findAimedJack(mc, null, null, false, false);
             if (jack != null && isJackOccupied(mc.level, jack.address())) {
-                PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(jack.address()));
+                MsNetwork.sendToServer(new PedalboardPackets.DisconnectJack(jack.address()));
                 return true;
             }
         }
@@ -414,7 +415,7 @@ public final class PedalboardInteraction {
             PedalSpec spec = hitUnit.spec;
 
             if (player.isShiftKeyDown()) {
-                PacketDistributor.sendToServer(new PedalboardPackets.UnmountPedal(root, unit.unitId()));
+                MsNetwork.sendToServer(new PedalboardPackets.UnmountPedal(root, unit.unitId()));
                 return true;
             }
             if (!spec.controls.isEmpty() || spec.hasFootSwitch()) {
@@ -444,7 +445,7 @@ public final class PedalboardInteraction {
             if (target == null) return false;
             if (isJackOccupied(mc.level, target.address())) {
                 if (player.isShiftKeyDown()) {
-                    PacketDistributor.sendToServer(new PedalboardPackets.DisconnectJack(target.address()));
+                    MsNetwork.sendToServer(new PedalboardPackets.DisconnectJack(target.address()));
                 }
                 return true;
             }
@@ -476,13 +477,13 @@ public final class PedalboardInteraction {
             if (pendingCable.kind != PedalCableItem.Kind.SHIELD
                     && pendingCable.start.isBoard() && target.address().isBoard()
                     && pendingCable.start.pos().equals(target.address().pos())) {
-                PacketDistributor.sendToServer(new PedalboardPackets.ConnectBoardCable(
+                MsNetwork.sendToServer(new PedalboardPackets.ConnectBoardCable(
                         pendingCable.start.pos(), pendingCable.mainHand,
                         pendingCable.start.unitId(), pendingCable.start.jackName(),
                         target.address().unitId(), target.address().jackName(),
                         List.copyOf(pendingCable.waypoints)));
             } else {
-                PacketDistributor.sendToServer(new PedalboardPackets.ConnectWorldCable(
+                MsNetwork.sendToServer(new PedalboardPackets.ConnectWorldCable(
                         pendingCable.mainHand, pendingCable.start, target.address()));
             }
             pendingCable = null;
@@ -524,7 +525,7 @@ public final class PedalboardInteraction {
                 Vec3 restPos = hit.getLocation();
                 Vec3 anchorPos = pendingCable.start.worldPosition(mc.level);
                 if (anchorPos != null && anchorPos.distanceTo(restPos) <= 3.8) {
-                    PacketDistributor.sendToServer(new PedalboardPackets.PlaceWaitingShield(
+                    MsNetwork.sendToServer(new PedalboardPackets.PlaceWaitingShield(
                             pendingCable.mainHand, pendingCable.start, restPos));
                     pendingCable = null;
                     return true;

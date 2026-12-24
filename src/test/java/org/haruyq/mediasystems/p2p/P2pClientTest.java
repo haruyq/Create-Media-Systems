@@ -13,11 +13,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.haruyq.mediasystems.platform.MsPacket;
 
 /** The client's requests and session lifecycle, with opens held back until each test releases them. */
 class P2pClientTest {
-    final List<CustomPacketPayload> sent = new CopyOnWriteArrayList<>();
+    final List<MsPacket> sent = new CopyOnWriteArrayList<>();
     final List<CompletableFuture<Void>> opening = new CopyOnWriteArrayList<>();
     final AtomicInteger ran = new AtomicInteger();
 

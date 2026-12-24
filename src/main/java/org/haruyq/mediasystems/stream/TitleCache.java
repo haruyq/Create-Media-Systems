@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -31,14 +41,9 @@ import org.sqlite.JDBC;
 import com.mojang.logging.LogUtils;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Server-side SQLite cache of custom disc and video titles (and known track durations), stored in
@@ -238,12 +243,12 @@ public final class TitleCache {
     private static void queried(ServerPlayer player, String rawUrl) {
         String url = rawUrl.strip();
         if (MediaKind.of(url) != MediaKind.WEB || !UrlPolicy.isAllowed(url)) {
-            PacketDistributor.sendToPlayer(player, new Response(url, "", false, false));
+            MsNetwork.sendToPlayer(player, new Response(url, "", false, false));
             return;
         }
         Optional<Entry> found = get(url);
         if (found.isPresent()) {
-            PacketDistributor.sendToPlayer(player, new Response(url, found.get().title(), true, true));
+            MsNetwork.sendToPlayer(player, new Response(url, found.get().title(), true, true));
             return;
         }
         String key = key(url);
@@ -259,7 +264,7 @@ public final class TitleCache {
                 WAITERS.computeIfAbsent(key, k -> new HashSet<>()).add(player.getUUID());
             }
         }
-        PacketDistributor.sendToPlayer(player, new Response(url, "", false, true));
+        MsNetwork.sendToPlayer(player, new Response(url, "", false, true));
     }
 
     /** Handles a client reporting a title (and optional duration) it resolved locally. */
@@ -294,7 +299,7 @@ public final class TitleCache {
             for (UUID playerId : notify) {
                 ServerPlayer target = player.server.getPlayerList().getPlayer(playerId);
                 if (target != null && !target.hasDisconnected()) {
-                    PacketDistributor.sendToPlayer(target, response);
+                    MsNetwork.sendToPlayer(target, response);
                 }
             }
         }
@@ -312,7 +317,7 @@ public final class TitleCache {
         }
     }
 
-    static void registerPayloads(PayloadRegistrar registrar) {
+    static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Query.TYPE, Query.CODEC,
                 (payload, context) -> queried((ServerPlayer) context.player(), payload.url()));
         registrar.playToServer(Report.TYPE, Report.CODEC,
@@ -322,43 +327,43 @@ public final class TitleCache {
     }
 
     /** Client → server: ask whether the server SQLite DB already has a cached title for {@code url}. */
-    public record Query(String url) implements CustomPacketPayload {
-        public static final Type<Query> TYPE = new Type<>(MediaSystems.id("title_query"));
-        public static final StreamCodec<ByteBuf, Query> CODEC = StreamPackets.URL.map(Query::new, Query::url);
+    public record Query(String url) implements MsPacket {
+        public static final PacketType<Query> TYPE = PacketType.of(MediaSystems.id("title_query"), Query.class);
+        public static final PacketCodec<ByteBuf, Query> CODEC = StreamPackets.URL.map(Query::new, Query::url);
 
         @Override
-        public Type<Query> type() {
+        public PacketType<Query> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: cached title for {@code url}, or a miss telling an allowed client to resolve locally. */
-    public record Response(String url, String title, boolean found, boolean allowed) implements CustomPacketPayload {
-        public static final Type<Response> TYPE = new Type<>(MediaSystems.id("title_response"));
-        public static final StreamCodec<ByteBuf, Response> CODEC = StreamCodec.composite(
+    public record Response(String url, String title, boolean found, boolean allowed) implements MsPacket {
+        public static final PacketType<Response> TYPE = PacketType.of(MediaSystems.id("title_response"), Response.class);
+        public static final PacketCodec<ByteBuf, Response> CODEC = PacketCodec.composite(
                 StreamPackets.URL, Response::url,
-                ByteBufCodecs.stringUtf8(MAX_TITLE_LENGTH), Response::title,
-                ByteBufCodecs.BOOL, Response::found,
-                ByteBufCodecs.BOOL, Response::allowed,
+                PacketCodecs.stringUtf8(MAX_TITLE_LENGTH), Response::title,
+                PacketCodecs.BOOL, Response::found,
+                PacketCodecs.BOOL, Response::allowed,
                 Response::new);
 
         @Override
-        public Type<Response> type() {
+        public PacketType<Response> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: report a title (and optional duration in seconds, 0 if unknown) resolved locally. */
-    public record Report(String url, String title, float duration) implements CustomPacketPayload {
-        public static final Type<Report> TYPE = new Type<>(MediaSystems.id("title_report"));
-        public static final StreamCodec<ByteBuf, Report> CODEC = StreamCodec.composite(
+    public record Report(String url, String title, float duration) implements MsPacket {
+        public static final PacketType<Report> TYPE = PacketType.of(MediaSystems.id("title_report"), Report.class);
+        public static final PacketCodec<ByteBuf, Report> CODEC = PacketCodec.composite(
                 StreamPackets.URL, Report::url,
-                ByteBufCodecs.stringUtf8(MAX_TITLE_LENGTH), Report::title,
-                ByteBufCodecs.FLOAT, Report::duration,
+                PacketCodecs.stringUtf8(MAX_TITLE_LENGTH), Report::title,
+                PacketCodecs.FLOAT, Report::duration,
                 Report::new);
 
         @Override
-        public Type<Report> type() {
+        public PacketType<Report> packetType() {
             return TYPE;
         }
     }

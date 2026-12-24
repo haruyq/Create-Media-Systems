@@ -1,5 +1,13 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashMap;
@@ -31,9 +39,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -42,7 +47,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Server side of streams. A <em>source</em> ({@link MediaSource}) owns a track and its position in it; an
@@ -220,10 +224,10 @@ public final class Streams {
      * the video after it on the disc, which clients get ready ahead.
      */
     public record Video(BlockPos player, int maxHeight, Optional<String> next) {
-        public static final StreamCodec<ByteBuf, Video> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Video::player,
-                ByteBufCodecs.VAR_INT, Video::maxHeight,
-                ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), Video::next,
+        public static final PacketCodec<ByteBuf, Video> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Video::player,
+                PacketCodecs.VAR_INT, Video::maxHeight,
+                PacketCodecs.optional(PacketCodecs.STRING_UTF8), Video::next,
                 Video::new);
     }
 
@@ -231,7 +235,7 @@ public final class Streams {
     public enum Channel {
         MIX(null), LEFT("left"), RIGHT("right");
 
-        public static final StreamCodec<ByteBuf, Channel> CODEC = ByteBufCodecs.idMapper(Channel::byId, Channel::ordinal);
+        public static final PacketCodec<ByteBuf, Channel> CODEC = PacketCodecs.idMapper(Channel::byId, Channel::ordinal);
 
         /** The API's {@code channel} value; null for the whole mix. */
         @Nullable
@@ -259,13 +263,13 @@ public final class Streams {
         /** Share of the volume heard straight behind a directional emitter; sides get about half. A tuning knob. */
         static final double BEHIND_GAIN = 0.15;
 
-        private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
-                ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
-        public static final StreamCodec<ByteBuf, Sound> CODEC = StreamCodec.composite(
+        private static final PacketCodec<ByteBuf, Vec3> VEC3 = PacketCodec.composite(
+                PacketCodecs.DOUBLE, Vec3::x, PacketCodecs.DOUBLE, Vec3::y, PacketCodecs.DOUBLE, Vec3::z, Vec3::new);
+        public static final PacketCodec<ByteBuf, Sound> CODEC = PacketCodec.composite(
                 VEC3, Sound::origin,
-                ByteBufCodecs.optional(VEC3), Sound::aim,
+                PacketCodecs.optional(VEC3), Sound::aim,
                 Channel.CODEC, Sound::channel,
-                BlockPos.STREAM_CODEC, Sound::source,
+                PacketCodecs.BLOCK_POS, Sound::source,
                 BroadcastProfile.CODEC, Sound::profile,
                 Sound::new);
 
@@ -521,9 +525,9 @@ public final class Streams {
         return relaying().map(Relaying::relay).filter(relay -> relay.target.equals(target)).findFirst().orElse(null);
     }
 
-    private static void send(ServerPlayer player, @Nullable CustomPacketPayload payload) {
+    private static void send(ServerPlayer player, @Nullable MsPacket payload) {
         if (payload != null) {
-            PacketDistributor.sendToPlayer(player, payload);
+            MsNetwork.sendToPlayer(player, payload);
         }
     }
 
@@ -589,7 +593,7 @@ public final class Streams {
             boolean keep = !p.isRemoved() && p.level() == level
                     && range.streamHears(level, pos, sound.origin(), p.position(), EmitterRange.DROP_MARGIN);
             if ((retune || !keep) && !p.isRemoved()) {
-                PacketDistributor.sendToPlayer(p, keep ? new StreamPackets.RetuneAtBlock(pos, sound.source(), range)
+                MsNetwork.sendToPlayer(p, keep ? new StreamPackets.RetuneAtBlock(pos, sound.source(), range)
                         : new StreamPackets.StopAtBlock(pos, sound.source()));
             }
             if (!keep) {
@@ -633,7 +637,7 @@ public final class Streams {
                 StreamPackets.PathOcclusion prev = relay.remoteOcclusion.get(p.getUUID());
                 if (!occ.approxEquals(prev)) {
                     relay.remoteOcclusion.put(p.getUUID(), occ);
-                    PacketDistributor.sendToPlayer(p, new StreamPackets.OcclusionAtBlock(pos, sound.source(), occ));
+                    MsNetwork.sendToPlayer(p, new StreamPackets.OcclusionAtBlock(pos, sound.source(), occ));
                 }
             }
         }
@@ -655,7 +659,7 @@ public final class Streams {
      * (see Load#id); those who left are told to stop (see StreamPackets.Target).
      */
     public static void relay(ServerLevel level, Object emitter, StreamPackets.Target target, MediaSource.Keyed source,
-                             Collection<ServerPlayer> audience, BiFunction<Source, Long, CustomPacketPayload> play) {
+                             Collection<ServerPlayer> audience, BiFunction<Source, Long, MsPacket> play) {
         relay(level, emitter, new Relay(target, null, source), audience, play);
     }
 
@@ -665,13 +669,13 @@ public final class Streams {
      */
     public static void relayMoving(ServerLevel level, Object emitter, StreamPackets.Target target,
             BlockPos source, Channel channel, BroadcastProfile profile, Collection<ServerPlayer> audience,
-            BiFunction<Source, Long, CustomPacketPayload> play) {
+            BiFunction<Source, Long, MsPacket> play) {
         relay(level, emitter, new Relay(target, new Sound(Vec3.ZERO, Optional.empty(), channel, source, profile), null),
                 audience, play);
     }
 
     private static void relay(ServerLevel level, Object emitter, Relay requested, Collection<ServerPlayer> audience,
-            BiFunction<Source, Long, CustomPacketPayload> play) {
+            BiFunction<Source, Long, MsPacket> play) {
         Source playing = update(level, emitter, requested);
         only(emitter, Set.of(requested.target));
         if (playing == null) {
@@ -722,11 +726,11 @@ public final class Streams {
         return playing;
     }
 
-    private static void join(@Nullable Load load, ServerPlayer player, CustomPacketPayload play) {
+    private static void join(@Nullable Load load, ServerPlayer player, MsPacket play) {
         if (load != null && load.playingFrom == LOADING) {
             load.expected.add(player);
         }
-        PacketDistributor.sendToPlayer(player, play);
+        MsNetwork.sendToPlayer(player, play);
     }
 
     /**

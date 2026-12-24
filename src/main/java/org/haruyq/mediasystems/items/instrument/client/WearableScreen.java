@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.HashMap;
@@ -26,7 +28,6 @@ import org.haruyq.mediasystems.items.instrument.WearablePackets;
 import org.haruyq.mediasystems.pedalboard.PedalboardPackets;
 import org.haruyq.mediasystems.pedalboard.client.PedalClientState;
 import org.lwjgl.glfw.GLFW;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import static org.haruyq.mediasystems.items.instrument.InstrumentState.*;
 
@@ -108,7 +109,7 @@ final class WearableScreen extends KeysScreen {
         if (Minecraft.getInstance().screen != this || view.session != session) { guitarFrames.clear(); return; }
         for (byte[] frame; (frame = guitarFrames.poll()) != null;) {
             WearableClient.showInput(view, frame);
-            if (minecraft.getConnection() != null) PacketDistributor.sendToServer(new WearablePackets.GuitarInput(session, frame));
+            if (minecraft.getConnection() != null) MsNetwork.sendToServer(new WearablePackets.GuitarInput(session, frame));
         }
     }
 
@@ -119,7 +120,7 @@ final class WearableScreen extends KeysScreen {
         if (!started) return;
         view.audio.guitar().offer(new short[0], true);
         WearableClient.showInput(view, new byte[0]);
-        if (minecraft.getConnection() != null) PacketDistributor.sendToServer(new WearablePackets.GuitarInput(session, new byte[0]));
+        if (minecraft.getConnection() != null) MsNetwork.sendToServer(new WearablePackets.GuitarInput(session, new byte[0]));
     }
 
     private void nextDevice() {
@@ -187,7 +188,7 @@ final class WearableScreen extends KeysScreen {
                 return Component.translatable("pedalboard.media_systems.status.connected", rig.chain().size());
             }, () -> {
                 if (PedalClientState.isConnected(player.getUUID()) && minecraft.getConnection() != null) {
-                    PacketDistributor.sendToServer(new PedalboardPackets.UnplugInstrument());
+                    MsNetwork.sendToServer(new PedalboardPackets.UnplugInstrument());
                 }
             }).lit(() -> PedalClientState.resolveForPlayer(player.level(), player.getUUID()).audibleElectrically())
                     .hint(Component.translatable("pedalboard.media_systems.status.help"));

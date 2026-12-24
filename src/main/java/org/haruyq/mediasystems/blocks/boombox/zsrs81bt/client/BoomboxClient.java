@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.boombox.zsrs81bt.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import static org.haruyq.mediasystems.client.PonderScenes.notes;
@@ -42,7 +44,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The CD radio on a client: its keys are pressed by pointing at them and right-clicking, as a hi-fi stack's are, and
@@ -129,7 +130,7 @@ public final class BoomboxClient implements ClientFeature {
         pressed = key;
         pressedAt = pos;
         pressedTime = Util.getMillis();
-        PacketDistributor.sendToServer(new BoomboxBlock.Press(pos, key.ordinal()));
+        MsNetwork.sendToServer(new BoomboxBlock.Press(pos, key.ordinal()));
     }
 
     /** A key held down: pressed again and again while it is still pointed at. */

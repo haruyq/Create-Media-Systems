@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.Arrays;
@@ -13,12 +23,7 @@ import org.haruyq.mediasystems.Downloads;
 import org.jetbrains.annotations.Nullable;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Sound files other mods gave the server (see api.media.AudioClips), kept in memory by their SHA-256 until the server
@@ -87,40 +92,40 @@ public final class AudioClips {
             }
         }
         if (clip == null) {
-            PacketDistributor.sendToPlayer(player, new Part(hash, 0, 0, new byte[0]));
+            MsNetwork.sendToPlayer(player, new Part(hash, 0, 0, new byte[0]));
             return;
         }
         int parts = MsMath.ceilDiv(clip.length, PART_BYTES);
         for (int i = 0; i < parts; i++) {
             int from = i * PART_BYTES;
-            PacketDistributor.sendToPlayer(player, new Part(hash, i, parts,
+            MsNetwork.sendToPlayer(player, new Part(hash, i, parts,
                     Arrays.copyOfRange(clip, from, Math.min(clip.length, from + PART_BYTES))));
         }
     }
 
     /** A client asks for the clip with {@code hash}. */
-    public record Ask(String hash) implements CustomPacketPayload {
-        public static final Type<Ask> TYPE = new Type<>(MediaSystems.id("clip_ask"));
-        public static final StreamCodec<ByteBuf, Ask> CODEC = ByteBufCodecs.stringUtf8(64).map(Ask::new, Ask::hash);
+    public record Ask(String hash) implements MsPacket {
+        public static final PacketType<Ask> TYPE = PacketType.of(MediaSystems.id("clip_ask"), Ask.class);
+        public static final PacketCodec<ByteBuf, Ask> CODEC = PacketCodecs.stringUtf8(64).map(Ask::new, Ask::hash);
 
         @Override
-        public Type<Ask> type() {
+        public PacketType<Ask> packetType() {
             return TYPE;
         }
     }
 
     /** Part {@code index} of {@code count} of a clip; a count of 0 says the server hasn't it. */
-    public record Part(String hash, int index, int count, byte[] bytes) implements CustomPacketPayload {
-        public static final Type<Part> TYPE = new Type<>(MediaSystems.id("clip_part"));
-        public static final StreamCodec<ByteBuf, Part> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(64), Part::hash,
-                ByteBufCodecs.VAR_INT, Part::index,
-                ByteBufCodecs.VAR_INT, Part::count,
-                ByteBufCodecs.byteArray(PART_BYTES), Part::bytes,
+    public record Part(String hash, int index, int count, byte[] bytes) implements MsPacket {
+        public static final PacketType<Part> TYPE = PacketType.of(MediaSystems.id("clip_part"), Part.class);
+        public static final PacketCodec<ByteBuf, Part> CODEC = PacketCodec.composite(
+                PacketCodecs.stringUtf8(64), Part::hash,
+                PacketCodecs.VAR_INT, Part::index,
+                PacketCodecs.VAR_INT, Part::count,
+                PacketCodecs.byteArray(PART_BYTES), Part::bytes,
                 Part::new);
 
         @Override
-        public Type<Part> type() {
+        public PacketType<Part> packetType() {
             return TYPE;
         }
     }
@@ -133,7 +138,7 @@ public final class AudioClips {
         client = handler;
     }
 
-    static void registerPayloads(PayloadRegistrar registrar) {
+    static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Ask.TYPE, Ask.CODEC, (ask, context) -> asked((ServerPlayer) context.player(), ask.hash()));
         registrar.playToClient(Part.TYPE, Part.CODEC, (part, context) -> client.accept(part));
     }

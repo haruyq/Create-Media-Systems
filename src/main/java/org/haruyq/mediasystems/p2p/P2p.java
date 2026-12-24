@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,18 +27,11 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Direct P2P signaling over NeoForge's own network channel (always enabled, no external API). A player asks this
@@ -140,7 +143,7 @@ public final class P2p {
     }
 
     /** Who asked: whether they have left the server since, and how to send them something. */
-    record Player(UUID id, BooleanSupplier gone, Consumer<CustomPacketPayload> send) {
+    record Player(UUID id, BooleanSupplier gone, Consumer<MsPacket> send) {
     }
 
     private P2p() {
@@ -156,7 +159,7 @@ public final class P2p {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> stop());
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Request.TYPE, Request.CODEC,
                 (payload, context) -> request((ServerPlayer) context.player(), payload));
         registrar.playToServer(Ready.TYPE, Ready.CODEC,
@@ -198,7 +201,7 @@ public final class P2p {
         LAST_REQUEST.put(seat, now);
         Player actor = new Player(id, player::hasDisconnected, payload -> {
             if (!player.hasDisconnected()) {
-                PacketDistributor.sendToPlayer(player, payload);
+                MsNetwork.sendToPlayer(player, payload);
             }
         });
         request(actor, request, host == null ? null : host.getUUID());
@@ -411,7 +414,7 @@ public final class P2p {
                 .toList();
     }
 
-    private static void deliver(Player player, CustomPacketPayload payload) {
+    private static void deliver(Player player, MsPacket payload) {
         if (!player.gone().getAsBoolean()) {
             player.send().accept(payload);
         }
@@ -436,7 +439,7 @@ public final class P2p {
     }
 
     private static void notice(ServerPlayer player, Request request, Component message) {
-        PacketDistributor.sendToPlayer(player, new Notice(message, request.id()));
+        MsNetwork.sendToPlayer(player, new Notice(message, request.id()));
     }
 
     public enum Action {
@@ -446,7 +449,7 @@ public final class P2p {
     public enum SignalKind {
         OFFER, ANSWER, ICE;
 
-        static final StreamCodec<ByteBuf, SignalKind> CODEC = ByteBufCodecs.idMapper(
+        static final PacketCodec<ByteBuf, SignalKind> CODEC = PacketCodecs.idMapper(
                 i -> values()[Math.floorMod(i, values().length)], Enum::ordinal);
     }
 
@@ -454,134 +457,134 @@ public final class P2p {
      * Client → server: request {@code id} (numbered by the client) to host a room or join {@code host}'s; or to leave
      * what request {@code id} got.
      */
-    public record Request(Action action, int id, String host) implements CustomPacketPayload {
-        public static final Type<Request> TYPE = new Type<>(MediaSystems.id("p2p_request"));
-        static final StreamCodec<ByteBuf, Request> CODEC = StreamCodec.composite(
-                ByteBufCodecs.idMapper(i -> Action.values()[Math.floorMod(i, Action.values().length)], Action::ordinal), Request::action,
-                ByteBufCodecs.VAR_INT, Request::id,
-                ByteBufCodecs.stringUtf8(MAX_HOST_NAME), Request::host,
+    public record Request(Action action, int id, String host) implements MsPacket {
+        public static final PacketType<Request> TYPE = PacketType.of(MediaSystems.id("p2p_request"), Request.class);
+        static final PacketCodec<ByteBuf, Request> CODEC = PacketCodec.composite(
+                PacketCodecs.idMapper(i -> Action.values()[Math.floorMod(i, Action.values().length)], Action::ordinal), Request::action,
+                PacketCodecs.VAR_INT, Request::id,
+                PacketCodecs.stringUtf8(MAX_HOST_NAME), Request::host,
                 Request::new);
 
         @Override
-        public Type<Request> type() {
+        public PacketType<Request> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: this client's WebRTC Transport is ready to receive peers and signals for {@code sessionId}. */
-    public record Ready(long sessionId, UUID hostId) implements CustomPacketPayload {
-        public static final Type<Ready> TYPE = new Type<>(MediaSystems.id("p2p_ready"));
-        static final StreamCodec<ByteBuf, Ready> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, Ready::sessionId,
-                UUIDUtil.STREAM_CODEC, Ready::hostId,
+    public record Ready(long sessionId, UUID hostId) implements MsPacket {
+        public static final PacketType<Ready> TYPE = PacketType.of(MediaSystems.id("p2p_ready"), Ready.class);
+        static final PacketCodec<ByteBuf, Ready> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, Ready::sessionId,
+                PacketCodecs.UUID, Ready::hostId,
                 Ready::new);
 
         @Override
-        public Type<Ready> type() {
+        public PacketType<Ready> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: one WebRTC signaling message (offer, answer or direct ICE candidate) addressed to {@code to}. */
     public record ClientSignal(long sessionId, UUID hostId, UUID to, SignalKind kind, String data,
-                               String sdpMid, int sdpMlineIndex) implements CustomPacketPayload {
-        public static final Type<ClientSignal> TYPE = new Type<>(MediaSystems.id("p2p_signal_c2s"));
-        static final StreamCodec<ByteBuf, ClientSignal> CODEC = NeoForgeStreamCodecs.composite(
-                ByteBufCodecs.VAR_LONG, ClientSignal::sessionId,
-                UUIDUtil.STREAM_CODEC, ClientSignal::hostId,
-                UUIDUtil.STREAM_CODEC, ClientSignal::to,
+                               String sdpMid, int sdpMlineIndex) implements MsPacket {
+        public static final PacketType<ClientSignal> TYPE = PacketType.of(MediaSystems.id("p2p_signal_c2s"), ClientSignal.class);
+        static final PacketCodec<ByteBuf, ClientSignal> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, ClientSignal::sessionId,
+                PacketCodecs.UUID, ClientSignal::hostId,
+                PacketCodecs.UUID, ClientSignal::to,
                 SignalKind.CODEC, ClientSignal::kind,
-                ByteBufCodecs.stringUtf8(Protocol.MAX_SDP), ClientSignal::data,
-                ByteBufCodecs.stringUtf8(Protocol.MAX_SDP_MID), ClientSignal::sdpMid,
-                ByteBufCodecs.VAR_INT, ClientSignal::sdpMlineIndex,
+                PacketCodecs.stringUtf8(Protocol.MAX_SDP), ClientSignal::data,
+                PacketCodecs.stringUtf8(Protocol.MAX_SDP_MID), ClientSignal::sdpMid,
+                PacketCodecs.VAR_INT, ClientSignal::sdpMlineIndex,
                 ClientSignal::new);
 
         @Override
-        public Type<ClientSignal> type() {
+        public PacketType<ClientSignal> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: session assignment for request {@code request}, carrying the server's STUN list. */
-    public record Session(Protocol.Session session, int request) implements CustomPacketPayload {
-        public static final Type<Session> TYPE = new Type<>(MediaSystems.id("p2p_session"));
-        static final StreamCodec<ByteBuf, Session> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, s -> s.session().sessionId(),
-                UUIDUtil.STREAM_CODEC, s -> s.session().peerId(),
-                UUIDUtil.STREAM_CODEC, s -> s.session().hostId(),
-                ByteBufCodecs.BOOL, s -> s.session().host(),
-                ByteBufCodecs.stringUtf8(Protocol.MAX_STUN_URL).apply(ByteBufCodecs.list(Protocol.MAX_STUN_URLS)),
+    public record Session(Protocol.Session session, int request) implements MsPacket {
+        public static final PacketType<Session> TYPE = PacketType.of(MediaSystems.id("p2p_session"), Session.class);
+        static final PacketCodec<ByteBuf, Session> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, s -> s.session().sessionId(),
+                PacketCodecs.UUID, s -> s.session().peerId(),
+                PacketCodecs.UUID, s -> s.session().hostId(),
+                PacketCodecs.BOOL, s -> s.session().host(),
+                PacketCodecs.stringUtf8(Protocol.MAX_STUN_URL).apply(PacketCodecs.list(Protocol.MAX_STUN_URLS)),
                 s -> s.session().stunUrls(),
-                ByteBufCodecs.VAR_INT, Session::request,
+                PacketCodecs.VAR_INT, Session::request,
                 (sessionId, peerId, hostId, host, stunUrls, request) ->
                         new Session(new Protocol.Session(sessionId, peerId, hostId, host, stunUrls), request));
 
         @Override
-        public Type<Session> type() {
+        public PacketType<Session> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: current ready viewers in {@code hostId}'s room (empty for viewers, who only signal the host). */
-    public record Peers(long sessionId, UUID hostId, List<UUID> viewers) implements CustomPacketPayload {
-        public static final Type<Peers> TYPE = new Type<>(MediaSystems.id("p2p_peers"));
-        static final StreamCodec<ByteBuf, Peers> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, Peers::sessionId,
-                UUIDUtil.STREAM_CODEC, Peers::hostId,
-                UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_VIEWERS)), Peers::viewers,
+    public record Peers(long sessionId, UUID hostId, List<UUID> viewers) implements MsPacket {
+        public static final PacketType<Peers> TYPE = PacketType.of(MediaSystems.id("p2p_peers"), Peers.class);
+        static final PacketCodec<ByteBuf, Peers> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, Peers::sessionId,
+                PacketCodecs.UUID, Peers::hostId,
+                PacketCodecs.UUID.apply(PacketCodecs.list(MAX_VIEWERS)), Peers::viewers,
                 Peers::new);
 
         @Override
-        public Type<Peers> type() {
+        public PacketType<Peers> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: forwarded WebRTC signaling message from {@code from}. */
     public record ServerSignal(long sessionId, UUID hostId, UUID from, SignalKind kind, String data,
-                               String sdpMid, int sdpMlineIndex) implements CustomPacketPayload {
-        public static final Type<ServerSignal> TYPE = new Type<>(MediaSystems.id("p2p_signal_s2c"));
-        static final StreamCodec<ByteBuf, ServerSignal> CODEC = NeoForgeStreamCodecs.composite(
-                ByteBufCodecs.VAR_LONG, ServerSignal::sessionId,
-                UUIDUtil.STREAM_CODEC, ServerSignal::hostId,
-                UUIDUtil.STREAM_CODEC, ServerSignal::from,
+                               String sdpMid, int sdpMlineIndex) implements MsPacket {
+        public static final PacketType<ServerSignal> TYPE = PacketType.of(MediaSystems.id("p2p_signal_s2c"), ServerSignal.class);
+        static final PacketCodec<ByteBuf, ServerSignal> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, ServerSignal::sessionId,
+                PacketCodecs.UUID, ServerSignal::hostId,
+                PacketCodecs.UUID, ServerSignal::from,
                 SignalKind.CODEC, ServerSignal::kind,
-                ByteBufCodecs.stringUtf8(Protocol.MAX_SDP), ServerSignal::data,
-                ByteBufCodecs.stringUtf8(Protocol.MAX_SDP_MID), ServerSignal::sdpMid,
-                ByteBufCodecs.VAR_INT, ServerSignal::sdpMlineIndex,
+                PacketCodecs.stringUtf8(Protocol.MAX_SDP), ServerSignal::data,
+                PacketCodecs.stringUtf8(Protocol.MAX_SDP_MID), ServerSignal::sdpMid,
+                PacketCodecs.VAR_INT, ServerSignal::sdpMlineIndex,
                 ServerSignal::new);
 
         @Override
-        public Type<ServerSignal> type() {
+        public PacketType<ServerSignal> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: {@code sessionId} in {@code hostId}'s room has closed. */
-    public record Closed(long sessionId, UUID hostId, String reason) implements CustomPacketPayload {
-        public static final Type<Closed> TYPE = new Type<>(MediaSystems.id("p2p_closed"));
-        static final StreamCodec<ByteBuf, Closed> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, Closed::sessionId,
-                UUIDUtil.STREAM_CODEC, Closed::hostId,
-                ByteBufCodecs.stringUtf8(MAX_REASON), Closed::reason,
+    public record Closed(long sessionId, UUID hostId, String reason) implements MsPacket {
+        public static final PacketType<Closed> TYPE = PacketType.of(MediaSystems.id("p2p_closed"), Closed.class);
+        static final PacketCodec<ByteBuf, Closed> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_LONG, Closed::sessionId,
+                PacketCodecs.UUID, Closed::hostId,
+                PacketCodecs.stringUtf8(MAX_REASON), Closed::reason,
                 Closed::new);
 
         @Override
-        public Type<Closed> type() {
+        public PacketType<Closed> packetType() {
             return TYPE;
         }
     }
 
     /** Server → client: why their request {@code request} failed. */
-    public record Notice(Component message, int request) implements CustomPacketPayload {
-        public static final Type<Notice> TYPE = new Type<>(MediaSystems.id("p2p_notice"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Notice> CODEC = StreamCodec.composite(
-                ComponentSerialization.TRUSTED_STREAM_CODEC, Notice::message,
-                ByteBufCodecs.VAR_INT, Notice::request,
+    public record Notice(Component message, int request) implements MsPacket {
+        public static final PacketType<Notice> TYPE = PacketType.of(MediaSystems.id("p2p_notice"), Notice.class);
+        static final PacketCodec<RegistryFriendlyByteBuf, Notice> CODEC = PacketCodec.composite(
+                PacketCodecs.COMPONENT, Notice::message,
+                PacketCodecs.VAR_INT, Notice::request,
                 Notice::new);
 
         @Override
-        public Type<Notice> type() {
+        public PacketType<Notice> packetType() {
             return TYPE;
         }
     }

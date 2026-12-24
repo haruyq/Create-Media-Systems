@@ -4,9 +4,12 @@ import java.util.function.BiConsumer;
 
 import org.haruyq.mediasystems.platform.MsNetwork;
 import org.haruyq.mediasystems.platform.MsPacket;
+import org.haruyq.mediasystems.platform.PacketCodec;
 import org.haruyq.mediasystems.platform.PacketType;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +22,10 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class NeoForgeNetwork implements MsNetwork.Backend {
     public static MsNetwork.Registrar wrap(PayloadRegistrar registrar) {
         return new RegistrarImpl(registrar);
+    }
+
+    private static <P> StreamCodec<RegistryFriendlyByteBuf, P> toVanilla(PacketCodec<? super RegistryFriendlyByteBuf, P> codec) {
+        return StreamCodec.of(codec::encode, codec::decode);
     }
 
     private static MsNetwork.ServerContext serverCtx(IPayloadContext ctx) {
@@ -58,31 +65,42 @@ public final class NeoForgeNetwork implements MsNetwork.Backend {
         }
 
         @Override
-        public <P extends MsPacket> void playToServer(PacketType<P> type, BiConsumer<P, MsNetwork.ServerContext> handler) {
-            registrar.playToServer(type.vanillaType(), type.vanillaCodec(),
+        public MsNetwork.Registrar versioned(String version) {
+            return new RegistrarImpl(registrar.versioned(version));
+        }
+
+        @Override
+        public <P extends MsPacket> void playToServer(PacketType<P> type,
+                                                      PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
+                                                      BiConsumer<P, MsNetwork.ServerContext> handler) {
+            registrar.playToServer(type.vanillaType(), toVanilla(codec),
                     (payload, ctx) -> handler.accept(payload, serverCtx(ctx)));
         }
 
         @Override
-        public <P extends MsPacket> void playToClient(PacketType<P> type, BiConsumer<P, MsNetwork.ClientContext> handler) {
-            registrar.playToClient(type.vanillaType(), type.vanillaCodec(),
+        public <P extends MsPacket> void playToClient(PacketType<P> type,
+                                                      PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
+                                                      BiConsumer<P, MsNetwork.ClientContext> handler) {
+            registrar.playToClient(type.vanillaType(), toVanilla(codec),
                     (payload, ctx) -> handler.accept(payload, clientCtx(ctx)));
         }
 
         @Override
         public <P extends MsPacket> void playBidirectional(PacketType<P> type,
+                                                           PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                            BiConsumer<P, MsNetwork.ClientContext> clientHandler,
                                                            BiConsumer<P, MsNetwork.ServerContext> serverHandler) {
-            registrar.playBidirectional(type.vanillaType(), type.vanillaCodec(), new DirectionalPayloadHandler<>(
+            registrar.playBidirectional(type.vanillaType(), toVanilla(codec), new DirectionalPayloadHandler<>(
                     (payload, ctx) -> clientHandler.accept(payload, clientCtx(ctx)),
                     (payload, ctx) -> serverHandler.accept(payload, serverCtx(ctx))));
         }
 
         @Override
         public <P extends MsPacket> void playBidirectionalOnNetworkThread(PacketType<P> type,
+                                                                          PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                                           BiConsumer<P, MsNetwork.ClientContext> clientHandler,
                                                                           BiConsumer<P, MsNetwork.ServerContext> serverHandler) {
-            registrar.executesOn(HandlerThread.NETWORK).playBidirectional(type.vanillaType(), type.vanillaCodec(),
+            registrar.executesOn(HandlerThread.NETWORK).playBidirectional(type.vanillaType(), toVanilla(codec),
                     new DirectionalPayloadHandler<>(
                             (payload, ctx) -> clientHandler.accept(payload, clientCtx(ctx)),
                             (payload, ctx) -> serverHandler.accept(payload, serverCtx(ctx))));

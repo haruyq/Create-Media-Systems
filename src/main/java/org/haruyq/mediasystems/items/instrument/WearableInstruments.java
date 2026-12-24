@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -22,15 +24,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class WearableInstruments implements Feature {
     public static final ItemEntry<InstrumentItem> KEYTAR = MediaSystems.ITEMS.register("keytar", InstrumentItem.Keytar::new);
     public static final ItemEntry<InstrumentItem> MELODICA = MediaSystems.ITEMS.register("melodica",
             () -> new InstrumentItem(Kind.MELODICA));
 
-    public static final MsItemData.Key<KeytarFinish> KEYTAR_FINISH = MsItemData.registerStream(
+    public static final MsItemData.Key<KeytarFinish> KEYTAR_FINISH = MsItemData.register(
             "keytar_finish", KeytarFinish.CODEC, KeytarFinish.STREAM_CODEC);
     public static final Supplier<KeytarFinishRecipe.Serializer> KEYTAR_FINISH_RECIPE = MediaSystems.RECIPE_SERIALIZERS
             .register("keytar_finish", KeytarFinishRecipe.Serializer::new);
@@ -137,7 +137,7 @@ public final class WearableInstruments implements Feature {
                 Outfit outfit = MsAttachments.get(player, OUTFIT);
                 var visible = appearance(player, outfit.session);
                 if (visible.flags() != 0) {
-                    PacketDistributor.sendToPlayer(listener, update(player, outfit.session, visible, true, List.of()));
+                    MsNetwork.sendToPlayer(listener, update(player, outfit.session, visible, true, List.of()));
                 }
             }
         });
@@ -147,7 +147,7 @@ public final class WearableInstruments implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) { WearablePackets.register(registrar); }
+    public void registerPayloads(MsNetwork.Registrar registrar) { WearablePackets.register(registrar); }
 
     public static boolean ready(Player player) {
         return player.getMainHandItem().is(KEYTAR.get()) && player.isAlive() && !player.isSpectator();
@@ -186,7 +186,7 @@ public final class WearableInstruments implements Feature {
         Session session = new Session(player, hand, kind);
         outfit.session = session;
         broadcast(player, outfit, appearance(player, session), true);
-        PacketDistributor.sendToPlayer(player, new WearablePackets.Open(session.token, hand == InteractionHand.MAIN_HAND, kind));
+        MsNetwork.sendToPlayer(player, new WearablePackets.Open(session.token, hand == InteractionHand.MAIN_HAND, kind));
     }
 
     static void input(ServerPlayer player, int token, int message) {
@@ -203,7 +203,7 @@ public final class WearableInstruments implements Feature {
         }
         var visible = appearance(player, session);
         if (!visible.equals(outfit.previous)) broadcast(player, outfit, visible, false);
-        PacketDistributor.sendToPlayersTrackingEntity(player, update(player, session, visible, false, List.of(message)));
+        MsNetwork.sendToPlayersTrackingEntity(player, update(player, session, visible, false, List.of(message)));
     }
 
     static void guitar(ServerPlayer player, int token, byte[] frame) {
@@ -219,7 +219,7 @@ public final class WearableInstruments implements Feature {
         var packet = new WearablePackets.GuitarOutput(player.getUUID(), token, frame);
         for (var listener : player.serverLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {
             if (listener != player && listener.distanceToSqr(player) <= 48 * 48)
-                PacketDistributor.sendToPlayer(listener, packet);
+                MsNetwork.sendToPlayer(listener, packet);
         }
     }
 
@@ -270,7 +270,7 @@ public final class WearableInstruments implements Feature {
 
     private static void broadcast(ServerPlayer player, Outfit outfit, Appearance visible, boolean snapshot) {
         outfit.previous = visible;
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, update(player, outfit.session, visible, snapshot, List.of()));
+        MsNetwork.sendToPlayersTrackingEntityAndSelf(player, update(player, outfit.session, visible, snapshot, List.of()));
     }
 
     private static WearablePackets.Update update(ServerPlayer player, @Nullable Session session, Appearance visible,

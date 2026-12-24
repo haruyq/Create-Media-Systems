@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import java.util.UUID;
@@ -11,8 +15,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.level.Level;
@@ -24,10 +26,10 @@ public record DiscPlayback(UUID id, String source, long positionTicks) {
             Codec.STRING.fieldOf("source").forGetter(DiscPlayback::source),
             Codec.LONG.fieldOf("positionTicks").forGetter(DiscPlayback::positionTicks)
     ).apply(instance, DiscPlayback::new));
-    public static final StreamCodec<ByteBuf, DiscPlayback> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, DiscPlayback::id,
-            ByteBufCodecs.STRING_UTF8, DiscPlayback::source,
-            ByteBufCodecs.VAR_LONG, DiscPlayback::positionTicks, DiscPlayback::new);
+    public static final PacketCodec<ByteBuf, DiscPlayback> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.UUID, DiscPlayback::id,
+            PacketCodecs.STRING_UTF8, DiscPlayback::source,
+            PacketCodecs.VAR_LONG, DiscPlayback::positionTicks, DiscPlayback::new);
 
     public DiscPlayback {
         positionTicks = Math.max(0, positionTicks);

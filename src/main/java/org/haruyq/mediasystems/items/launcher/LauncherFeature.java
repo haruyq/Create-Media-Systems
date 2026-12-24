@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -14,7 +16,6 @@ import org.haruyq.mediasystems.Feature;
 
 import com.mojang.serialization.Codec;
 
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -23,7 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.platform.PacketCodecs;
@@ -32,7 +32,7 @@ import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class LauncherFeature implements Feature {
     /** The disc launcher stores original individual discs, not lossy item identifiers. */
-    public static final MsItemData.Key<DiscPlayback> DISC_PLAYBACK = MsItemData.registerStream(
+    public static final MsItemData.Key<DiscPlayback> DISC_PLAYBACK = MsItemData.register(
             "disc_playback", DiscPlayback.CODEC, DiscPlayback.STREAM_CODEC);
     public static final MsItemData.Key<List<ItemStack>> LAUNCHER_LOADED = MsItemData.register(
             "launcher_loaded", ItemStack.CODEC.listOf(), PacketCodecs.ITEM_STACK_LIST);
@@ -86,7 +86,7 @@ public final class LauncherFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         DiscLauncherReloadPacket.registerPayloads(registrar);
         DiscLauncherTrigger.register(registrar);
         LauncherFeedback.register(registrar);

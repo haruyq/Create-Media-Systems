@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -24,7 +26,6 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Plays a server's audio clips ({@link MediaKind#CLIP}): each is fetched from the server once, checked against its
@@ -54,7 +55,7 @@ final class AudioClipClient {
             clip = CLIPS.get(hash);
             if (clip == null) {
                 CLIPS.put(hash, clip = new CompletableFuture<>());
-                Minecraft.getInstance().execute(() -> PacketDistributor.sendToServer(new AudioClips.Ask(hash)));
+                Minecraft.getInstance().execute(() -> MsNetwork.sendToServer(new AudioClips.Ask(hash)));
             }
         }
         Path file;

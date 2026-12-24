@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.stream.MediaSource;
 
 import java.util.ArrayList;
@@ -35,10 +45,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -67,7 +74,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** A hi-fi system of separate units (see Unit) stacked in one block, each placed onto the stack with its own item. */
 public class HifiStackBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval {
@@ -691,36 +697,36 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     /** Client → server: the control {@code control} of the stack at {@code pos} was worked, a knob to {@code value}. */
-    public record Press(BlockPos pos, int control, int value) implements CustomPacketPayload {
-        public static final Type<Press> TYPE = new Type<>(MediaSystems.id("hifi_press"));
-        public static final StreamCodec<ByteBuf, Press> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Press::pos,
-                ByteBufCodecs.VAR_INT, Press::control,
-                ByteBufCodecs.VAR_INT, Press::value,
+    public record Press(BlockPos pos, int control, int value) implements MsPacket {
+        public static final PacketType<Press> TYPE = PacketType.of(MediaSystems.id("hifi_press"), Press.class);
+        public static final PacketCodec<ByteBuf, Press> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Press::pos,
+                PacketCodecs.VAR_INT, Press::control,
+                PacketCodecs.VAR_INT, Press::value,
                 Press::new);
 
         @Override
-        public Type<Press> type() {
+        public PacketType<Press> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: station {@code index} of the tuner of the stack at {@code pos} is {@code url}. */
-    public record SetStation(BlockPos pos, int index, String url) implements CustomPacketPayload {
-        public static final Type<SetStation> TYPE = new Type<>(MediaSystems.id("hifi_station"));
-        public static final StreamCodec<ByteBuf, SetStation> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetStation::pos,
-                ByteBufCodecs.VAR_INT, SetStation::index,
+    public record SetStation(BlockPos pos, int index, String url) implements MsPacket {
+        public static final PacketType<SetStation> TYPE = PacketType.of(MediaSystems.id("hifi_station"), SetStation.class);
+        public static final PacketCodec<ByteBuf, SetStation> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetStation::pos,
+                PacketCodecs.VAR_INT, SetStation::index,
                 StreamPackets.URL, SetStation::url,
                 SetStation::new);
 
         @Override
-        public Type<SetStation> type() {
+        public PacketType<SetStation> packetType() {
             return TYPE;
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Press.TYPE, Press.CODEC, (payload, context) -> {
             Entity stack = Reach.blockEntity(context.player(), payload.pos(), Reach.HAND, Entity.class);
             if (stack != null) {

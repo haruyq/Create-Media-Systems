@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
 
 import java.util.Optional;
@@ -35,7 +37,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The range quill's controls, mirroring Create's schematic and quill. The selection is made in the picked source's
@@ -97,7 +98,7 @@ public final class RangeQuillHandler {
             return;
         }
         Optional<BoundingBox> area = resetRange ? Optional.empty() : Optional.ofNullable(selection());
-        PacketDistributor.sendToServer(new RangeQuill.SetJukeboxSettings(source, area,
+        MsNetwork.sendToServer(new RangeQuill.SetJukeboxSettings(source, area,
                 !resetRange && area.isEmpty(), volume));
         firstPos = null;
         secondPos = null;
@@ -169,14 +170,14 @@ public final class RangeQuillHandler {
             BlockPos mixer = LineMixerBlock.root(hoveredBlock, hovered);
             int channel = source == null || source.equals(mixer) ? -1 : LineMixerClient.channelAimedAt(mixer);
             if (channel >= 0) {
-                PacketDistributor.sendToServer(new LineMixerBlock.PlugInput(mixer, channel, source));
+                MsNetwork.sendToServer(new LineMixerBlock.PlugInput(mixer, channel, source));
                 return true;
             }
         }
         if (firstPos == null && hovered != null && (AudioFeature.SPEAKER_ENTITY.get().isValid(hovered)
                 || hovered.getBlock() instanceof BroadcastTowerBlock)) {
             pendingSpeaker = hoveredBlock;
-            PacketDistributor.sendToServer(new RangeQuill.QueryBlockSettings(hoveredBlock));
+            MsNetwork.sendToServer(new RangeQuill.QueryBlockSettings(hoveredBlock));
             return true;
         }
         if (firstPos == null && hovered != null && pickSource(player, hovered)) return true;
@@ -203,7 +204,7 @@ public final class RangeQuillHandler {
         if (!picked.equals(source)) {
             source = picked;
             current = null;
-            PacketDistributor.sendToServer(new RangeQuill.QueryBlockSettings(source));
+            MsNetwork.sendToServer(new RangeQuill.QueryBlockSettings(source));
             Quill.status("media_systems.range.linked", source.getX(), source.getY(), source.getZ());
         } else if (hovered.is(Blocks.JUKEBOX)) {
             Minecraft.getInstance().setScreen(RangeQuillScreen.forJukebox());

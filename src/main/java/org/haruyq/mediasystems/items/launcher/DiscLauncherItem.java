@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import java.util.List;
@@ -108,7 +110,7 @@ public final class DiscLauncherItem extends Item {
         player.getCooldowns().addCooldown(stack.getItem(), FIRE_INTERVAL_TICKS);
         player.setSprinting(false);
         if(player instanceof net.minecraft.server.level.ServerPlayer server)
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(server,new LauncherFeedback.Shot(now));
+            MsNetwork.sendToPlayer(server,new LauncherFeedback.Shot(now));
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 LauncherFeature.DISC_FIRE_SOUND.get(), SoundSource.PLAYERS, 0.85f,
                 1.15f + (level.random.nextFloat() * .15f));

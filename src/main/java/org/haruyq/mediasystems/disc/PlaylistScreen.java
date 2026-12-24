@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A disc's playlist. A YouTube playlist link in a row is read with yt-dlp on saving and replaced by its videos, as
@@ -121,7 +122,7 @@ final class PlaylistScreen extends Screen {
     }
 
     private void save(List<String> rows) {
-        PacketDistributor.sendToServer(new PlaylistItem.SetPlaylist(List.copyOf(rows)));
+        MsNetwork.sendToServer(new PlaylistItem.SetPlaylist(List.copyOf(rows)));
         onClose();
     }
 

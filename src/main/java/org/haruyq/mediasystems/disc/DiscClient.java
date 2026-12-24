@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsThreads;
 
 import java.io.IOException;
@@ -38,7 +40,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class DiscClient {
     /** The disc this player shares, and its link; null without one. */
@@ -154,7 +155,7 @@ public final class DiscClient {
                     say("hold_disc", true);
                     return false;
                 }
-                PacketDistributor.sendToServer(new PlaylistItem.SetPlaylist(List.of(url.toString())));
+                MsNetwork.sendToServer(new PlaylistItem.SetPlaylist(List.of(url.toString())));
                 say("loaded", false, String.format(java.util.Locale.ROOT, "%.0f", disc.duration()));
                 return true;
             }

@@ -1,12 +1,13 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import org.haruyq.mediasystems.Rgb;
 import org.haruyq.mediasystems.api.lighting.AudioLevels;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * The stage lights' signal at one moment, {@code millis} into a track: its sound's level, bands, pulse and tempo (if
@@ -26,7 +27,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
     public static final float MAX_BPM = 240;
     /** The beat a console shows with no audio. */
     public static final float DEFAULT_BPM = 120;
-    public static final StreamCodec<ByteBuf, AnalysisFrame> CODEC = StreamCodec.of((buf, frame) -> {
+    public static final PacketCodec<ByteBuf, AnalysisFrame> CODEC = PacketCodec.of((buf, frame) -> {
         buf.writeLong(frame.millis).writeFloat(frame.level).writeFloat(frame.bass).writeFloat(frame.mid)
                 .writeFloat(frame.high).writeFloat(frame.pulse).writeFloat(frame.bpm).writeInt(frame.left)
                 .writeInt(frame.right).writeBoolean(frame.audio).writeBoolean(frame.video).writeDouble(frame.motionPhase);

@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import com.mojang.serialization.Codec;
@@ -7,8 +11,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
@@ -28,8 +30,8 @@ public enum CableColor implements StringRepresentable {
     PURPLE("purple", 0x763BA6, 0x55297A, Items.PURPLE_DYE);
 
     public static final Codec<CableColor> CODEC = StringRepresentable.fromEnum(CableColor::values);
-    public static final StreamCodec<ByteBuf, CableColor> STREAM_CODEC =
-            ByteBufCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
+    public static final PacketCodec<ByteBuf, CableColor> STREAM_CODEC =
+            PacketCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
 
     public final String id;
     public final int color;

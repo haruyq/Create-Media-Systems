@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +11,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
@@ -22,7 +23,7 @@ import org.haruyq.mediasystems.pedalboard.PedalCableItem;
  * Speaker Cable item, AmpState DataComponent, BlockEntityType, and network payloads.
  */
 public final class AmpFeature implements Feature {
-    public static final MsItemData.Key<AmpState> AMP_STATE = MsItemData.registerStream(
+    public static final MsItemData.Key<AmpState> AMP_STATE = MsItemData.register(
             "amp_state", AmpState.CODEC, AmpState.STREAM_CODEC);
 
     // 5 Real-World Amplifiers + 3 4x12 Speaker Cabinets
@@ -89,7 +90,7 @@ public final class AmpFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         AmpPackets.register(registrar);
     }
 }

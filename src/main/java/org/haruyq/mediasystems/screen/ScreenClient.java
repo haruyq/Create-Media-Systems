@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsThreads;
 
 import java.io.IOException;
@@ -25,7 +27,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** This client's side of screen sharing: its own share (see ScreenShare) and how it plays the others'. Game thread. */
 public final class ScreenClient {
@@ -140,7 +141,7 @@ public final class ScreenClient {
     }
 
     private static void send(BlockPos pos, String link, String shows) {
-        PacketDistributor.sendToServer(new ScreenServerBlock.Update(pos, link, shows));
+        MsNetwork.sendToServer(new ScreenServerBlock.Update(pos, link, shows));
     }
 
     /** Once a second while sharing: how each viewer's connection does, for the server's goggle tooltip. */
@@ -163,7 +164,7 @@ public final class ScreenClient {
         List<DriveEmulatorBlock.Viewer> viewers = transport.links().stream().limit(64)
                 .map(link -> new DriveEmulatorBlock.Viewer(link.peer(), link.open() && link.measured(),
                         (int) Math.max(0, link.rttNanos() / 1_000_000), (int) (link.bps() / 1000))).toList();
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Viewers(ScreenServerBlock.VIEWERS, server, viewers));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Viewers(ScreenServerBlock.VIEWERS, server, viewers));
     }
 
     /** Every tick of every server here: one that says it shares this player's screen, which it no longer does, is told. */

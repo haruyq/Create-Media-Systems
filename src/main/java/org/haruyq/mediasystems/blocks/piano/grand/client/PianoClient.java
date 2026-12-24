@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.grand.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.ArrayList;
@@ -19,7 +21,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.api.audio.client.SpatialAudio;
 import org.haruyq.mediasystems.api.media.Speakers;
@@ -180,7 +181,7 @@ public final class PianoClient implements PianoPackets.Client {
         if (instrument != local || events.isEmpty() || Minecraft.getInstance().getConnection() == null) return;
         instrument.play(events);
         for (int at = 0; at < events.size(); at += PianoPackets.BATCH_LIMIT) {
-            PacketDistributor.sendToServer(new PianoPackets.Play(instrument.target, instrument.session,
+            MsNetwork.sendToServer(new PianoPackets.Play(instrument.target, instrument.session,
                     List.copyOf(events.subList(at, Math.min(events.size(), at + PianoPackets.BATCH_LIMIT)))));
         }
     }
@@ -189,7 +190,7 @@ public final class PianoClient implements PianoPackets.Client {
         if (instrument != local) return;
         var mc = Minecraft.getInstance();
         if (mc.getConnection() != null && mc.level != null) {
-            PacketDistributor.sendToServer(new PianoPackets.Command(instrument.target, instrument.session, action));
+            MsNetwork.sendToServer(new PianoPackets.Command(instrument.target, instrument.session, action));
         }
         if (action == Action.CLOSE) {
             local = null;

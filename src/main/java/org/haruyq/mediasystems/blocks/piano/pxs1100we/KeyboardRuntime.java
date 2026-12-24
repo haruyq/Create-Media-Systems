@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import java.util.ArrayList;
@@ -17,7 +19,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -134,7 +135,7 @@ final class KeyboardRuntime {
         refresh();
         var part = players.computeIfAbsent(player.getUUID(), id -> new PlayerPart(++nextColor));
         part.browser = browser;
-        PacketDistributor.sendToPlayer(player, new KeyboardPackets.Open(host.target(), part.token, browser, part.color));
+        MsNetwork.sendToPlayer(player, new KeyboardPackets.Open(host.target(), part.token, browser, part.color));
         changed();
         return part.token;
     }
@@ -426,7 +427,7 @@ final class KeyboardRuntime {
     }
 
     private void send(ServerPlayer player, List<KeyboardMidi> events, Routing routing, @Nullable PlayerPart part) {
-        PacketDistributor.sendToPlayer(player, new KeyboardPackets.Update(host.target(), host.frame(), view(), true,
+        MsNetwork.sendToPlayer(player, new KeyboardPackets.Update(host.target(), host.frame(), view(), true,
                 events, routing, part == null ? 0 : part.token, part == null ? 0 : part.color));
     }
 
@@ -439,7 +440,7 @@ final class KeyboardRuntime {
         var target = host.target();
         var frame = host.frame();
         var view = view();
-        listeners.forEach((player, routing) -> PacketDistributor.sendToPlayer(player,
+        listeners.forEach((player, routing) -> MsNetwork.sendToPlayer(player,
                 new KeyboardPackets.Update(target, frame, view, false, player == performer ? List.of() : events,
                         routing, part == null ? 0 : part.token, part == null ? 0 : part.color)));
     }
@@ -451,7 +452,7 @@ final class KeyboardRuntime {
 
     private void end(ServerPlayer player, int token) {
         if (!player.isRemoved() && player.level() == host.world()) {
-            PacketDistributor.sendToPlayer(player, new KeyboardPackets.End(host.target(), token));
+            MsNetwork.sendToPlayer(player, new KeyboardPackets.End(host.target(), token));
         }
     }
 

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,7 +30,6 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.haruyq.mediasystems.platform.MsConfig;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A real MIDI controller plugged into this computer, working the lighting console its player is at: the one they last
@@ -308,7 +309,7 @@ public final class LightingMidi {
     private static void send(LightingConsoleBlock.Entity console, Binding binding, int value) {
         Change change = change(console.getBlockPos(), console.settings, LightingControls.customPresets(console), binding, value);
         if (LightingPackets.apply(console, change, Minecraft.getInstance().player)) {
-            PacketDistributor.sendToServer(change);
+            MsNetwork.sendToServer(change);
         }
     }
 }
