@@ -2,6 +2,7 @@ package org.haruyq.mediasystems.pedalboard;
 
 import org.haruyq.mediasystems.DeviceInfo;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,10 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
 
     private BoardSize.Finish finish = BoardSize.Finish.SLATTED_BLACK;
     private final List<MountedPedal> pedals = new ArrayList<>();
+    private final List<MountedPedal> pedalsView = Collections.unmodifiableList(pedals);
     private final List<BoardCable> cables = new ArrayList<>();
+    private final List<BoardCable> cablesView = Collections.unmodifiableList(cables);
+    private int visualRevision;
     private int nextUnitId = 1;
     private int nextCableId = 1;
     /** Client-only stomp animation timestamps keyed by unitId. */
@@ -71,8 +75,23 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         return List.copyOf(pedals);
     }
 
+    /** Zero-copy unmodifiable view of mounted pedals for render-thread hashing and drawing. */
+    public List<MountedPedal> pedalsView() {
+        return pedalsView;
+    }
+
     public List<BoardCable> cables() {
         return List.copyOf(cables);
+    }
+
+    /** Zero-copy unmodifiable view of internal cables for render-thread drawing. */
+    public List<BoardCable> cablesView() {
+        return cablesView;
+    }
+
+    /** Monotonic revision incremented whenever finish, mounted pedals, or internal cables change. */
+    public int visualRevision() {
+        return visualRevision;
     }
 
     public PedalboardContents snapshot() {
@@ -87,6 +106,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         cables.addAll(contents.cables());
         nextUnitId = pedals.stream().mapToInt(MountedPedal::unitId).max().orElse(0) + 1;
         nextCableId = cables.stream().mapToInt(BoardCable::id).max().orElse(0) + 1;
+        visualRevision++;
         sync();
     }
 
@@ -101,9 +121,14 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
     /** Returns true if the mounted unit has DC power (or is passive/doesn't require DC). */
     public boolean isUnitPowered(int unitId) {
         MountedPedal unit = pedal(unitId);
-        if (unit == null) return false;
+        return unit != null && isUnitPowered(unit);
+    }
+
+    /** Zero-lookup overload when the caller already holds the {@link MountedPedal} entry. */
+    public boolean isUnitPowered(MountedPedal unit) {
         PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
         if (spec == null || !spec.requiresPower) return true;
+        int unitId = unit.unitId();
         for (BoardCable cable : cables) {
             if (cable.kind() != CableKind.DC) continue;
             if (cable.toUnit() == unitId && isPowerSource(cable.fromUnit())) return true;
@@ -137,6 +162,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         if (!check.valid()) return -1;
         int id = nextUnitId++;
         pedals.add(new MountedPedal(id, su, sv, syaw, check.resolvedLayer(), check.riserUnitId(), pedalState));
+        visualRevision++;
         sync();
         return id;
     }
@@ -166,6 +192,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
                 dropped.addAll(PedalNetworkData.get(serverLevel).disconnectUnit(serverLevel, worldPosition, removeId));
             }
         }
+        visualRevision++;
         sync();
         return dropped;
     }
@@ -218,6 +245,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         }
         cables.add(new BoardCable(nextCableId++, kind, kind == CableKind.DC ? CableColor.BLACK : color,
                 srcUnit, srcJack, dstUnit, dstJack, cleanWps));
+        visualRevision++;
         sync();
         return true;
     }
@@ -228,6 +256,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
             BoardCable c = cables.get(i);
             if (c.touches(unitId, jackName)) {
                 cables.remove(i);
+                visualRevision++;
                 sync();
                 return PedalboardFeature.createBoardCableStack(c.kind(), c.color());
             }
@@ -242,6 +271,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
                 PedalState next = p.state().withValue(controlIndex, value);
                 if (!next.equals(p.state())) {
                     pedals.set(i, p.withState(next));
+                    visualRevision++;
                     sync();
                 }
                 return;
@@ -260,6 +290,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
                 }
                 PedalState next = p.state().toggle();
                 pedals.set(i, p.withState(next));
+                visualRevision++;
                 sync();
                 if (level != null) {
                     level.blockEvent(worldPosition, getBlockState().getBlock(), STOMP_EVENT_BASE + (unitId & 0xFF), unitId);
@@ -363,6 +394,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         cables.addAll(contents.cables());
         nextUnitId = Math.max(tag.getInt("NextUnit"), pedals.stream().mapToInt(MountedPedal::unitId).max().orElse(0) + 1);
         nextCableId = Math.max(tag.getInt("NextCable"), cables.stream().mapToInt(BoardCable::id).max().orElse(0) + 1);
+        visualRevision++;
         outputs.readUpdate(tag);
     }
 

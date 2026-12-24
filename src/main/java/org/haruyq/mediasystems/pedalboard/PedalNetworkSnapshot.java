@@ -194,15 +194,25 @@ public record PedalNetworkSnapshot(
 
     /** Finds an external DC power feed supplying {@code dcInJack} from any Power Supply. */
     public boolean hasExternalDcPower(Level level, JackAddress dcInJack) {
+        return hasExternalDcPower(level, dcInJack.pos(), dcInJack.unitId(), dcInJack.jackName());
+    }
+
+    /** Zero-allocation overload for render-thread DC power checks without constructing a {@link JackAddress}. */
+    public boolean hasExternalDcPower(Level level, BlockPos pos, int unitId, String jackName) {
+        if (cables.isEmpty()) return false;
         for (WorldCable c : cables) {
             if (c.kind() != PedalCableItem.Kind.DC) continue;
             JackAddress other = null;
-            if (c.to().equals(dcInJack)) other = c.from();
-            else if (c.from().equals(dcInJack)) other = c.to();
+            if (matchesJack(c.to(), pos, unitId, jackName)) other = c.from();
+            else if (matchesJack(c.from(), pos, unitId, jackName)) other = c.to();
             if (other == null) continue;
             if (isPowerSupplyJack(level, other)) return true;
         }
         return false;
+    }
+
+    private static boolean matchesJack(JackAddress addr, BlockPos pos, int unitId, String jackName) {
+        return addr.unitId() == unitId && addr.pos().equals(pos) && addr.jackName().equals(jackName);
     }
 
     private static boolean isPowerSupplyJack(Level level, JackAddress jack) {

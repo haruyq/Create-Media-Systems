@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.items.instrument.WearableInstruments;
@@ -68,16 +69,60 @@ public final class PedalboardRenderers {
             if (spec == null) return;
             int above = LevelRenderer.getLightColor(pedal.getLevel(), pedal.getBlockPos().above());
             Direction facing = pedal.getBlockState().getValue(PedalBlock.FACING);
+            long now = System.nanoTime();
+            long pressedAt = pedal.pressedAt();
+            boolean stomping = PedalMeshRenderer.isPressing(pressedAt, now);
             var reading = spec.id.equals(PedalRegistry.TUNER_ID)
                     ? PedalClientState.tunerReading(pedal.getBlockPos().asLong(), -1) : null;
+            PedalState state = pedal.pedalState();
+
+            if (!stomping && BlockMeshCache.canCache(pedal, buffers)) {
+                boolean liveTuner = reading != null;
+                long h = hashFloorPedal(spec, state, facing, above, overlay, liveTuner);
+                BlockMeshCache.render(pedal, 0, pose, buffers, h, (p, b) -> {
+                    p.pushPose();
+                    p.translate(0.5, 0, 0.5);
+                    p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                    p.translate(-0.5, 0, -0.5);
+                    PedalMeshRenderer.drawPedal(p, b, spec, state, true, 0L, 0L, null,
+                            false, !liveTuner, above, overlay);
+                    p.popPose();
+                });
+                if (liveTuner) {
+                    pose.pushPose();
+                    pose.translate(0.5, 0, 0.5);
+                    pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+                    pose.translate(-0.5, 0, -0.5);
+                    PedalMeshRenderer.drawTunerLedDisplay(pose, buffers, state, true, reading, above);
+                    pose.popPose();
+                }
+                return;
+            }
 
             pose.pushPose();
             pose.translate(0.5, 0, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
             pose.translate(-0.5, 0, -0.5);
-            PedalMeshRenderer.drawPedal(pose, buffers, spec, pedal.pedalState(), true,
-                    pedal.pressedAt(), System.nanoTime(), reading, false, above, overlay);
+            PedalMeshRenderer.drawPedal(pose, buffers, spec, state, true,
+                    pressedAt, now, reading, false, true, above, overlay);
             pose.popPose();
+        }
+
+        static long hashFloorPedal(PedalSpec spec, PedalState state, Direction facing, int light, int overlay,
+                                   boolean liveTuner) {
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, spec.id.hashCode());
+            h = BlockMeshCache.hashInt(h, facing.ordinal());
+            h = BlockMeshCache.hashInt(h, light);
+            h = BlockMeshCache.hashInt(h, overlay);
+            h = BlockMeshCache.hashBool(h, state.enabled());
+            h = BlockMeshCache.hashBool(h, liveTuner);
+            int n = state.count();
+            h = BlockMeshCache.hashInt(h, n);
+            for (int i = 0; i < n; i++) {
+                h = BlockMeshCache.hashInt(h, state.value(i));
+            }
+            return h;
         }
     }
 
@@ -86,12 +131,112 @@ public final class PedalboardRenderers {
         @Override
         public void render(PedalboardBlockEntity board, float partialTick, PoseStack pose, MultiBufferSource buffers,
                            int light, int overlay) {
-            if (board.getLevel() == null) return;
+            Level level = board.getLevel();
+            if (level == null) return;
             BoardSize size = board.size();
             BoardSize.Finish finish = board.finish();
             Direction facing = board.facing();
-            int lit = LevelRenderer.getLightColor(board.getLevel(), board.getBlockPos().above());
+            BlockPos boardPos = board.getBlockPos();
+            int lit = LevelRenderer.getLightColor(level, boardPos.above());
             long now = System.nanoTime();
+            List<MountedPedal> all = board.pedalsView();
+            var snap = PedalClientState.snapshot();
+            long posLong = boardPos.asLong();
+
+            var preview = PedalboardInteraction.preview();
+            boolean showPreview = preview != null && preview.boardRoot().equals(boardPos);
+            var pending = PedalboardInteraction.pendingCable();
+            boolean showWaypoints = pending != null && pending.start().isBoard()
+                    && pending.start().pos().equals(boardPos) && !pending.waypoints().isEmpty();
+
+            if (BlockMeshCache.canCache(board, buffers)) {
+                long h = BlockMeshCache.hashInit();
+                h = BlockMeshCache.hashInt(h, size.ordinal());
+                h = BlockMeshCache.hashInt(h, finish.ordinal());
+                h = BlockMeshCache.hashInt(h, facing.ordinal());
+                h = BlockMeshCache.hashInt(h, lit);
+                h = BlockMeshCache.hashInt(h, overlay);
+                h = BlockMeshCache.hashInt(h, board.visualRevision());
+
+                boolean anyDynamic = false;
+                for (int i = 0, n = all.size(); i < n; i++) {
+                    MountedPedal unit = all.get(i);
+                    boolean powered = board.isUnitPowered(unit)
+                            || snap.hasExternalDcPower(level, boardPos, unit.unitId(), "dc");
+                    boolean stomping = PedalMeshRenderer.isPressing(board.pressedAt(unit.unitId()), now);
+                    boolean liveTuner = unit.state().pedalId().equals(PedalRegistry.TUNER_ID)
+                            && PedalClientState.tunerReading(posLong, unit.unitId()) != null;
+                    h = BlockMeshCache.hashBool(h, powered);
+                    h = BlockMeshCache.hashBool(h, stomping);
+                    h = BlockMeshCache.hashBool(h, liveTuner);
+                    if (stomping || liveTuner) {
+                        anyDynamic = true;
+                    }
+                }
+
+                // Slot 0: static GPU VBO covering board frame, internal cables, and all non-stomping mounted pedals.
+                BlockMeshCache.render(board, 0, pose, buffers, h, (p, b) -> {
+                    p.pushPose();
+                    transformToBoardSpace(p, facing, size);
+                    VertexConsumer solid = b.getBuffer(Mesh.solid());
+                    PedalMeshRenderer.drawBoardFrame(p, solid, size, finish, lit);
+                    CableMeshRenderer.drawBoardCables(p, solid, size, finish, all, board.cablesView(), lit);
+                    for (int i = 0, n = all.size(); i < n; i++) {
+                        MountedPedal unit = all.get(i);
+                        if (PedalMeshRenderer.isPressing(board.pressedAt(unit.unitId()), now)) continue;
+                        PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
+                        if (spec == null) continue;
+                        boolean powered = board.isUnitPowered(unit)
+                                || snap.hasExternalDcPower(level, boardPos, unit.unitId(), "dc");
+                        boolean liveTuner = spec.id.equals(PedalRegistry.TUNER_ID)
+                                && PedalClientState.tunerReading(posLong, unit.unitId()) != null;
+                        p.pushPose();
+                        applyMountedPedalTransform(p, size, finish, all, unit, spec);
+                        PedalMeshRenderer.drawPedal(p, b, spec, unit.state(), powered,
+                                0L, 0L, null, true, !liveTuner, lit, overlay);
+                        p.popPose();
+                    }
+                    p.popPose();
+                });
+
+                if (!anyDynamic && !showPreview && !showWaypoints) {
+                    return;
+                }
+
+                pose.pushPose();
+                transformToBoardSpace(pose, facing, size);
+                if (anyDynamic) {
+                    for (int i = 0, n = all.size(); i < n; i++) {
+                        MountedPedal unit = all.get(i);
+                        long pressed = board.pressedAt(unit.unitId());
+                        boolean stomping = PedalMeshRenderer.isPressing(pressed, now);
+                        var reading = unit.state().pedalId().equals(PedalRegistry.TUNER_ID)
+                                ? PedalClientState.tunerReading(posLong, unit.unitId()) : null;
+                        if (!stomping && reading == null) continue;
+                        PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
+                        if (spec == null) continue;
+                        boolean powered = board.isUnitPowered(unit)
+                                || snap.hasExternalDcPower(level, boardPos, unit.unitId(), "dc");
+                        pose.pushPose();
+                        applyMountedPedalTransform(pose, size, finish, all, unit, spec);
+                        if (stomping) {
+                            PedalMeshRenderer.drawPedal(pose, buffers, spec, unit.state(), powered,
+                                    pressed, now, reading, true, true, lit, overlay);
+                        } else {
+                            PedalMeshRenderer.drawTunerLedDisplay(pose, buffers, unit.state(), powered, reading, lit);
+                        }
+                        pose.popPose();
+                    }
+                }
+                if (showPreview) {
+                    drawGhostPreview(pose, buffers, size, finish, all, preview);
+                }
+                if (showWaypoints) {
+                    drawPendingWaypoints(pose, buffers, size, finish, pending);
+                }
+                pose.popPose();
+                return;
+            }
 
             pose.pushPose();
             transformToBoardSpace(pose, facing, size);
@@ -99,53 +244,60 @@ public final class PedalboardRenderers {
             // 1. Frame (slats + velcro OR flat hardcase tray) + internal patch & DC cables (all on solid buffer)
             VertexConsumer solid = buffers.getBuffer(Mesh.solid());
             PedalMeshRenderer.drawBoardFrame(pose, solid, size, finish, lit);
-            CableMeshRenderer.drawBoardCables(pose, solid, board, lit);
+            CableMeshRenderer.drawBoardCables(pose, solid, size, finish, all, board.cablesView(), lit);
 
             // 2. All mounted pedals (TOP, ON_RISER, and UNDER-mounted Power Supply!)
-            List<MountedPedal> all = board.pedals();
-            for (MountedPedal unit : all) {
+            for (int i = 0, n = all.size(); i < n; i++) {
+                MountedPedal unit = all.get(i);
                 PedalSpec spec = PedalRegistry.get(unit.state().pedalId());
                 if (spec == null) continue;
-                boolean powered = board.isUnitPowered(unit.unitId())
-                        || PedalClientState.snapshot().hasExternalDcPower(board.getLevel(),
-                        JackAddress.board(board.getBlockPos(), unit.unitId(), "dc"));
+                boolean powered = board.isUnitPowered(unit)
+                        || snap.hasExternalDcPower(level, boardPos, unit.unitId(), "dc");
                 var reading = spec.id.equals(PedalRegistry.TUNER_ID)
-                        ? PedalClientState.tunerReading(board.getBlockPos().asLong(), unit.unitId()) : null;
+                        ? PedalClientState.tunerReading(posLong, unit.unitId()) : null;
 
                 pose.pushPose();
                 applyMountedPedalTransform(pose, size, finish, all, unit, spec);
                 PedalMeshRenderer.drawPedal(pose, buffers, spec, unit.state(), powered,
-                        board.pressedAt(unit.unitId()), now, reading, true, lit, overlay);
+                        board.pressedAt(unit.unitId()), now, reading, true, true, lit, overlay);
                 pose.popPose();
             }
 
             // 3. Live translucent ghost preview when aiming a PedalItem at THIS board!
-            var preview = PedalboardInteraction.preview();
-            if (preview != null && preview.boardRoot().equals(board.getBlockPos())) {
-                MountedPedal ghost = new MountedPedal(-1, preview.u(), preview.v(), preview.yawDeg(),
-                        preview.check().resolvedLayer(), preview.check().riserUnitId(), preview.spec().defaultState());
-                pose.pushPose();
-                applyMountedPedalTransform(pose, size, finish, all, ghost, preview.spec());
-                PedalMeshRenderer.drawGhostPedal(pose, buffers, preview.spec(), preview.check().valid());
-                pose.popPose();
+            if (showPreview) {
+                drawGhostPreview(pose, buffers, size, finish, all, preview);
             }
 
             // 4. Pending internal waypoint markers while routing Patch / DC cables on THIS board!
-            var pending = PedalboardInteraction.pendingCable();
-            if (pending != null && pending.start().isBoard() && pending.start().pos().equals(board.getBlockPos())
-                    && !pending.waypoints().isEmpty()) {
-                VertexConsumer em = buffers.getBuffer(Mesh.emissive());
-                for (Waypoint wp : pending.waypoints()) {
-                    float y = wp.underBoard() && finish.slatted
-                            ? Math.max(0.28f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
-                            : BoardGeometry.deckY(size, finish, wp.v()) + 0.22f;
-                    int col = wp.underBoard() ? 0x55AAFF : 0x55FF88;
-                    PedalMeshRenderer.boxPx(pose, em, wp.u() - 0.28f, y - 0.15f, wp.v() - 0.28f,
-                            wp.u() + 0.28f, y + 0.20f, wp.v() + 0.28f, col, Mesh.FULL_BRIGHT);
-                }
+            if (showWaypoints) {
+                drawPendingWaypoints(pose, buffers, size, finish, pending);
             }
 
             pose.popPose();
+        }
+
+        private static void drawGhostPreview(PoseStack pose, MultiBufferSource buffers, BoardSize size,
+                                             BoardSize.Finish finish, List<MountedPedal> all,
+                                             PedalboardInteraction.PlacementPreview preview) {
+            MountedPedal ghost = new MountedPedal(-1, preview.u(), preview.v(), preview.yawDeg(),
+                    preview.check().resolvedLayer(), preview.check().riserUnitId(), preview.spec().defaultState());
+            pose.pushPose();
+            applyMountedPedalTransform(pose, size, finish, all, ghost, preview.spec());
+            PedalMeshRenderer.drawGhostPedal(pose, buffers, preview.spec(), preview.check().valid());
+            pose.popPose();
+        }
+
+        private static void drawPendingWaypoints(PoseStack pose, MultiBufferSource buffers, BoardSize size,
+                                                 BoardSize.Finish finish, PedalboardInteraction.PendingCable pending) {
+            VertexConsumer em = buffers.getBuffer(Mesh.emissive());
+            for (Waypoint wp : pending.waypoints()) {
+                float y = wp.underBoard() && finish.slatted
+                        ? Math.max(0.28f, BoardGeometry.deckY(size, finish, wp.v()) - BoardGeometry.SLAT_THICKNESS - 0.35f)
+                        : BoardGeometry.deckY(size, finish, wp.v()) + 0.22f;
+                int col = wp.underBoard() ? 0x55AAFF : 0x55FF88;
+                PedalMeshRenderer.boxPx(pose, em, wp.u() - 0.28f, y - 0.15f, wp.v() - 0.28f,
+                        wp.u() + 0.28f, y + 0.20f, wp.v() + 0.28f, col, Mesh.FULL_BRIGHT);
+            }
         }
 
         @Override

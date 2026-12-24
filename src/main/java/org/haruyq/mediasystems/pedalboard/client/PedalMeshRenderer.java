@@ -126,6 +126,17 @@ public final class PedalMeshRenderer {
                                  boolean powered, long pressedAtNanos, long nowNanos,
                                  @Nullable PedalClientState.TunerReading tunerReading,
                                  boolean drawObjBody, int light, int overlay) {
+        drawPedal(pose, buffers, spec, state, powered, pressedAtNanos, nowNanos, tunerReading, drawObjBody, true, light, overlay);
+    }
+
+    /**
+     * Draws a pedal with optional omission of the live tuner LED display ({@code drawTunerLeds = false})
+     * so cached static VBOs never rebuild while chromatic pitch readouts update every frame.
+     */
+    static void drawPedal(PoseStack pose, MultiBufferSource buffers, PedalSpec spec, PedalState state,
+                          boolean powered, long pressedAtNanos, long nowNanos,
+                          @Nullable PedalClientState.TunerReading tunerReading,
+                          boolean drawObjBody, boolean drawTunerLeds, int light, int overlay) {
         if (spec.visuals.style() == PedalSpec.EnclosureStyle.METAL_ZONE_OBJ) {
             drawMetalZone(pose, buffers, spec, state, powered, pressedAtNanos, nowNanos, drawObjBody, light, overlay);
             return;
@@ -137,7 +148,7 @@ public final class PedalMeshRenderer {
         CompactObjParts compact = COMPACT_BY_ID.get(spec.id);
         if (compact != null) {
             drawCompactObj(pose, buffers, compact, spec, state, powered, pressedAtNanos, nowNanos,
-                    tunerReading, drawObjBody, light, overlay);
+                    tunerReading, drawObjBody, drawTunerLeds, light, overlay);
             return;
         }
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
@@ -260,7 +271,7 @@ public final class PedalMeshRenderer {
     private static void drawCompactObj(PoseStack pose, MultiBufferSource buffers, CompactObjParts parts,
                                        PedalSpec spec, PedalState state, boolean powered,
                                        long pressedAt, long now, @Nullable PedalClientState.TunerReading reading,
-                                       boolean drawBody, int light, int overlay) {
+                                       boolean drawBody, boolean drawTunerLeds, int light, int overlay) {
         if (drawBody) {
             renderObjPart(parts.body, pose, buffers, light, overlay);
         }
@@ -301,14 +312,14 @@ public final class PedalMeshRenderer {
         boolean lit = powered && state.enabled();
         renderObjPart(lit ? parts.checkOn : parts.checkOff, pose, buffers, lit ? Mesh.FULL_BRIGHT : light, overlay);
 
-        if (spec.visuals.style() == PedalSpec.EnclosureStyle.TUNER) {
+        if (drawTunerLeds && spec.visuals.style() == PedalSpec.EnclosureStyle.TUNER) {
             drawTunerLedDisplay(pose, buffers, state, powered, reading, light);
         }
     }
 
     /** Crisp curved 15-bar LED chromatic arc meter + real 7-segment LED note readout inside the BOSS TU-3 OBJ window. */
-    private static void drawTunerLedDisplay(PoseStack pose, MultiBufferSource buffers, PedalState state,
-                                            boolean powered, @Nullable PedalClientState.TunerReading reading, int light) {
+    static void drawTunerLedDisplay(PoseStack pose, MultiBufferSource buffers, PedalState state,
+                                    boolean powered, @Nullable PedalClientState.TunerReading reading, int light) {
         float y = 5.20f;
         int bars = 15;
         int centerIdx = bars / 2;
@@ -570,6 +581,10 @@ public final class PedalMeshRenderer {
         boxPx(pose, solid, w - corner, 0.2f, 0.04f, w - 0.04f, rimY + 0.15f, corner, finish.trimColor, light);
         boxPx(pose, solid, 0.04f, 0.2f, d - corner, corner, rimY + 0.15f, d - 0.04f, finish.trimColor, light);
         boxPx(pose, solid, w - corner, 0.2f, d - corner, w - 0.04f, rimY + 0.15f, d - 0.04f, finish.trimColor, light);
+    }
+
+    public static boolean isPressing(long pressed, long now) {
+        return pressed != 0 && now > pressed && (now - pressed) < 158_000_000L;
     }
 
     public static float pressTravel(long pressed, long now) {

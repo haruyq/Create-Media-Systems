@@ -1,6 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
 import org.haruyq.mediasystems.MediaSystems;
+import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ControlDrag;
 import org.haruyq.mediasystems.stream.Tone;
 
@@ -53,30 +54,42 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
     @Override
     public void render(EqualizerBlock.Entity equalizer, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int light, int overlay) {
+        if (equalizer.getLevel() == null) return;
         Direction back = equalizer.getBlockState().getValue(EqualizerBlock.FACING).getOpposite();
         Direction right = back.getClockWise();
         // Lit by what is above, not by the inside of the block.
         int above = LevelRenderer.getLightColor(equalizer.getLevel(), equalizer.getBlockPos().above());
-        BakedModel knob = Minecraft.getInstance().getModelManager().getModel(KNOB);
-        VertexConsumer consumer = buffers.getBuffer(Sheets.solidBlockSheet());
+        boolean second = EqualizerBlock.isSecond(equalizer.getLevel(), equalizer.getBlockPos());
+        long h = BlockMeshCache.hashInit();
+        h = BlockMeshCache.hashInt(h, back.ordinal());
+        h = BlockMeshCache.hashInt(h, above);
+        h = BlockMeshCache.hashInt(h, overlay);
+        h = BlockMeshCache.hashBool(h, second);
         for (int i = 0; i < EqualizerBlock.FADERS; i++) {
-            float across = (i - MIDDLE) * SPACING / 16;
-            float along = equalizer.gain(i) / Tone.MAX_GAIN * TRAVEL / 16;
-            int color = equalizer.band(i).color;
-            poseStack.pushPose();
-            poseStack.translate(right.getStepX() * across + back.getStepX() * along, 0,
-                    right.getStepZ() * across + back.getStepZ() * along);
-            if (back.getAxis() == Direction.Axis.X) {
-                // The knob is the same turned half way round, so a quarter turn either way lays it across.
-                poseStack.translate(0.5, 0, 0.5);
-                poseStack.mulPose(Axis.YP.rotationDegrees(90));
-                poseStack.translate(-0.5, 0, -0.5);
-            }
-            Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), consumer, null,
-                    knob, (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above,
-                    overlay, ModelData.EMPTY, null);
-            poseStack.popPose();
+            h = BlockMeshCache.hashFloat(h, equalizer.gain(i));
         }
+        BlockMeshCache.render(equalizer, poseStack, buffers, h, (p, b) -> {
+            BakedModel knob = Minecraft.getInstance().getModelManager().getModel(KNOB);
+            VertexConsumer consumer = b.getBuffer(Sheets.solidBlockSheet());
+            for (int i = 0; i < EqualizerBlock.FADERS; i++) {
+                float across = (i - MIDDLE) * SPACING / 16;
+                float along = equalizer.gain(i) / Tone.MAX_GAIN * TRAVEL / 16;
+                int color = EqualizerBlock.Band.of(i, second).color;
+                p.pushPose();
+                p.translate(right.getStepX() * across + back.getStepX() * along, 0,
+                        right.getStepZ() * across + back.getStepZ() * along);
+                if (back.getAxis() == Direction.Axis.X) {
+                    // The knob is the same turned half way round, so a quarter turn either way lays it across.
+                    p.translate(0.5, 0, 0.5);
+                    p.mulPose(Axis.YP.rotationDegrees(90));
+                    p.translate(-0.5, 0, -0.5);
+                }
+                Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(p.last(), consumer, null,
+                        knob, (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above,
+                        overlay, ModelData.EMPTY, null);
+                p.popPose();
+            }
+        });
     }
 
     private static boolean grab() {

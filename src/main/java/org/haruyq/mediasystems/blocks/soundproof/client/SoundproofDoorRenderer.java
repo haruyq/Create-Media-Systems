@@ -8,6 +8,7 @@ import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofFeature;
+import org.haruyq.mediasystems.client.BlockMeshCache;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -58,6 +59,7 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
     private static final Map<Kind, Map<DoorHingeSide, ModelResourceLocation>> LEAVES = new EnumMap<>(Kind.class);
     private static final Map<DoorHingeSide, ModelResourceLocation> LEVER = sides("lever");
     private static final Map<DoorHingeSide, ModelResourceLocation> BAR = sides("bar");
+    private static final RandomSource QUAD_RANDOM = RandomSource.create(42);
 
     static {
         for (Kind kind : Kind.values()) {
@@ -106,6 +108,33 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
         int lit = kind == Kind.SLIDING
                 ? LevelRenderer.getLightColor(door.getLevel(), door.getBlockPos().relative(facing.getOpposite())) : light;
 
+        boolean stationary = open <= 0f || open >= 1f;
+        if (stationary && BlockMeshCache.canCache(door, buffers)) {
+            boolean opened = open >= 1f;
+            float snapped = opened ? 1f : 0f;
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, kind.ordinal());
+            h = BlockMeshCache.hashInt(h, facing.ordinal());
+            h = BlockMeshCache.hashInt(h, hinge.ordinal());
+            h = BlockMeshCache.hashBool(h, opened);
+            h = BlockMeshCache.hashInt(h, lit);
+            h = BlockMeshCache.hashInt(h, overlay);
+            // Cache opaque cutout geometry in GPU VBO while keeping glass translucent quads on buffers so they still
+            // draw after the block selection outline.
+            BlockMeshCache.render(door, pose, buffers, h, (p, b) ->
+                    drawDoor(p, b, kind, facing, hinge, way, snapped, 0f, snapped, lit, overlay, true, false));
+            if (kind == Kind.GLASS) {
+                drawDoor(pose, buffers, kind, facing, hinge, way, snapped, 0f, snapped, lit, overlay, false, true);
+            }
+            return;
+        }
+
+        drawDoor(pose, buffers, kind, facing, hinge, way, open, pressed, moved, lit, overlay, true, true);
+    }
+
+    private static void drawDoor(PoseStack pose, MultiBufferSource buffers, Kind kind, Direction facing,
+                                 DoorHingeSide hinge, int way, float open, float pressed, float moved,
+                                 int lit, int overlay, boolean drawSolid, boolean drawGlass) {
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot() - 90));
@@ -118,14 +147,16 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
             pose.mulPose(Axis.YP.rotationDegrees(way * 90 * moved));
             pose.translate(-HINGE_X / 16, 0, -z / 16);
         }
-        draw(pose, buffers, LEAVES.get(kind).get(hinge), lit, overlay);
-        if (kind == Kind.NORMAL || kind == Kind.GLASS) {
-            turned(pose, LEVER_Y, mirrored(LEVER_Z, way), -way * LEVER_DEGREES * pressed);
-            draw(pose, buffers, LEVER.get(hinge), lit, overlay);
-        } else if (kind == Kind.DOUBLE && hinge == DoorHingeSide.RIGHT) {
-            // Only the right leaf has the handle; the left one is held by its bolts.
-            turned(pose, BAR_Y, mirrored(BAR_Z, way), way * (BAR_REST_DEGREES + BAR_DEGREES * pressed));
-            draw(pose, buffers, BAR.get(hinge), lit, overlay);
+        draw(pose, buffers, LEAVES.get(kind).get(hinge), lit, overlay, drawSolid, drawGlass);
+        if (drawSolid) {
+            if (kind == Kind.NORMAL || kind == Kind.GLASS) {
+                turned(pose, LEVER_Y, mirrored(LEVER_Z, way), -way * LEVER_DEGREES * pressed);
+                draw(pose, buffers, LEVER.get(hinge), lit, overlay, true, false);
+            } else if (kind == Kind.DOUBLE && hinge == DoorHingeSide.RIGHT) {
+                // Only the right leaf has the handle; the left one is held by its bolts.
+                turned(pose, BAR_Y, mirrored(BAR_Z, way), way * (BAR_REST_DEGREES + BAR_DEGREES * pressed));
+                draw(pose, buffers, BAR.get(hinge), lit, overlay, true, false);
+            }
         }
         pose.popPose();
     }
@@ -149,12 +180,17 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
      * Only the glass is drawn translucent: what is translucent is drawn after the outline of the block looked at, which
      * would show through anything else drawn then.
      */
-    private static void draw(PoseStack pose, MultiBufferSource buffers, ModelResourceLocation model, int light, int overlay) {
-        VertexConsumer solid = buffers.getBuffer(Sheets.cutoutBlockSheet());
-        VertexConsumer glass = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+    private static void draw(PoseStack pose, MultiBufferSource buffers, ModelResourceLocation model, int light,
+                             int overlay, boolean drawSolid, boolean drawGlass) {
+        VertexConsumer solid = drawSolid ? buffers.getBuffer(Sheets.cutoutBlockSheet()) : null;
+        VertexConsumer glass = drawGlass ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
+        QUAD_RANDOM.setSeed(42L);
         for (BakedQuad quad : Minecraft.getInstance().getModelManager().getModel(model)
-                .getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null)) {
-            (quad.isTinted() ? glass : solid).putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+                .getQuads(null, null, QUAD_RANDOM, ModelData.EMPTY, null)) {
+            VertexConsumer target = quad.isTinted() ? glass : solid;
+            if (target != null) {
+                target.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+            }
         }
     }
 }

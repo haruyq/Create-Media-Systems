@@ -14,7 +14,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastFeature;
+import org.haruyq.mediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
+import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ItemRenderers;
 
 public final class BroadcastClient {
@@ -42,7 +44,13 @@ public final class BroadcastClient {
         @Override
         public void render(BroadcastTowerBlock.Tower tower, float partial, PoseStack pose, MultiBufferSource buffers,
                 int light, int overlay) {
-            BroadcastTowerMesh.draw(tower.profile(), pose, buffers, light, overlay);
+            BroadcastProfile profile = tower.profile();
+            long h = BlockMeshCache.hashInit();
+            h = BlockMeshCache.hashInt(h, profile.ordinal());
+            h = BlockMeshCache.hashInt(h, light);
+            h = BlockMeshCache.hashInt(h, overlay);
+            BlockMeshCache.render(tower, pose, buffers, h, (p, b) ->
+                    BroadcastTowerMesh.draw(profile, p, b, light, overlay));
         }
 
         @Override
