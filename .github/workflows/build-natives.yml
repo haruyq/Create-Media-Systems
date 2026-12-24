@@ -15,20 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux-x86_64
-            runner: ubuntu-22.04
-            os: linux
-            pack_sources: true
-          - platform: linux-aarch64
-            runner: ubuntu-22.04-arm
-            os: linux
-            pack_sources: false
           - platform: macos-x86_64
             runner: macos-15-intel
-            os: macos
-            pack_sources: false
-          - platform: macos-aarch64
-            runner: macos-15
             os: macos
             pack_sources: false
     runs-on: ${{ matrix.runner }}
@@ -43,8 +31,22 @@ jobs:
 
       - name: Install macOS build dependencies
         if: matrix.os == 'macos'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          brew install meson ninja nasm pkg-config
+          python3 -m venv "$RUNNER_TEMP/pytools"
+          "$RUNNER_TEMP/pytools/bin/pip" install --quiet meson ninja
+          echo "$RUNNER_TEMP/pytools/bin" >> "$GITHUB_PATH"
+          for tool in nasm pkg-config; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              pkg="$tool"
+              if [[ "$tool" == "pkg-config" ]]; then pkg="pkgconf"; fi
+              brew install --quiet "$pkg"
+            fi
+          done
+          echo "meson=$( "$RUNNER_TEMP/pytools/bin/meson" --version ) ninja=$( "$RUNNER_TEMP/pytools/bin/ninja" --version ) nasm=$(nasm -v) pkg-config=$(pkg-config --version)"
 
       - name: Build FFmpeg 9.0.2 (cms-dvd1)
         run: |
