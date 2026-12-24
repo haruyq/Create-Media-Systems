@@ -35,7 +35,7 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
     public static final double MAX_DURATION = 12 * 60 * 60;
     /** The most a DVD is encoded at: its own picture, which a larger one only takes longer to encode and send. */
     private static final Quality DVD = new Quality(480, 30, 2500);
-    private static final java.util.regex.Pattern HARDWARE_ENCODER = java.util.regex.Pattern.compile("h264_(nvenc|qsv|amf)");
+    private static final java.util.regex.Pattern HARDWARE_ENCODER = java.util.regex.Pattern.compile("h264_(nvenc|qsv|amf|videotoolbox)");
 
     /** Linked by CMS Disc Extension 0.1.0 (src/test/resources/api/legacy-links.txt); use api.disc.DiscAccess. */
     @Deprecated(forRemoval = true)
@@ -365,7 +365,12 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
         if (cd != null) {
             return "ac3";
         }
-        for (String encoder : List.of("h264_nvenc", "h264_qsv", "h264_amf")) {
+        List<String> candidates = com.sun.jna.Platform.isMac()
+                ? List.of("h264_videotoolbox")
+                : com.sun.jna.Platform.isLinux()
+                        ? List.of("h264_nvenc")
+                        : List.of("h264_nvenc", "h264_qsv", "h264_amf");
+        for (String encoder : candidates) {
             try {
                 run(List.of(ffmpeg, "-v", "error", "-nostdin", "-f", "lavfi", "-i", "color=s=1920x1080:r=60",
                         "-frames:v", "1", "-c:v", encoder, "-f", "null", "-"), 1024, 10);
@@ -470,11 +475,16 @@ public record DiscSource(String ffmpeg, Path root, boolean bluray, int title, do
         if (encoder.equals("h264_nvenc")) {
             command.addAll(List.of("-preset", "p4", "-rc", "cbr"));
         }
+        if (encoder.equals("h264_videotoolbox")) {
+            command.addAll(List.of("-realtime", "1"));
+        }
         if (continuous) {
             // Every segment of a pass starts on an IDR frame, so a player can start at any of them.
             command.addAll(List.of("-force_key_frames", "expr:gte(t,n_forced*" + SEGMENT_SECONDS + ")"));
-            if (!encoder.equals("libx264")) {
-                command.addAll(List.of(encoder.equals("h264_nvenc") ? "-forced-idr" : "-forced_idr", "1"));
+            if (encoder.equals("h264_nvenc")) {
+                command.addAll(List.of("-forced-idr", "1"));
+            } else if (encoder.equals("h264_qsv") || encoder.equals("h264_amf")) {
+                command.addAll(List.of("-forced_idr", "1"));
             }
         }
         // AC-3 frames divide four seconds exactly. Compensate its 256-sample encoder delay to keep audio at zero.

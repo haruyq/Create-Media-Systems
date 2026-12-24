@@ -64,7 +64,7 @@ public final class ScreenPonder {
         scene.idle(10);
         say(scene, 120, util.vector().centerOf(player), PonderPalette.GREEN, "Once you go live, your computer sends it straight to every player watching, and the server shows you a preview of what they see.");
 
-        say(scene, 110, top, "Until you stop sharing or leave, the server is yours. Screen sharing works on Windows.");
+        say(scene, 110, top, "Until you stop sharing or leave, the server is yours. Screen sharing works on Windows, macOS and Linux.");
 
         scene.overlay().showControls(top, Pointing.DOWN, 50).withItem(PonderScenes.tuningWrench());
         say(scene, 110, top, "Hold the Tuning Wrench while looking at the server to see whether it shares, and how each viewer's connection holds up.");

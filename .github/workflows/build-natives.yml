@@ -2,12 +2,6 @@ name: Build Native Binaries
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/cross-platform-binaries]
-    paths:
-      - 'tools/disc-ffmpeg/**'
-      - 'tools/screen-audio/**'
-      - '.github/workflows/build-natives.yml'
 
 jobs:
   build:
@@ -15,8 +9,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: linux-x86_64
+            runner: ubuntu-22.04
+            os: linux
+            pack_sources: true
+          - platform: linux-aarch64
+            runner: ubuntu-22.04-arm
+            os: linux
+            pack_sources: false
           - platform: macos-x86_64
             runner: macos-15-intel
+            os: macos
+            pack_sources: false
+          - platform: macos-aarch64
+            runner: macos-15
             os: macos
             pack_sources: false
     runs-on: ${{ matrix.runner }}
@@ -46,7 +52,6 @@ jobs:
               brew install --quiet "$pkg"
             fi
           done
-          echo "meson=$( "$RUNNER_TEMP/pytools/bin/meson" --version ) ninja=$( "$RUNNER_TEMP/pytools/bin/ninja" --version ) nasm=$(nasm -v) pkg-config=$(pkg-config --version)"
 
       - name: Build FFmpeg 9.0.2 (cms-dvd1)
         run: |
@@ -62,7 +67,6 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           bash tools/screen-audio/build-linux.sh "$RUNNER_TEMP/out"
-          # Smoke test CLI argument validation
           if "$RUNNER_TEMP/out/cms-screen-audio-${{ matrix.platform }}" 2>&1 | grep -q "Usage: cms-screen-audio"; then
             echo "CLI usage smoke test passed"
           else
@@ -81,30 +85,6 @@ jobs:
             echo "CLI usage smoke test failed" >&2
             exit 1
           fi
-
-      - name: Inspect VLC 3.0.24 macOS DMG layout
-        if: matrix.platform == 'macos-aarch64'
-        run: |
-          curl -fsSL https://download.videolan.org/pub/videolan/vlc/3.0.24/macosx/vlc-3.0.24-arm64.dmg -o "$RUNNER_TEMP/vlc.dmg"
-          echo "64a89d93cdd30b0e97131743e246373db82d6826ea882d265d46d74b136da2b7  $RUNNER_TEMP/vlc.dmg" | shasum -a 256 --check
-          mnt="$RUNNER_TEMP/vlc-mnt"
-          mkdir -p "$mnt"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$RUNNER_TEMP/vlc.dmg"
-          {
-            echo "=== Top of VLC.app/Contents/MacOS ==="
-            ls -la "$mnt/VLC.app/Contents/MacOS"
-            echo "=== lib ==="
-            ls -la "$mnt/VLC.app/Contents/MacOS/lib"
-            echo "=== plugins (first 40) ==="
-            ls -la "$mnt/VLC.app/Contents/MacOS/plugins" | head -n 45
-            echo "=== COPYING ==="
-            find "$mnt/VLC.app" -maxdepth 4 -iname "*COPYING*" -o -iname "*LICENSE*"
-            echo "=== otool -L libvlc.dylib ==="
-            otool -L "$mnt/VLC.app/Contents/MacOS/lib/libvlc.dylib"
-            echo "=== otool -L libvlccore.dylib ==="
-            otool -L "$mnt/VLC.app/Contents/MacOS/lib/libvlccore.dylib"
-          } | tee "$RUNNER_TEMP/out/vlc-macos-layout.txt"
-          hdiutil detach "$mnt"
 
       - name: Write SHA-256 checksums
         run: |

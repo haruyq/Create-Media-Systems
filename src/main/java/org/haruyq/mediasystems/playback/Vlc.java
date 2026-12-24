@@ -29,18 +29,22 @@ import com.sun.jna.Pointer;
 import com.sun.jna.ptr.IntByReference;
 
 /**
- * libvlc 3, bound with JNA (which Minecraft ships). On x86-64 Windows it is VideoLAN's own VLC build, downloaded once
- * into the game folder at startup (see {@link #unpack}); elsewhere it is the computer's own VLC 3.
+ * libvlc 3, bound with JNA (which Minecraft ships). On 64-bit Windows (x64 and ARM64) and macOS (Apple Silicon and
+ * Intel, unless VLC.app is already installed) it downloads VideoLAN's official VLC 3 build once into the game folder
+ * at startup (see {@link #unpackWindows} / {@link #unpackMac}); on Linux it uses the system's libvlc 3.
  */
 final class Vlc {
     /** The VLC options every player shares; each media adds its own (see NativeMediaResolver.Prepared). */
     private static final String[] ARGS = {
             "--quiet", "--no-video-title-show", "--no-snapshot-preview", "--no-osd", "--no-stats",
             "--no-metadata-network-access", "--http-reconnect"};
-    /** Where CMS downloads VideoLAN's VLC; VideoLAN has no VLC 3 for Windows on ARM, so that uses the computer's own. */
-    private static final boolean X64_WINDOWS = Platform.isWindows() && Platform.is64Bit() && !Platform.isARM();
+    private static final boolean WINDOWS_64 = Platform.isWindows() && Platform.is64Bit();
+    private static final boolean MAC_64 = Platform.isMac() && Platform.is64Bit();
     private static final String VERSION = "3.0.24";
-    private static final String SHA256 = "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323";
+    private static final String SHA256_WIN64 = "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323";
+    private static final String SHA256_WINARM64 = "f096226211f67f8e06e50cd0d6a948d842db128ff22a676dc1ca1cc6114baba5";
+    private static final String SHA256_MAC_ARM64 = "64a89d93cdd30b0e97131743e246373db82d6826ea882d265d46d74b136da2b7";
+    private static final String SHA256_MAC_INTEL64 = "1ef6c903e2dc026d4e58ddf7b2a9ed0eb6f8caf80a9a9f46f96490340b962707";
 
     /** Set once VLC is loaded; read {@link #missing} first. */
     @Nullable
@@ -112,44 +116,70 @@ final class Vlc {
             missing = "VLC could not be downloaded from videolan.org; check the internet connection";
         } catch (RuntimeException | LinkageError e) {
             LogUtils.getLogger().warn("VLC could not be loaded; discs and displays can't play media", e);
-            missing = X64_WINDOWS ? "VLC could not be loaded" : "Install VLC 3 (videolan.org) to play media";
+            missing = (WINDOWS_64 || MAC_64) ? "VLC could not be loaded" : "Install VLC 3 (videolan.org) to play media";
         }
     }
 
     private static Lib load() throws IOException {
         Map<String, Object> options = Map.of(Library.OPTION_STRING_ENCODING, StandardCharsets.UTF_8.name());
-        if (X64_WINDOWS) {
-            Path dir = unpack();
+        if (WINDOWS_64) {
+            Path dir = unpackWindows();
             // libvlc.dll needs libvlccore.dll; VLC finds its plugins next to it.
             NativeLibrary.getInstance(dir.resolve("libvlccore.dll").toString());
             return Native.load(dir.resolve("libvlc.dll").toString(), Lib.class, options);
         }
         if (Platform.isMac()) {
-            NativeLibrary.addSearchPath("vlc", "/Applications/VLC.app/Contents/MacOS/lib");
-            Path plugins = Path.of("/Applications/VLC.app/Contents/MacOS/plugins");
-            if (Files.isDirectory(plugins)) {
-                Native.load("c", LibC.class).setenv("VLC_PLUGIN_PATH", plugins.toString(), 1);
+            Path existing = existingMacVlc();
+            if (existing != null) {
+                return loadMacFrom(existing.resolve("lib"), existing.resolve("plugins"), options);
+            }
+            if (MAC_64) {
+                Path dir = unpackMac();
+                return loadMacFrom(dir.resolve("lib"), dir.resolve("plugins"), options);
             }
         }
         return Native.load("vlc", Lib.class, options);
     }
 
+    @Nullable
+    private static Path existingMacVlc() {
+        String home = System.getProperty("user.home", "");
+        for (Path base : java.util.List.of(Path.of("/Applications/VLC.app/Contents/MacOS"),
+                Path.of(home, "Applications/VLC.app/Contents/MacOS"))) {
+            if (Files.isRegularFile(base.resolve("lib/libvlc.dylib"))
+                    && Files.isDirectory(base.resolve("plugins"))) {
+                return base;
+            }
+        }
+        return null;
+    }
+
+    private static Lib loadMacFrom(Path libDir, Path pluginsDir, Map<String, Object> options) {
+        if (Files.isDirectory(pluginsDir)) {
+            Native.load("c", LibC.class).setenv("VLC_PLUGIN_PATH", pluginsDir.toAbsolutePath().toString(), 1);
+        }
+        NativeLibrary.getInstance(libDir.resolve("libvlccore.dylib").toAbsolutePath().toString());
+        return Native.load(libDir.resolve("libvlc.dylib").toAbsolutePath().toString(), Lib.class, options);
+    }
+
     /**
-     * VideoLAN's own VLC for x86-64 Windows, downloaded once into {@code media_systems/vlc/<version>} and checked
-     * against VideoLAN's published SHA-256; the parts playback and lighting analysis don't use (its interfaces,
-     * scripting, network output) are left out.
+     * VideoLAN's own VLC for 64-bit Windows (x64 or ARM64), downloaded once into {@code media_systems/vlc/<version>}
+     * and checked against VideoLAN's published SHA-256; the parts playback and lighting analysis don't use (its
+     * interfaces, scripting, network output) are left out.
      */
-    private static Path unpack() throws IOException {
-        Path dir = ClientFiles.DIR.resolve("vlc").resolve(VERSION);
+    private static Path unpackWindows() throws IOException {
+        String flavor = Platform.isARM() ? "winarm64" : "win64";
+        String sha256 = Platform.isARM() ? SHA256_WINARM64 : SHA256_WIN64;
+        Path dir = ClientFiles.DIR.resolve("vlc").resolve(VERSION + "-" + flavor);
         Path done = dir.resolve(".unpacked");
         if (Files.exists(done)) {
             removeOthers(dir);
             return dir;
         }
-        String url = "https://download.videolan.org/pub/videolan/vlc/" + VERSION + "/win64/vlc-" + VERSION + "-win64.zip";
-        LogUtils.getLogger().info("Downloading VLC {} into {}", VERSION, dir);
+        String url = "https://download.videolan.org/pub/videolan/vlc/" + VERSION + "/" + flavor + "/vlc-" + VERSION + "-" + flavor + ".zip";
+        LogUtils.getLogger().info("Downloading VLC {} ({}) into {}", VERSION, flavor, dir);
         var bytes = new ByteArrayOutputStream();
-        Downloads.verified(NativeMediaResolver.HTTP, URI.create(url), bytes, SHA256, 256 * 1024 * 1024, Duration.ofMinutes(30), "VLC", null);
+        Downloads.verified(NativeMediaResolver.HTTP, URI.create(url), bytes, sha256, 256 * 1024 * 1024, Duration.ofMinutes(30), "VLC", null);
         String root = "vlc-" + VERSION + "/";
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
             for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
@@ -166,6 +196,77 @@ final class Vlc {
             }
         }
         Files.writeString(done, VERSION);
+        removeOthers(dir);
+        return dir;
+    }
+
+    /**
+     * VideoLAN's own VLC for macOS (arm64 or intel64), downloaded once as a DMG, verified against VideoLAN's SHA-256,
+     * mounted read-only via {@code hdiutil}, and trimmed to libvlc + playback plugins in {@code media_systems/vlc}.
+     */
+    private static Path unpackMac() throws IOException {
+        String flavor = Platform.isARM() ? "arm64" : "intel64";
+        String sha256 = Platform.isARM() ? SHA256_MAC_ARM64 : SHA256_MAC_INTEL64;
+        Path dir = ClientFiles.DIR.resolve("vlc").resolve(VERSION + "-macos-" + flavor);
+        Path done = dir.resolve(".unpacked");
+        if (Files.exists(done) && Files.isRegularFile(dir.resolve("lib/libvlc.dylib"))) {
+            removeOthers(dir);
+            return dir;
+        }
+        String url = "https://download.videolan.org/pub/videolan/vlc/" + VERSION + "/macosx/vlc-" + VERSION + "-" + flavor + ".dmg";
+        LogUtils.getLogger().info("Downloading VLC {} (macOS {}) into {}", VERSION, flavor, dir);
+        Files.createDirectories(dir.getParent());
+        Path dmg = Files.createTempFile(dir.getParent(), "vlc-", ".dmg");
+        Path mount = Files.createTempDirectory(dir.getParent(), "vlc-mnt-");
+        boolean mounted = false;
+        try {
+            try (var out = Files.newOutputStream(dmg)) {
+                Downloads.verified(NativeMediaResolver.HTTP, URI.create(url), out, sha256, 256 * 1024 * 1024,
+                        Duration.ofMinutes(30), "VLC", null);
+            }
+            Process attach = new ProcessBuilder("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint",
+                    mount.toAbsolutePath().toString(), dmg.toAbsolutePath().toString()).redirectErrorStream(true).start();
+            attach.getInputStream().readAllBytes();
+            if (!attach.waitFor(2, java.util.concurrent.TimeUnit.MINUTES) || attach.exitValue() != 0) {
+                throw new IOException("Could not mount the downloaded VLC disk image");
+            }
+            mounted = true;
+            Path macos = mount.resolve("VLC.app/Contents/MacOS");
+            Path libDst = Files.createDirectories(dir.resolve("lib"));
+            Path pluginsDst = Files.createDirectories(dir.resolve("plugins"));
+            for (String lib : java.util.List.of("libvlc.5.dylib", "libvlccore.9.dylib")) {
+                Files.copy(macos.resolve("lib").resolve(lib), libDst.resolve(lib), StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.deleteIfExists(libDst.resolve("libvlc.dylib"));
+            Files.createSymbolicLink(libDst.resolve("libvlc.dylib"), Path.of("libvlc.5.dylib"));
+            Files.deleteIfExists(libDst.resolve("libvlccore.dylib"));
+            Files.createSymbolicLink(libDst.resolve("libvlccore.dylib"), Path.of("libvlccore.9.dylib"));
+            try (var plugins = Files.list(macos.resolve("plugins"))) {
+                for (Path plugin : plugins.toList()) {
+                    String name = plugin.getFileName().toString();
+                    if (Files.isRegularFile(plugin) && Parts.keptMacPlugin(name)) {
+                        Files.copy(plugin, pluginsDst.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+            Files.writeString(done, VERSION);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("VLC setup was cancelled");
+        } finally {
+            if (mounted) {
+                try {
+                    Process detach = new ProcessBuilder("hdiutil", "detach", "-force", mount.toAbsolutePath().toString())
+                            .redirectErrorStream(true).start();
+                    detach.getInputStream().readAllBytes();
+                    detach.waitFor(30, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (IOException | InterruptedException ignored) {
+                    if (ignored instanceof InterruptedException) Thread.currentThread().interrupt();
+                }
+            }
+            Files.deleteIfExists(dmg);
+            Files.deleteIfExists(mount);
+        }
         removeOthers(dir);
         return dir;
     }
@@ -194,6 +295,10 @@ final class Vlc {
                 "services_discovery", "control", "video_splitter");
         private static final Set<String> STREAM_OUT = Set.of("libstream_out_smem_plugin.dll",
                 "libstream_out_transcode_plugin.dll");
+        private static final Set<String> MAC_STREAM_OUT = Set.of("libstream_out_smem_plugin.dylib",
+                "libstream_out_transcode_plugin.dylib");
+        private static final Set<String> MAC_LEFT_OUT = Set.of("libmacosx_plugin.dylib", "liblua_plugin.dylib",
+                "libncurses_plugin.dylib");
 
         /** Whether CMS keeps this file of VLC's (its path inside the VLC folder). */
         static boolean kept(String path) {
@@ -208,6 +313,20 @@ final class Vlc {
                 return STREAM_OUT.contains(parts[parts.length - 1]);
             }
             return parts.length <= 2 || !LEFT_OUT.contains(parts[1]);
+        }
+
+        /** Whether CMS keeps a flat macOS plugin dylib from VLC.app/Contents/MacOS/plugins. */
+        static boolean keptMacPlugin(String name) {
+            if (!name.endsWith(".dylib") || MAC_LEFT_OUT.contains(name)) {
+                return false;
+            }
+            if (name.startsWith("libaccess_output_") || name.startsWith("libmux_")) {
+                return false;
+            }
+            if (name.startsWith("libstream_out_")) {
+                return MAC_STREAM_OUT.contains(name);
+            }
+            return true;
         }
     }
 
