@@ -81,6 +81,7 @@ public final class PedalClientState {
 
     @Nullable
     public static TunerReading tunerReading(long posLong, int unitId) {
+        if (TUNERS.isEmpty()) return null;
         TunerReading r = TUNERS.get(tunerKey(posLong, unitId));
         return r != null && r.fresh(System.nanoTime()) ? r : null;
     }
