@@ -33,7 +33,7 @@ import org.haruyq.mediasystems.platform.MsModels;
 
 /** An equalizer's three faders, side by side on its top and running from its front (lowest gain) to its back. */
 public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock.Entity> {
-    private static final ModelResourceLocation KNOB = ModelResourceLocation.standalone(MediaSystems.id("block/video/equalizer_knob"));
+    private static final ModelResourceLocation KNOB = MsModels.standalone(MediaSystems.id("block/video/equalizer_knob"));
     /** Sixteenths between the faders. */
     private static final float SPACING = 5;
     private static final int MIDDLE = (EqualizerBlock.FADERS - 1) / 2;

@@ -42,9 +42,21 @@ public abstract class ScreenEntity extends BlockEntity implements DeviceInfo, Oc
         super(type, pos, state);
     }
 
+    //? if fabric {
+    /*@Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        onLoad();
+    }*/
+    //?}
+
+    //? if !fabric {
     @Override
+    //?}
     public void onLoad() {
+        //? if !fabric {
         super.onLoad();
+        //?}
         Occluders.add(this);
         // Fills the parts that screens saved before they had any lack, once the chunk has loaded.
         if (level instanceof ServerLevel server) {

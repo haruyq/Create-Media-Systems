@@ -42,7 +42,11 @@ public abstract class SyncedBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        //? if fabric {
+        /*read(tag, registries, level != null && level.isClientSide);*/
+        //?} else {
         read(tag, registries, false);
+        //?}
     }
 
     @Override
@@ -52,19 +56,23 @@ public abstract class SyncedBlockEntity extends BlockEntity {
         return tag;
     }
 
+    //? if !fabric {
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         read(tag, registries, true);
     }
+    //?}
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    //? if !fabric {
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
         CompoundTag tag = pkt.getTag();
         read(tag == null ? new CompoundTag() : tag, registries, true);
     }
+    //?}
 }

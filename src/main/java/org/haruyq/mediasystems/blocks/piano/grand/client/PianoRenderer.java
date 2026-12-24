@@ -18,11 +18,12 @@ import org.haruyq.mediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoBlockEntity;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 
-final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
+final class PianoRenderer implements BoundedBlockEntityRenderer<PianoBlockEntity> {
     private static final float OPEN_ANGLE = 43;
     private static final float FALLBOARD_OPEN_ANGLE = 96;
     private final Map<PianoBlockEntity, Lids> lids = new WeakHashMap<>();
@@ -93,7 +94,7 @@ final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
     }
 
     @Override
-    public AABB getRenderBoundingBox(PianoBlockEntity piano) {
+    public AABB renderBoundingBox(PianoBlockEntity piano) {
         var pos = piano.getBlockPos();
         var state = piano.renderedState();
         var bounds = new AABB(pos);

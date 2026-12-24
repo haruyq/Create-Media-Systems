@@ -13,7 +13,9 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -33,8 +35,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.BakedModel;
@@ -155,4 +159,18 @@ public interface ClientPlatformServices {
     BakedModel wrapWithIntData(BakedModel base, MsModels.IntDataProvider dataProvider, MsModels.IntQuadRemapper remapper);
 
     boolean isTranslucent(BlockState state);
+
+    ModelResourceLocation standaloneModel(ResourceLocation id);
+
+    void renderModelLists(BakedModel model, ItemStack stack, int light, int overlay,
+                          PoseStack pose, VertexConsumer consumer);
+
+    @Nullable
+    Frustum currentFrustum();
+
+    boolean isStencilEnabled(RenderTarget target);
+
+    void enableStencil(RenderTarget target);
+
+    NativeImage getOriginalImage(SpriteContents contents);
 }

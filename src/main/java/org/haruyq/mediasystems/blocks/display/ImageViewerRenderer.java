@@ -3,6 +3,7 @@ package org.haruyq.mediasystems.blocks.display;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -13,7 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** An image viewer's picture on its black panel, or (without its frame) alone on the wall, see-through where it is. */
-public final class ImageViewerRenderer implements BlockEntityRenderer<ImageViewerBlock.Entity> {
+public final class ImageViewerRenderer implements BoundedBlockEntityRenderer<ImageViewerBlock.Entity> {
     ImageViewerRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -58,7 +59,7 @@ public final class ImageViewerRenderer implements BlockEntityRenderer<ImageViewe
     }
 
     @Override
-    public AABB getRenderBoundingBox(ImageViewerBlock.Entity viewer) {
+    public AABB renderBoundingBox(ImageViewerBlock.Entity viewer) {
         return viewer.box(0, 0.1f).inflate(0.1);
     }
 }

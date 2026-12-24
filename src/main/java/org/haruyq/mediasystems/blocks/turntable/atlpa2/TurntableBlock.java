@@ -535,9 +535,21 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
             this.length = length;
         }
 
+        //? if fabric {
+        /*@Override
+        public void setLevel(Level level) {
+            super.setLevel(level);
+            onLoad();
+        }*/
+        //?}
+
+        //? if !fabric {
         @Override
+        //?}
         public void onLoad() {
+            //? if !fabric {
             super.onLoad();
+            //?}
             if (level != null && level.isClientSide) {
                 clientLoaded.accept(this);
             }

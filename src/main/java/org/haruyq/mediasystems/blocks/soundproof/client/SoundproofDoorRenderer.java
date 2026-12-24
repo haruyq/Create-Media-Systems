@@ -9,6 +9,7 @@ import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -37,7 +38,7 @@ import org.haruyq.mediasystems.platform.MsModels;
  * and its mirror image for one on the right; the leaf is both halves high. A swinging leaf turns about its hinge
  * once its lever has been pressed down; a sliding one runs along its rail.
  */
-public final class SoundproofDoorRenderer implements BlockEntityRenderer<SoundproofDoorBlock.Entity> {
+public final class SoundproofDoorRenderer implements BoundedBlockEntityRenderer<SoundproofDoorBlock.Entity> {
     /** The part of opening in which the lever goes down and comes back, the leaf then only starting to move. */
     private static final float LEVER_PART = .35f;
     private static final float LEVER_DEGREES = 32;
@@ -68,7 +69,7 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
     private static Map<DoorHingeSide, ModelResourceLocation> sides(String name) {
         Map<DoorHingeSide, ModelResourceLocation> sides = new EnumMap<>(DoorHingeSide.class);
         for (DoorHingeSide side : DoorHingeSide.values()) {
-            sides.put(side, ModelResourceLocation.standalone(MediaSystems.id(
+            sides.put(side, MsModels.standalone(MediaSystems.id(
                     "block/soundproof/door/" + name + "_" + side.getSerializedName())));
         }
         return sides;
@@ -85,7 +86,7 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
 
     /** The leaf is two blocks high, and a sliding one runs before the block beside its own. */
     @Override
-    public AABB getRenderBoundingBox(SoundproofDoorBlock.Entity door) {
+    public AABB renderBoundingBox(SoundproofDoorBlock.Entity door) {
         return new AABB(door.getBlockPos()).inflate(1.5, 0, 1.5).expandTowards(0, 1, 0);
     }
 

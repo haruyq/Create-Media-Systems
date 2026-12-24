@@ -381,7 +381,8 @@ final class KeyboardAudio implements AutoCloseable {
         stop();
     }
 
-    private final class Speaker extends AbstractTickableSoundInstance {
+    private final class Speaker extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Channel channel;
         private final StereoStart start;
         private final long started;

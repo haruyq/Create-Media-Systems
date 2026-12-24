@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -18,9 +19,10 @@ import net.minecraft.world.level.block.Block;
 
 /** Static facade over the active loader's {@link PlatformServices} implementation. */
 public final class MsPlatform {
-    private static final PlatformServices SERVICES = ServiceLoader.load(PlatformServices.class)
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException("No PlatformServices provider registered"));
+    private static final PlatformServices SERVICES =
+            ServiceLoader.load(PlatformServices.class, PlatformServices.class.getClassLoader())
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("No PlatformServices provider registered"));
 
     private MsPlatform() {
     }
@@ -77,5 +79,9 @@ public final class MsPlatform {
 
     public static void setDynamicBlockLight(Level level, BlockPos pos, int light) {
         SERVICES.setDynamicBlockLight(level, pos, light);
+    }
+
+    public static CreativeModeTab.Builder creativeTabBuilder() {
+        return SERVICES.creativeTabBuilder();
     }
 }

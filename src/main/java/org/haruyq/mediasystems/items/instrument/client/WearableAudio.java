@@ -358,7 +358,8 @@ final class WearableAudio {
         }
     }
 
-    private static final class Emitter extends AbstractTickableSoundInstance {
+    private static final class Emitter extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Player player;
         @Nullable private final Synth synth;
         final long started = System.nanoTime();
@@ -457,7 +458,8 @@ final class WearableAudio {
     }
 
     /** OpenAL fallback emitter positioned at a connected speaker mouth for electric guitar / shielded keytar output. */
-    private static final class RigSpeakerEmitter extends AbstractTickableSoundInstance {
+    private static final class RigSpeakerEmitter extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private Level level;
         private LiveOutputTracker.Output target;
         @Nullable private final GuitarSound guitar;

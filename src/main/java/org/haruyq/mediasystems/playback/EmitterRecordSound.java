@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundSource;
  * A music emitter's jukebox record: its own song event, streamed in mono from where the emitter's clock is, so OpenAL
  * places it at the emitter and pitches it by its Doppler shift.
  */
-final class EmitterRecordSound extends AbstractTickableSoundInstance {
+final class EmitterRecordSound extends AbstractTickableSoundInstance implements CustomAudioStreamSound {
     private final MusicEmitter emitter;
     private final int revision;
     private volatile AudibleAudioStream heard;

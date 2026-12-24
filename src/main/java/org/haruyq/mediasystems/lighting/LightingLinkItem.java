@@ -1,5 +1,6 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
 import org.haruyq.mediasystems.platform.MsItemData;
 
 
@@ -26,7 +27,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class LightingLinkItem extends Item {
+public class LightingLinkItem extends Item implements NoReequipAnimationItem {
     public LightingLinkItem(Properties properties) {
         super(properties);
     }
@@ -61,7 +62,9 @@ public class LightingLinkItem extends Item {
         return true;
     }
 
+    //? if !fabric {
     @Override
+    //?}
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
         if (player == null || context.getHand() != InteractionHand.MAIN_HAND) {
@@ -150,9 +153,16 @@ public class LightingLinkItem extends Item {
         DisplayWrench.tickSelected(stack, level, entity, isSelected);
     }
 
+    public static void onDropped(ItemStack item) {
+        if (item.getItem() instanceof LightingLinkItem) {
+            MsItemData.remove(item, DisplayFeature.DISPLAY_TARGET);
+        }
+    }
+
+    //? if !fabric {
     @Override
     public boolean onDroppedByPlayer(ItemStack item, Player player) {
-        MsItemData.remove(item, DisplayFeature.DISPLAY_TARGET);
+        onDropped(item);
         return super.onDroppedByPlayer(item, player);
     }
 
@@ -160,4 +170,5 @@ public class LightingLinkItem extends Item {
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
     }
+    //?}
 }

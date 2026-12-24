@@ -286,16 +286,20 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         return SHAPES[state.getValue(FACING).get2DDataValue()][state.getValue(CELL_WIDTH)][state.getValue(CELL_HEIGHT)];
     }
 
+    //? if neoforge {
     @Override
     public boolean hasDynamicLightEmission(BlockState state) {
         return true;
     }
+    //?}
 
+    //? if !fabric {
     /** As bright as its picture where it plays: set on each computer that shows it (see DisplayRenderer); 0 on servers. */
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return MsPlatform.getDynamicBlockLight(level, pos);
     }
+    //?}
 
     @Override
     @Nullable

@@ -22,6 +22,7 @@ import org.haruyq.mediasystems.blocks.steelpan.SteelpanFeature;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets.Play;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets.Target;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.jetbrains.annotations.Nullable;
@@ -98,7 +99,7 @@ public final class SteelpanClient implements SteelpanPackets.Client {
         return level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan ? pan : null;
     }
 
-    private static final class Renderer implements BlockEntityRenderer<SteelpanBlock.Entity> {
+    private static final class Renderer implements BoundedBlockEntityRenderer<SteelpanBlock.Entity> {
         @Override
         public void render(SteelpanBlock.Entity entity, float partial, PoseStack pose,
                            MultiBufferSource buffers, int light, int overlay) {
@@ -110,7 +111,7 @@ public final class SteelpanClient implements SteelpanPackets.Client {
             pose.popPose();
         }
 
-        @Override public AABB getRenderBoundingBox(SteelpanBlock.Entity entity) {
+        @Override public AABB renderBoundingBox(SteelpanBlock.Entity entity) {
             return new AABB(entity.getBlockPos()).inflate(.3);
         }
     }

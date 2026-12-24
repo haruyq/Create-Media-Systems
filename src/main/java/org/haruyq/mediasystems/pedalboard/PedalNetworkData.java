@@ -53,7 +53,7 @@ public final class PedalNetworkData extends SavedData {
 
     public static PedalNetworkData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
-                new Factory<>(PedalNetworkData::new, PedalNetworkData::load), DATA_NAME);
+                new Factory<>(PedalNetworkData::new, PedalNetworkData::load, null), DATA_NAME);
     }
 
     public PedalNetworkSnapshot snapshot() {

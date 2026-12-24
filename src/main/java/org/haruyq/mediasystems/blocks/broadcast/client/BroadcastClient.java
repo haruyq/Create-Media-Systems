@@ -15,6 +15,7 @@ import org.haruyq.mediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 
 public final class BroadcastClient {
@@ -38,7 +39,7 @@ public final class BroadcastClient {
         }, BroadcastFeature.HORN_ITEM.get(), BroadcastFeature.DIGITAL_HORN_ITEM.get(), BroadcastFeature.ARRAY_ITEM.get()));
     }
 
-    private static final class TowerRenderer implements BlockEntityRenderer<BroadcastTowerBlock.Tower> {
+    private static final class TowerRenderer implements BoundedBlockEntityRenderer<BroadcastTowerBlock.Tower> {
         @Override
         public void render(BroadcastTowerBlock.Tower tower, float partial, PoseStack pose, MultiBufferSource buffers,
                 int light, int overlay) {
@@ -52,7 +53,7 @@ public final class BroadcastClient {
         }
 
         @Override
-        public AABB getRenderBoundingBox(BroadcastTowerBlock.Tower tower) {
+        public AABB renderBoundingBox(BroadcastTowerBlock.Tower tower) {
             return new AABB(tower.getBlockPos()).inflate(.45, .5, .45);
         }
     }

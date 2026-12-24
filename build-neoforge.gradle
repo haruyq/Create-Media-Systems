@@ -104,10 +104,6 @@ dependencies {
     if (sableTests) {
         implementation('maven.modrinth:sable:2.0.6+mc1.21.1') { transitive = false }
     }
-
-    testImplementation(platform('org.junit:junit-bom:5.11.4'))
-    testImplementation('org.junit.jupiter:junit-jupiter')
-    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
 }
 
 def gametest = sourceSets.create('gametest')
@@ -179,13 +175,3 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-    if (providers.gradleProperty('recordApi').isPresent()) {
-        systemProperty 'api.record', 'true'
-    }
-    systemProperty 'api.legacyJars', providers.gradleProperty('legacyJars').getOrElse('')
-    systemProperty 'api.project', rootProject.projectDir.absolutePath
-    systemProperty 'api.classes', sourceSets.main.output.classesDirs.singleFile.absolutePath
-}

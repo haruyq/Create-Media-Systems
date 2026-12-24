@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -115,10 +117,10 @@ public final class PointLights {
         var main = mc.getMainRenderTarget();
         if (main.getDepthTextureId() < 0) return;
         // Depth blits require matching formats. Other renderers can enable packed depth/stencil on the main target.
-        if (scene == null || scene.isStencilEnabled() != main.isStencilEnabled()) {
+        if (scene == null || MsModels.isStencilEnabled(scene) != MsModels.isStencilEnabled(main)) {
             if (scene != null) scene.destroyBuffers();
             scene = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            if (main.isStencilEnabled()) scene.enableStencil();
+            if (MsModels.isStencilEnabled(main)) MsModels.enableStencil(scene);
         } else if (scene.width != main.width || scene.height != main.height) {
             scene.resize(main.width, main.height, Minecraft.ON_OSX);
         }

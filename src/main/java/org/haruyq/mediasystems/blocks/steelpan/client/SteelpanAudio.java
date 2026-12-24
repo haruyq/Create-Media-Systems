@@ -143,7 +143,8 @@ final class SteelpanAudio {
         }
     }
 
-    private static final class Emitter extends AbstractTickableSoundInstance {
+    private static final class Emitter extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         final long started = System.nanoTime();
         private final Voice voice;
         private final SoundFont bank;

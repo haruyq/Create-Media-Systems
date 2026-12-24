@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.SableCompat;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.playback.NativeAudio;
@@ -577,7 +578,7 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
         }
     }
 
-    private static final class SpeakerCable implements BlockEntityRenderer<HifiSpeakerBlock.Entity> {
+    private static final class SpeakerCable implements BoundedBlockEntityRenderer<HifiSpeakerBlock.Entity> {
         private static final int SEGMENTS = 14;
         private static final float HALF = 0.012f;
 
@@ -638,7 +639,7 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
         }
 
         @Override
-        public AABB getRenderBoundingBox(HifiSpeakerBlock.Entity speaker) {
+        public AABB renderBoundingBox(HifiSpeakerBlock.Entity speaker) {
             AABB box = new AABB(speaker.getBlockPos());
             return speaker.source().map(source -> box.minmax(new AABB(source))).orElse(box);
         }

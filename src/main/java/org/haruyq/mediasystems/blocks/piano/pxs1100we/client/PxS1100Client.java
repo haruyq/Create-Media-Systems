@@ -238,7 +238,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
             instrument.play(instrument.token, instrument.color, instrument.voices.computeIfAbsent(instrument.token, token -> new Voice()),
                     events, false);
             for (int i = 0; i < events.size(); i += KeyboardPackets.BATCH) {
-                connection.send(new KeyboardPackets.Play(instrument.target, instrument.token,
+                MsNetwork.sendToServer(new KeyboardPackets.Play(instrument.target, instrument.token,
                         List.copyOf(events.subList(i, Math.min(i + KeyboardPackets.BATCH, events.size())))));
             }
         }
@@ -249,7 +249,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
             if (local != instrument) return;
             var connection = Minecraft.getInstance().getConnection();
             if (connection != null) {
-                connection.send(new KeyboardPackets.Command(instrument.target, instrument.token, action.ordinal(), first, second, text));
+                MsNetwork.sendToServer(new KeyboardPackets.Command(instrument.target, instrument.token, action.ordinal(), first, second, text));
             }
             if (action == Action.CLOSE) {
                 local = null;

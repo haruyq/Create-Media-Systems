@@ -44,8 +44,7 @@ dependencies {
 
     if (mcVer == '1.21.1') {
         include(modImplementation("net.createmod.ponder:ponder-fabric:${ponder_version}+mc${minecraft_version}"))
-        modCompileOnly("dev.engine-room.flywheel:flywheel-fabric-api-${minecraft_version}:${flywheel_version}")
-        include(modRuntimeOnly("dev.engine-room.flywheel:flywheel-fabric-${minecraft_version}:${flywheel_version}"))
+        include("dev.engine-room.flywheel:flywheel-fabric-${minecraft_version}:${flywheel_version}")
         include(modImplementation("dev.ryanhcode.sable-companion:sable-companion-fabric-${minecraft_version}:${sable_companion_version}"))
     } else {
         include(modImplementation("net.createmod.ponder:Ponder-Fabric-${minecraft_version}:${ponder_version}"))
@@ -57,6 +56,13 @@ dependencies {
     include(implementation("org.xerial:sqlite-jdbc:${sqlite_jdbc_version}") {
         transitive = false
     })
+}
+
+tasks.named('test', Test).configure {
+    // Full Minecraft-bootstrapped unit suite runs on :1.21.1-neoforge via ModDevGradle unitTest.
+    filter {
+        includeTestsMatching 'org.haruyq.mediasystems.platform.*'
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {

@@ -10,6 +10,7 @@ import org.haruyq.mediasystems.platform.MsPacket;
 
 import org.haruyq.mediasystems.platform.MsNetwork;
 
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import java.util.function.Consumer;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.Level;
  * frequency whose tower reaches them (see blocks.radio.RadioStations), through its earphones: nobody else does.
  * Right-click opens its controls (see client.LoudmanScreen).
  */
-public final class LoudmanItem extends Item {
+public final class LoudmanItem extends Item implements NoReequipAnimationItem {
     public static final int MAX_VOLUME = 30;
     /** Opens the controls of the Loudman in a hand: the client's screen, set as the client starts. */
     public static Consumer<InteractionHand> controls = hand -> {
@@ -104,10 +105,12 @@ public final class LoudmanItem extends Item {
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
+    //? if !fabric {
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack next, boolean slotChanged) {
         return slotChanged || !ItemStack.isSameItem(old, next);
     }
+    //?}
 
     /** Client → server: the Loudman in that hand is set to {@code tuning}. */
     public record Set(boolean offhand, Tuning tuning) implements MsPacket {

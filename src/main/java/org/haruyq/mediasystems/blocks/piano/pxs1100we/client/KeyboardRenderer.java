@@ -28,6 +28,7 @@ import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoEvent;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardBlock;
@@ -41,7 +42,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.jetbrains.annotations.Nullable;
 
-final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity> {
+final class KeyboardRenderer implements BoundedBlockEntityRenderer<KeyboardBlockEntity> {
     private static final KeyboardLayout MODEL = KeyboardLayout.PX;
     private static final List<String> LEDS = List.of("power", "function", "sound_mode", "metronome", "play", "rec",
             "grand_piano", "elec_piano");
@@ -61,7 +62,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             LEDS.forEach(led -> names.add("led_" + led));
             for (String name : names) {
                 var model = MODELS.computeIfAbsent(name,
-                        part -> ModelResourceLocation.standalone(MediaSystems.id("block/piano/pxs1100we/" + part)));
+                        part -> MsModels.standalone(MediaSystems.id("block/piano/pxs1100we/" + part)));
                 reg.accept(model);
             }
         });
@@ -286,11 +287,10 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
     }
 
     private static void draw(String name, PoseStack pose, VertexConsumer out, int light, int overlay) {
-        var mc = Minecraft.getInstance();
-        mc.getItemRenderer().renderModelLists(model(name), ItemStack.EMPTY, light, overlay, pose, out);
+        MsModels.renderModelLists(model(name), ItemStack.EMPTY, light, overlay, pose, out);
     }
 
-    @Override public AABB getRenderBoundingBox(KeyboardBlockEntity keyboard) {
+    @Override public AABB renderBoundingBox(KeyboardBlockEntity keyboard) {
         var pos = keyboard.getBlockPos();
         var state = keyboard.state();
         var bounds = new AABB(pos);

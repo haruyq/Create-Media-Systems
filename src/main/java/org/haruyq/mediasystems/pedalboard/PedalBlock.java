@@ -180,7 +180,7 @@ public final class PedalBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof PedalBlockEntity be) {
             PedalItem.withState(stack, be.pedalState());

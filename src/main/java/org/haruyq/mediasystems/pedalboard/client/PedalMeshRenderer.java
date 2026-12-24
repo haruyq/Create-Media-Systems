@@ -87,18 +87,18 @@ public final class PedalMeshRenderer {
     public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
 
     private static ModelResourceLocation mt2Part(String name) {
-        return ModelResourceLocation.standalone(MediaSystems.id("block/metal_zone/" + name));
+        return MsModels.standalone(MediaSystems.id("block/metal_zone/" + name));
     }
 
     private static CompactObjParts compactParts(String dir, boolean hasKnobs, boolean hasSmallKnob) {
         String p = "block/compact_pedal/" + dir + "/";
         return new CompactObjParts(
-                ModelResourceLocation.standalone(MediaSystems.id(p + "body")),
-                ModelResourceLocation.standalone(MediaSystems.id(p + "tread")),
-                hasKnobs ? ModelResourceLocation.standalone(MediaSystems.id(p + "knob")) : null,
-                hasSmallKnob ? ModelResourceLocation.standalone(MediaSystems.id(p + "knob_small")) : null,
-                ModelResourceLocation.standalone(MediaSystems.id(p + "check_on")),
-                ModelResourceLocation.standalone(MediaSystems.id(p + "check_off")));
+                MsModels.standalone(MediaSystems.id(p + "body")),
+                MsModels.standalone(MediaSystems.id(p + "tread")),
+                hasKnobs ? MsModels.standalone(MediaSystems.id(p + "knob")) : null,
+                hasSmallKnob ? MsModels.standalone(MediaSystems.id(p + "knob_small")) : null,
+                MsModels.standalone(MediaSystems.id(p + "check_on")),
+                MsModels.standalone(MediaSystems.id(p + "check_off")));
     }
 
     private static List<ModelResourceLocation> collectCompactParts() {
@@ -116,8 +116,8 @@ public final class PedalMeshRenderer {
 
     private static PsuObjParts psuParts(String variant) {
         return new PsuObjParts(
-                ModelResourceLocation.standalone(MediaSystems.id("block/power_supply/" + variant + "/body")),
-                ModelResourceLocation.standalone(MediaSystems.id("block/power_supply/" + variant + "/leds")));
+                MsModels.standalone(MediaSystems.id("block/power_supply/" + variant + "/body")),
+                MsModels.standalone(MediaSystems.id("block/power_supply/" + variant + "/leds")));
     }
 
     private PedalMeshRenderer() {

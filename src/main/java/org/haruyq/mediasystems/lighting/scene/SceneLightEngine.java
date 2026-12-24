@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting.scene;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.FloatBuffer;
@@ -534,7 +536,7 @@ public final class SceneLightEngine {
         Matrix4f projection = new Matrix4f(event.projectionMatrix());
         Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
         Vec3 cam = event.camera().getPosition();
-        Frustum frustum = mc.levelRenderer.getFrustum();
+        Frustum frustum = MsModels.currentFrustum();
 
         if (ScreenLight.afterPack(() -> drawAllSections(projection, modelView, cam, frustum, true))) {
             return;

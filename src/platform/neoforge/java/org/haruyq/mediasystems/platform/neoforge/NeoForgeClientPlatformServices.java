@@ -20,7 +20,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import com.google.common.base.Suppliers;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -35,6 +37,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -43,8 +47,11 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.BakedModel;
@@ -175,6 +182,12 @@ public final class NeoForgeClientPlatformServices implements ClientPlatformServi
                     @Nullable
                     public PlayerRenderer skin(PlayerSkin.Model skin) {
                         return event.getSkin(skin);
+                    }
+
+                    @Override
+                    public void addLayer(PlayerRenderer renderer,
+                                         RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer) {
+                        renderer.addLayer(layer);
                     }
 
                     @Override
@@ -477,6 +490,38 @@ public final class NeoForgeClientPlatformServices implements ClientPlatformServi
     @SuppressWarnings("deprecation")
     public boolean isTranslucent(BlockState state) {
         return ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent());
+    }
+
+    @Override
+    public ModelResourceLocation standaloneModel(ResourceLocation id) {
+        return ModelResourceLocation.standalone(id);
+    }
+
+    @Override
+    public void renderModelLists(BakedModel model, ItemStack stack, int light, int overlay,
+                                 PoseStack pose, VertexConsumer consumer) {
+        Minecraft.getInstance().getItemRenderer().renderModelLists(model, stack, light, overlay, pose, consumer);
+    }
+
+    @Override
+    @Nullable
+    public Frustum currentFrustum() {
+        return Minecraft.getInstance().levelRenderer.getFrustum();
+    }
+
+    @Override
+    public boolean isStencilEnabled(RenderTarget target) {
+        return target.isStencilEnabled();
+    }
+
+    @Override
+    public void enableStencil(RenderTarget target) {
+        target.enableStencil();
+    }
+
+    @Override
+    public NativeImage getOriginalImage(SpriteContents contents) {
+        return contents.getOriginalImage();
     }
 
     private static final class IntDataModel extends BakedModelWrapper<BakedModel> {

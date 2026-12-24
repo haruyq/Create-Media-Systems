@@ -40,7 +40,11 @@ final class InstrumentBody extends PlayerModel<AbstractClientPlayer> implements 
               float walk, float amount, float partial, float age, float yaw, float pitch) {
         young = player.isBaby();
         crouching = player.isCrouching();
+        //? if !fabric {
         riding = player.isPassenger() && player.getVehicle().shouldRiderSit();
+        //?} else {
+        /*riding = player.isPassenger() && player.getVehicle() != null;*/
+        //?}
         attackTime = player.getAttackAnim(partial);
         prepareMobModel(player, walk, amount, partial);
         setupAnim(player, walk, amount, age, yaw, pitch);

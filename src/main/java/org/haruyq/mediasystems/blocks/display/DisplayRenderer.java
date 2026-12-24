@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -8,6 +10,7 @@ import java.util.function.Function;
 
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.haruyq.mediasystems.client.SurfaceLight;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.SableCompat;
@@ -55,7 +58,7 @@ import org.haruyq.mediasystems.platform.MsPlatform;
  * and, like YouTube's ambient mode, the video's colours glowing on the wall around it (shaders/core/display_glow).
  * Also what every screen draws alike (see ImageViewerRenderer).
  */
-public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.Entity> {
+public final class DisplayRenderer implements BoundedBlockEntityRenderer<DisplayBlock.Entity> {
     /** How far the picture sits off the panel, and the video off the black, so neither flickers into the other. */
     private static final float LIFT = 0.002f;
     /** How far the glow reaches past each edge, as a share of the display's size; REACH in display_glow.fsh. */
@@ -346,7 +349,8 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
         if (!WorldEvents.isClientWorld(level)) {
             return true;
         }
-        return Minecraft.getInstance().levelRenderer.getFrustum().isVisible(SableCompat.toWorld(level, box).inflate(1));
+        var frustum = MsModels.currentFrustum();
+        return frustum == null || frustum.isVisible(SableCompat.toWorld(level, box).inflate(1));
     }
 
     @Nullable
@@ -390,7 +394,7 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
     }
 
     @Override
-    public AABB getRenderBoundingBox(DisplayBlock.Entity display) {
+    public AABB renderBoundingBox(DisplayBlock.Entity display) {
         float range = DisplayLight.range(display.width(), display.height());
         float r = Math.max(range, GLOW_REACH * (float) Math.max(display.width(), display.height()));
         return display.box(r, range).inflate(0.1);

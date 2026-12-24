@@ -94,7 +94,7 @@ public final class DriveScreen extends Screen {
             return;
         }
         int wide = Math.min(150, width / 2 - 18);
-        Locale locale = minecraft.getLocale();
+        Locale locale = Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
         // Sound to choose between from two streams on; subtitles from one, as they can be off.
         if (tracks.audio.size() > 1) {
             addRenderableWidget(CycleButton.<Integer>builder(i -> name(tracks.audio, i, locale))

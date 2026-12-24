@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "package": "org.haruyq.mediasystems.platform.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FabricBlockItemMixin",
+    "FabricLevelMixin",
+    "FabricPlayerMixin",
+    "FabricBlockLightEngineMixin"
+  ],
+  "client": [
+    "FabricMouseHandlerMixin",
+    "FabricMinecraftMixin",
+    "FabricItemInHandRendererMixin",
+    "FabricPlayerRendererMixin",
+    "FabricEntityRenderDispatcherMixin",
+    "FabricGuiMixin",
+    "FabricAbstractContainerScreenMixin",
+    "FabricAbstractClientPlayerMixin",
+    "FabricSoundEngineMixin",
+    "FabricModelManagerMixin",
+    "FabricLevelRendererAccessor",
+    "FabricLivingEntityRendererAccessor",
+    "FabricItemRendererAccessor",
+    "FabricSpriteContentsAccessor",
+    "FabricBlockEntityRenderDispatcherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -44,7 +44,7 @@ def noteSounds = [
     trumpet_oxidized: '3bbd246c8aeaabdbd50fa7d6ffbe08ec5f86fefb'
 ]
 def noteResources = rootProject.layout.buildDirectory.dir('generated/note-sounds')
-def downloadNoteSounds = tasks.register('downloadNoteSounds') {
+def downloadNoteSounds = rootProject.tasks.findByName('downloadNoteSounds') ?: rootProject.tasks.register('downloadNoteSounds') {
     inputs.property 'sounds', noteSounds
     outputs.dir noteResources
     doLast {
@@ -68,6 +68,22 @@ sourceSets.main.resources.srcDir(files(noteResources).builtBy(downloadNoteSounds
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs.add '-Xlint:deprecation'
+}
+
+dependencies {
+    testImplementation(platform('org.junit:junit-bom:5.11.4'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    if (providers.gradleProperty('recordApi').isPresent()) {
+        systemProperty 'api.record', 'true'
+    }
+    systemProperty 'api.legacyJars', providers.gradleProperty('legacyJars').getOrElse('')
+    systemProperty 'api.project', rootProject.projectDir.absolutePath
+    systemProperty 'api.classes', sourceSets.main.output.classesDirs.singleFile.absolutePath
 }
 
 idea.module {

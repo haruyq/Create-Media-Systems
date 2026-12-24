@@ -28,7 +28,7 @@ public final class BlockIdentity extends SavedData {
     private final Map<UUID, BlockPos> positions = new HashMap<>();
 
     private static BlockIdentity get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(BlockIdentity::new, BlockIdentity::load),
+        return level.getDataStorage().computeIfAbsent(new Factory<>(BlockIdentity::new, BlockIdentity::load, null),
                 MediaSystems.MOD_ID + "_sources");
     }
 

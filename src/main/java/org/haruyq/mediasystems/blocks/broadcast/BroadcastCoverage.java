@@ -29,7 +29,7 @@ final class BroadcastCoverage extends SavedData {
     private record Station(BlockPos source, BroadcastProfile profile) {}
 
     private static BroadcastCoverage get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(BroadcastCoverage::new, BroadcastCoverage::load),
+        return level.getDataStorage().computeIfAbsent(new Factory<>(BroadcastCoverage::new, BroadcastCoverage::load, null),
                 MediaSystems.MOD_ID + "_broadcasts");
     }
 
@@ -77,7 +77,11 @@ final class BroadcastCoverage extends SavedData {
 
     static void keepLoaded(ServerLevel level, BlockPos block, BlockPos owner) {
         if (level.isInWorldBounds(block) && !SableCompat.inPlotGrid(level, block)) {
+            //? if !fabric {
             level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner, true);
+            //?} else {
+            /*level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner);*/
+            //?}
         }
     }
 

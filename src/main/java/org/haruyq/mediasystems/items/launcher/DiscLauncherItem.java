@@ -2,6 +2,7 @@ package org.haruyq.mediasystems.items.launcher;
 
 import org.haruyq.mediasystems.platform.MsNetwork;
 
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
 import org.haruyq.mediasystems.platform.MsItemData;
 
 import java.util.List;
@@ -22,7 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public final class DiscLauncherItem extends Item {
+public final class DiscLauncherItem extends Item implements NoReequipAnimationItem {
     public static final int FIRE_INTERVAL_TICKS = 4;
     /** The colour its energy glows in: the loaded magazine, the bar, a launched disc's ring. */
     public static final int ENERGY_COLOR = 0x5CE4D7;
@@ -47,11 +48,13 @@ public final class DiscLauncherItem extends Item {
                 && player.getUsedItemHand() == InteractionHand.MAIN_HAND && player.getUseItem().is(stack.getItem());
     }
 
+    //? if !fabric {
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack previous, ItemStack next, boolean slotChanged) {
         // Energy, escrow and animation timestamps change the stack without changing the held weapon.
         return slotChanged || previous.getItem() != next.getItem();
     }
+    //?}
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -66,7 +69,9 @@ public final class DiscLauncherItem extends Item {
     @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack){return net.minecraft.world.item.UseAnim.NONE;}
     @Override public int getUseDuration(ItemStack stack,net.minecraft.world.entity.LivingEntity user){return 72000;}
     @Override public boolean canAttackBlock(net.minecraft.world.level.block.state.BlockState state,Level level,net.minecraft.core.BlockPos pos,Player player){return false;}
+    //? if !fabric {
     @Override public boolean onLeftClickEntity(ItemStack stack,Player player,Entity entity){return true;}
+    //?}
 
     /** Only server trigger requests enter this method. Right-click can never spend energy or fire. */
     public static boolean fire(Player player,float yaw,float pitch) {

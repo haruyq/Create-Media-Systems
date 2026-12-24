@@ -345,9 +345,21 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
             }
         }
 
+        //? if fabric {
+        /*@Override
+        public void setLevel(Level level) {
+            super.setLevel(level);
+            onLoad();
+        }*/
+        //?}
+
+        //? if !fabric {
         @Override
+        //?}
         public void onLoad() {
+            //? if !fabric {
             super.onLoad();
+            //?}
             if (level != null && level.isClientSide) {
                 LOADED.add(this);
             }

@@ -60,7 +60,7 @@ public final class RadioStations extends SavedData {
     }
 
     static RadioStations get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(RadioStations::new, RadioStations::load),
+        return level.getDataStorage().computeIfAbsent(new Factory<>(RadioStations::new, RadioStations::load, null),
                 MediaSystems.MOD_ID + "_radio");
     }
 
@@ -162,7 +162,11 @@ public final class RadioStations extends SavedData {
 
     private static void keepLoaded(ServerLevel level, BlockPos block, BlockPos owner) {
         if (level.isInWorldBounds(block) && !SableCompat.inPlotGrid(level, block)) {
+            //? if !fabric {
             level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner, true);
+            //?} else {
+            /*level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner);*/
+            //?}
         }
     }
 

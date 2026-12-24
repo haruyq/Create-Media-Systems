@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.mod;
 
+import org.haruyq.mediasystems.platform.MsPlatform;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -55,7 +57,7 @@ public final class MediaSystemsMod {
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
             new TurntableFeature(), new Speaker301vFeature(), new AdvancementFeature());
 
-    public static final Supplier<CreativeModeTab> TAB = MediaSystems.TABS.register("main", () -> CreativeModeTab.builder()
+    public static final Supplier<CreativeModeTab> TAB = MediaSystems.TABS.register("main", () -> MsPlatform.creativeTabBuilder()
             .title(Component.translatable("itemGroup.media_systems"))
             .icon(() -> new ItemStack(AudioFeature.CUSTOM_DISC.get()))
             .displayItems((params, output) -> {

@@ -93,7 +93,7 @@ public final class RadioMastBlock extends Block {
         if (!level.isClientSide) {
             level.setBlockAndUpdate(above, level.getBlockState(antenna));
             level.setBlockAndUpdate(antenna, RadioFeature.MAST.get().defaultBlockState());
-            SoundType sound = getSoundType(state, level, antenna, player);
+            SoundType sound = state.getSoundType();
             level.playSound(null, antenna, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * .8f);
             stack.consume(1, player);
             if (RadioFeature.reach(masts(level, above)) >= CmsAdvancements.SKYTREE_MIN_REACH) {

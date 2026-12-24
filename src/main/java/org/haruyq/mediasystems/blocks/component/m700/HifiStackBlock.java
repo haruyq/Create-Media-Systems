@@ -141,7 +141,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return level.getBlockEntity(pos) instanceof Entity stack && !stack.units.isEmpty()
                 ? new ItemStack(HifiFeature.hifiUnit(stack.units.get(stack.units.size() - 1))) : ItemStack.EMPTY;
     }

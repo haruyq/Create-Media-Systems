@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -69,4 +70,6 @@ public interface PlatformServices {
     int getDynamicBlockLight(BlockGetter level, BlockPos pos);
 
     void setDynamicBlockLight(Level level, BlockPos pos, int light);
+
+    CreativeModeTab.Builder creativeTabBuilder();
 }

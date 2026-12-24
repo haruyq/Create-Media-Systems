@@ -27,12 +27,15 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.BakedModel;
@@ -58,9 +61,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 /** Static facade over the active loader's {@link ClientPlatformServices} implementation. */
 public final class MsClientEvents {
     private static final class Holder {
-        static final ClientPlatformServices SERVICES = ServiceLoader.load(ClientPlatformServices.class)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No ClientPlatformServices provider registered"));
+        static final ClientPlatformServices SERVICES =
+                ServiceLoader.load(ClientPlatformServices.class, ClientPlatformServices.class.getClassLoader())
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException("No ClientPlatformServices provider registered"));
     }
 
     public enum RenderStage {
@@ -125,6 +129,9 @@ public final class MsClientEvents {
 
         @Nullable
         PlayerRenderer skin(PlayerSkin.Model skin);
+
+        void addLayer(PlayerRenderer renderer,
+                      RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer);
 
         EntityRendererProvider.Context context();
     }

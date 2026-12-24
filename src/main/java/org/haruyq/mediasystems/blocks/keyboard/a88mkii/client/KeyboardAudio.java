@@ -538,7 +538,8 @@ public final class KeyboardAudio {
     }
 
     /** A keyboard heard from one place: the keyboard, or a speaker. */
-    private static final class LiveSound extends AbstractTickableSoundInstance {
+    private static final class LiveSound extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Instance instance;
         final Heard heard;
 

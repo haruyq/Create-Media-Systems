@@ -13,6 +13,7 @@ import org.haruyq.mediasystems.stream.DiscUrl;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
@@ -35,7 +36,7 @@ import org.haruyq.mediasystems.platform.MsClientEvents;
  * others the share as it comes over P2P, joining its host's session for it. Picture only; its sound plays from a
  * Blu-ray Player beside the server. Game thread.
  */
-final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entity> {
+final class ScreenMonitor implements BoundedBlockEntityRenderer<ScreenServerBlock.Entity> {
     /** The screen on the model, facing north: x from its right edge to its left as seen from the front, then y, in blocks. */
     private static final float X0 = 0.5f / 16, X1 = 15.5f / 16, Y0 = 5f / 16, Y1 = 13f / 16;
     /** Just off the panel's front, at z 7. */
@@ -107,7 +108,7 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
     }
 
     @Override
-    public AABB getRenderBoundingBox(ScreenServerBlock.Entity server) {
+    public AABB renderBoundingBox(ScreenServerBlock.Entity server) {
         return new AABB(server.getBlockPos()).expandTowards(0, 1, 0);
     }
 

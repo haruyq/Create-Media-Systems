@@ -53,13 +53,13 @@ public final class AmpMeshRenderer {
     public static final List<ModelResourceLocation> ALL_PARTS = collectAllParts();
 
     private static ModelResourceLocation part(String name) {
-        return ModelResourceLocation.standalone(MediaSystems.id("block/amp/parts/" + name));
+        return MsModels.standalone(MediaSystems.id("block/amp/parts/" + name));
     }
 
     private static Map<ResourceLocation, ModelResourceLocation> buildBodyMap() {
         Map<ResourceLocation, ModelResourceLocation> map = new LinkedHashMap<>();
         for (AmpSpec spec : AmpRegistry.all()) {
-            map.put(spec.id, ModelResourceLocation.standalone(
+            map.put(spec.id, MsModels.standalone(
                     MediaSystems.id("block/amp/" + spec.id.getPath() + "/body")));
         }
         return map;

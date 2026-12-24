@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.SurfaceLight;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.MediaSystems;
@@ -60,7 +61,7 @@ import net.minecraft.world.phys.Vec3;
 import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsEvents;
 
-public final class LightingRenderer implements BlockEntityRenderer<StageLightBlock.Entity> {
+public final class LightingRenderer implements BoundedBlockEntityRenderer<StageLightBlock.Entity> {
     static final RenderType CONSOLE_FRAME = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_frame.png"));
     static final RenderType CONSOLE_PLATE = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_plate.png"));
     static final RenderType CONSOLE_CASING = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_casing.png"));
@@ -406,7 +407,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     }
 
     @Override
-    public AABB getRenderBoundingBox(StageLightBlock.Entity lamp) {
+    public AABB renderBoundingBox(StageLightBlock.Entity lamp) {
         return renderBounds(lamp.getLevel(), lamp.getBlockPos(), LightingSettings.MAX_RANGE + 1);
     }
 
@@ -761,7 +762,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         }
     }
 
-    public static final class Console implements BlockEntityRenderer<LightingConsoleBlock.Entity> {
+    public static final class Console implements BoundedBlockEntityRenderer<LightingConsoleBlock.Entity> {
         Console(BlockEntityRendererProvider.Context context) {
         }
 
@@ -1122,7 +1123,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         }
 
         @Override
-        public AABB getRenderBoundingBox(LightingConsoleBlock.Entity console) {
+        public AABB renderBoundingBox(LightingConsoleBlock.Entity console) {
             return renderBounds(console.getLevel(), console.getBlockPos(), 6);
         }
 

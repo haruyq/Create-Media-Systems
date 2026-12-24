@@ -305,7 +305,8 @@ final class PonderPerformance {
         }
     }
 
-    private static final class Played extends AbstractTickableSoundInstance {
+    private static final class Played extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Player player;
 
         Played(Player player) {

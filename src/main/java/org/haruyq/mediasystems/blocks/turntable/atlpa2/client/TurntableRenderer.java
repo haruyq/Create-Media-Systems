@@ -17,6 +17,7 @@ import org.haruyq.mediasystems.blocks.turntable.atlpa2.TurntableBlock;
 import org.haruyq.mediasystems.blocks.turntable.atlpa2.TurntableFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.IrisCompat;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.WorldEvents;
 
@@ -66,6 +67,7 @@ import net.minecraft.world.phys.Vec3;
 import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsModels;
+import org.haruyq.mediasystems.platform.MsPlatform;
 
 /**
  * Draws the whole turntable, as a block and as an item: its deck, and on it the record turning, the arm swung and
@@ -78,7 +80,7 @@ import org.haruyq.mediasystems.platform.MsModels;
  * ones, then those seen from outside. The game does not sort what is translucent here and a face drawn hides what is
  * drawn behind it afterwards, so drawn the other way round the far edges of the plinth would not show through it.
  */
-public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlock.Entity> {
+public final class TurntableRenderer implements BoundedBlockEntityRenderer<TurntableBlock.Entity> {
     private static final ResourceLocation TEXTURE = MediaSystems.id("block/turntable/at_lpa2"),
             VINYL = MediaSystems.id("block/turntable/record"), LABEL = MediaSystems.id("block/turntable/record_label");
     private static final int SEGMENTS = 128, WHITE = 0xFFFFFFFF;
@@ -267,13 +269,13 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                 FAR.endBatch();
                 RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
                 // A depth blit needs both targets' depth formats alike, and another mod can give the main one a stencil.
-                if (behind == null || behind.isStencilEnabled() != main.isStencilEnabled()) {
+                if (behind == null || MsModels.isStencilEnabled(behind) != MsModels.isStencilEnabled(main)) {
                     if (behind != null) {
                         behind.destroyBuffers();
                     }
                     behind = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-                    if (main.isStencilEnabled()) {
-                        behind.enableStencil();
+                    if (MsModels.isStencilEnabled(main)) {
+                        MsModels.enableStencil(behind);
                     }
                 } else if (behind.width != main.width || behind.height != main.height) {
                     behind.resize(main.width, main.height, Minecraft.ON_OSX);
@@ -326,7 +328,8 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                     int cell;
                     if (state.isSolidRender(level, at)) {
                         int color = state.getMapColor(level, at).col;
-                        cell = 128 + 8 * state.getLightEmission(level, at) << 24 | (color & 0xFF) << 16 | color & 0xFF00
+                        int emission = Math.max(state.getLightEmission(), MsPlatform.getDynamicBlockLight(level, at));
+                    cell = 128 + 8 * emission << 24 | (color & 0xFF) << 16 | color & 0xFF00
                                 | color >> 16 & 0xFF;
                     } else {
                         cell = level.getBrightness(LightLayer.SKY, at) * 17 << 8 | level.getBrightness(LightLayer.BLOCK, at) * 17;
@@ -340,7 +343,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
 
     /** Its open cover stands up into the block above. */
     @Override
-    public AABB getRenderBoundingBox(TurntableBlock.Entity turntable) {
+    public AABB renderBoundingBox(TurntableBlock.Entity turntable) {
         return new AABB(turntable.getBlockPos()).expandTowards(0, 1, 0).inflate(.2);
     }
 
@@ -937,7 +940,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
      * bright colours there, or a cream label with a darker ring if it has none.
      */
     private static int[] labelColours(TextureAtlasSprite picture) {
-        var image = picture.contents().getOriginalImage();
+        var image = MsModels.getOriginalImage(picture.contents());
         int w = picture.contents().width(), h = picture.contents().height();
         Map<Integer, Integer> counts = new HashMap<>();
         for (int y = h * 5 / 16; y < h * 10 / 16; y++) {

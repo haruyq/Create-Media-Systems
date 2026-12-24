@@ -13,6 +13,7 @@ import java.util.WeakHashMap;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ControlDrag;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.client.mesh.Mesh;
@@ -49,7 +50,7 @@ import org.haruyq.mediasystems.platform.MsClientEvents;
  * panel's sixteenths (see LineMixerBlock#place): x across from the left, z from the back edge to the front. The
  * rightmost mixer of a row has its channels' strips and the master's section; an extension has strips alone.
  */
-public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock.Entity> {
+public final class LineMixerClient implements BoundedBlockEntityRenderer<LineMixerBlock.Entity> {
     /** How near (blocks) the camera is for the lettering and the scales to be drawn. */
     private static final double TEXT_RANGE = 10;
     /** The channels' strips, side by side: where the first begins, with a master to its right and on an extension. */
@@ -280,7 +281,7 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
 
     /** Both its blocks: the right one is drawn from here too. */
     @Override
-    public AABB getRenderBoundingBox(LineMixerBlock.Entity mixer) {
+    public AABB renderBoundingBox(LineMixerBlock.Entity mixer) {
         BlockPos pos = mixer.getBlockPos();
         return new AABB(pos).minmax(new AABB(pos.relative(LineMixerBlock.right(mixer.getBlockState()))));
     }

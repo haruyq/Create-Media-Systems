@@ -1,5 +1,6 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
 import org.haruyq.mediasystems.platform.MsPacket;
 
 import org.haruyq.mediasystems.client.PonderScenes;
@@ -161,9 +162,8 @@ public final class KeyboardClient implements ClientFeature {
 
     /** To the server, from any thread; nothing once the connection is gone. */
     private static void tell(MsPacket payload) {
-        ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        if (connection != null) {
-            connection.send(payload);
+        if (Minecraft.getInstance().getConnection() != null) {
+            MsNetwork.sendToServer(payload);
         }
     }
 

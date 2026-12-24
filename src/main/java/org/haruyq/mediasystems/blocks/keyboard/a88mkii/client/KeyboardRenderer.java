@@ -18,6 +18,7 @@ import org.haruyq.mediasystems.blocks.keyboard.a88mkii.Layout.Control;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.MidiKeyboardBlock;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.Panel;
 import org.haruyq.mediasystems.blocks.piano.client.NoteTrailRenderer;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,7 +45,7 @@ import org.haruyq.mediasystems.platform.MsClientEvents;
  * Shaped as the real thing is rather than out of plain boxes: the body's and pads' upper edges are cut back, a black
  * key narrows to its top and slopes down at its front, a knob is round.
  */
-public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardBlock.Entity> {
+public final class KeyboardRenderer implements BoundedBlockEntityRenderer<MidiKeyboardBlock.Entity> {
     /** How near (blocks) the camera is for the lettering to be drawn. */
     private static final double TEXT_RANGE = 10;
     private static final float DECK_BOTTOM = 2.4f, WHITE_TOP = 3.05f, BLACK_TOP = 3.5f;
@@ -114,7 +115,7 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
     }
 
     @Override
-    public AABB getRenderBoundingBox(MidiKeyboardBlock.Entity keyboard) {
+    public AABB renderBoundingBox(MidiKeyboardBlock.Entity keyboard) {
         return MidiKeyboardBlock.body(keyboard.getBlockPos(), keyboard.facing()).inflate(.1, 1.85, .1);
     }
 

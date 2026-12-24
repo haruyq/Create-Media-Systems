@@ -4,15 +4,22 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -59,5 +66,31 @@ public final class MsModels {
 
     public static boolean isTranslucent(BlockState state) {
         return MsClientEvents.services().isTranslucent(state);
+    }
+
+    public static ModelResourceLocation standalone(ResourceLocation id) {
+        return MsClientEvents.services().standaloneModel(id);
+    }
+
+    public static void renderModelLists(BakedModel model, ItemStack stack, int light, int overlay,
+                                        PoseStack pose, VertexConsumer consumer) {
+        MsClientEvents.services().renderModelLists(model, stack, light, overlay, pose, consumer);
+    }
+
+    @Nullable
+    public static Frustum currentFrustum() {
+        return MsClientEvents.services().currentFrustum();
+    }
+
+    public static boolean isStencilEnabled(RenderTarget target) {
+        return MsClientEvents.services().isStencilEnabled(target);
+    }
+
+    public static void enableStencil(RenderTarget target) {
+        MsClientEvents.services().enableStencil(target);
+    }
+
+    public static NativeImage getOriginalImage(SpriteContents contents) {
+        return MsClientEvents.services().getOriginalImage(contents);
     }
 }

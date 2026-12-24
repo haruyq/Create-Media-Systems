@@ -23,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.items.instrument.WearableInstruments;
@@ -127,7 +128,7 @@ public final class PedalboardRenderers {
     }
 
     /** Renders multi-block pedalboards: angled slats/hardcase, under-mount PSU, risers, angled pedals, cables, and ghost preview! */
-    public static final class BoardRenderer implements BlockEntityRenderer<PedalboardBlockEntity> {
+    public static final class BoardRenderer implements BoundedBlockEntityRenderer<PedalboardBlockEntity> {
         @Override
         public void render(PedalboardBlockEntity board, float partialTick, PoseStack pose, MultiBufferSource buffers,
                            int light, int overlay) {
@@ -306,7 +307,7 @@ public final class PedalboardRenderers {
         }
 
         @Override
-        public AABB getRenderBoundingBox(PedalboardBlockEntity board) {
+        public AABB renderBoundingBox(PedalboardBlockEntity board) {
             return new AABB(board.getBlockPos()).inflate(3.5, 1.5, 3.5);
         }
     }

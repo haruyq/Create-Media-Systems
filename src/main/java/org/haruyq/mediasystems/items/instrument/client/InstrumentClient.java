@@ -65,7 +65,7 @@ public final class InstrumentClient {
         MsClientEvents.onAddPlayerLayers(layers -> {
             for (var skin : layers.skins()) {
                 PlayerRenderer renderer = layers.skin(skin);
-                if (renderer != null) renderer.addLayer(new HeldInstrumentLayer(renderer));
+                if (renderer != null) layers.addLayer(renderer, new HeldInstrumentLayer(renderer));
                 BODIES.put(skin, new InstrumentBody(layers.context(), skin == PlayerSkin.Model.SLIM));
             }
         });

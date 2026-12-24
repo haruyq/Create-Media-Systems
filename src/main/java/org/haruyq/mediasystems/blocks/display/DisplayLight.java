@@ -353,7 +353,7 @@ public final class DisplayLight {
             if (!canFrustumCull || current == null || current.buffers[0] == null || current.totalWorldBox == null) {
                 return true;
             }
-            var frustum = Minecraft.getInstance().levelRenderer.getFrustum();
+            var frustum = MsModels.currentFrustum();
             return frustum == null || frustum.isVisible(current.totalWorldBox);
         }
 
@@ -369,7 +369,7 @@ public final class DisplayLight {
             if (current == null || current.buffers[part] == null) {
                 return;
             }
-            var frustum = canFrustumCull ? Minecraft.getInstance().levelRenderer.getFrustum() : null;
+            var frustum = canFrustumCull ? MsModels.currentFrustum() : null;
             if (part == 0 && frustum != null && current.totalWorldBox != null && !frustum.isVisible(current.totalWorldBox)) {
                 return;
             }

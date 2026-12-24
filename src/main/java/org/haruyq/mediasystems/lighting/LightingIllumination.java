@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayDeque;
@@ -664,7 +666,7 @@ public final class LightingIllumination {
 
     /** Whether anything within {@code reach} blocks of {@code point} (in the world) is in the camera's view now. */
     static boolean inView(Vec3 point, double reach) {
-        var frustum = Minecraft.getInstance().levelRenderer.getFrustum();
+        var frustum = MsModels.currentFrustum();
         return frustum == null || frustum.isVisible(new AABB(point, point).inflate(reach));
     }
 
@@ -962,7 +964,7 @@ public final class LightingIllumination {
         if (depthTex <= 0 || main.width <= 0 || main.height <= 0) {
             return false;
         }
-        boolean stencil = main.isStencilEnabled();
+        boolean stencil = MsModels.isStencilEnabled(main);
         if (accumFbo != 0 && accumWidth == main.width && accumHeight == main.height
                 && accumDepthTex == depthTex && accumStencil == stencil) {
             return true;
