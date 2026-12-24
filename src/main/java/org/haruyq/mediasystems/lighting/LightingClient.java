@@ -111,7 +111,7 @@ public final class LightingClient implements ClientFeature {
 
         say(scene, 120, util.vector().topOf(back), "Its faders set each of the six groups' brightness and the master. The rest, on the desk and the monitors, set the selected group's colours, presets, motion, aim, and how it follows sound and video.");
 
-        say(scene, 90, util.vector().topOf(origin), "Through Engineer's Goggles it shows the selected group and how many fixtures are linked.");
+        say(scene, 90, util.vector().topOf(origin), "Hold the Tuning Wrench while looking at it to see the selected group and how many fixtures are linked.");
     }
 
     private static void stageLights(SceneBuilder builder, SceneBuildingUtil util) {
@@ -158,6 +158,6 @@ public final class LightingClient implements ClientFeature {
 
         say(scene, 110, util.vector().topOf(laser), "Right-click a player with the Tuning Wrench to have the selected group follow them, or Shift+right-click the air to be followed yourself.");
 
-        say(scene, 80, util.vector().topOf(head), "Place a fixture under a ceiling to hang it upside down. Through Engineer's Goggles it shows its group and order.");
+        say(scene, 80, util.vector().topOf(head), "Place a fixture under a ceiling to hang it upside down. Hold the Tuning Wrench while looking at it to see its group and order.");
     }
 }

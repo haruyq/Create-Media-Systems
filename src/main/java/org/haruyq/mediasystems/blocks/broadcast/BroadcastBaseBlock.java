@@ -69,8 +69,8 @@ public final class BroadcastBaseBlock extends Block implements EntityBlock, Wren
 
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
-            tooltip.add(getBlockState().getBlock().getName());
-            tooltip.add(Component.translatable(powered() ? "broadcast.base.power_on" : "broadcast.base.power_off")
+            tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+            tooltip.add(Component.literal("     ").append(Component.translatable(powered() ? "broadcast.base.power_on" : "broadcast.base.power_off"))
                     .withStyle(powered() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
             return true;
         }

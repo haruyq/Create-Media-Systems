@@ -97,8 +97,8 @@ public final class PartyBoxPonder {
         notes(scene, speakers, 140);
         say(scene, 140, speakers, PonderPalette.GREEN, "Right-click it with a Battery Pack to power it. With a disc and a battery in, it plays until the last track ends or the battery runs flat and is consumed. Putting in another disc or battery hands back the old one.");
 
-        scene.overlay().showControls(body, Pointing.DOWN, 40).whileSneaking();
-        say(scene, 100, body, "Look at it while wearing Engineer's Goggles to see how much charge its battery has left.");
+        scene.overlay().showControls(body, Pointing.DOWN, 40).withItem(PonderScenes.tuningWrench());
+        say(scene, 100, body, "Hold the Tuning Wrench while looking at it to see how much charge its battery has left.");
 
         hold(scene, player, PonderScenes.tuningWrench());
         scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().withItem(PonderScenes.tuningWrench());

@@ -1,179 +1,366 @@
 package org.haruyq.mediasystems.client;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
+import org.haruyq.mediasystems.MediaSystems;
+import org.lwjgl.glfw.GLFW;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import net.createmod.catnip.gui.element.ScreenElement;
+import net.createmod.catnip.gui.widget.AbstractSimiWidget;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 
 /**
- * Self-contained dark studio-panel widgets replacing Create's SCHEMATIC_PROMPT / ScrollInput / IconButton
- * for the Range Quill, Display Lighting, and Blu-ray Player volume panels.
+ * Create-identical panel widgets ({@code SCHEMATIC_PROMPT} background, {@link Label}, {@link ScrollInput},
+ * {@link SelectionScrollInput}, {@link IconButton}, and {@link Icon}) built directly on Catnip's
+ * {@link AbstractSimiWidget}, without requiring the Create mod at runtime.
+ * Sprite sheet {@code textures/gui/panel.png} packs Create's MIT-licensed prompt/button/icon regions.
  */
 public final class PanelWidgets {
-    public static final int WIDTH = 212;
-    public static final int HEIGHT = 80;
+    public static final ResourceLocation PANEL_TEXTURE = MediaSystems.id("textures/gui/panel.png");
+    public static final int WIDTH = 213;
+    public static final int HEIGHT = 79;
+
+    private static final int BUTTON_Y = 80;
+    private static final int BUTTON_U = 0;
+    private static final int BUTTON_HOVER_U = 18;
+    private static final int BUTTON_DOWN_U = 36;
+    private static final int BUTTON_GREEN_U = 54;
+    private static final int BUTTON_DISABLED_U = 72;
 
     private PanelWidgets() {
     }
 
-    public static void drawFrame(GuiGraphics g, Font font, int x, int y, int w, int h, Component title) {
-        g.fill(x, y, x + w, y + h, 0xEC181C22);
-        g.fill(x, y, x + w, y + 17, 0xFF232A34);
-        g.fill(x, y, x + w, y + 1, 0xFF4B6475);
-        g.fill(x, y + 17, x + w, y + 18, 0xFF33404D);
-        g.fill(x, y + h - 1, x + w, y + h, 0xFF2B3540);
-        g.fill(x, y, x + 1, y + h, 0xFF3A4C5A);
-        g.fill(x + w - 1, y, x + w, y + h, 0xFF3A4C5A);
-        g.drawCenteredString(font, title, x + w / 2, y + 5, 0xE8EEF2);
+    public static void renderBackground(GuiGraphics graphics, int x, int y) {
+        graphics.blit(PANEL_TEXTURE, x, y, 0, 0, WIDTH, HEIGHT, 256, 256);
     }
 
-    /** Scrollable numeric or option selector box with hover tooltip. */
-    public static final class ScrollField extends AbstractWidget {
-        private final int min;
-        private final int maxExclusive;
-        private int shiftStep = 10;
-        private int state;
-        private Component title = Component.empty();
-        private IntFunction<Component> formatter = v -> Component.literal(Integer.toString(v));
-        private IntConsumer onChange = v -> {};
+    public enum Icon implements ScreenElement {
+        TRASH(0, 100),
+        CONFIRM(16, 100),
+        REFRESH(32, 100);
 
-        public ScrollField(int x, int y, int width, int height, int min, int maxExclusive) {
-            super(x, y, width, height, Component.empty());
+        private final int u;
+        private final int v;
+
+        Icon(int u, int v) {
+            this.u = u;
+            this.v = v;
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int x, int y) {
+            graphics.blit(PANEL_TEXTURE, x, y, 0, u, v, 16, 16, 256, 256);
+        }
+    }
+
+    /** Exact port of Create's {@code IconButton} (18x18 beveled button with a 16x16 centered icon). */
+    public static class IconButton extends AbstractSimiWidget {
+        protected ScreenElement icon;
+        public boolean green;
+
+        public IconButton(int x, int y, ScreenElement icon) {
+            this(x, y, 18, 18, icon);
+        }
+
+        public IconButton(int x, int y, int w, int h, ScreenElement icon) {
+            super(x, y, w, h);
+            this.icon = icon;
+        }
+
+        @Override
+        public void doRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+            if (!visible) {
+                return;
+            }
+            isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
+            int u;
+            if (!active) {
+                u = BUTTON_DISABLED_U;
+            } else if (isHovered && isLeftMouseDown()) {
+                u = BUTTON_DOWN_U;
+            } else if (isHovered) {
+                u = BUTTON_HOVER_U;
+            } else if (green) {
+                u = BUTTON_GREEN_U;
+            } else {
+                u = BUTTON_U;
+            }
+
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.blit(PANEL_TEXTURE, getX(), getY(), u, BUTTON_Y, 18, 18, 256, 256);
+            icon.render(graphics, getX() + 1, getY() + 1);
+        }
+
+        private static boolean isLeftMouseDown() {
+            long window = Minecraft.getInstance().getWindow().getWindow();
+            return GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        }
+
+        public void setToolTip(Component text) {
+            toolTip.clear();
+            toolTip.add(text);
+        }
+
+        public void setIcon(ScreenElement icon) {
+            this.icon = icon;
+        }
+    }
+
+    /** Exact port of Create's {@code Label}. */
+    public static class Label extends AbstractSimiWidget {
+        public Component text;
+        public String suffix;
+        protected boolean hasShadow;
+        protected int color;
+        protected Font font;
+
+        public Label(int x, int y, Component text) {
+            super(x, y, Minecraft.getInstance().font.width(text), 10);
+            this.font = Minecraft.getInstance().font;
+            this.text = Component.literal("Label");
+            this.color = 0xFFFFFF;
+            this.hasShadow = false;
+            this.suffix = "";
+        }
+
+        public Label colored(int color) {
+            this.color = color;
+            return this;
+        }
+
+        public Label withShadow() {
+            this.hasShadow = true;
+            return this;
+        }
+
+        public Label withSuffix(String s) {
+            this.suffix = s;
+            return this;
+        }
+
+        @Override
+        protected void doRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+            if (text == null || text.getString().isEmpty()) {
+                return;
+            }
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            MutableComponent copy = text.plainCopy();
+            if (suffix != null && !suffix.isEmpty()) {
+                copy.append(suffix);
+            }
+            graphics.drawString(font, copy, getX(), getY(), color, hasShadow);
+        }
+    }
+
+    /** Exact port of Create's {@code ScrollInput}. */
+    public static class ScrollInput extends AbstractSimiWidget {
+        protected Consumer<Integer> onScroll;
+        protected int state;
+        protected Component title;
+        protected final Component scrollToModify = Component.translatable("media_systems.gui.scroll_input.scroll_to_modify");
+        protected final Component shiftScrollsFaster = Component.translatable("media_systems.gui.scroll_input.shift_scrolls_faster");
+        protected Component hint;
+        protected Label displayLabel;
+        protected boolean inverted;
+        protected boolean soundPlayed;
+        protected Function<Integer, Component> formatter = v -> Component.literal(String.valueOf(v));
+        protected int min = 0;
+        protected int max = 1;
+        protected int shiftStep = 5;
+
+        public ScrollInput(int xIn, int yIn, int widthIn, int heightIn) {
+            super(xIn, yIn, widthIn, heightIn);
+            this.title = Component.translatable("media_systems.gui.scroll_input.default_title");
+        }
+
+        public ScrollInput inverted() {
+            this.inverted = true;
+            return this;
+        }
+
+        public ScrollInput withRange(int min, int max) {
             this.min = min;
-            this.maxExclusive = maxExclusive;
-            this.state = min;
-        }
-
-        public ScrollField shiftStep(int step) {
-            this.shiftStep = Math.max(1, step);
+            this.max = max;
             return this;
         }
 
-        public ScrollField titled(Component title) {
-            this.title = title;
+        public ScrollInput calling(Consumer<Integer> onScroll) {
+            this.onScroll = onScroll;
             return this;
         }
 
-        public ScrollField format(IntFunction<Component> formatter) {
+        public ScrollInput format(Function<Integer, Component> formatter) {
             this.formatter = formatter;
             return this;
         }
 
-        public ScrollField calling(IntConsumer onChange) {
-            this.onChange = onChange;
+        public ScrollInput titled(MutableComponent title) {
+            this.title = title;
+            updateTooltip();
             return this;
         }
 
-        public int state() {
+        public ScrollInput addHint(MutableComponent hint) {
+            this.hint = hint;
+            updateTooltip();
+            return this;
+        }
+
+        public ScrollInput writingTo(Label label) {
+            this.displayLabel = label;
+            if (label != null) {
+                writeToLabel();
+            }
+            return this;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            soundPlayed = false;
+        }
+
+        public int getState() {
             return state;
         }
 
-        public void setState(int value) {
-            this.state = Mth.clamp(value, min, maxExclusive - 1);
+        public ScrollInput setState(int state) {
+            this.state = state;
+            clampState();
+            updateTooltip();
+            if (displayLabel != null) {
+                writeToLabel();
+            }
+            return this;
         }
 
-        public void setStateAndNotify(int value) {
-            int next = Mth.clamp(value, min, maxExclusive - 1);
-            if (next != state) {
-                state = next;
-                onChange.accept(state);
-            }
+        public ScrollInput withShiftStep(int step) {
+            this.shiftStep = step;
+            return this;
         }
 
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-            if (!isMouseOver(mouseX, mouseY) || scrollY == 0) return false;
-            int step = Screen.hasShiftDown() ? shiftStep : 1;
-            int dir = scrollY > 0 ? 1 : -1;
-            setStateAndNotify(state + dir * step);
-            return true;
+            if (inverted) {
+                scrollY *= -1;
+            }
+            int priorState = state;
+            boolean shifted = Screen.hasShiftDown();
+            int step = (int) Math.signum(scrollY) * (shifted ? shiftStep : 1);
+            state += step;
+            if (shifted) {
+                state -= state % shiftStep;
+            }
+            clampState();
+            if (priorState != state) {
+                if (!soundPlayed) {
+                    float pitch = 1.5f + 0.1f * (state - min) / Math.max(1, max - min);
+                    Minecraft.getInstance().getSoundManager()
+                            .play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), pitch));
+                }
+                soundPlayed = true;
+                onChanged();
+            }
+            return priorState != state;
         }
 
-        @Override
-        public void onClick(double mouseX, double mouseY, int button) {
-            int dir = button == 1 ? -1 : 1;
-            int range = maxExclusive - min;
-            if (range <= 1) return;
-            if (range <= 8) {
-                int next = min + Math.floorMod(state - min + dir, range);
-                setStateAndNotify(next);
-            } else {
-                int step = Screen.hasShiftDown() ? shiftStep : 5;
-                setStateAndNotify(state + dir * step);
+        protected void clampState() {
+            if (state >= max) {
+                state = max - 1;
+            }
+            if (state < min) {
+                state = min;
             }
         }
 
-        @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            boolean hovered = isHovered();
-            g.fill(getX(), getY(), getX() + width, getY() + height, hovered ? 0xFF283440 : 0xFF1F262F);
-            int border = hovered ? 0xFF5CC8B0 : 0xFF3E4D5C;
-            g.fill(getX(), getY(), getX() + width, getY() + 1, border);
-            g.fill(getX(), getY() + height - 1, getX() + width, getY() + height, border);
-            g.fill(getX(), getY(), getX() + 1, getY() + height, border);
-            g.fill(getX() + width - 1, getY(), getX() + width, getY() + height, border);
-            Font font = Minecraft.getInstance().font;
-            Component label = formatter.apply(state);
-            g.drawString(font, label, getX() + 5, getY() + (height - 8) / 2, 0xF0F4F8, true);
-            if (hovered && !title.getString().isEmpty()) {
-                g.renderComponentTooltip(font, List.of(
-                        title.copy().withStyle(ChatFormatting.WHITE),
-                        Component.literal("Scroll to adjust").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+        public void onChanged() {
+            if (displayLabel != null) {
+                writeToLabel();
             }
+            if (onScroll != null) {
+                onScroll.accept(state);
+            }
+            updateTooltip();
         }
 
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
+        protected void writeToLabel() {
+            displayLabel.text = formatter.apply(state);
+        }
+
+        protected void updateTooltip() {
+            toolTip.clear();
+            if (title == null) {
+                return;
+            }
+            toolTip.add(title.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
+            if (hint != null) {
+                toolTip.add(hint.plainCopy().withStyle(s -> s.withColor(HINT_RGB.getRGB())));
+            }
+            toolTip.add(scrollToModify.plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
+            toolTip.add(shiftScrollsFaster.plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
         }
     }
 
-    /** Compact square glyph button with hover tint and tooltip. */
-    public static final class ActionButton extends AbstractWidget {
-        private final String glyph;
-        private final int accent;
-        private final Component tooltip;
-        private final Runnable action;
+    /** Exact port of Create's {@code SelectionScrollInput}. */
+    public static class SelectionScrollInput extends ScrollInput {
+        private final MutableComponent scrollToSelect = Component.translatable("media_systems.gui.scroll_input.scroll_to_select");
+        protected List<? extends Component> options = new ArrayList<>();
 
-        public ActionButton(int x, int y, String glyph, int accent, Component tooltip, Runnable action) {
-            super(x, y, 18, 18, Component.empty());
-            this.glyph = glyph;
-            this.accent = accent;
-            this.tooltip = tooltip;
-            this.action = action;
+        public SelectionScrollInput(int xIn, int yIn, int widthIn, int heightIn) {
+            super(xIn, yIn, widthIn, heightIn);
+            inverted();
+        }
+
+        public ScrollInput forOptions(List<? extends Component> options) {
+            this.options = options;
+            this.max = options.size();
+            format(options::get);
+            updateTooltip();
+            return this;
         }
 
         @Override
-        public void onClick(double mouseX, double mouseY, int button) {
-            action.run();
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            boolean hovered = isHovered();
-            g.fill(getX(), getY(), getX() + width, getY() + height, hovered ? 0xFF2C3642 : 0xFF20262E);
-            int border = hovered ? accent : 0xFF3D4B59;
-            g.fill(getX(), getY(), getX() + width, getY() + 1, border);
-            g.fill(getX(), getY() + height - 1, getX() + width, getY() + height, border);
-            g.fill(getX(), getY(), getX() + 1, getY() + height, border);
-            g.fill(getX() + width - 1, getY(), getX() + width, getY() + height, border);
-            Font font = Minecraft.getInstance().font;
-            g.drawCenteredString(font, glyph, getX() + width / 2, getY() + 5, hovered ? accent : 0xDCE4EC);
-            if (hovered && tooltip != null) {
-                g.renderTooltip(font, tooltip, mouseX, mouseY);
+        protected void updateTooltip() {
+            toolTip.clear();
+            if (title == null) {
+                return;
             }
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
+            toolTip.add(title.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
+            int minIdx = Math.min(max - 16, state - 7);
+            int maxIdx = Math.max(min + 16, state + 8);
+            minIdx = Math.max(minIdx, min);
+            maxIdx = Math.min(maxIdx, max);
+            if (minIdx > min) {
+                toolTip.add(Component.literal("> ...").withStyle(ChatFormatting.GRAY));
+            }
+            for (int i = minIdx; i < maxIdx; i++) {
+                if (i == state) {
+                    toolTip.add(Component.empty().append("-> ").append(options.get(i)).withStyle(ChatFormatting.WHITE));
+                } else {
+                    toolTip.add(Component.empty().append("> ").append(options.get(i)).withStyle(ChatFormatting.GRAY));
+                }
+            }
+            if (maxIdx < max) {
+                toolTip.add(Component.literal("> ...").withStyle(ChatFormatting.GRAY));
+            }
+            if (hint != null) {
+                toolTip.add(hint.plainCopy().withStyle(s -> s.withColor(HINT_RGB.getRGB())));
+            }
+            toolTip.add(scrollToSelect.plainCopy().withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         }
     }
 }

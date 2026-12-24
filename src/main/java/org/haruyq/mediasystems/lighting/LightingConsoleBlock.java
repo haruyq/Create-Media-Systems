@@ -624,13 +624,13 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             Entity root = controller();
-            tooltip.add(getBlockState().getBlock().getName().withColor(LightingText.TEXT));
+            tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName().withColor(LightingText.TEXT)));
             if (root == null) {
-                tooltip.add(LightingText.message(LightingText.WARNING, "assembly"));
+                tooltip.add(Component.literal("     ").append(LightingText.message(LightingText.WARNING, "assembly")));
             } else {
-                tooltip.add(LightingText.group(root.settings, root.settings.selectedGroup));
-                tooltip.add(LightingText.message("connected", LightingText.number(root.fixtures.size())));
-                tooltip.add(LightingText.message(LightingText.MUTED, "controls"));
+                tooltip.add(Component.literal("     ").append(LightingText.group(root.settings, root.settings.selectedGroup)));
+                tooltip.add(Component.literal("     ").append(LightingText.message("connected", LightingText.number(root.fixtures.size()))));
+                tooltip.add(Component.literal("     ").append(LightingText.message(LightingText.MUTED, "controls")));
             }
             return true;
         }

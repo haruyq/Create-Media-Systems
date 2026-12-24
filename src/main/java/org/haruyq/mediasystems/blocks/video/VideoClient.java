@@ -95,7 +95,7 @@ public final class VideoClient implements ClientFeature {
                 .text("A Remote reaches its Blu-ray Player only within the server's range (64 blocks unless set otherwise).");
         scene.idle(100);
 
-        say(scene, 90, util.vector().centerOf(player), "Through Engineer's Goggles it shows which video it plays, and how loud.");
+        say(scene, 90, util.vector().centerOf(player), "Hold the Tuning Wrench while looking at it to see which video it plays, and how loud.");
     }
 
     private static void equalizer(SceneBuilder builder, SceneBuildingUtil util) {
@@ -145,6 +145,6 @@ public final class VideoClient implements ClientFeature {
         slide(scene, second, 0, 8);
         scene.idle(100);
 
-        say(scene, 100, util.vector().centerOf(first), "Sneak to place a block on its top instead. Through Engineer's Goggles it shows each band's gain.");
+        say(scene, 100, util.vector().centerOf(first), "Sneak to place a block on its top instead. Hold the Tuning Wrench while looking at it to see each band's gain.");
     }
 }

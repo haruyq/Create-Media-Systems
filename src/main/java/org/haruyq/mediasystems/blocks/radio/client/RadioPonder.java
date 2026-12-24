@@ -102,6 +102,6 @@ public final class RadioPonder {
         notes(scene, util.vector().of(2.5, 2.9, 0.5), 120);
         say(scene, 120, hand, "While it is on, anywhere in the inventory, only the player carrying it hears the station. Where two stations share a frequency, it receives the stronger one. Towards the edge of a station's reach, and where it receives none, it plays static.");
 
-        say(scene, 100, util.vector().topOf(transmitter), "Through Engineer's Goggles the transmitter shows its frequency, how tall its tower is, and how far it reaches.");
+        say(scene, 100, util.vector().topOf(transmitter), "Hold the Tuning Wrench while looking at the transmitter to see its frequency, how tall its tower is, and how far it reaches.");
     }
 }
