@@ -107,11 +107,10 @@ dependencies {
 }
 
 def gametest = sourceSets.create('gametest')
-gametest.java.srcDir(rootProject.file('src/gametest/java'))
-gametest.resources.srcDir(rootProject.file('src/gametest/resources'))
-if (sableTests) {
-    gametest.java.srcDir(rootProject.file('src/gametest/sable/java'))
-}
+gametest.java.setSrcDirs(sableTests
+        ? [rootProject.file('src/gametest/java'), rootProject.file('src/gametest/sable/java')]
+        : [rootProject.file('src/gametest/java')])
+gametest.resources.setSrcDirs([rootProject.file('src/gametest/resources')])
 configurations.gametestImplementation.extendsFrom(configurations.implementation)
 configurations.gametestCompileOnly.extendsFrom(configurations.compileOnly)
 configurations.gametestRuntimeOnly.extendsFrom(configurations.runtimeOnly, configurations.localRuntime)
@@ -129,8 +128,8 @@ neoForge.runs.gameTestServer {
 }
 
 def bench = sourceSets.create('bench')
-bench.java.srcDir(rootProject.file('src/bench/java'))
-bench.resources.srcDir(rootProject.file('src/bench/resources'))
+bench.java.setSrcDirs([rootProject.file('src/bench/java')])
+bench.resources.setSrcDirs([rootProject.file('src/bench/resources')])
 configurations.benchImplementation.extendsFrom(configurations.implementation)
 configurations.benchCompileOnly.extendsFrom(configurations.compileOnly)
 configurations.benchRuntimeOnly.extendsFrom(configurations.runtimeOnly, configurations.localRuntime)

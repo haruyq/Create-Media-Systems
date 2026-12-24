@@ -340,7 +340,7 @@ final class FabricObjModelLoader {
         }
     }
 
-    private static final class ObjUnbakedModel implements UnbakedModel {
+    private static final class ObjUnbakedModel extends BlockModel {
         private final BlockModel meta;
         private final ObjGeometry geometry;
         private final boolean shadeQuads;
@@ -349,6 +349,7 @@ final class FabricObjModelLoader {
 
         ObjUnbakedModel(BlockModel meta, ObjGeometry geometry, boolean shadeQuads,
                         boolean ambientOcclusion, boolean flipV) {
+            super(null, List.of(), Map.of(), ambientOcclusion, null, ItemTransforms.NO_TRANSFORMS, List.of());
             this.meta = meta;
             this.geometry = geometry;
             this.shadeQuads = shadeQuads;
@@ -364,11 +365,43 @@ final class FabricObjModelLoader {
         @Override
         public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {
             meta.resolveParents(resolver);
+            this.parent = meta;
+        }
+
+        @Override
+        public boolean hasAmbientOcclusion() {
+            return ambientOcclusion;
+        }
+
+        @Override
+        public BlockModel.GuiLight getGuiLight() {
+            return meta.getGuiLight();
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return meta.getTransforms();
+        }
+
+        @Override
+        public boolean hasTexture(String textureName) {
+            return meta.hasTexture(textureName);
+        }
+
+        @Override
+        public Material getMaterial(String textureName) {
+            return meta.getMaterial(textureName);
         }
 
         @Override
         public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
                                ModelState modelState) {
+            return bake(baker, this, spriteGetter, modelState, true);
+        }
+
+        @Override
+        public BakedModel bake(ModelBaker baker, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
+                               ModelState modelState, boolean guiLight3d) {
             Transformation rotation = modelState.getRotation();
             Matrix4f posMat = new Matrix4f();
             Matrix3f normMat = new Matrix3f();
@@ -380,7 +413,7 @@ final class FabricObjModelLoader {
                 posMat.normal(normMat);
             }
 
-            TextureAtlasSprite particle = resolveParticleSprite(meta, geometry, spriteGetter);
+            TextureAtlasSprite particle = resolveParticleSprite(owner, geometry, spriteGetter);
             List<BakedQuad> quads = new ArrayList<>(geometry.faces.size());
             Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
             for (Direction d : Direction.values()) {
@@ -457,9 +490,9 @@ final class FabricObjModelLoader {
                 quads.add(new BakedQuad(data, -1, dir, sprite, shadeQuads));
             }
 
-            ItemTransforms transforms = meta.getTransforms();
-            boolean guiLight = meta.getGuiLight().lightLikeBlock();
-            return new SimpleBakedModel(quads, culled, ambientOcclusion, guiLight, true, particle, transforms, ItemOverrides.EMPTY);
+            ItemTransforms transforms = owner.getTransforms();
+            boolean guiLight = owner.getGuiLight().lightLikeBlock();
+            return new SimpleBakedModel(quads, culled, ambientOcclusion, guiLight, guiLight3d, particle, transforms, ItemOverrides.EMPTY);
         }
 
         private static TextureAtlasSprite resolveParticleSprite(BlockModel meta, ObjGeometry geometry,
@@ -491,12 +524,13 @@ final class FabricObjModelLoader {
         }
     }
 
-    private static final class CompositeUnbakedModel implements UnbakedModel {
+    private static final class CompositeUnbakedModel extends BlockModel {
         private final BlockModel meta;
         private final Map<String, UnbakedModel> children;
         private final boolean ambientOcclusion;
 
         CompositeUnbakedModel(BlockModel meta, Map<String, UnbakedModel> children, boolean ambientOcclusion) {
+            super(null, List.of(), Map.of(), ambientOcclusion, null, ItemTransforms.NO_TRANSFORMS, List.of());
             this.meta = meta;
             this.children = children;
             this.ambientOcclusion = ambientOcclusion;
@@ -514,14 +548,46 @@ final class FabricObjModelLoader {
         @Override
         public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {
             meta.resolveParents(resolver);
+            this.parent = meta;
             for (UnbakedModel child : children.values()) {
                 child.resolveParents(resolver);
             }
         }
 
         @Override
+        public boolean hasAmbientOcclusion() {
+            return ambientOcclusion;
+        }
+
+        @Override
+        public BlockModel.GuiLight getGuiLight() {
+            return meta.getGuiLight();
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return meta.getTransforms();
+        }
+
+        @Override
+        public boolean hasTexture(String textureName) {
+            return meta.hasTexture(textureName);
+        }
+
+        @Override
+        public Material getMaterial(String textureName) {
+            return meta.getMaterial(textureName);
+        }
+
+        @Override
         public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
                                ModelState modelState) {
+            return bake(baker, this, spriteGetter, modelState, true);
+        }
+
+        @Override
+        public BakedModel bake(ModelBaker baker, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
+                               ModelState modelState, boolean guiLight3d) {
             Map<String, BakedModel> bakedParts = new LinkedHashMap<>();
             TextureAtlasSprite particle = null;
             for (var entry : children.entrySet()) {
@@ -533,8 +599,8 @@ final class FabricObjModelLoader {
                     }
                 }
             }
-            if (meta.hasTexture("particle")) {
-                particle = spriteGetter.apply(meta.getMaterial("particle"));
+            if (owner.hasTexture("particle")) {
+                particle = spriteGetter.apply(owner.getMaterial("particle"));
             }
             if (particle == null) {
                 particle = spriteGetter.apply(new Material(InventoryMenu.BLOCK_ATLAS, MissingTextureAtlasSprite.getLocation()));
@@ -542,9 +608,9 @@ final class FabricObjModelLoader {
             return new CompositeBakedModel(
                     Collections.unmodifiableMap(bakedParts),
                     ambientOcclusion,
-                    meta.getGuiLight().lightLikeBlock(),
+                    owner.getGuiLight().lightLikeBlock(),
                     particle,
-                    meta.getTransforms());
+                    owner.getTransforms());
         }
     }
 
