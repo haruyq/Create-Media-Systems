@@ -64,7 +64,7 @@ BTN_Z = 191.0
 BTN_HALF_W = BTN_PITCH / 2
 BTN_Z0, BTN_Z1 = 178.0, 216.0
 LED_Z = 207.0
-LOGO_TEXT = "hayacio"
+LOGO_TEXT = "CASINO"
 LOGO_C = (344.0, 194.0)              # small gold logo left of the power button
 MSTAND_X0, MSTAND_X1 = 396.0, 926.0
 MS_HOLES = (410.0, 912.0)            # music-stand sockets on the back face
@@ -595,7 +595,7 @@ def paint_panel():
     d.ellipse([X(lx - 1.6), V(lz + 1.6), X(lx + 1.6), V(lz - 1.6)], fill=off)
     draw_buttons(d, X, V, fl, off, lit=False)
     # small prints at both ends of the sheet
-    text_c(d, (X(78.0), V(194.0)), "hayacio", fs, grey)
+    text_c(d, (X(78.0), V(194.0)), "CASINO", fs, grey)
     text_c(d, (X(1234.0), V(194.0)), "88-KEY DIGITAL PIANO", font(F_LABEL, int(4.6 * SS)), grey)
     # octave markers above every C (and A0)
     for k in build_keys():
@@ -844,7 +844,7 @@ def model(ns, elements, extra=None, tex_keys=("shell", "panel", "lit", "keys"), 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--namespace", default="hayacio")
+    ap.add_argument("--namespace", default="media_systems")
     ap.add_argument("--out", default="out")
     a = ap.parse_args()
     ns = a.namespace

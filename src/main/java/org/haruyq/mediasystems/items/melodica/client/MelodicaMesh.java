@@ -70,7 +70,7 @@ public final class MelodicaMesh {
         p.translate(.118f, .0445f, FACE - .0006f);
         p.mulPose(Axis.YP.rotationDegrees(180));
         p.scale(.0019f, -.0019f, .0019f);
-        font.drawInBatch("hayacio", -font.width("hayacio") / 2f, 0, 0xFFF1E6C4, false, p.last().pose(), buffers,
+        font.drawInBatch("CASINO", -font.width("CASINO") / 2f, 0, 0xFFF1E6C4, false, p.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, light);
         p.popPose();
     }

@@ -34,7 +34,7 @@ import org.haruyq.mediasystems.stream.Streams;
 @PrefixGameTestTemplate(false)
 public final class KeyboardGameTests {
     @GameTest(template = "empty")
-    public static void hayacioKeepsSeparatePerformerSessions(GameTestHelper test) {
+    public static void casinoKeepsSeparatePerformerSessions(GameTestHelper test) {
         var level = test.getLevel();
         var root = test.absolutePos(new BlockPos(3, 2, 3));
         test.assertTrue(KeyboardBlock.place(level, root, PxS1100Feature.BLOCK.get().defaultBlockState()), "Could not place the keyboard");
