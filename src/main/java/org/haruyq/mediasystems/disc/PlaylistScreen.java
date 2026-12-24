@@ -145,8 +145,13 @@ final class PlaylistScreen extends Screen {
         rebuildWidgets();
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         int before = scroll;
         scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, entries.size() - ROWS));
         if (scroll != before) {

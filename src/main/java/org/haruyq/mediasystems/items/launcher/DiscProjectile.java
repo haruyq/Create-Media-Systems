@@ -35,7 +35,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+//? if >=1.21 {
 import net.minecraft.world.level.portal.DimensionTransition;
+//? }
 import java.util.Optional;
 import java.util.UUID;
 import org.joml.Vector3f;
@@ -109,6 +111,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         return projectile;
     }
 
+    //? if >=1.21 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -120,6 +123,21 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         builder.define(ATTACH_PART,-1);
         builder.define(ATTACH_BONE,-1);
     }
+    //? } else {
+    /*@Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(EMBEDDED, false);
+        entityData.define(MUSIC_START_TICK, Long.MIN_VALUE);
+        entityData.define(ATTACHED_TO, Optional.empty());
+        entityData.define(ATTACHED_ID, -1);
+        entityData.define(ATTACH_POINT, new Vector3f());
+        entityData.define(ATTACH_FORWARD, new Vector3f(0, 0, 1));
+        entityData.define(ATTACH_HEAD, false);
+        entityData.define(ATTACH_PART, -1);
+        entityData.define(ATTACH_BONE, -1);
+    }
+    *///? }
 
     /**
      * Its playback clock: it plays from the start time its synced data keeps (unset: not yet), so a joining listener
@@ -214,7 +232,12 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         if(target.level()!=level()) {
             if(!level().isClientSide && target.level() instanceof ServerLevel destination) {
                 long elapsed=playbackPositionTicks();
+                //? if >=1.21 {
                 var moved=changeDimension(new DimensionTransition(destination,next,Vec3.ZERO,getYRot(),getXRot(),DimensionTransition.DO_NOTHING));
+                //? } else {
+                /*var moved=changeDimension(destination);
+                if (moved != null) moved.moveTo(next.x, next.y, next.z, getYRot(), getXRot());
+                *///? }
                 if(moved instanceof DiscProjectile disc) {
                     disc.attachedTarget=target;disc.entityData.set(ATTACHED_ID,target.getId());
                     disc.entityData.set(MUSIC_START_TICK,destination.getGameTime()-elapsed);

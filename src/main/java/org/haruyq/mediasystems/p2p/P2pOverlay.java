@@ -11,7 +11,6 @@ import java.util.function.Function;
 
 import org.haruyq.mediasystems.MediaSystems;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -69,7 +68,7 @@ public final class P2pOverlay {
 
     private static void render(GuiGraphics graphics, MsClientEvents.Delta delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (!shown || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) {
+        if (!shown || mc.options.hideGui || org.haruyq.mediasystems.client.MsClientCompat.showDebugScreen(mc)) {
             return;
         }
         List<Transport> sessions = P2pClient.sessions();

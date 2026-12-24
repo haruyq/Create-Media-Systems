@@ -188,7 +188,7 @@ public final class SoundproofDoorRenderer implements BoundedBlockEntityRenderer<
                 null, null, QUAD_RANDOM)) {
             VertexConsumer target = quad.isTinted() ? glass : solid;
             if (target != null) {
-                target.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+                org.haruyq.mediasystems.client.MsVertex.putBulkData(target, pose.last(), quad, 1, 1, 1, 1, light, overlay);
             }
         }
     }

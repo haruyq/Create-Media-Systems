@@ -89,7 +89,12 @@ public final class TabSections {
             if (row >= topRow && row < topRow + ROWS) {
                 // Inside the border of the row's slots, so that the banner is sunk into the panel as they are.
                 int y = 18 + (row - topRow) * SLOT;
+                //? if >=1.21 {
                 graphics.blitSprite(MediaSystems.id("tab_section/" + section), 9, y, COLUMNS * SLOT - 2, SLOT - 2);
+                //? } else {
+                /*graphics.blit(MediaSystems.id("textures/gui/sprites/tab_section/" + section + ".png"),
+                        9, y, 0, 0, COLUMNS * SLOT - 2, SLOT - 2, COLUMNS * SLOT - 2, SLOT - 2);
+                *///? }
                 graphics.drawString(Minecraft.getInstance().font,
                         Component.translatable("itemGroup.media_systems." + section), 13, y + 4, 0xFFFFFF);
             }

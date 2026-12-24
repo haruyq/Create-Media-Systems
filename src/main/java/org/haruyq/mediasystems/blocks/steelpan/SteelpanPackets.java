@@ -113,7 +113,8 @@ public final class SteelpanPackets {
             if (client != null && valid(packet.midi(), packet.velocity())) client.strike(packet);
         });
         registrar.playToServer(Play.TYPE, Play.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) play(player, packet);
+            ServerPlayer player = context.player();
+            if (player != null) play(player, packet);
         });
     }
 

@@ -157,8 +157,8 @@ public final class EmitterAudioManager {
             slot.play(new StreamSound(spec));
             return new Playing(emitter, revision, ticks, slot, null);
         }
-        return MediaItem.song(media, mc.level.registryAccess()).map(song -> {
-            var record = new EmitterRecordSound(emitter, revision, song.value().soundEvent().value());
+        return MediaItem.songSound(media, mc.level.registryAccess()).map(sound -> {
+            var record = new EmitterRecordSound(emitter, revision, sound);
             mc.getSoundManager().play(record);
             return new Playing(emitter, revision, ticks, null, record);
         }).orElse(null);

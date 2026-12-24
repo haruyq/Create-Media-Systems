@@ -51,7 +51,9 @@ import org.haruyq.mediasystems.platform.MsPlatform;
  */
 public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval,
         ProxyDeviceInfo {
+//? if >=1.21 {
     private static final MapCodec<DisplayBlock> CODEC = simpleCodec(DisplayBlock::new);
+//?}
     /** Sizes are in sixteenths of a block, so a screen can keep a ratio exactly. */
     public static final int UNIT = 16;
     /** Largest side of a screen, in blocks. */
@@ -146,10 +148,12 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         return Mth.clamp(sixteenths, UNIT / 4, MAX_SIZE * UNIT);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<? extends DisplayBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -157,7 +161,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return state.getValue(PART) ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
@@ -247,6 +251,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /** A part broken in creative takes its screen with it, without the screen's item. */
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && player.isCreative() && state.getValue(PART)) {
@@ -257,10 +262,22 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && state.getValue(PART)) {
+            ScreenEntity screen = screenOf(level, pos, state);
+            if (screen != null) {
+                level.destroyBlock(screen.getBlockPos(), false);
+            }
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     /** A screen that goes takes its parts with it; a part that goes breaks its screen, which drops its item. */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this) && !fitting) {
             if (state.getValue(PART)) {
                 ScreenEntity screen = screenOf(level, pos, state);
@@ -282,7 +299,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(FACING).get2DDataValue()][state.getValue(CELL_WIDTH)][state.getValue(CELL_HEIGHT)];
     }
 

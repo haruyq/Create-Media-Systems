@@ -9,7 +9,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
+//? if >=1.21 {
 import net.minecraft.world.level.ChunkPos;
+//?}
 
 /**
  * Tells WorldEvents of the client's world changing, through the entry points Sodium also uses. Light-only section
@@ -33,10 +35,12 @@ abstract class LevelRendererMixin {
         WorldEvents.sectionsChanged(x, y, z);
     }
 
+    //? if >=1.21 {
     @Inject(method = "onChunkLoaded", at = @At("HEAD"))
     private void media_systems$chunkLoaded(ChunkPos pos, CallbackInfo ci) {
         WorldEvents.chunkLoaded(pos.x, pos.z);
     }
+    //?}
 
     @Inject(method = "setLevel", at = @At("TAIL"))
     private void media_systems$levelChanged(ClientLevel level, CallbackInfo ci) {

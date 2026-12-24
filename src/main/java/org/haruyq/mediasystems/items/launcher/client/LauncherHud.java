@@ -12,7 +12,6 @@ import org.haruyq.mediasystems.blocks.audio.AudioFeature;
 import org.haruyq.mediasystems.items.power.BatteryItem;
 import org.haruyq.mediasystems.items.power.ChargeableItem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
@@ -86,7 +85,7 @@ public final class LauncherHud {
             label(g,tr(!r.hasBattery()?"no_battery":!r.hasDisc()?"no_disc":r.shots()==0?"depleted":"low"),18,-17,.80f,status);
         }
         g.pose().popPose();
-        if(mc.options.getCameraType().isFirstPerson() && !mc.getDebugOverlay().showDebugScreen()) {
+        if(mc.options.getCameraType().isFirstPerson() && !org.haruyq.mediasystems.client.MsClientCompat.showDebugScreen(mc)) {
             reticle(g,mc,unit,aim,reload);
             damageNumbers(g,mc,unit,partial);
         }
@@ -242,10 +241,10 @@ public final class LauncherHud {
         VertexConsumer vertices = gui.bufferSource().getBuffer(RenderType.gui());
         var matrix = gui.pose().last().pose();
         for (int i = 2; i + 3 < points.length; i += 2) {
-            vertices.addVertex(matrix, points[0], points[1], 0).setColor(color);
-            vertices.addVertex(matrix, points[i + 2], points[i + 3], 0).setColor(color);
-            vertices.addVertex(matrix, points[i], points[i + 1], 0).setColor(color);
-            vertices.addVertex(matrix, points[i], points[i + 1], 0).setColor(color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[0], points[1], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i + 2], points[i + 3], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i], points[i + 1], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i], points[i + 1], 0, color);
         }
     }
 }

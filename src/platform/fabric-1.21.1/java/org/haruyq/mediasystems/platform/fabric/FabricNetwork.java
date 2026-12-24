@@ -17,8 +17,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 
 /** Fabric 1.21.1 implementation of {@link MsNetwork.Backend}. */
 public final class FabricNetwork implements MsNetwork.Backend {
@@ -125,6 +127,13 @@ public final class FabricNetwork implements MsNetwork.Backend {
             if (player != entity) {
                 ServerPlayNetworking.send(player, packet);
             }
+        }
+    }
+
+    @Override
+    public void sendToChunk(ServerLevel level, ChunkPos pos, MsPacket packet) {
+        for (ServerPlayer player : PlayerLookup.tracking(level, pos)) {
+            ServerPlayNetworking.send(player, packet);
         }
     }
 }

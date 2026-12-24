@@ -27,7 +27,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class SpeakerSlopeBlock extends SpeakerShapeBlock {
     public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
+//? if >=1.21 {
     private static final MapCodec<SpeakerSlopeBlock> CODEC = simpleCodec(SpeakerSlopeBlock::new);
+//?}
     private final Map<BlockState, VoxelShape> shapes;
 
     public SpeakerSlopeBlock(Properties properties) {
@@ -44,10 +46,12 @@ public final class SpeakerSlopeBlock extends SpeakerShapeBlock {
         });
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<SpeakerSlopeBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -56,7 +60,7 @@ public final class SpeakerSlopeBlock extends SpeakerShapeBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
     }
 

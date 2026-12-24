@@ -1,9 +1,13 @@
 package org.haruyq.mediasystems;
 
+//? if >=1.21 {
 import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+//?} else {
+/*import java.util.List;*/
+//?}
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 
 import java.util.function.UnaryOperator;
@@ -22,21 +26,16 @@ import net.minecraft.world.phys.Vec3;
  * Blocks on a Sable sub-level (a moving structure: a Create: Aeronautics ship, or any other mod built on Sable)
  * keep their block positions in a far-off plot, while players and sound play out where the structure really is.
  * Ranges, areas and speaker directions all stay in block space; the listener is brought into it, and the sound
- * out of it. Without Sable, both leave positions as they are.
+ * out of it. Without Sable (and on MC 1.20.1), all coordinate transforms are identity no-ops.
  */
 public final class SableCompat {
     private SableCompat() {
     }
 
-    /**
-     * A block whose removal does what moving it must not: it drops the item it holds, unlinks what it is linked to or
-     * lets go of what it holds. Sable removes the blocks it assembles a ship from, so each of these is listed in
-     * data/sable/tags/block/silent_assembly_removal.json (BlockResourcesTest checks the list), which has it removed
-     * without that; else the ship's copy and the dropped item would be two.
-     */
     public interface SilentAssemblyRemoval {
     }
 
+    //? if >=1.21 {
     /** {@code global} as seen from the blocks around {@code pos}. */
     public static Vec3 toBlockSpace(Level level, BlockPos pos, Vec3 global) {
         SubLevelAccess subLevel = SableCompanion.INSTANCE.getContaining(level, pos);
@@ -141,6 +140,35 @@ public final class SableCompat {
         return renderPose(containing(level, pos));
     }
 
+    public static AABB toWorld(Level level, AABB local) {
+        SubLevelAccess subLevel = SableCompanion.INSTANCE.getContaining(level, local.getCenter());
+        return subLevel == null ? local : transform(local, subLevel.logicalPose()::transformPosition);
+    }
+    //?} else {
+    /*public static Vec3 toBlockSpace(Level level, BlockPos pos, Vec3 global) { return global; }
+    public static Vec3 toWorld(Level level, Vec3 local) { return local; }
+    public static Vec3 toWorld(Level level, BlockPos anchor, Vec3 local) { return local; }
+    public static Vec3 hitInBlockSpace(Level level, BlockPos block, Vec3 point) { return point; }
+    public static Vec3 hitInWorld(Level level, BlockHitResult hit) { return hit.getLocation(); }
+    public static Vec3 toRenderWorld(Level level, BlockPos anchor, Vec3 local) { return local; }
+    public static Vec3 toRenderBlockSpace(Level level, BlockPos anchor, Vec3 global) { return global; }
+    @Nullable public static SubLevelAccess containing(Level level, BlockPos pos) { return null; }
+    public static boolean sameSubLevel(Level level, BlockPos a, BlockPos b) { return true; }
+    public static Iterable<? extends SubLevelAccess> subLevels(Level level) { return List.of(); }
+    public static Iterable<? extends SubLevelAccess> subLevels(Level level, AABB bounds) { return List.of(); }
+    public static boolean inPlotGrid(Level level, BlockPos pos) { return false; }
+    public static boolean inPlotGrid(Level level, Vec3 pos) { return false; }
+    public static Vec3 eye(Entity entity, float partialTick) { return entity.getEyePosition(partialTick); }
+    @Nullable static Vec3 sharedStep(Entity first, Entity second) { return null; }
+    public static Vec3 bodyCenter(Entity entity, float partialTick) {
+        return eye(entity, partialTick).add(0, entity.getBbHeight() * 0.5 - entity.getEyeHeight(), 0);
+    }
+    @Nullable public static Pose3dc renderPose(@Nullable SubLevelAccess subLevel) { return null; }
+    @Nullable public static Pose3dc logicalPose(@Nullable SubLevelAccess subLevel) { return null; }
+    @Nullable public static Pose3dc renderPose(Level level, BlockPos pos) { return null; }
+    public static AABB toWorld(Level level, AABB local) { return local; }*/
+    //?}
+
     public static AABB transform(AABB box, UnaryOperator<Vec3> move) {
         AABB result = null;
         for (int corner = 0; corner < 8; corner++) {
@@ -154,15 +182,6 @@ public final class SableCompat {
     public static boolean mayInteract(Level level, Player player, BlockPos pos) {
         BlockPos world = BlockPos.containing(toWorld(level, pos, Vec3.atCenterOf(pos)));
         return level.mayInteract(player, world);
-    }
-
-    /**
-     * The block-space box {@code local} in the world now, as the axis-aligned box around it (larger than the box
-     * itself while the structure is turned).
-     */
-    public static AABB toWorld(Level level, AABB local) {
-        SubLevelAccess subLevel = SableCompanion.INSTANCE.getContaining(level, local.getCenter());
-        return subLevel == null ? local : transform(local, subLevel.logicalPose()::transformPosition);
     }
 
     /** Distance between two block positions, either of which may be on a sub-level. */

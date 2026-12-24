@@ -223,7 +223,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(MountPedal.TYPE, MountPedal.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             var board = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 2, PedalboardBlockEntity.class);
             if (board == null || !player.level().mayInteract(player, p.boardRoot())) return;
             InteractionHand hand = p.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
@@ -240,7 +241,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(UnmountPedal.TYPE, UnmountPedal.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             var board = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 2, PedalboardBlockEntity.class);
             if (board == null || !player.level().mayInteract(player, p.boardRoot())) return;
             List<ItemStack> items = board.unmountPedal(p.unitId());
@@ -251,7 +253,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(SetPedalControl.TYPE, SetPedalControl.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!player.level().mayInteract(player, p.pos())) return;
             if (p.unitId() < 0) {
                 var pedal = Reach.blockEntity(player, p.pos(), Reach.HAND + 1, PedalBlockEntity.class);
@@ -263,7 +266,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(ToggleBoardStomp.TYPE, ToggleBoardStomp.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!player.level().mayInteract(player, p.boardRoot())) return;
             if (p.unitId() < 0) {
                 var pedal = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 1, PedalBlockEntity.class);
@@ -287,7 +291,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(ConnectBoardCable.TYPE, ConnectBoardCable.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             var board = Reach.blockEntity(player, p.boardRoot(), Reach.HAND + 2, PedalboardBlockEntity.class);
             if (board == null || !player.level().mayInteract(player, p.boardRoot())) return;
             InteractionHand hand = p.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
@@ -306,7 +311,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(ConnectWorldCable.TYPE, ConnectWorldCable.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             if (!player.level().mayInteract(player, p.from().pos()) || !player.level().mayInteract(player, p.to().pos())) return;
             InteractionHand hand = p.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
@@ -320,7 +326,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(PlaceWaitingShield.TYPE, PlaceWaitingShield.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             if (!player.level().mayInteract(player, p.anchor().pos())) return;
             InteractionHand hand = p.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
@@ -333,7 +340,8 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(DisconnectJack.TYPE, DisconnectJack.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             if (!player.level().mayInteract(player, p.jack().pos())) return;
             ItemStack returned = ItemStack.EMPTY;
@@ -350,13 +358,15 @@ public final class PedalboardPackets {
         });
 
         registrar.playToServer(PlugInstrument.TYPE, PlugInstrument.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             PedalNetworkData.get(serverLevel).plugInstrument(serverLevel, player, p.anchor(), p.fallbackRestPos());
         });
 
         registrar.playToServer(UnplugInstrument.TYPE, UnplugInstrument.CODEC, (p, ctx) -> {
-            if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+            ServerPlayer player = ctx.player();
+            if (player == null || player.isSpectator()) return;
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             PedalNetworkData.get(serverLevel).unplugToWaiting(serverLevel, player.getUUID(), null);
         });

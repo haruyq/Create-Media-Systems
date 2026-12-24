@@ -14,7 +14,8 @@ import net.minecraft.core.GlobalPos;
 public record GuitarPatch(List<Link> links) {
     public static final int MAX_PEDALS = 4;
     public static final GuitarPatch EMPTY = new GuitarPatch(List.of());
-    public static final Codec<GuitarPatch> CODEC = Link.CODEC.listOf(0, MAX_PEDALS).xmap(GuitarPatch::new, GuitarPatch::links);
+    public static final Codec<GuitarPatch> CODEC = org.haruyq.mediasystems.platform.MsCompat
+            .boundedListCodec(Link.CODEC, 0, MAX_PEDALS).xmap(GuitarPatch::new, GuitarPatch::links);
     public static final PacketCodec<ByteBuf, GuitarPatch> STREAM_CODEC = Link.STREAM_CODEC.apply(PacketCodecs.list(MAX_PEDALS))
             .map(GuitarPatch::new, GuitarPatch::links);
 

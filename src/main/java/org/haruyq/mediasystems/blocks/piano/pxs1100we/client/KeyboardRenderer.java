@@ -227,7 +227,7 @@ final class KeyboardRenderer implements BoundedBlockEntityRenderer<KeyboardBlock
             float amount = demo == null ? motion.travel(key.note(), now) : demo.travel(key.note());
             if (amount == 0 && !restingQuads.isEmpty()) {
                 for (var quad : restingQuads.get(i)) {
-                    out.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+                    org.haruyq.mediasystems.client.MsVertex.putBulkData(out, pose.last(), quad, 1, 1, 1, 1, light, overlay);
                 }
                 continue;
             }

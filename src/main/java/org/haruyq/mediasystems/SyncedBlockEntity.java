@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Minimal synced BlockEntity replacing Create's SmartBlockEntity for devices that sync NBT to clients.
  */
-public abstract class SyncedBlockEntity extends BlockEntity {
+public abstract class SyncedBlockEntity extends CompatBlockEntity {
     protected SyncedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
@@ -57,10 +57,17 @@ public abstract class SyncedBlockEntity extends BlockEntity {
     }
 
     //? if !fabric {
+    //? if >=1.21 {
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         read(tag, registries, true);
     }
+    //?} else {
+    /*@Override
+    public void handleUpdateTag(CompoundTag tag) {
+        read(tag, registries(), true);
+    }*/
+    //?}
     //?}
 
     @Override
@@ -69,10 +76,18 @@ public abstract class SyncedBlockEntity extends BlockEntity {
     }
 
     //? if !fabric {
+    //? if >=1.21 {
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
         CompoundTag tag = pkt.getTag();
         read(tag == null ? new CompoundTag() : tag, registries, true);
     }
+    //?} else {
+    /*@Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+        CompoundTag tag = pkt.getTag();
+        read(tag == null ? new CompoundTag() : tag, registries(), true);
+    }*/
+    //?}
     //?}
 }

@@ -229,7 +229,7 @@ final class SteelpanScreen extends InstrumentScreen {
     private void bowl(GuiGraphics gfx, int hover, long now) {
         gfx.flush();
         var matrix = gfx.pose().last().pose();
-        var out = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        var out = org.haruyq.mediasystems.client.MsClientCompat.tesselatorBegin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float radius = diameter / 2f;
         fan(out, matrix, centerX, centerY + 3, radius + 2, CIRCLE, 0xFF081017, 0xFF0D141C, 0);
         fan(out, matrix, centerX, centerY, radius, CIRCLE, 0xFF647C87, 0xFF879BA5, 1);
@@ -249,7 +249,7 @@ final class SteelpanScreen extends InstrumentScreen {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.disableDepthTest();
         try {
-            BufferUploader.drawWithShader(out.buildOrThrow());
+            org.haruyq.mediasystems.client.MsClientCompat.tesselatorDraw(out);
         } finally {
             RenderSystem.enableDepthTest();
         }
@@ -265,9 +265,9 @@ final class SteelpanScreen extends InstrumentScreen {
                             int inner, int outer, float z) {
         for (int i = 0; i < outline.length; i++) {
             Vector2f first = outline[i], next = outline[(i + 1) % outline.length];
-            buffer.addVertex(matrix, x, y, z).setColor(inner);
-            buffer.addVertex(matrix, x + next.x * scale, y + next.y * scale, z).setColor(outer);
-            buffer.addVertex(matrix, x + first.x * scale, y + first.y * scale, z).setColor(outer);
+            org.haruyq.mediasystems.client.MsVertex.posColor(buffer, matrix, x, y, z, inner);
+            org.haruyq.mediasystems.client.MsVertex.posColor(buffer, matrix, x + next.x * scale, y + next.y * scale, z, outer);
+            org.haruyq.mediasystems.client.MsVertex.posColor(buffer, matrix, x + first.x * scale, y + first.y * scale, z, outer);
         }
     }
 

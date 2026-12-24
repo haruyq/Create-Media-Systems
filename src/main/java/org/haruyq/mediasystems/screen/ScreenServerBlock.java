@@ -64,7 +64,9 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class ScreenServerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<ScreenServerBlock> CODEC = simpleCodec(ScreenServerBlock::new);
+//?}
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public ScreenServerBlock(Properties properties) {
@@ -72,10 +74,12 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<ScreenServerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -88,7 +92,11 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         // Without its monitor it opens nothing; its Ponder scene tells why.
         if (!monitored(level, pos)) {
             return InteractionResult.PASS;
@@ -105,7 +113,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity server) {
             server.release();
         }
@@ -227,7 +235,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
          * from then on only they change it, from anywhere, and only to a share of their own.
          */
         void update(ServerPlayer player, String next, String shows) {
-            if (host == null ? next.isEmpty() || !player.canInteractWithBlock(worldPosition, 4)
+            if (host == null ? next.isEmpty() || !org.haruyq.mediasystems.platform.MsCompat.canInteractWithBlock(player, worldPosition, 4)
                     : !host.equals(player.getUUID())) {
                 return;
             }

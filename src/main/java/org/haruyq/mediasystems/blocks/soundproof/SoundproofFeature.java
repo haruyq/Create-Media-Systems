@@ -14,6 +14,7 @@ import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.MsCompat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -108,11 +109,11 @@ public final class SoundproofFeature implements Feature {
             if (level instanceof ServerLevel) {
                 Soundproofing.set(level, pos, !has);
                 if (!has) {
-                    context.getItemInHand().consume(1, player);
+                    MsCompat.consume(context.getItemInHand(), 1, player);
                     CmsAdvancements.award(player, CmsEvent.APPLY_SOUND_INSULATION_SHEET);
                 } else if (player == null) {
                     Block.popResource(level, pos, new ItemStack(this));
-                } else if (!player.hasInfiniteMaterials()) {
+                } else if (!MsCompat.isCreative(player)) {
                     player.getInventory().placeItemBackInInventory(new ItemStack(this));
                 }
                 level.playSound(null, pos, has ? SoundEvents.WOOL_BREAK : SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1, 1);

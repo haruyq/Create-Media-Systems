@@ -8,9 +8,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Containers;
+import org.haruyq.mediasystems.platform.MsCompat;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -73,14 +76,15 @@ public final class ItemSlot {
         if (stack.isEmpty()) {
             tag.remove(key);
         } else {
-            tag.put(key, stack.save(registries));
+            tag.put(key, MsCompat.saveItem(stack, registries));
         }
     }
 
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
-        stack = ItemStack.parseOptional(registries, tag.getCompound(key));
+        stack = MsCompat.loadItem(tag.getCompound(key), registries);
     }
 
+    //? if >=1.21 {
     public static ItemInteractionResult useItemOn(ItemStack held, Level level, BlockPos pos, Player player,
                                                   InteractionHand hand) {
         if (!(level.getBlockEntity(pos) instanceof Holder holder) || !holder.slot().fits(held)) {
@@ -89,6 +93,16 @@ public final class ItemSlot {
         exchange(holder, player, hand);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
+    //?} else {
+    /*public static InteractionResult use(ItemStack held, Level level, BlockPos pos, Player player,
+                                        InteractionHand hand) {
+        if (level.getBlockEntity(pos) instanceof Holder holder && holder.slot().fits(held)) {
+            exchange(holder, player, hand);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return useWithoutItem(level, pos, player);
+    }*/
+    //?}
 
     public static InteractionResult useWithoutItem(Level level, BlockPos pos, Player player) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof Holder holder && !holder.slot().isEmpty()) {

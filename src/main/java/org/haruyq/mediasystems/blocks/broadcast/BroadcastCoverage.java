@@ -29,8 +29,13 @@ final class BroadcastCoverage extends SavedData {
     private record Station(BlockPos source, BroadcastProfile profile) {}
 
     private static BroadcastCoverage get(ServerLevel level) {
+        //? if >=1.21 {
         return level.getDataStorage().computeIfAbsent(new Factory<>(BroadcastCoverage::new, BroadcastCoverage::load, null),
                 MediaSystems.MOD_ID + "_broadcasts");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), BroadcastCoverage::new, MediaSystems.MOD_ID + "_broadcasts");*/
+        //?}
     }
 
     static void watch(ServerLevel level, BlockPos tower, BlockPos source, BroadcastProfile profile) {
@@ -98,7 +103,11 @@ final class BroadcastCoverage extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         var entries = new ListTag();
         stations.forEach((tower, station) -> {
             var entry = new CompoundTag();

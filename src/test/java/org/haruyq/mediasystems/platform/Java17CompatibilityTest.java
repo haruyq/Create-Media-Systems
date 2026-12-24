@@ -78,6 +78,8 @@ class Java17CompatibilityTest {
 
     @Test
     void mainBytecodeUsesOnlyJdk17StandardLibraryApis() throws Exception {
+        Assumptions.assumeTrue(Runtime.version().feature() > 17,
+                "Already running on JDK " + Runtime.version().feature() + "; javac enforces JDK 17 APIs directly");
         Path ctSym = Path.of(System.getProperty("java.home"), "lib", "ct.sym");
         Assumptions.assumeTrue(Files.isRegularFile(ctSym), "ct.sym not present in this JDK");
         Assumptions.assumeTrue(Files.isDirectory(MAIN_CLASSES), "main classes directory not present");

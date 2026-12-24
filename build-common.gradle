@@ -1,8 +1,12 @@
 // Shared build logic across all Stonecutter targets (NeoForge, Forge, Fabric).
 
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 def mcVer = property('minecraft_version').toString()
 def loader = property('loader').toString()
 def javaVer = Integer.parseInt(property('java_version').toString())
+def isLegacy120 = mcVer == '1.20.1'
 
 version = "${mod_version}+mc${mcVer}-${loader}"
 group = mod_group_id
@@ -17,6 +21,28 @@ java {
 
 stonecutter {
     constants.match(loader, 'neoforge', 'forge', 'fabric')
+    replacements.string(current.parsed < '1.21') {
+        replace('BlockBehaviour.Properties.ofFullCopy(', 'BlockBehaviour.Properties.copy(')
+        replace('net.minecraft.world.level.chunk.status.ChunkStatus', 'net.minecraft.world.level.chunk.ChunkStatus')
+        replace('ResourceLocation.fromNamespaceAndPath(', 'org.haruyq.mediasystems.platform.MsCompat.id(')
+        replace('ResourceLocation.withDefaultNamespace(', 'org.haruyq.mediasystems.platform.MsCompat.vanillaId(')
+        replace('Util.nonCriticalIoPool()', 'Util.ioPool()')
+        replace('RenderStateShard.BLOCK_SHEET', 'org.haruyq.mediasystems.client.MsRenderState.BLOCK_SHEET_SHARD')
+        replace('RenderStateShard.COLOR_WRITE', 'org.haruyq.mediasystems.client.MsRenderState.COLOR_WRITE_SHARD')
+        replace('RenderStateShard.LIGHTMAP', 'org.haruyq.mediasystems.client.MsRenderState.LIGHTMAP_SHARD')
+        replace('RenderStateShard.LIGHTNING_TRANSPARENCY', 'org.haruyq.mediasystems.client.MsRenderState.LIGHTNING_TRANSPARENCY_SHARD')
+        replace('RenderStateShard.NO_CULL', 'org.haruyq.mediasystems.client.MsRenderState.NO_CULL_SHARD')
+        replace('RenderStateShard.NO_LAYERING', 'org.haruyq.mediasystems.client.MsRenderState.NO_LAYERING_SHARD')
+        replace('RenderStateShard.NO_TRANSPARENCY', 'org.haruyq.mediasystems.client.MsRenderState.NO_TRANSPARENCY_SHARD')
+        replace('RenderStateShard.OVERLAY', 'org.haruyq.mediasystems.client.MsRenderState.OVERLAY_SHARD')
+        replace('RenderStateShard.POLYGON_OFFSET_LAYERING', 'org.haruyq.mediasystems.client.MsRenderState.POLYGON_OFFSET_LAYERING_SHARD')
+        replace('RenderStateShard.RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER', 'org.haruyq.mediasystems.client.MsRenderState.RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER_SHARD')
+        replace('RenderStateShard.RENDERTYPE_TEXT_SHADER', 'org.haruyq.mediasystems.client.MsRenderState.RENDERTYPE_TEXT_SHADER_SHARD')
+        replace('RenderStateShard.TRANSLUCENT_TRANSPARENCY', 'org.haruyq.mediasystems.client.MsRenderState.TRANSLUCENT_TRANSPARENCY_SHARD')
+        replace('new RenderStateShard.ShaderStateShard(', 'new org.haruyq.mediasystems.client.MsRenderState.ShaderState(')
+        replace('new RenderStateShard.TextureStateShard(', 'new org.haruyq.mediasystems.client.MsRenderState.TextureState(')
+        replace('new RenderStateShard.EmptyTextureStateShard(', 'new org.haruyq.mediasystems.client.MsRenderState.EmptyTextureState(')
+    }
 }
 
 repositories {
@@ -26,6 +52,7 @@ repositories {
     maven { url = 'https://maven.parchmentmc.org' }
     maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
     maven { url = 'https://mvn.devos.one/releases/' }
+    maven { url = 'https://maven.jamieswhiteshirt.com/libs-release' }
     maven {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
@@ -65,9 +92,91 @@ def downloadNoteSounds = rootProject.tasks.findByName('downloadNoteSounds') ?: r
 }
 sourceSets.main.resources.srcDir(files(noteResources).builtBy(downloadNoteSounds))
 
+if (isLegacy120) {
+    tasks.named('processResources', ProcessResources).configure {
+        includeEmptyDirs = false
+        exclude 'data/*/jukebox_song/**'
+
+        // Rewrite mixin compatibility level to JAVA_17 (and inject refmap on Forge 1.20.1).
+        filesMatching('*.mixins.json') {
+            filter { String line ->
+                def updated = line.replace('"JAVA_21"', '"JAVA_17"')
+                if (loader == 'forge' && updated.contains('"compatibilityLevel"') && !updated.contains('"refmap"')) {
+                    return updated + "\n  \"refmap\": \"${mod_id}.refmap.json\","
+                }
+                return updated
+            }
+        }
+
+        // Rewrite NeoForge model loader IDs to Forge 1.20.1 equivalents.
+        if (loader == 'forge') {
+            filesMatching('assets/*/models/**/*.json') {
+                filter { String line ->
+                    line.replace('"neoforge:obj"', '"forge:obj"')
+                        .replace('"neoforge:composite"', '"forge:composite"')
+                        .replace('"neoforge_data"', '"forge_data"')
+                }
+            }
+        }
+
+        eachFile { FileCopyDetails fcd ->
+            def p = fcd.path
+            // Transform JSON content via custom Reader for 1.21 -> 1.20.1 data schemas.
+            if (p.matches('data/[^/]+/recipe/.*\\.json')) {
+                fcd.filter { String line ->
+                    line.replace('"c:music_discs"', '"minecraft:music_discs"')
+                }
+            }
+            // Rename singular 1.21 data folders to plural 1.20.1 folders.
+            p = p.replaceFirst('^data/([^/]+)/recipe/', 'data/$1/recipes/')
+                 .replaceFirst('^data/([^/]+)/loot_table/', 'data/$1/loot_tables/')
+                 .replaceFirst('^data/([^/]+)/advancement/', 'data/$1/advancements/')
+                 .replaceFirst('^data/([^/]+)/tags/block/', 'data/$1/tags/blocks/')
+                 .replaceFirst('^data/([^/]+)/tags/item/', 'data/$1/tags/items/')
+                 .replaceFirst('^data/([^/]+)/tags/entity_type/', 'data/$1/tags/entity_types/')
+            fcd.path = p
+        }
+
+        doLast {
+            def slurper = new JsonSlurper()
+            def outDir = destinationDir
+            // Post-process recipes (result.id -> result.item) and advancements (display.icon.id -> display.icon.item).
+            outDir.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+                if (!f.name.endsWith('.json')) return
+                def rel = outDir.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                if (rel.matches('data/[^/]+/recipes/.*\\.json')) {
+                    def json = slurper.parse(f, 'UTF-8')
+                    boolean changed = false
+                    if (json instanceof Map && json.result instanceof Map && json.result.containsKey('id')) {
+                        json.result.item = json.result.remove('id')
+                        changed = true
+                    }
+                    if (changed) {
+                        f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+                    }
+                } else if (rel.matches('data/[^/]+/advancements/.*\\.json')) {
+                    def json = slurper.parse(f, 'UTF-8')
+                    boolean changed = false
+                    if (json instanceof Map && json.display instanceof Map
+                            && json.display.icon instanceof Map && json.display.icon.containsKey('id')) {
+                        json.display.icon.item = json.display.icon.remove('id')
+                        changed = true
+                    }
+                    if (changed) {
+                        f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+                    }
+                }
+            }
+        }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs.add '-Xlint:deprecation'
+    if (project.hasProperty('maxerrs')) {
+        options.compilerArgs.addAll(['-Xmaxerrs', project.property('maxerrs').toString()])
+    }
 }
 
 dependencies {

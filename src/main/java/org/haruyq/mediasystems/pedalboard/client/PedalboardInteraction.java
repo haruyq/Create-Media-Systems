@@ -803,7 +803,7 @@ public final class PedalboardInteraction {
 
         Vec3 eye = player.getEyePosition();
         Vec3 dir = player.getLookAngle();
-        double reach = player.blockInteractionRange() + 1.0;
+        double reach = org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(player) + 1.0;
 
         AimedJack best = null;
         double bestScore = Double.POSITIVE_INFINITY;
@@ -921,7 +921,7 @@ public final class PedalboardInteraction {
         if (player == null) return null;
         Vec3 eye = player.getEyePosition();
         Vec3 dir = player.getLookAngle();
-        double reach = player.blockInteractionRange() + 1.0;
+        double reach = org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(player) + 1.0;
         WaitingCable best = null;
         double bestDistSq = 0.28 * 0.28;
         for (WaitingCable w : PedalClientState.snapshot().waiting()) {

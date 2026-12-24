@@ -32,7 +32,11 @@ public final class PedalboardItem extends BlockItem {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         PedalboardContents contents = contentsOf(stack);
         tooltip.add(contents.finish().displayName().copy().withStyle(ChatFormatting.GRAY));
         if (!contents.pedals().isEmpty()) {

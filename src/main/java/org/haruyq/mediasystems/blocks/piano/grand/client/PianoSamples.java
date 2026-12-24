@@ -8,7 +8,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.ZipInputStream;
 
+//? if >=1.21 {
 import net.minecraft.client.sounds.JOrbisAudioStream;
+//?} else {
+/*import com.mojang.blaze3d.audio.OggAudioStream;*/
+//?}
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.haruyq.mediasystems.MediaSystems;
 
@@ -25,7 +29,11 @@ record PianoSamples(Map<String, short[]> samples) {
         try (var zip = new ZipInputStream(bank.open())) {
             for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 if (entry.isDirectory() || !entry.getName().endsWith(".ogg")) continue;
+                //? if >=1.21 {
                 try (var ogg = new JOrbisAudioStream(new ByteArrayInputStream(zip.readAllBytes()))) {
+                //?} else {
+                /*try (var ogg = new OggAudioStream(new ByteArrayInputStream(zip.readAllBytes()))) {*/
+                //?}
                     if (ogg.getFormat().getChannels() != 1 || ogg.getFormat().getSampleRate() != RATE) {
                         throw new IOException("Unexpected format for piano sample " + entry.getName());
                     }

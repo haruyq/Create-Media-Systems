@@ -131,13 +131,15 @@ public final class KeyboardPackets {
         registrar.playToClient(Update.TYPE, Update.CODEC, (p, ctx) -> { if (client != null) client.update(p); });
         registrar.playToClient(End.TYPE, End.CODEC, (p, ctx) -> { if (client != null) client.end(p); });
         registrar.playToServer(Play.TYPE, Play.CODEC, (p, ctx) -> {
-            if (ctx.player() instanceof ServerPlayer player) {
+            ServerPlayer player = ctx.player();
+            if (player != null) {
                 var runtime = find(player, p.target);
                 if (runtime != null) runtime.play(player, p.token, p.events);
             }
         });
         registrar.playToServer(Command.TYPE, Command.CODEC, (p, ctx) -> {
-            if (ctx.player() instanceof ServerPlayer player && p.action >= 0 && p.action < Action.values().length) {
+            ServerPlayer player = ctx.player();
+            if (player != null && p.action >= 0 && p.action < Action.values().length) {
                 var action = Action.values()[p.action];
                 if (action == Action.WHEEL && !KeyboardBlock.looksAtKnob(player, p.target)) return;
                 var runtime = find(player, p.target);

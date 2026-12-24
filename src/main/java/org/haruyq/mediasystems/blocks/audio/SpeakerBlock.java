@@ -35,7 +35,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.Vec3;
 
 public class SpeakerBlock extends DirectionalBlock implements EntityBlock, Wrenchable {
+//? if >=1.21 {
     private static final MapCodec<SpeakerBlock> CODEC = simpleCodec(SpeakerBlock::new);
+//?}
 
     public SpeakerBlock(Properties properties) {
         super(properties);
@@ -56,10 +58,12 @@ public class SpeakerBlock extends DirectionalBlock implements EntityBlock, Wrenc
         return Streams.Sound.toward(state.getValue(FACING));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<? extends SpeakerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -72,12 +76,12 @@ public class SpeakerBlock extends DirectionalBlock implements EntityBlock, Wrenc
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
@@ -93,7 +97,7 @@ public class SpeakerBlock extends DirectionalBlock implements EntityBlock, Wrenc
                 : (l, p, s, be) -> ((Entity) be).tick((ServerLevel) l);
     }
 
-    public static class Entity extends BlockEntity implements Emitter {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements Emitter {
         private Link source = Link.NONE;
         private float volume = 1;
         private Streams.Channel channel = Streams.Channel.MIX;

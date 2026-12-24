@@ -11,7 +11,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 @Mixin(BlockEntity.class)
 public abstract class BlockEntityMixin {
+    //? if >=1.21 {
     @Inject(method = {"setLevel", "loadWithComponents"}, at = @At("TAIL"))
+    //?} else {
+    /*@Inject(method = {"setLevel", "load"}, at = @At("TAIL"))*/
+    //?}
     private void media_systems$followSource(CallbackInfo ci) {
         BlockIdentity.loaded((BlockEntity) (Object) this);
     }

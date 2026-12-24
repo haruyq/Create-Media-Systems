@@ -160,9 +160,9 @@ public final class PointLights {
                         (light.color >> 8 & 255) / 255f, (light.color & 255) / 255f, light.strength);
             }
             RenderSystem.setShader(() -> shader);
-            var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-            quad.addVertex(-1, -1, 0); quad.addVertex(1, -1, 0); quad.addVertex(1, 1, 0); quad.addVertex(-1, 1, 0);
-            BufferUploader.drawWithShader(quad.buildOrThrow());
+            var quad = MsClientCompat.tesselatorBegin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+            MsVertex.pos(quad, -1, -1, 0); MsVertex.pos(quad, 1, -1, 0); MsVertex.pos(quad, 1, 1, 0); MsVertex.pos(quad, -1, 1, 0);
+            MsClientCompat.tesselatorDraw(quad);
         } finally {
             RenderSystem.setShader(() -> previous);
             if (prevDepthTest) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();

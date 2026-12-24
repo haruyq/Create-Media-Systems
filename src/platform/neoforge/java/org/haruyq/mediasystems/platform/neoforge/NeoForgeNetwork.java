@@ -11,9 +11,11 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
@@ -138,5 +140,10 @@ public final class NeoForgeNetwork implements MsNetwork.Backend {
     @Override
     public void sendToPlayersTrackingEntityAndSelf(Entity entity, MsPacket packet) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, packet);
+    }
+
+    @Override
+    public void sendToChunk(ServerLevel level, ChunkPos pos, MsPacket packet) {
+        PacketDistributor.sendToPlayersTrackingChunk(level, pos, packet);
     }
 }

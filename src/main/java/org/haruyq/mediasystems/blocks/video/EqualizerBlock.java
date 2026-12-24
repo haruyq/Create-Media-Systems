@@ -52,7 +52,9 @@ import net.minecraft.world.phys.Vec3;
  * one splits each of those bands in two, taking the lower half as BASS, Low-Mid and Hi-Mid.
  */
 public class EqualizerBlock extends HorizontalDirectionalBlock implements EntityBlock {
+//? if >=1.21 {
     private static final MapCodec<EqualizerBlock> CODEC = simpleCodec(EqualizerBlock::new);
+//?}
     public static final int FADERS = 3;
 
     public EqualizerBlock(Properties properties) {
@@ -60,10 +62,12 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<EqualizerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -176,7 +180,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         }
     }
 
-    public static class Entity extends BlockEntity implements DeviceInfo {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo {
         /** How much each fader raises its band (dB; lowers if negative). */
         private final float[] gains = new float[FADERS];
 
@@ -212,7 +216,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             for (int fader = FADERS - 1; fader >= 0; fader--) {
                 Band band = band(fader);
-                tooltip.add(Component.literal("     " + band.label + "  " + db(gains[fader])).withColor(band.color));
+                tooltip.add(org.haruyq.mediasystems.platform.MsCompat.withColor(Component.literal("     " + band.label + "  " + db(gains[fader])), band.color));
             }
             return true;
         }

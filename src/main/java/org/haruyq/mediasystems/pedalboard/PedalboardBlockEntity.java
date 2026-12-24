@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  * Root BlockEntity of a multi-block pedalboard.
  * Owns all mounted pedals, internal patch/DC cables, stomp press animations, and LiveSource speaker relays.
  */
-public final class PedalboardBlockEntity extends BlockEntity implements LiveSource, DeviceInfo {
+public final class PedalboardBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity implements LiveSource, DeviceInfo {
     static final int STOMP_EVENT_BASE = 100;
 
     private BoardSize.Finish finish = BoardSize.Finish.SLATTED_BLACK;

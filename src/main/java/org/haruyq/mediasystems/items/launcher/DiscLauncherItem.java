@@ -67,7 +67,11 @@ public final class DiscLauncherItem extends Item implements NoReequipAnimationIt
     }
 
     @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack){return net.minecraft.world.item.UseAnim.NONE;}
+    //? if >=1.21 {
     @Override public int getUseDuration(ItemStack stack,net.minecraft.world.entity.LivingEntity user){return 72000;}
+    //? } else {
+    /*@Override public int getUseDuration(ItemStack stack){return 72000;}
+    *///? }
     @Override public boolean canAttackBlock(net.minecraft.world.level.block.state.BlockState state,Level level,net.minecraft.core.BlockPos pos,Player player){return false;}
     //? if !fabric {
     @Override public boolean onLeftClickEntity(ItemStack stack,Player player,Entity entity){return true;}
@@ -136,10 +140,13 @@ public final class DiscLauncherItem extends Item implements NoReequipAnimationIt
             LauncherMagazine.finish(player, stack);
             level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                     LauncherFeature.DISC_LATCH_SOUND.get(), SoundSource.PLAYERS, 0.65f, 1.4f);
-        } else if (isSelected && LauncherTimeline.Cue.at(age) instanceof LauncherTimeline.Cue cue) {
-            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                    cue == LauncherTimeline.Cue.CHARGE ? LauncherFeature.DISC_CHARGE_SOUND.get() : LauncherFeature.DISC_INSERT_SOUND.get(),
-                    SoundSource.PLAYERS, 0.65f, cue.pitch);
+        } else if (isSelected) {
+            LauncherTimeline.Cue cue = LauncherTimeline.Cue.at(age);
+            if (cue != null) {
+                level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                        cue == LauncherTimeline.Cue.CHARGE ? LauncherFeature.DISC_CHARGE_SOUND.get() : LauncherFeature.DISC_INSERT_SOUND.get(),
+                        SoundSource.PLAYERS, 0.65f, cue.pitch);
+            }
         }
     }
 
@@ -153,7 +160,11 @@ public final class DiscLauncherItem extends Item implements NoReequipAnimationIt
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         if (LauncherMagazine.reloading(stack)) {
             tooltip.add(Component.translatable("media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
         }

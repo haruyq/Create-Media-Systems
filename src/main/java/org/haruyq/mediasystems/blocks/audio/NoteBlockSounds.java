@@ -20,8 +20,13 @@ public final class NoteBlockSounds {
         if (unwaxed != null) block = unwaxed;
         if (!(block instanceof WeatheringCopper copper)) return original;
         Block first = WeatheringCopper.getFirst(block);
+        //? if >=1.21 {
         if (first != Blocks.COPPER_BLOCK && first != Blocks.CUT_COPPER && first != Blocks.CHISELED_COPPER
                 && first != Blocks.CUT_COPPER_STAIRS && first != Blocks.CUT_COPPER_SLAB) return original;
+        //? } else {
+        /*if (first != Blocks.COPPER_BLOCK && first != Blocks.CUT_COPPER
+                && first != Blocks.CUT_COPPER_STAIRS && first != Blocks.CUT_COPPER_SLAB) return original;
+        *///? }
         return switch (copper.getAge()) {
             case UNAFFECTED -> AudioFeature.NOTE_BLOCK_TRUMPET.holder();
             case EXPOSED -> AudioFeature.NOTE_BLOCK_TRUMPET_EXPOSED.holder();

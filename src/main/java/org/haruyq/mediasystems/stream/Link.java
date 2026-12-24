@@ -109,7 +109,7 @@ public record Link(@Nullable BlockPos pos, @Nullable UUID id) {
     /** The link saved under {@code posKey} (a long, or the int array speakers and displays once saved) and {@code idKey}. */
     public static Link load(CompoundTag tag, String posKey, String idKey) {
         BlockPos pos = tag.getTagType(posKey) == Tag.TAG_LONG ? BlockPos.of(tag.getLong(posKey))
-                : NbtUtils.readBlockPos(tag, posKey).orElse(null);
+                : org.haruyq.mediasystems.platform.MsCompat.readBlockPos(tag, posKey).orElse(null);
         return new Link(pos, tag.hasUUID(idKey) ? tag.getUUID(idKey) : null);
     }
 }

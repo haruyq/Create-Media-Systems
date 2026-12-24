@@ -19,6 +19,7 @@ import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.WorldEvents;
 
 import org.joml.Matrix4fStack;
@@ -30,7 +31,6 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -150,16 +150,25 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
             size += 8;
         }
 
-        void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int overlay) {
+        void draw(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int overlay) {
             draw(pose, out, sprite, WHITE, light, overlay);
         }
 
-        void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int color, int light, int overlay) {
+        void draw(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, int color, int light, int overlay) {
             float[] d = data;
             for (int i = 0; i < size; i += 8) {
-                out.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(color).setUv(sprite.getU(d[i + 3]), sprite.getV(d[i + 4]))
-                        .setOverlay(overlay).setLight(light).setNormal(pose, d[i + 5], d[i + 6], d[i + 7]);
+                org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormalArgb(out, pose.pose(), pose.normal(),
+                        d[i], d[i + 1], d[i + 2], color,
+                        org.haruyq.mediasystems.client.MsVertex.spriteU(sprite, d[i + 3]),
+                        org.haruyq.mediasystems.client.MsVertex.spriteV(sprite, d[i + 4]),
+                        overlay, light, d[i + 5], d[i + 6], d[i + 7]);
             }
+        }
+    }
+
+    private record PoseCopy(org.joml.Matrix4f pose, org.joml.Matrix3f normal) {
+        static PoseCopy of(PoseStack.Pose p) {
+            return new PoseCopy(new org.joml.Matrix4f(p.pose()), new org.joml.Matrix3f(p.normal()));
         }
     }
 
@@ -214,8 +223,8 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
                     .setLightmapState(RenderStateShard.LIGHTMAP)
                     .setOverlayState(RenderStateShard.OVERLAY)
                     .createCompositeState(true));
-    private static final MultiBufferSource.BufferSource FAR = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
-    private static final MultiBufferSource.BufferSource NEAR = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+    private static final MultiBufferSource.BufferSource FAR = MsMesh.immediate(1536);
+    private static final MultiBufferSource.BufferSource NEAR = MsMesh.immediate(1536);
     private static TextureTarget behind;
     private static boolean clearPending;
     /**
@@ -248,10 +257,7 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
                 // After the level, the level's matrices are no longer the ones set.
                 RenderSystem.backupProjectionMatrix();
                 RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-                Matrix4fStack view = RenderSystem.getModelViewStack();
-                view.pushMatrix();
-                view.set(event.modelViewMatrix());
-                RenderSystem.applyModelViewMatrix();
+                org.haruyq.mediasystems.client.MsClientCompat.pushModelView(event.modelViewMatrix());
                 Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
                 // What other block entities drew last waits in the game's buffers still: a sign's text, a head.
                 Minecraft.getInstance().renderBuffers().bufferSource().endLastBatch();
@@ -288,8 +294,7 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
                 RenderSystem.setShaderTexture(3, behind.getColorTextureId());
                 RenderSystem.setShaderTexture(4, behind.getDepthTextureId());
                 NEAR.endBatch();
-                view.popMatrix();
-                RenderSystem.applyModelViewMatrix();
+                org.haruyq.mediasystems.client.MsClientCompat.popModelView();
                 RenderSystem.restoreProjectionMatrix();
             }
         });
@@ -373,7 +378,7 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
         boolean world = nearAcrylic && !(IrisCompat.loaded() && veiled(turntable));
         boolean spinning = turntable.power() && !record.isEmpty();
         if (BlockMeshCache.canCache(turntable, buffers)) {
-            int recordHash = record.isEmpty() ? 0 : ItemStack.hashItemAndComponents(record);
+            int recordHash = org.haruyq.mediasystems.platform.MsCompat.hashItemStack(record);
             if (!spinning) {
                 long h = BlockMeshCache.hashInit();
                 h = BlockMeshCache.hashInt(h, facing.ordinal());
@@ -429,7 +434,7 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
                     p.pushPose();
                     p.scale(1 / 16f, 1 / 16f, 1 / 16f);
                     p.translate(-CENTER_X, 0, -CENTER_Z);
-                    record(p.last(), b.getBuffer(Sheets.cutoutBlockSheet()), record, light, overlay);
+                    record(PoseCopy.of(p.last()), b.getBuffer(Sheets.cutoutBlockSheet()), record, light, overlay);
                     p.popPose();
                 });
                 pose.popPose();
@@ -520,9 +525,9 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
                                   float platter, float arm, float lift, float lever, float cover, int lamps) {
         pose.pushPose();
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        PoseStack.Pose deck = pose.last().copy();
-        PoseStack.Pose turning = drawRecord && !record.isEmpty() ? turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter) : null;
-        PoseStack.Pose swung = null;
+        PoseCopy deck = PoseCopy.of(pose.last());
+        PoseCopy turning = drawRecord && !record.isEmpty() ? turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter) : null;
+        PoseCopy swung = null;
         if (drawDeck) {
             // The arm swings about its pillar, and its head rises about the pivot's crossways axis.
             pose.pushPose();
@@ -530,11 +535,11 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
             pose.mulPose(Axis.YP.rotationDegrees(-arm));
             pose.mulPose(Axis.XP.rotationDegrees(-LIFT_DEGREES * lift));
             pose.translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z);
-            swung = pose.last().copy();
+            swung = PoseCopy.of(pose.last());
             pose.popPose();
         }
-        PoseStack.Pose raised = drawDeck ? turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever) : null;
-        PoseStack.Pose opened = (drawDeck || drawClear) ? turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover) : null;
+        PoseCopy raised = drawDeck ? turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever) : null;
+        PoseCopy opened = (drawDeck || drawClear) ? turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover) : null;
         pose.popPose();
 
         TextureAtlasSprite sprite = sprite(TEXTURE);
@@ -577,12 +582,12 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
     }
 
     /** {@code pose} turned {@code degrees} about {@code axis} through the point (sixteenths). */
-    private static PoseStack.Pose turned(PoseStack pose, double x, double y, double z, Axis axis, float degrees) {
+    private static PoseCopy turned(PoseStack pose, double x, double y, double z, Axis axis, float degrees) {
         pose.pushPose();
         pose.translate(x, y, z);
         pose.mulPose(axis.rotationDegrees(degrees));
         pose.translate(-x, -y, -z);
-        PoseStack.Pose turned = pose.last().copy();
+        PoseCopy turned = PoseCopy.of(pose.last());
         pose.popPose();
         return turned;
     }
@@ -920,7 +925,7 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
     }
 
     /** The record, both its sides: the vinyl round its label, and the label in its disc's colours. */
-    private static void record(PoseStack.Pose pose, VertexConsumer out, ItemStack disc, int light, int overlay) {
+    private static void record(PoseCopy pose, VertexConsumer out, ItemStack disc, int light, int overlay) {
         Minecraft mc = Minecraft.getInstance();
         TextureAtlasSprite picture = MsModels.getParticleIcon(mc.getItemRenderer().getModel(disc, mc.level, null, 0));
         int[] label = LABELS.computeIfAbsent(picture.contents().name(), name -> labelColours(picture));
@@ -969,16 +974,18 @@ public final class TurntableRenderer implements BoundedBlockEntityRenderer<Turnt
      * ({@code up} 1) or down. Its texture is the whole of {@code sprite} about its middle, {@code uvPerRadius} of it
      * per sixteenth out.
      */
-    private static void ring(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, float uvPerRadius,
+    private static void ring(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, float uvPerRadius,
                              float r0, float r1, float y, int up, int colour, int light, int overlay) {
         for (int i = 0; i < SEGMENTS; i++) {
             int a = up > 0 ? i + 1 : i, b = up > 0 ? i : i + 1;
             for (int corner = 0; corner < 4; corner++) {
                 int at = corner < 2 ? a : b;
                 float radius = corner == 0 || corner == 3 ? r0 : r1, x = COS[at] * radius, z = SIN[at] * radius;
-                out.addVertex(pose, CX + x, y, CZ + z).setColor(colour)
-                        .setUv(sprite.getU(.5f + x * uvPerRadius), sprite.getV(.5f + z * uvPerRadius))
-                        .setOverlay(overlay).setLight(light).setNormal(pose, 0, up, 0);
+                org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormalArgb(out, pose.pose(), pose.normal(),
+                        CX + x, y, CZ + z, colour,
+                        org.haruyq.mediasystems.client.MsVertex.spriteU(sprite, .5f + x * uvPerRadius),
+                        org.haruyq.mediasystems.client.MsVertex.spriteV(sprite, .5f + z * uvPerRadius),
+                        overlay, light, 0, up, 0);
             }
         }
     }

@@ -77,7 +77,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A hi-fi system of separate units (see Unit) stacked in one block, each placed onto the stack with its own item. */
 public class HifiStackBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<HifiStackBlock> CODEC = simpleCodec(HifiStackBlock::new);
+//?}
     /** Its shape for each height (in half sixteenths) and whether it faces along x. */
     private static final Map<Integer, VoxelShape> SHAPES = new ConcurrentHashMap<>();
 
@@ -86,10 +88,12 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<HifiStackBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -103,12 +107,12 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Drawn unit by unit by its renderer; its model only gives its particles. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         float height = level.getBlockEntity(pos) instanceof Entity stack && !stack.units.isEmpty()
                 ? stack.height() : Unit.ROOM;
         boolean alongX = state.getValue(FACING).getAxis() == Direction.Axis.X;
@@ -119,8 +123,11 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Sneaking with an empty hand takes the top unit off; its controls are worked by HifiControls. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
+    //? if >=1.21 {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
@@ -131,7 +138,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity stack) {
             for (ItemStack item : stack.everything()) {
                 Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), item);
@@ -141,7 +148,11 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
+    //? if >=1.21 {
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    //? } else {
+    /*public ItemStack getCloneItemStack(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) {
+    *///? }
         return level.getBlockEntity(pos) instanceof Entity stack && !stack.units.isEmpty()
                 ? new ItemStack(HifiFeature.hifiUnit(stack.units.get(stack.units.size() - 1))) : ItemStack.EMPTY;
     }
@@ -206,7 +217,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
      */
     static final int WARM_UP = 20;
 
-    public static class Entity extends BlockEntity implements VideoSource, Remotable, DeviceInfo, MediaSource.Captured {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements VideoSource, Remotable, DeviceInfo, MediaSource.Captured {
         /** Bottom first. */
         private final List<Unit> units = new ArrayList<>();
         /** The cables plugged in (see Cable#bit). */
@@ -587,7 +598,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
-            held.consume(1, player);
+            org.haruyq.mediasystems.platform.MsCompat.consume(held, 1, player);
             cables |= cable.bit();
             click(1.3f);
         }

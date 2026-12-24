@@ -85,7 +85,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class LineMixerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         ProxyDeviceInfo, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<LineMixerBlock> CODEC = simpleCodec(LineMixerBlock::new);
+//?}
     public static final int MAIN_CHANNELS = 5, EXTENSION_CHANNELS = 7;
     /** The master fader's number, after any channel's. */
     public static final int MASTER = EXTENSION_CHANNELS;
@@ -164,10 +166,12 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         return position * position;
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<LineMixerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -176,19 +180,19 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Drawn by its renderer, both halves from the left one. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
     /** Outlined whole, from either half: its own block and the other half's. */
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return WHOLE.get(state.getValue(RIGHT) ? right(state).getOpposite() : right(state));
     }
 
     /** Each half stands on its own block. */
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -229,6 +233,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 && there.getValue(FACING) == state.getValue(FACING) ? other : null;
     }
 
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // In creative, breaking the right half must not drop the left one's item.
@@ -240,9 +245,21 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && state.getValue(RIGHT)) {
+            BlockPos root = otherHalf(level, pos, state);
+            if (root != null) {
+                level.destroyBlock(root, false);
+            }
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this)) {
             BlockPos other = otherHalf(level, pos, state);
             if (other != null && state.getValue(RIGHT)) {
@@ -274,7 +291,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Mirrored, its halves change places: what was to the right of its front is to the left. */
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return mirror == Mirror.NONE ? state : super.mirror(state, mirror).cycle(RIGHT);
     }
 
@@ -291,7 +308,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 : (l, p, s, be) -> ((Entity) be).tick((ServerLevel) l);
     }
 
-    public static class Entity extends BlockEntity implements MixBus, DeviceInfo {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements MixBus, DeviceInfo {
         /** The source plugged into each channel: an extension has them all, the one with the master the first few. */
         private final Link[] inputs = new Link[EXTENSION_CHANNELS];
         /** Where each fader is, 0 (its lowest, silent) to 1: the channels', then the master's. */

@@ -490,10 +490,10 @@ public final class DjRenderer implements BoundedBlockEntityRenderer<DdjFlx4Block
             }
             int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
             Matrix4f at = pose.last().pose();
-            out.addVertex(at, x0, y0, z).setColor(r, g, b, 255);
-            out.addVertex(at, x1, y0, z).setColor(r, g, b, 255);
-            out.addVertex(at, x1, y1, z).setColor(r, g, b, 255);
-            out.addVertex(at, x0, y1, z).setColor(r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x0, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x1, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x1, y1, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x0, y1, z, r, g, b, 255);
         }
 
         void outline(float x0, float y0, float x1, float y1, float z) {

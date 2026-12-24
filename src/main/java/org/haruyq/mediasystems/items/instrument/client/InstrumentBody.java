@@ -34,7 +34,13 @@ final class InstrumentBody extends PlayerModel<AbstractClientPlayer> implements 
     }
 
     @Override public InstrumentBody getModel() { return this; }
-    @Override public ResourceLocation getTextureLocation(AbstractClientPlayer player) { return player.getSkin().texture(); }
+    @Override public ResourceLocation getTextureLocation(AbstractClientPlayer player) {
+        //? if >=1.21 {
+        return player.getSkin().texture();
+        //? } else {
+        /*return player.getSkinTextureLocation();
+        *///? }
+    }
 
     void draw(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, boolean bentArms,
               float walk, float amount, float partial, float age, float yaw, float pitch) {
@@ -54,7 +60,11 @@ final class InstrumentBody extends PlayerModel<AbstractClientPlayer> implements 
         jacket.visible = player.isModelPartShown(PlayerModelPart.JACKET);
         leftPants.visible = player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
         rightPants.visible = player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+        //? if >=1.21 {
         renderToBuffer(pose, buffers.getBuffer(renderType(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY);
+        //? } else {
+        /*renderToBuffer(pose, buffers.getBuffer(renderType(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        *///? }
         armor.render(pose, buffers, light, player, walk, amount, partial, age, yaw, pitch);
     }
 }

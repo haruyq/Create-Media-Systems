@@ -47,7 +47,7 @@ public final class FabricRegistries {
         if (key.equals(Registries.ENTITY_TYPE)) return 40;
         if (key.equals(Registries.MENU)) return 50;
         if (key.equals(Registries.RECIPE_SERIALIZER)) return 60;
-        if (key.equals(Registries.TRIGGER_TYPE)) return 70;
+        if ("trigger_type".equals(key.location().getPath())) return 70;
         if (key.equals(Registries.CREATIVE_MODE_TAB)) return 90;
         return 80;
     }
@@ -74,11 +74,7 @@ public final class FabricRegistries {
     }
 
     private static ResourceLocation id(String namespace, String path) {
-        //? if >=1.21 {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
-        //?} else {
-        /*return new ResourceLocation(namespace, path);*/
-        //?}
+        return org.haruyq.mediasystems.platform.MsCompat.id(namespace, path);
     }
 
     private abstract static class Base<T> {

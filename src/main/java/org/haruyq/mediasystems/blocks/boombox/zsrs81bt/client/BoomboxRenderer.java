@@ -280,10 +280,10 @@ public final class BoomboxRenderer implements BlockEntityRenderer<BoomboxBlock.E
         void glow(float x0, float y0, float x1, float y1, float z, int color) {
             int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
             Matrix4f at = pose.last().pose();
-            ink.addVertex(at, x0, y0, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x1, y0, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x1, y1, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x0, y1, z).setColor(r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x0, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x1, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x1, y1, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x0, y1, z, r, g, b, 255);
         }
 
         /** {@code line} standing on {@code y}, {@code height} tall and {@code width} wide at most; only from near. */

@@ -104,7 +104,11 @@ public class RemoteItem extends Item {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         GlobalPos target = MsItemData.get(stack, VideoFeature.REMOTE_TARGET);
         if (target != null) {
             tooltip.add(Component.translatable("media_systems.remote.target", target.pos().getX(), target.pos().getY(),

@@ -1,7 +1,9 @@
 package org.haruyq.mediasystems.platform.fabric.mixin;
 
+import java.util.EnumMap;
 import java.util.Map;
 
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.fabric.FabricBridgeHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,7 +29,12 @@ public abstract class FabricEntityRenderDispatcherMixin {
     @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
     private void mediaSystems$addPlayerLayers(ResourceManager resourceManager, CallbackInfo ci,
                                               @Local EntityRendererProvider.Context context) {
-        FabricBridgeHooks.Client.fireAddPlayerLayers(this.playerRenderers, context,
+        Map<MsClientEvents.SkinModel, EntityRenderer<? extends Player>> mapped = new EnumMap<>(MsClientEvents.SkinModel.class);
+        for (Map.Entry<PlayerSkin.Model, EntityRenderer<? extends Player>> entry : this.playerRenderers.entrySet()) {
+            mapped.put(entry.getKey() == PlayerSkin.Model.SLIM ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE,
+                    entry.getValue());
+        }
+        FabricBridgeHooks.Client.fireAddPlayerLayers(mapped, context,
                 (renderer, layer) -> ((FabricLivingEntityRendererAccessor<net.minecraft.client.player.AbstractClientPlayer,
                         net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer>>) (Object) renderer)
                         .mediaSystems$addLayer(layer));

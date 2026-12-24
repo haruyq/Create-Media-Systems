@@ -177,7 +177,11 @@ final class PonderPerformance {
 
     /** Before {@code keyboard} is drawn: if it plays in a Ponder scene, its keys as the piece is heard now. */
     static void pose(MidiKeyboardBlock.Entity keyboard) {
-        if (!(keyboard.getLevel() instanceof PonderLevel level) || !(SHOWS.get(level.scene) instanceof Show show)) {
+        if (!(keyboard.getLevel() instanceof PonderLevel level)) {
+            return;
+        }
+        Show show = SHOWS.get(level.scene);
+        if (show == null) {
             return;
         }
         Player playing = player;

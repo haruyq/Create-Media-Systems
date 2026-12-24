@@ -37,7 +37,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -124,11 +123,16 @@ public final class MsClientEvents {
                                                          BlockEntityRendererProvider<T> provider);
     }
 
+    public enum SkinModel {
+        WIDE,
+        SLIM
+    }
+
     public interface PlayerLayerContext {
-        Set<PlayerSkin.Model> skins();
+        Set<SkinModel> skins();
 
         @Nullable
-        PlayerRenderer skin(PlayerSkin.Model skin);
+        PlayerRenderer skin(SkinModel skin);
 
         void addLayer(PlayerRenderer renderer,
                       RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer);

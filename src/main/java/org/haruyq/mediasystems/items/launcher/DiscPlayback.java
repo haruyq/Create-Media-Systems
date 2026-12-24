@@ -16,7 +16,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.level.Level;
 
 /** The physical CD's identity and paused position. The server alone writes this component. */
@@ -50,8 +49,8 @@ public record DiscPlayback(UUID id, String source, long positionTicks) {
     private static String source(Level level, ItemStack item) {
         String url = MediaItem.url(item);
         if (url != null) return "url:" + url;
-        return JukeboxSong.fromStack(level.registryAccess(), item)
-                .map(song -> "song:" + song.value().soundEvent().value().getLocation())
+        return MediaItem.songSound(item, level.registryAccess())
+                .map(sound -> "song:" + sound.getLocation())
                 .orElseGet(() -> "item:" + BuiltInRegistries.ITEM.getKey(item.getItem()));
     }
 }

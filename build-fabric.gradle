@@ -9,6 +9,10 @@ apply from: rootProject.file('build-common.gradle')
 def mcVer = property('minecraft_version').toString()
 
 sourceSets.main {
+    if (mcVer == '1.20.1') {
+        java.srcDir rootProject.file('src/platform/common-1.20.1/java')
+        resources.srcDir rootProject.file('src/platform/common-1.20.1/resources')
+    }
     java.srcDir rootProject.file('src/platform/fabric-common/java')
     resources.srcDir rootProject.file('src/platform/fabric-common/resources')
     java.srcDir rootProject.file("src/platform/fabric-${mcVer}/java")
@@ -58,10 +62,25 @@ dependencies {
     })
 }
 
-tasks.named('test', Test).configure {
-    // Full Minecraft-bootstrapped unit suite runs on :1.21.1-neoforge via ModDevGradle unitTest.
-    filter {
-        includeTestsMatching 'org.haruyq.mediasystems.platform.*'
+if (mcVer == '1.20.1') {
+    tasks.named('compileTestJava', JavaCompile).configure {
+        setIncludes([
+            'org/haruyq/mediasystems/platform/Java17CompatibilityTest.java',
+            'org/haruyq/mediasystems/platform/PlatformIsolationTest.java'
+        ])
+    }
+    tasks.named('test', Test).configure {
+        filter {
+            includeTestsMatching 'org.haruyq.mediasystems.platform.Java17CompatibilityTest'
+            includeTestsMatching 'org.haruyq.mediasystems.platform.PlatformIsolationTest'
+        }
+    }
+} else {
+    tasks.named('test', Test).configure {
+        // Full Minecraft-bootstrapped unit suite runs on :1.21.1-neoforge via ModDevGradle unitTest.
+        filter {
+            includeTestsMatching 'org.haruyq.mediasystems.platform.*'
+        }
     }
 }
 

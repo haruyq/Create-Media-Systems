@@ -61,8 +61,8 @@ public final class PartyBoxPonder {
             return;
         }
         CompoundTag tag = new CompoundTag();
-        tag.put("Disc", new ItemStack(Items.MUSIC_DISC_CAT).save(box.level().registryAccess()));
-        tag.put("Battery", cell(BatteryItem.CAPACITY).save(box.level().registryAccess()));
+        tag.put("Disc", org.haruyq.mediasystems.platform.MsCompat.saveItem(new ItemStack(Items.MUSIC_DISC_CAT), box.level().registryAccess()));
+        tag.put("Battery", org.haruyq.mediasystems.platform.MsCompat.saveItem(cell(BatteryItem.CAPACITY), box.level().registryAccess()));
         tag.putInt("Energy", BatteryItem.CAPACITY);
         box.loadPortable(tag);
         box.play();

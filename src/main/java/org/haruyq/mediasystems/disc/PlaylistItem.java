@@ -72,7 +72,11 @@ public class PlaylistItem extends Item implements MediaItem {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         List<String> playlist = links(stack);
         if (playlist.isEmpty()) {
             tooltip.add(Component.translatable("media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY));

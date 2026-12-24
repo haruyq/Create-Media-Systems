@@ -28,7 +28,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -48,7 +50,9 @@ import org.haruyq.mediasystems.platform.MsTags;
  * wrench to change the link; Shift+right-click with the Tuning Wrench takes its frame (the black panel) away or puts it back.
  */
 public class ImageViewerBlock extends DisplayBlock {
+//? if >=1.21 {
     private static final MapCodec<ImageViewerBlock> CODEC = simpleCodec(ImageViewerBlock::new);
+//?}
     /** With its frame, the picture sits on a black panel; without, only the picture shows. */
     public static final BooleanProperty FRAMED = BooleanProperty.create("framed");
 
@@ -57,10 +61,12 @@ public class ImageViewerBlock extends DisplayBlock {
         registerDefaultState(defaultBlockState().setValue(FRAMED, true));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<ImageViewerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -68,6 +74,7 @@ public class ImageViewerBlock extends DisplayBlock {
         builder.add(FRAMED);
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -80,6 +87,21 @@ public class ImageViewerBlock extends DisplayBlock {
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
+    //?} else {
+    /*@Override
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                                     InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!stack.is(MsTags.Items.TOOLS_WRENCH)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level.isClientSide && level.getBlockEntity(anchor(level, pos)) instanceof Entity viewer) {
+            TextPromptScreen.open("media_systems.screen.image", viewer.image(), UrlPolicy.MAX_LENGTH,
+                    value -> MsNetwork.sendToServer(new SetImage(viewer.getBlockPos(), value)));
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }*/
+    //?}
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

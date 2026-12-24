@@ -3,8 +3,10 @@ package org.haruyq.mediasystems.client;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.google.common.collect.ImmutableMap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -24,6 +26,7 @@ import org.haruyq.mediasystems.platform.MsModels;
 /** Light drawn over the world's block faces, a display's or a stage light's: how it is drawn, and read off a model. */
 public final class SurfaceLight {
     /** POSITION_TEX_COLOR_NORMAL's layout, its own instance: Iris extends some vanilla formats by identity. */
+    //? if >=1.21 {
     public static final VertexFormat FORMAT = VertexFormat.builder()
             .add("Position", VertexFormatElement.POSITION)
             .add("UV0", VertexFormatElement.UV0)
@@ -31,6 +34,15 @@ public final class SurfaceLight {
             .add("Normal", VertexFormatElement.NORMAL)
             .padding(1)
             .build();
+    //? } else {
+    /*public static final VertexFormat FORMAT = new VertexFormat(ImmutableMap.<String, VertexFormatElement>builder()
+            .put("Position", DefaultVertexFormat.ELEMENT_POSITION)
+            .put("UV0", DefaultVertexFormat.ELEMENT_UV0)
+            .put("Color", DefaultVertexFormat.ELEMENT_COLOR)
+            .put("Normal", DefaultVertexFormat.ELEMENT_NORMAL)
+            .put("Padding", DefaultVertexFormat.ELEMENT_PADDING)
+            .build());
+    *///? }
     /** The sides a model keeps its quads under, in the order they are read; null last, for those never culled. */
     private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
             Direction.WEST, Direction.EAST, null};

@@ -5,7 +5,9 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import io.netty.buffer.ByteBuf;
+//? if >=1.21 {
 import net.minecraft.network.codec.StreamCodec;
+//?}
 
 /**
  * Version- and loader-neutral binary codec mirroring MC 1.21's {@link StreamCodec} (including 7-12 field
@@ -58,6 +60,7 @@ public interface PacketCodec<B, V> {
         return op.apply(this);
     }
 
+    //? if >=1.21 {
     /** Adapts this codec to a MC 1.21 vanilla {@link StreamCodec}. */
     default StreamCodec<B, V> toStreamCodec() {
         return StreamCodec.of(this::encode, this::decode);
@@ -66,6 +69,7 @@ public interface PacketCodec<B, V> {
     static <B, V> PacketCodec<B, V> fromStreamCodec(StreamCodec<B, V> codec) {
         return of(codec::encode, codec::decode);
     }
+    //?}
 
     @FunctionalInterface
     interface UnaryOp<B, V, O> {
@@ -358,7 +362,9 @@ public interface PacketCodec<B, V> {
         };
     }
 
+    //? if >=1.21 {
     static <V> PacketCodec<ByteBuf, V> fromByteBufStreamCodec(StreamCodec<ByteBuf, V> codec) {
         return fromStreamCodec(codec);
     }
+    //?}
 }

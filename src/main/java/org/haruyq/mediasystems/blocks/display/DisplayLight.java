@@ -23,13 +23,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.haruyq.mediasystems.SableCompat;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.SurfaceLight;
 import org.haruyq.mediasystems.client.IrisCompat;
@@ -167,6 +165,7 @@ public final class DisplayLight {
             parts.add(part);
         }
 
+        //? if >=1.21 {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             return this;
@@ -196,6 +195,49 @@ public final class DisplayLight {
         public VertexConsumer setNormal(float x, float y, float z) {
             return this;
         }
+        //? } else {
+        /*@Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+        }
+        *///? }
     }
 
     static final class Refresh {
@@ -409,7 +451,7 @@ public final class DisplayLight {
             uVisibilityOffset.set(part == 0 ? 0 : current.counts[0]);
             current.buffers[part].bind();
             // As VertexBuffer.drawWithShader, but for Bodies: an array, which a shader's JSON can't declare.
-            shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
+            org.haruyq.mediasystems.client.MsClientCompat.setShaderDefaultUniforms(shader, VertexFormat.Mode.QUADS, modelView, projection);
             shader.apply();
             if (bodyCount > 0) {
                 if (uBodies >= 0) GL20.glUniform3fv(uBodies, bodies);
@@ -512,12 +554,12 @@ public final class DisplayLight {
             totalWorldBox = found.totalWorldBox;
             try {
                 for (int i = 0; i < buffers.length; i++) {
-                    MeshData data = found.meshes[i].data;
+                    MsMesh.Built data = found.meshes[i].data;
                     if (data != null) {
-                        counts[i] = data.drawState().vertexCount();
+                        counts[i] = data.vertexCount();
                         buffers[i] = new VertexBuffer(VertexBuffer.Usage.STATIC);
                         buffers[i].bind();
-                        buffers[i].upload(data);
+                        data.uploadTo(buffers[i]);
                     }
                 }
                 shadows = new DisplayShadows(found.grid, found.screen, found.width, found.height,
@@ -544,9 +586,9 @@ public final class DisplayLight {
     }
 
     /** Vertices built off the render thread, in native memory (no large arrays for the GC), till uploaded. */
-    private record Mesh(ByteBufferBuilder bytes, @Nullable MeshData data, int hash) implements AutoCloseable {
+    private record Mesh(MsMesh.Builder bytes, @Nullable MsMesh.Built data, int hash) implements AutoCloseable {
         int count() {
-            return data == null ? 0 : data.drawState().vertexCount();
+            return data == null ? 0 : data.vertexCount();
         }
 
         static void close(Mesh[] meshes) {
@@ -724,7 +766,7 @@ public final class DisplayLight {
         }
         Minecraft minecraft = Minecraft.getInstance();
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-        float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(minecraft, true);
         matrix.transformPosition(SCRATCH_V3.set(0, 0, 0));
         double dispX = camera.x + SCRATCH_V3.x;
         double dispY = camera.y + SCRATCH_V3.y;
@@ -1181,8 +1223,8 @@ public final class DisplayLight {
         private final float width;
         private final float height;
         private final float range;
-        final ByteBufferBuilder bytes = new ByteBufferBuilder(1024 * SurfaceLight.FORMAT.getVertexSize());
-        private final BufferBuilder out = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        final MsMesh.Builder bytes = MsMesh.Builder.begin(1024 * SurfaceLight.FORMAT.getVertexSize(),
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
         /** Of what the vertices are made from: not of their bytes, whose padding is whatever the memory held. */
         private int hash;
         int quads;
@@ -1221,9 +1263,9 @@ public final class DisplayLight {
                 int inward = side(middle.x - p.x) + 3 * side(middle.y - p.y) + 9 * side(middle.z - p.z);
                 hash = 31 * hash + Arrays.hashCode(new float[] {(float) p.x, (float) p.y, (float) p.z, uv[2 * k],
                         uv[2 * k + 1], roughness, f0, inward, kind, side.ordinal()});
-                out.addVertex((float) p.x, (float) p.y, (float) p.z).setUv(uv[2 * k], uv[2 * k + 1])
-                        .setColor(roughness, f0, (inward + 0.5f) / 255, kind)
-                        .setNormal((float) n.x, (float) n.y, (float) n.z);
+                MsMesh.surfaceVertex(bytes.buffer(), (float) p.x, (float) p.y, (float) p.z,
+                        uv[2 * k], uv[2 * k + 1], roughness, f0, (inward + 0.5f) / 255, kind,
+                        (float) n.x, (float) n.y, (float) n.z);
             }
             quads++;
         }
@@ -1234,7 +1276,7 @@ public final class DisplayLight {
         }
 
         Mesh finish() {
-            MeshData mesh = out.build();
+            MsMesh.Built mesh = bytes.build();
             return new Mesh(bytes, mesh, hash);
         }
     }

@@ -261,8 +261,8 @@ public final class LightingRaycast implements LightRays {
     @Nullable
     private BlockPos buried(Vec3 point) {
         BlockPos pos = BlockPos.containing(point);
-        ClipContext context = new ClipContext(point, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                CollisionContext.empty());
+        ClipContext context = org.haruyq.mediasystems.platform.MsCompat.clipContext(point, point,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE);
         double x = point.x - pos.getX(), y = point.y - pos.getY(), z = point.z - pos.getZ();
         for (AABB box : cache.boxes(pos, context, cacheShapes)) {
             if (box.contains(x, y, z)) {
@@ -309,8 +309,8 @@ public final class LightingRaycast implements LightRays {
                 return own.getType() == HitResult.Type.MISS ? null : own;
             }
         }
-        ClipContext context = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                CollisionContext.empty());
+        ClipContext context = org.haruyq.mediasystems.platform.MsCompat.clipContext(from, to,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE);
         if (level.isDebug()) {
             return BlockGetter.traverseBlocks(from, to, context, (clip, pos) -> {
                 if (pos.equals(ignored) || pos.equals(buried)) {

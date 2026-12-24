@@ -253,8 +253,13 @@ public final class PanelWidgets {
             return this;
         }
 
+        //? if >=1.21 {
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        //? } else {
+        /*@Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+        *///? }
             if (inverted) {
                 scrollY *= -1;
             }

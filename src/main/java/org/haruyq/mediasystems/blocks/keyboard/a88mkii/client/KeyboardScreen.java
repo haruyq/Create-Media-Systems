@@ -402,8 +402,13 @@ final class KeyboardScreen extends KeysScreen {
         return true;
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         Control control = controlAt(mouseX * pixel, mouseY * pixel);
         if (control != null && control.kind == Layout.Kind.KNOB) {
             controller.knob(control.index(), Mth.clamp(controller.panel().knob[control.index()] + (int) Math.signum(scrollY) * 4, 0, 127));

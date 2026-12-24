@@ -39,7 +39,11 @@ public final class BroadcastBaseBlock extends Block implements EntityBlock, Wren
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (!level.isClientSide) {
             boolean next = !state.getValue(POWERED);
             level.setBlock(pos, state.setValue(POWERED, next), UPDATE_ALL);
@@ -54,11 +58,11 @@ public final class BroadcastBaseBlock extends Block implements EntityBlock, Wren
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return box(2, 0, 2, 14, 16, 14);
     }
 
-    public static final class Base extends BlockEntity implements DeviceInfo {
+    public static final class Base extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo {
         public Base(BlockPos pos, BlockState state) {
             super(BroadcastFeature.BASE_ENTITY.get(), pos, state);
         }

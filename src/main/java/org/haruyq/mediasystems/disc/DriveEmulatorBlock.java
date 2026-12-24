@@ -67,7 +67,9 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<DriveEmulatorBlock> CODEC = simpleCodec(DriveEmulatorBlock::new);
+//?}
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public DriveEmulatorBlock(Properties properties) {
@@ -75,10 +77,12 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<DriveEmulatorBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -91,8 +95,11 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
+    //? if >=1.21 {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (level.isClientSide) {
             DriveScreen.open(pos);
         }
@@ -100,7 +107,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity emulator) {
             emulator.release();
         }
@@ -365,7 +372,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
          * anywhere, and only to a disc they share.
          */
         public void update(ServerPlayer player, Drive next, String text, @Nullable Disc kind) {
-            if (host == null ? next == Drive.OPEN || !player.canInteractWithBlock(worldPosition, 4)
+            if (host == null ? next == Drive.OPEN || !org.haruyq.mediasystems.platform.MsCompat.canInteractWithBlock(player, worldPosition, 4)
                     : !host.equals(player.getUUID())) {
                 return;
             }

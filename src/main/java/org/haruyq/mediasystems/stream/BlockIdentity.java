@@ -28,8 +28,13 @@ public final class BlockIdentity extends SavedData {
     private final Map<UUID, BlockPos> positions = new HashMap<>();
 
     private static BlockIdentity get(ServerLevel level) {
+        //? if >=1.21 {
         return level.getDataStorage().computeIfAbsent(new Factory<>(BlockIdentity::new, BlockIdentity::load, null),
                 MediaSystems.MOD_ID + "_sources");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), BlockIdentity::new, MediaSystems.MOD_ID + "_sources");*/
+        //?}
     }
 
     /** The id of the block entity at {@code pos}; null if there is none, or it was never given one. Changes nothing. */
@@ -104,14 +109,19 @@ public final class BlockIdentity extends SavedData {
         for (Tag entry : tag.getList("Sources", Tag.TAG_COMPOUND)) {
             CompoundTag block = (CompoundTag) entry;
             if (block.hasUUID("Id")) {
-                NbtUtils.readBlockPos(block, "Pos").ifPresent(pos -> identities.positions.put(block.getUUID("Id"), pos));
+                org.haruyq.mediasystems.platform.MsCompat.readBlockPos(block, "Pos")
+                        .ifPresent(pos -> identities.positions.put(block.getUUID("Id"), pos));
             }
         }
         return identities;
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag blocks = new ListTag();
         positions.forEach((id, pos) -> {
             CompoundTag block = new CompoundTag();

@@ -19,7 +19,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class LightingMonitorBlock extends HorizontalDirectionalBlock implements SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<LightingMonitorBlock> CODEC = simpleCodec(LightingMonitorBlock::new);
+//?}
     public static final IntegerProperty COLUMN = LightingConsoleBlock.COLUMN;
     public static final BooleanProperty FORMED = LightingConsoleBlock.FORMED;
 
@@ -29,10 +31,12 @@ public class LightingMonitorBlock extends HorizontalDirectionalBlock implements 
                 .setValue(FORMED, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<LightingMonitorBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -49,14 +53,14 @@ public class LightingMonitorBlock extends HorizontalDirectionalBlock implements 
 
     /** Has the desk below check whether the console is complete now, as a placed desk does. */
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         if (!state.is(oldState.getBlock()) && level.getBlockState(pos.below()).getBlock() instanceof LightingConsoleBlock desk) {
             level.scheduleTick(pos.below(), desk, 1);
         }
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
             LightingConsoleBlock.recheck(level, pos, state);
         }
@@ -64,7 +68,7 @@ public class LightingMonitorBlock extends HorizontalDirectionalBlock implements 
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(FACING)) {
             case SOUTH -> box(0, 0, 2, 16, 16, 8);
             case WEST -> box(8, 0, 0, 14, 16, 16);

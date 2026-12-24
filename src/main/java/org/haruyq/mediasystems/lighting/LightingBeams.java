@@ -37,7 +37,11 @@ import net.minecraft.world.phys.Vec3;
  * (Fade) and cut by up to three planes (Clip), as a beam stops at the blocks it meets.
  */
 public final class LightingBeams {
+    //? if >=1.21 {
     static final VertexFormat FORMAT = VertexFormat.builder().add("Position", VertexFormatElement.POSITION).build();
+    //? } else {
+    /*static final VertexFormat FORMAT = com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION;
+    *///? }
     private static final int ROWS = 1024;
     private static final int FLOATS = LightingGpu.ROW_FLOATS;
     private static final int VERTICES = LightingGpu.ROW_VERTICES;
@@ -331,7 +335,7 @@ public final class LightingBeams {
             ShaderInstance drawing = RenderSystem.getShader();
             try {
                 GlStateManager._glBindVertexArray(array);
-                drawing.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, projection, Minecraft.getInstance().getWindow());
+                org.haruyq.mediasystems.client.MsClientCompat.setShaderDefaultUniforms(drawing, VertexFormat.Mode.TRIANGLES, view, projection);
                 drawing.apply();
                 GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, drawn * VERTICES);
             } finally {

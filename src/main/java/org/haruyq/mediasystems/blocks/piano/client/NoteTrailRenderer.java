@@ -25,20 +25,20 @@ public final class NoteTrailRenderer {
     private static final float BOTTOM_UV = .25f, TOP_UV = .75f;
     private static final int SPARKS = 14;
     private static final NoteTrails.Clock CLOCK = new NoteTrails.Clock(System.nanoTime());
-    private static final RenderType LIGHT = material("media_systems_note_light", RenderStateShard.TRANSLUCENT_TRANSPARENCY, true);
-    private static final RenderType HALO = material("media_systems_note_halo", RenderStateShard.LIGHTNING_TRANSPARENCY, false);
+    private static final RenderType LIGHT = material("media_systems_note_light", false, true);
+    private static final RenderType HALO = material("media_systems_note_halo", true, false);
 
     public record Key(float x, float y, float z, float width) {}
 
     private NoteTrailRenderer() {}
 
-    private static RenderType material(String name, RenderStateShard.TransparencyStateShard blend, boolean sort) {
+    private static RenderType material(String name, boolean additive, boolean sort) {
         return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, sort,
                 RenderType.CompositeState.builder()
                         .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getRendertypeEyesShader))
                         .setTextureState(new RenderStateShard.TextureStateShard(
                                 MediaSystems.id("textures/piano/note_light.png"), true, false))
-                        .setTransparencyState(blend)
+                        .setTransparencyState(additive ? RenderStateShard.LIGHTNING_TRANSPARENCY : RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                         .setCullState(RenderStateShard.NO_CULL)
                         .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                         .createCompositeState(false));
@@ -177,8 +177,8 @@ public final class NoteTrailRenderer {
     }
 
     private static void vertex(PoseStack pose, VertexConsumer out, float x, float y, float z, float u, float v, int argb) {
-        out.addVertex(pose.last(), x, y, z).setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24)
-                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(Mesh.FULL_BRIGHT)
-                .setNormal(pose.last(), 0, 0, -1);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(out, pose.last(), x, y, z,
+                argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24,
+                u, v, OverlayTexture.NO_OVERLAY, Mesh.FULL_BRIGHT, 0, 0, -1);
     }
 }

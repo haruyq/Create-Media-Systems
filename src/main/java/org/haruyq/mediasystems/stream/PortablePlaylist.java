@@ -1,11 +1,11 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.MsCompat;
 import org.haruyq.mediasystems.platform.MsMath;
 
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared transport for battery-powered players; the disc is never changed to represent the current entry. */
@@ -18,7 +18,7 @@ public final class PortablePlaylist {
 
     public static int size(ItemStack disc) {
         return disc.getItem() instanceof MediaItem ? MediaItem.linksOf(disc).size()
-                : disc.has(DataComponents.JUKEBOX_PLAYABLE) ? 1 : 0;
+                : MsCompat.isMusicDisc(disc) ? 1 : 0;
     }
 
     public static int index(ItemStack disc, int index) {

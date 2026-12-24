@@ -54,8 +54,9 @@ final class EmitterRecordSound extends AbstractTickableSoundInstance implements 
                 && sound != SoundManager.INTENTIONALLY_EMPTY_SOUND && !sound.shouldStream()) {
             // Resource packs may turn streaming off. The static path bypasses
             // getStream entirely and leaves stereo buffers unpositioned.
-            sound = new Sound(sound.getLocation(), sound.getVolume(), sound.getPitch(), sound.getWeight(),
-                    sound.getType(), true, sound.shouldPreload(), sound.getAttenuationDistance());
+            sound = org.haruyq.mediasystems.client.MsClientCompat.createSound(sound.getLocation(), sound.getVolume(),
+                    sound.getPitch(), sound.getWeight(), sound.getType(), true, sound.shouldPreload(),
+                    sound.getAttenuationDistance());
         }
         return resolved;
     }

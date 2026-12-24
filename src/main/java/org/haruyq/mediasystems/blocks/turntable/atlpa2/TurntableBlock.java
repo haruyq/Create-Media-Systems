@@ -22,10 +22,10 @@ import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
 
+import org.haruyq.mediasystems.platform.MsCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -37,7 +37,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -69,7 +71,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * play the track in sync, from where the needle is, while it plays.
  */
 public class TurntableBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<TurntableBlock> CODEC = simpleCodec(TurntableBlock::new);
+//?}
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
     public TurntableBlock(Properties properties) {
@@ -77,10 +81,12 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<TurntableBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -94,12 +100,12 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Drawn by its renderer; its model only gives its particles. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return TurntableLayout.shape(state.getValue(FACING), state.getValue(OPEN));
     }
 
@@ -108,6 +114,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         return TurntableLayout.partAt(state.getValue(FACING), state.getValue(OPEN), hit.subtract(Vec3.atLowerCornerOf(pos)));
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
@@ -123,6 +130,25 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return useEmpty(state, level, pos, player, hit);
+    }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (partAt(state, pos, hit.getLocation()) == Part.PLATTER && Entity.takes(stack)
+                && level.getBlockEntity(pos) instanceof Entity turntable && turntable.record.isEmpty()) {
+            if (!level.isClientSide) {
+                turntable.use(Part.PLATTER, player, stack, hit.getLocation().subtract(Vec3.atLowerCornerOf(pos)));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return useEmpty(state, level, pos, player, hit);
+    }*/
+    //?}
+
+    private InteractionResult useEmpty(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Part part = partAt(state, pos, hit.getLocation());
         if (part == null || part == Part.BASE || !(level.getBlockEntity(pos) instanceof Entity turntable)) {
             return InteractionResult.PASS;
@@ -134,7 +160,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity turntable) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), turntable.record);
         }
@@ -171,7 +197,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         }
     }
 
-    public static class Entity extends BlockEntity implements MediaSource {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements MediaSource {
         /** Ticks the platter takes to come up to speed: the record plays only once it is there. */
         public static final int SPIN_UP_TICKS = 30;
         /** Ticks the lift lever takes to set the needle down on the record (it is damped); raising it is quicker. */
@@ -239,7 +265,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         /** Whether a record of {@code stack} goes on the platter: a music disc, or a Custom Disc. */
         public static boolean takes(ItemStack stack) {
             DiscKind kind = MediaItem.kindOf(stack);
-            return kind != null ? kind.fits(DiscKind.Slot.JUKEBOX) : stack.has(DataComponents.JUKEBOX_PLAYABLE);
+            return kind != null ? kind.fits(DiscKind.Slot.JUKEBOX) : MsCompat.isMusicDisc(stack);
         }
 
         public ItemStack record() {
@@ -569,7 +595,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.saveAdditional(tag, registries);
             if (!record.isEmpty()) {
-                tag.put("Record", record.save(registries));
+                tag.put("Record", org.haruyq.mediasystems.platform.MsCompat.saveItem(record, registries));
             }
             tag.putBoolean("Power", power);
             tag.putBoolean("Motor", motor);
@@ -588,7 +614,7 @@ public class TurntableBlock extends HorizontalDirectionalBlock implements Entity
         @Override
         protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.loadAdditional(tag, registries);
-            record = ItemStack.parseOptional(registries, tag.getCompound("Record"));
+            record = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Record"), registries);
             power = tag.getBoolean("Power");
             motor = tag.getBoolean("Motor");
             speed = Speed.values()[Mth.clamp(tag.getInt("Speed"), 0, Speed.values().length - 1)];

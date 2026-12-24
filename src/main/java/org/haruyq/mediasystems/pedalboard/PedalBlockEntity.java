@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * Unified BlockEntity for any floor-placed 1.0x pedal or utility unit.
  * Keeps full knob state, stomp animation time, and LiveSource speaker relays.
  */
-public final class PedalBlockEntity extends BlockEntity implements LiveSource, DeviceInfo {
+public final class PedalBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity implements LiveSource, DeviceInfo {
     static final int PRESS_EVENT = 1;
 
     private PedalState state;

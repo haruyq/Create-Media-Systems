@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Legacy white light, kept registered only so old saves can clean it up through their scheduled tick. */
 public final class ReloadGlowBlock extends Block {
     public ReloadGlowBlock(Properties properties) { super(properties); }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
 
-    @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         level.removeBlock(pos, false);
     }
 }

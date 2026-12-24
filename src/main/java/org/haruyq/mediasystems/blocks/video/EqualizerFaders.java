@@ -119,8 +119,8 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
                 equalizer.set(fader, (float) (at.z / TRAVEL * Tone.MAX_GAIN));
             }
             EqualizerBlock.Band band = equalizer.band(fader);
-            mc.player.displayClientMessage(Component.literal(band.label + "  " + EqualizerBlock.db(equalizer.gain(fader)))
-                    .withColor(band.color), true);
+            mc.player.displayClientMessage(org.haruyq.mediasystems.platform.MsCompat.withColor(
+                    Component.literal(band.label + "  " + EqualizerBlock.db(equalizer.gain(fader))), band.color), true);
         }
 
         @Override

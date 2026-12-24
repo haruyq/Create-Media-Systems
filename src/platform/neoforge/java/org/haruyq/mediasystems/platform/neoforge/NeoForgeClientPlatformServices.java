@@ -174,14 +174,18 @@ public final class NeoForgeClientPlatformServices implements ClientPlatformServi
         NeoForgePlatformServices.modBus().addListener((EntityRenderersEvent.AddLayers event) ->
                 listener.accept(new MsClientEvents.PlayerLayerContext() {
                     @Override
-                    public Set<PlayerSkin.Model> skins() {
-                        return event.getSkins();
+                    public Set<MsClientEvents.SkinModel> skins() {
+                        Set<MsClientEvents.SkinModel> out = java.util.EnumSet.noneOf(MsClientEvents.SkinModel.class);
+                        for (PlayerSkin.Model skin : event.getSkins()) {
+                            out.add(skin == PlayerSkin.Model.SLIM ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE);
+                        }
+                        return out;
                     }
 
                     @Override
                     @Nullable
-                    public PlayerRenderer skin(PlayerSkin.Model skin) {
-                        return event.getSkin(skin);
+                    public PlayerRenderer skin(MsClientEvents.SkinModel skin) {
+                        return event.getSkin(skin == MsClientEvents.SkinModel.SLIM ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE);
                     }
 
                     @Override

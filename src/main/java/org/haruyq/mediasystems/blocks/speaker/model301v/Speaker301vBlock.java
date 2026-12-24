@@ -34,7 +34,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class Speaker301vBlock extends SpeakerBlock {
     public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
     public static final BooleanProperty MIRRORED = BooleanProperty.create("mirrored");
+//? if >=1.21 {
     private static final MapCodec<Speaker301vBlock> CODEC = simpleCodec(Speaker301vBlock::new);
+//?}
 
     /** The cabinet in sixteenths, as tools/speaker_301v/gen_speaker_301v.py draws it; HUNG is its bottom as it hangs. */
     static final double SIDE = 0.5, FRONT = 2.75, HEIGHT = 9.5, HUNG = 3.5;
@@ -50,10 +52,12 @@ public final class Speaker301vBlock extends SpeakerBlock {
         registerDefaultState(defaultBlockState().setValue(HANGING, false).setValue(MIRRORED, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<Speaker301vBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -85,13 +89,13 @@ public final class Speaker301vBlock extends SpeakerBlock {
 
     /** A mirror image of a 301V is the other one of its pair. */
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         BlockState mirrored = super.mirror(state, mirror);
         return mirror == Mirror.NONE ? mirrored : mirrored.cycle(MIRRORED);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         boolean alongX = state.getValue(FACING).getAxis() == Direction.Axis.X;
         return state.getValue(HANGING) ? alongX ? HANGING_X : HANGING_Z : alongX ? STANDING_X : STANDING_Z;
     }

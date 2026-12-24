@@ -2,15 +2,23 @@ package org.haruyq.mediasystems.platform;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+//? if >=1.21 {
 import java.util.function.Supplier;
+//?}
 
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.NonNullList;
+//? if >=1.21 {
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+//?} else {
+/*import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.Item;*/
+//?}
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -21,12 +29,18 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class MsItemData {
     /** Handle to a registered item data key; implements {@code Supplier<DataComponentType<T>>} on MC 1.21.1. */
+    //? if >=1.21 {
     public interface Key<T> extends Supplier<DataComponentType<T>> {
         ResourceLocation getId();
 
         @Override
         DataComponentType<T> get();
     }
+    //?} else {
+    /*public interface Key<T> {
+        ResourceLocation getId();
+    }*/
+    //?}
 
     /**
      * Version-neutral replacement for MC 1.21's {@code ItemContainerContents}, preserving identical on-disk
@@ -92,15 +106,24 @@ public final class MsItemData {
         public int hashCode() {
             int h = 1;
             for (ItemStack s : items) {
+                //? if >=1.21 {
                 h = 31 * h + ItemStack.hashItemAndComponents(s);
+                //?} else {
+                /*h = 31 * h + Objects.hash(Item.getId(s.getItem()), s.getCount(), s.getTag());*/
+                //?}
             }
             return h;
         }
     }
 
     public interface Backend {
+        //? if >=1.21 {
         <T> Key<T> register(String name, Codec<T> codec,
                             @Nullable PacketCodec<? super RegistryFriendlyByteBuf, T> syncCodec);
+        //?} else {
+        /*<T> Key<T> register(String name, Codec<T> codec,
+                            @Nullable PacketCodec<? super FriendlyByteBuf, T> syncCodec);*/
+        //?}
 
         Key<ItemSlots> registerSlots(String name);
 
@@ -125,6 +148,7 @@ public final class MsItemData {
         return MsPlatform.services().itemData();
     }
 
+    //? if >=1.21 {
     public static <T> Key<T> register(String name, Codec<T> codec,
                                       @Nullable PacketCodec<? super RegistryFriendlyByteBuf, T> syncCodec) {
         return backend().register(name, codec, syncCodec);
@@ -134,6 +158,12 @@ public final class MsItemData {
                                             net.minecraft.network.codec.StreamCodec<? super RegistryFriendlyByteBuf, T> syncCodec) {
         return backend().register(name, codec, PacketCodec.of(syncCodec::encode, syncCodec::decode));
     }
+    //?} else {
+    /*public static <T> Key<T> register(String name, Codec<T> codec,
+                                      @Nullable PacketCodec<? super FriendlyByteBuf, T> syncCodec) {
+        return backend().register(name, codec, syncCodec);
+    }*/
+    //?}
 
     public static <T> Key<T> registerPersistentOnly(String name, Codec<T> codec) {
         return backend().register(name, codec, null);
@@ -141,7 +171,11 @@ public final class MsItemData {
 
     public static <T> net.minecraft.world.item.Item.Properties defaultValue(
             net.minecraft.world.item.Item.Properties properties, Key<T> key, T value) {
+        //? if >=1.21 {
         return properties.component(key.get(), value);
+        //?} else {
+        /*return properties;*/
+        //?}
     }
 
     public static Key<ItemSlots> registerSlots(String name) {

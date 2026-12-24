@@ -17,6 +17,7 @@ import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Rgb;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.ScreenLight;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.haruyq.mediasystems.api.lighting.client.ConsolePage;
 import org.haruyq.mediasystems.lighting.LightingConsolePage.Area;
@@ -30,7 +31,6 @@ import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -132,18 +132,14 @@ public final class LightingRenderer implements BoundedBlockEntityRenderer<StageL
     private static void drawEffects(Matrix4f projection, Matrix4f modelView) {
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.set(modelView);
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.pushModelView(modelView);
         try {
             EFFECT_BUFFERS.values().forEach(MultiBufferSource.BufferSource::endBatch);
             effectsPending = false;
             LightingBeams.draw();
             LightingIllumination.drawSurfaces();
         } finally {
-            view.popMatrix();
-            RenderSystem.applyModelViewMatrix();
+            org.haruyq.mediasystems.client.MsClientCompat.popModelView();
             RenderSystem.restoreProjectionMatrix();
         }
     }
@@ -151,7 +147,7 @@ public final class LightingRenderer implements BoundedBlockEntityRenderer<StageL
     private static VertexConsumer effectBuffer(RenderType type) {
         effectsPending = true;
         return EFFECT_BUFFERS.computeIfAbsent(type,
-                ignored -> MultiBufferSource.immediate(new ByteBufferBuilder(65536))).getBuffer(type);
+                ignored -> MsMesh.immediate(65536)).getBuffer(type);
     }
 
     LightingRenderer(BlockEntityRendererProvider.Context context) {
@@ -704,8 +700,9 @@ public final class LightingRenderer implements BoundedBlockEntityRenderer<StageL
 
     private static void geometryVertex(VertexConsumer out, Matrix4f matrix, LightingGeometry.Vertex vertex) {
         Vec3 at = vertex.point();
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setColor(Math.round(vertex.red()),
-                Math.round(vertex.green()), Math.round(vertex.blue()), Mth.clamp(Math.round(vertex.alpha()), 0, 255));
+        org.haruyq.mediasystems.client.MsVertex.posColor(out, matrix, (float) at.x, (float) at.y, (float) at.z,
+                Math.round(vertex.red()), Math.round(vertex.green()), Math.round(vertex.blue()),
+                Mth.clamp(Math.round(vertex.alpha()), 0, 255));
     }
 
     private static Vec3 point(Matrix4f matrix, Vec3 point) {
@@ -719,8 +716,8 @@ public final class LightingRenderer implements BoundedBlockEntityRenderer<StageL
     }
 
     private static void coloredVertex(VertexConsumer out, Matrix4f matrix, Vec3 at, int color, int alpha) {
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z)
-                .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp(alpha, 0, 255));
+        org.haruyq.mediasystems.client.MsVertex.posColor(out, matrix, (float) at.x, (float) at.y, (float) at.z,
+                color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp(alpha, 0, 255));
     }
 
     static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int alpha) {
@@ -755,10 +752,11 @@ public final class LightingRenderer implements BoundedBlockEntityRenderer<StageL
         Vec3[] vertices = {a, b, c, d};
         for (int i = 0; i < 4; i++) {
             Vec3 at = vertices[i];
-            out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z)
-                    .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255)
-                    .setUv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(light).setNormal(normal.getStepX(), normal.getStepY(), normal.getStepZ());
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(out, matrix,
+                    (float) at.x, (float) at.y, (float) at.z,
+                    color >> 16 & 255, color >> 8 & 255, color & 255, 255,
+                    i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0, OverlayTexture.NO_OVERLAY, light,
+                    normal.getStepX(), normal.getStepY(), normal.getStepZ());
         }
     }
 

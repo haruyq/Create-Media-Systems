@@ -55,7 +55,7 @@ public final class RangeQuill {
     }
 
     static Tag writeJukeboxRange(EmitterRange range) {
-        return EmitterRange.CODEC.encodeStart(NbtOps.INSTANCE, range).getOrThrow();
+        return org.haruyq.mediasystems.platform.MsCompat.getOrThrow(EmitterRange.CODEC.encodeStart(NbtOps.INSTANCE, range));
     }
 
     private RangeQuill() {

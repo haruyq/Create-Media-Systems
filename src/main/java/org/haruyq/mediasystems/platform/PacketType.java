@@ -1,6 +1,8 @@
 package org.haruyq.mediasystems.platform;
 
+//? if >=1.21 {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?}
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -10,12 +12,16 @@ import net.minecraft.resources.ResourceLocation;
 public final class PacketType<P extends MsPacket> {
     private final ResourceLocation id;
     private final Class<P> packetClass;
+    //? if >=1.21 {
     private final CustomPacketPayload.Type<P> vanillaType;
+    //?}
 
     public PacketType(ResourceLocation id, Class<P> packetClass) {
         this.id = id;
         this.packetClass = packetClass;
+        //? if >=1.21 {
         this.vanillaType = new CustomPacketPayload.Type<>(id);
+        //?}
     }
 
     public static <P extends MsPacket> PacketType<P> of(ResourceLocation id, Class<P> packetClass) {
@@ -30,7 +36,9 @@ public final class PacketType<P extends MsPacket> {
         return packetClass;
     }
 
+    //? if >=1.21 {
     public CustomPacketPayload.Type<P> vanillaType() {
         return vanillaType;
     }
+    //?}
 }

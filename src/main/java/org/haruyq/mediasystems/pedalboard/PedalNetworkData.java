@@ -52,8 +52,13 @@ public final class PedalNetworkData extends SavedData {
     private int nextWaitingId = 1;
 
     public static PedalNetworkData get(ServerLevel level) {
+        //? if >=1.21 {
         return level.getDataStorage().computeIfAbsent(
                 new Factory<>(PedalNetworkData::new, PedalNetworkData::load, null), DATA_NAME);
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), PedalNetworkData::new, DATA_NAME);*/
+        //?}
     }
 
     public PedalNetworkSnapshot snapshot() {
@@ -462,7 +467,11 @@ public final class PedalNetworkData extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag cableTags = new ListTag();
         for (WorldCable c : cables) cableTags.add(c.save());
         tag.put("Cables", cableTags);

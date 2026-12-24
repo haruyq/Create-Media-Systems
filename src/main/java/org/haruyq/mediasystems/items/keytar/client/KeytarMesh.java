@@ -120,7 +120,7 @@ public final class KeytarMesh {
         if (model == null) return;
         Materials layers = finish.dark() ? (finish.blade() == DyeColor.RED ? BLACK_RED : BLACK_SILVER)
                 : (finish.blade() == DyeColor.YELLOW ? WHITE_GOLD : WHITE_SILVER);
-        int pigment = finish.usesDyedBlade() ? finish.blade().getTextureDiffuseColor() & 0xFFFFFF : -1;
+        int pigment = finish.usesDyedBlade() ? org.haruyq.mediasystems.platform.MsCompat.dyeColorRgb(finish.blade()) : -1;
         draw(pose, buffers.getBuffer(layers.body), model.parts, light, overlay, keys, powered, bend, program, false, pigment);
         if (powered) {
             draw(pose, buffers.getBuffer(layers.lamps), model.parts, Mesh.FULL_BRIGHT, overlay, keys, true, bend, program, true, -1);

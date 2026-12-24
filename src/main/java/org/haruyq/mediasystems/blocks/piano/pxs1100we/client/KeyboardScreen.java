@@ -497,8 +497,13 @@ final class KeyboardScreen extends KeysScreen {
         }
         return super.mouseReleased(x, y, button);
     }
+    //? if >=1.21 {
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (hidden || vertical == 0) return super.mouseScrolled(x, y, horizontal, vertical);
+    //? } else {
+    /*@Override public boolean mouseScrolled(double x, double y, double vertical) {
+        if (hidden || vertical == 0) return super.mouseScrolled(x, y, vertical);
+    *///? }
         if ("volume_knob".equals(panelAt(x * pixel, y * pixel))) {
             knobSent = settings().volume;
             volume(knobSent + (vertical > 0 ? 4 : -4));

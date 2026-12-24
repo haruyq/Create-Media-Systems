@@ -110,13 +110,15 @@ public final class PianoPackets {
         registrar.playToClient(Update.TYPE, Update.CODEC, (packet, context) -> { if (client != null) client.update(packet); });
         registrar.playToClient(End.TYPE, End.CODEC, (packet, context) -> { if (client != null) client.end(packet); });
         registrar.playToServer(Play.TYPE, Play.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
+            ServerPlayer player = context.player();
+            if (player != null) {
                 var piano = find(player, packet.target);
                 if (piano != null) piano.play(player, packet.session, packet.events);
             }
         });
         registrar.playToServer(Command.TYPE, Command.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
+            ServerPlayer player = context.player();
+            if (player != null) {
                 var piano = find(player, packet.target);
                 if (piano != null) piano.command(player, packet.session, packet.action);
             }

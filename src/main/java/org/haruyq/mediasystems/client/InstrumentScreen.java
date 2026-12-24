@@ -28,9 +28,15 @@ public abstract class InstrumentScreen extends Screen {
     }
 
     /** The world stays in sight behind it. */
+    //? if >=1.21 {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     }
+    //? } else {
+    /*@Override
+    public void renderBackground(GuiGraphics g) {
+    }
+    *///? }
 
     /** While hidden, a drag with the right button turns the player as the mouse does in game; nothing else takes it. */
     @Override

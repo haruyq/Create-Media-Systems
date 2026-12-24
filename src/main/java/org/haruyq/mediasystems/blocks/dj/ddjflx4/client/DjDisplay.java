@@ -360,7 +360,7 @@ public final class DjDisplay {
         }
 
         private void vertex(float x, float y, float z, int color) {
-            flat.addVertex(at, x, y, z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(flat, at, x, y, z, color >> 16 & 255, color >> 8 & 255, color & 255, 255);
         }
 
         /** {@code line} with its capitals' top at {@code y}, {@code size} tall, cut to {@code width}; {@code x} is its left, middle or right. */
@@ -409,19 +409,22 @@ public final class DjDisplay {
                     letter(out, x0, y1, z, u, v + 1 / 12f, color);
                     letter(out, x1, y1, z, u + 1 / 16f, v + 1 / 12f, color);
                     letter(out, x1, y0, z, u + 1 / 16f, v, color);
-                } else if (DjGlyphs.get().glyph(letter) instanceof DjGlyphs.Glyph glyph) {
-                    if (glyph.wide() > 0) {
-                        float other = em * OTHERS, x0 = pen + glyph.left() * other, y0 = y + CAPITAL * em - glyph.top() * other;
-                        float x1 = x0 + glyph.wide() * other, y1 = y0 + glyph.tall() * other;
-                        letter(others, x0, y0, z, glyph.u0(), glyph.v0(), color);
-                        letter(others, x0, y1, z, glyph.u0(), glyph.v1(), color);
-                        letter(others, x1, y1, z, glyph.u1(), glyph.v1(), color);
-                        letter(others, x1, y0, z, glyph.u1(), glyph.v0(), color);
-                    }
                 } else {
-                    Matrix4f placed = new Matrix4f(at).translate(pen, y, z).scale(size / 8, size / 8, 1);
-                    font.drawInBatch(Character.toString(letter), 0, 0, color | 0xFF000000, false, placed, buffers,
-                            world ? Font.DisplayMode.POLYGON_OFFSET : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+                    DjGlyphs.Glyph glyph = DjGlyphs.get().glyph(letter);
+                    if (glyph != null) {
+                        if (glyph.wide() > 0) {
+                            float other = em * OTHERS, x0 = pen + glyph.left() * other, y0 = y + CAPITAL * em - glyph.top() * other;
+                            float x1 = x0 + glyph.wide() * other, y1 = y0 + glyph.tall() * other;
+                            letter(others, x0, y0, z, glyph.u0(), glyph.v0(), color);
+                            letter(others, x0, y1, z, glyph.u0(), glyph.v1(), color);
+                            letter(others, x1, y1, z, glyph.u1(), glyph.v1(), color);
+                            letter(others, x1, y0, z, glyph.u1(), glyph.v0(), color);
+                        }
+                    } else {
+                        Matrix4f placed = new Matrix4f(at).translate(pen, y, z).scale(size / 8, size / 8, 1);
+                        font.drawInBatch(Character.toString(letter), 0, 0, color | 0xFF000000, false, placed, buffers,
+                                world ? Font.DisplayMode.POLYGON_OFFSET : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+                    }
                 }
                 pen += step;
                 i += Character.charCount(letter);
@@ -429,8 +432,8 @@ public final class DjDisplay {
         }
 
         private void letter(VertexConsumer out, float x, float y, float z, float u, float v, int color) {
-            out.addVertex(at, x, y, z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255).setUv(u, v)
-                    .setLight(LightTexture.FULL_BRIGHT);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvLight(out, at, x, y, z,
+                    color >> 16 & 255, color >> 8 & 255, color & 255, 255, u, v, LightTexture.FULL_BRIGHT);
         }
 
         /** The cell of the pictures {@code letter} is in, or -1 if they have it not. */

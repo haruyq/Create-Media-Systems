@@ -104,7 +104,7 @@ final class ScreenMonitor implements BoundedBlockEntityRenderer<ScreenServerBloc
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, float x, float y, float u, float v) {
-        out.addVertex(matrix, x, y, Z).setColor(255, 255, 255, 255).setUv(u, v).setLight(LightTexture.FULL_BRIGHT);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvLight(out, matrix, x, y, Z, 255, 255, 255, 255, u, v, LightTexture.FULL_BRIGHT);
     }
 
     @Override

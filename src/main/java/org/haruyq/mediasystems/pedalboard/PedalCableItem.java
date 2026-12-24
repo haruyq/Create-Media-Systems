@@ -50,7 +50,11 @@ public final class PedalCableItem extends Item {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         if (kind.colorable) {
             tooltip.add(colorOf(stack).displayName().copy().withStyle(ChatFormatting.GRAY));
         }

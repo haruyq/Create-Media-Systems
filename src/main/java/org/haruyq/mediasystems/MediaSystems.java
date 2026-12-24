@@ -3,6 +3,7 @@ package org.haruyq.mediasystems;
 import java.util.List;
 
 import org.haruyq.mediasystems.platform.MsBlockRegistry;
+import org.haruyq.mediasystems.platform.MsCompat;
 import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsItemRegistry;
 import org.haruyq.mediasystems.platform.MsNetwork;
@@ -10,7 +11,9 @@ import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.platform.MsRegistry;
 import org.jetbrains.annotations.Nullable;
 
+//? if >=1.21 {
 import net.minecraft.advancements.CriterionTrigger;
+//?}
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -43,8 +46,10 @@ public final class MediaSystems {
     public static final MsRegistry<MenuType<?>> MENUS = MsRegistry.create(Registries.MENU, MOD_ID);
     public static final MsRegistry<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             MsRegistry.create(Registries.RECIPE_SERIALIZER, MOD_ID);
+    //? if >=1.21 {
     public static final MsRegistry<CriterionTrigger<?>> TRIGGERS =
             MsRegistry.create(Registries.TRIGGER_TYPE, MOD_ID);
+    //?}
 
     private MediaSystems() {
     }
@@ -62,11 +67,11 @@ public final class MediaSystems {
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        return MsCompat.id(MOD_ID, path);
     }
 
     public static ResourceLocation legacyId(String path) {
-        return ResourceLocation.fromNamespaceAndPath(LEGACY_ID, path);
+        return MsCompat.id(LEGACY_ID, path);
     }
 
     /** Rewrites a legacy {@code create_media_systems:} or {@code disksb:} resource location to {@code media_systems:}. */

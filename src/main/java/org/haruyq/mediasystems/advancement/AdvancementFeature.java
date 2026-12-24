@@ -21,8 +21,14 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Registers custom advancement triggers and lightweight block-placement advancement listeners. */
 public final class AdvancementFeature implements Feature {
+    //? if >=1.21 {
     public static final Supplier<CmsEventTrigger> CMS_EVENT = MediaSystems.TRIGGERS.register("cms_event",
             CmsEventTrigger::new);
+    //?} else {
+    /*private static final CmsEventTrigger CMS_EVENT_INSTANCE =
+            net.minecraft.advancements.CriteriaTriggers.register(new CmsEventTrigger());
+    public static final Supplier<CmsEventTrigger> CMS_EVENT = () -> CMS_EVENT_INSTANCE;*/
+    //?}
 
     @Override
     public void register() {

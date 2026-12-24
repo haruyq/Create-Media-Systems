@@ -58,7 +58,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class LightingConsoleBlock extends HorizontalDirectionalBlock implements EntityBlock,
         SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<LightingConsoleBlock> CODEC = simpleCodec(LightingConsoleBlock::new);
+//?}
     public static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, 3);
     public static final BooleanProperty BACK = BooleanProperty.create("back");
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
@@ -80,10 +82,12 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
                 .setValue(BACK, false).setValue(FORMED, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<LightingConsoleBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -96,7 +100,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         double height = state.getValue(BACK) ? 1 : 0.9;
         return Shapes.box(0, 0, 0, 1, height, 1);
     }
@@ -113,14 +117,14 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         if (!state.is(oldState.getBlock())) {
             level.scheduleTick(pos, this, 1);
         }
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
             recheck(level, pos, state);
         }
@@ -129,7 +133,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
 
     /** Checks the structure the part at {@code pos} belongs to next tick, rather than at the next second's poll. */
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof Entity entity) {
             entity.updateStructure();
         }
@@ -182,7 +186,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         }
     }
 
-    public static class Entity extends BlockEntity implements DeviceInfo, ConsoleView {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo, ConsoleView {
         public final LightingSettings settings = new LightingSettings();
         /** Its fixtures, in their order: a fixture's order is its place among those of its group. */
         private final List<Fixture> fixtures = new ArrayList<>();
@@ -624,7 +628,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             Entity root = controller();
-            tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName().withColor(LightingText.TEXT)));
+            tooltip.add(Component.literal("    ").append(org.haruyq.mediasystems.platform.MsCompat.withColor(getBlockState().getBlock().getName(), LightingText.TEXT)));
             if (root == null) {
                 tooltip.add(Component.literal("     ").append(LightingText.message(LightingText.WARNING, "assembly")));
             } else {

@@ -61,12 +61,12 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return turned(state, rotation::rotate);
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return turned(state, mirror::mirror);
     }
 

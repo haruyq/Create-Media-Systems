@@ -206,10 +206,10 @@ public final class KeyboardRenderer implements BoundedBlockEntityRenderer<MidiKe
                     for (int side = 0; side < ROUND; side++) {
                         double from = side * 2 * Math.PI / ROUND, to = (side + 1) * 2 * Math.PI / ROUND;
                         float ca = (float) Math.cos(from), sa = (float) Math.sin(from), cb = (float) Math.cos(to), sb = (float) Math.sin(to);
-                        lit.addVertex(pose.last(), 0, 0.01f, 0).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * ca, 0.01f, glowing * sa).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), 0, 0.01f, 0, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * ca, 0.01f, glowing * sa, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * cb, 0.01f, glowing * sb, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * cb, 0.01f, glowing * sb, red, green, blue, 255);
                     }
                     Mesh.glow(pose, lit, -0.035f, -crown, 0.035f, -crown * 0.25f, high + 0.01f, PanelLook.WHITE);
                     for (int side = 0; side < ROUND; side++) {

@@ -128,8 +128,13 @@ final class LoudmanScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (scrollY != 0) {
             press(scrollY > 0 ? Key.RIGHT : Key.LEFT);
         }

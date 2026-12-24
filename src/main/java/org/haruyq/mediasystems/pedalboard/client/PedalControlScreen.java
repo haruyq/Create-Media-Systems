@@ -222,7 +222,7 @@ public final class PedalControlScreen extends Screen {
             onClose();
             return;
         }
-        double maxDist = minecraft.player.blockInteractionRange() + 3.5;
+        double maxDist = org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(minecraft.player) + 3.5;
         if (minecraft.player.position().distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDist * maxDist
                 || resolveSpec() == null) {
             onClose();
@@ -311,8 +311,13 @@ public final class PedalControlScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (scrollY == 0) return false;
         PedalSpec spec = resolveSpec();
         PedalState state = resolveState();
@@ -337,15 +342,26 @@ public final class PedalControlScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    //? if >=1.21 {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Keep the live world visible with only a very light studio dim so dark stompboxes pop clearly.
         g.fill(0, 0, width, height, 0x48000000);
     }
+    //? } else {
+    /*@Override
+    public void renderBackground(GuiGraphics g) {
+        g.fill(0, 0, width, height, 0x48000000);
+    }
+    *///? }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        //? if >=1.21 {
         renderBackground(g, mouseX, mouseY, partialTick);
+        //? } else {
+        /*renderBackground(g);
+        *///? }
         PedalSpec spec = resolveSpec();
         PedalState state = resolveState();
         if (spec == null || state == null) return;

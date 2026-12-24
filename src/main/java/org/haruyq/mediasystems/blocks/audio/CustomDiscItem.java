@@ -35,10 +35,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+//? if >=1.21 {
 public class CustomDiscItem extends Item implements MediaItem {
     public CustomDiscItem(Properties properties) {
         super(properties);
     }
+//?} else {
+/*public class CustomDiscItem extends net.minecraft.world.item.RecordItem implements MediaItem {
+    public CustomDiscItem(Properties properties) {
+        super(1, AudioFeature.CUSTOM_DISC_SOUND.get(), properties, 60 * 60 * 24);
+    }*/
+//?}
 
     @Override
     public DiscKind kind() {
@@ -65,7 +72,11 @@ public class CustomDiscItem extends Item implements MediaItem {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         String url = MsItemData.get(stack, AudioFeature.URL);
         String title = MsItemData.get(stack, AudioFeature.TITLE);
         if (title != null && !title.isBlank()) {

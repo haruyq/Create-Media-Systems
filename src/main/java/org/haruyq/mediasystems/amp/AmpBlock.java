@@ -63,18 +63,18 @@ public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         AmpSpec spec = spec();
         return spec != null ? spec.shape(state.getValue(FACING)) : super.getShape(state, level, pos, context);
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return getShape(state, level, pos, context);
     }
 
@@ -84,12 +84,12 @@ public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
@@ -101,7 +101,7 @@ public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = super.getDrops(state, builder);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AmpBlockEntity be) {
             for (ItemStack drop : drops) {
@@ -114,7 +114,11 @@ public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
+    //? if >=1.21 {
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    //? } else {
+    /*public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    *///? }
         ItemStack stack = super.getCloneItemStack(level, pos, state);
         if (level.getBlockEntity(pos) instanceof AmpBlockEntity be) {
             AmpItem.withState(stack, be.ampState());
@@ -123,7 +127,7 @@ public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
         if (!state.is(replacement.getBlock()) && level instanceof ServerLevel serverLevel) {
             PedalNetworkData.get(serverLevel).onBlockRemoved(serverLevel, pos);
         }

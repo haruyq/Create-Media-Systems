@@ -571,8 +571,13 @@ public final class ShareScreen extends Screen {
         return false;
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (picking && micsOpen) {
             micScroll = MsMath.clamp(micScroll - (int) Math.signum(scrollY), 0, devices.size() + 1 - micRows());
             return true;
@@ -583,7 +588,11 @@ public final class ShareScreen extends Screen {
             scroll = MsMath.clamp(scroll - (int) (scrollY * 20), 0, most);
             return true;
         }
+        //? if >=1.21 {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        //? } else {
+        /*return super.mouseScrolled(mouseX, mouseY, scrollY);
+        *///? }
     }
 
     @Override

@@ -25,7 +25,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * and the share as it comes over P2P to everyone else (see ScreenMonitor). Right-clicked, it opens the server's screen.
  */
 public class ScreenMonitorBlock extends HorizontalDirectionalBlock implements SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<ScreenMonitorBlock> CODEC = simpleCodec(ScreenMonitorBlock::new);
+//?}
     /** Facing north, as the model is: its panel, its stand and its foot. */
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
 
@@ -42,10 +44,12 @@ public class ScreenMonitorBlock extends HorizontalDirectionalBlock implements Sa
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<ScreenMonitorBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -62,14 +66,24 @@ public class ScreenMonitorBlock extends HorizontalDirectionalBlock implements Sa
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         BlockState below = level.getBlockState(pos.below());
-        return below.getBlock() instanceof ScreenServerBlock server
-                ? server.useWithoutItem(below, level, pos.below(), player, hit) : InteractionResult.PASS;
+        if (!(below.getBlock() instanceof ScreenServerBlock server)) {
+            return InteractionResult.PASS;
+        }
+        //? if >=1.21 {
+        return server.useWithoutItem(below, level, pos.below(), player, hit);
+        //?} else {
+        /*return server.use(below, level, pos.below(), player, hand, hit);*/
+        //?}
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(FACING).get2DDataValue()];
     }
 

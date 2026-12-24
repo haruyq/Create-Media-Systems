@@ -25,7 +25,11 @@ import org.haruyq.mediasystems.MediaSystems;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
+//?} else {
+/*import net.minecraft.network.FriendlyByteBuf;*/
+//?}
 import net.minecraft.network.chat.Component;
 import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -575,7 +579,11 @@ public final class P2p {
     /** Server → client: why their request {@code request} failed. */
     public record Notice(Component message, int request) implements MsPacket {
         public static final PacketType<Notice> TYPE = PacketType.of(MediaSystems.id("p2p_notice"), Notice.class);
+        //? if >=1.21 {
         static final PacketCodec<RegistryFriendlyByteBuf, Notice> CODEC = PacketCodec.composite(
+        //?} else {
+        /*static final PacketCodec<FriendlyByteBuf, Notice> CODEC = PacketCodec.composite(*/
+        //?}
                 PacketCodecs.COMPONENT, Notice::message,
                 PacketCodecs.VAR_INT, Notice::request,
                 Notice::new);

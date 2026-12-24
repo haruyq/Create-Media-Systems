@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.haruyq.mediasystems.client.SurfaceLight;
 import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
@@ -26,7 +27,6 @@ import org.lwjgl.opengl.GL11;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -73,7 +73,7 @@ public final class DisplayRenderer implements BoundedBlockEntityRenderer<Display
      * What displays draw in the world, drawn by the end of block entities (see flush): Iris holds back everything else
      * drawn with them until translucent terrain, even with no shader pack, which put pictures over stage lights' beams.
      */
-    private static final MultiBufferSource.BufferSource PICTURES = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+    private static final MultiBufferSource.BufferSource PICTURES = MsMesh.immediate(1536);
     private static boolean picturesPending;
     /** Added to what's behind it, like light; the video's mipmaps are its blur. */
     private static final Function<ResourceLocation, RenderType> GLOW = Util.memoize(texture -> RenderType.create(
@@ -191,14 +191,10 @@ public final class DisplayRenderer implements BoundedBlockEntityRenderer<Display
         }
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.set(event.modelViewMatrix());
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.pushModelView(event.modelViewMatrix());
         PICTURES.endBatch();
         picturesPending = false;
-        view.popMatrix();
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.popModelView();
         RenderSystem.restoreProjectionMatrix();
     }
 
@@ -265,10 +261,7 @@ public final class DisplayRenderer implements BoundedBlockEntityRenderer<Display
         }
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.set(event.modelViewMatrix());
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.pushModelView(event.modelViewMatrix());
         // Light passing in front of the pictures, such as stage lights' beams, is added after this (ScreenLight).
         RenderSystem.setShader(() -> overdrawShader);
         RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -285,25 +278,24 @@ public final class DisplayRenderer implements BoundedBlockEntityRenderer<Display
         for (Overdraw video : OVERDRAW) {
             RenderSystem.setShaderTexture(0, video.texture());
             Vector3f[] c = video.corners();
-            BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            out.addVertex(c[0].x, c[0].y, c[0].z).setUv(0, 1);
-            out.addVertex(c[1].x, c[1].y, c[1].z).setUv(1, 1);
-            out.addVertex(c[2].x, c[2].y, c[2].z).setUv(1, 0);
-            out.addVertex(c[3].x, c[3].y, c[3].z).setUv(0, 0);
-            BufferUploader.drawWithShader(out.buildOrThrow());
+            BufferBuilder out = org.haruyq.mediasystems.client.MsClientCompat.tesselatorBegin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            org.haruyq.mediasystems.client.MsVertex.posUv(out, c[0].x, c[0].y, c[0].z, 0, 1);
+            org.haruyq.mediasystems.client.MsVertex.posUv(out, c[1].x, c[1].y, c[1].z, 1, 1);
+            org.haruyq.mediasystems.client.MsVertex.posUv(out, c[2].x, c[2].y, c[2].z, 1, 0);
+            org.haruyq.mediasystems.client.MsVertex.posUv(out, c[3].x, c[3].y, c[3].z, 0, 0);
+            org.haruyq.mediasystems.client.MsClientCompat.tesselatorDraw(out);
         }
         OVERDRAW.clear();
         RenderSystem.polygonOffset(0, 0);
         RenderSystem.disablePolygonOffset();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
-        view.popMatrix();
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.popModelView();
         RenderSystem.restoreProjectionMatrix();
     }
 
     private static void glowVertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, int alpha) {
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(255, 255, 255, alpha);
+        org.haruyq.mediasystems.client.MsVertex.posUvColor(out, matrix, (float) at.x, (float) at.y, (float) at.z, u, v, 255, 255, 255, alpha);
     }
 
     /** The rectangle from ({@code x0}, {@code y0}) to ({@code x1}, {@code y1}) on the screen, in blocks. */
@@ -318,13 +310,14 @@ public final class DisplayRenderer implements BoundedBlockEntityRenderer<Display
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, Vec3 normal,
                                ResourceLocation texture) {
         if (texture == null) {
-            out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setColor(0, 0, 0, 255)
-                    .setLight(LightTexture.FULL_BRIGHT);
+            org.haruyq.mediasystems.client.MsVertex.posColorLight(out, matrix, (float) at.x, (float) at.y, (float) at.z,
+                    0, 0, 0, 255, LightTexture.FULL_BRIGHT);
         } else {
             // Overlay and normal for eyes (see render); text has neither, and leaves them out.
-            out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setColor(255, 255, 255, 255)
-                    .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
-                    .setNormal((float) normal.x, (float) normal.y, (float) normal.z);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(out, matrix,
+                    (float) at.x, (float) at.y, (float) at.z, 255, 255, 255, 255,
+                    u, v, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT,
+                    (float) normal.x, (float) normal.y, (float) normal.z);
         }
     }
 

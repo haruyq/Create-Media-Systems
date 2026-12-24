@@ -164,7 +164,7 @@ public final class DriveScreen extends Screen {
         Drive drive = emulator.drive();
         float target = drive == Drive.OPEN ? 0 : 1;
         closed = Float.isNaN(closed) ? target
-                : Mth.approach(closed, target, minecraft.getTimer().getRealtimeDeltaTicks() / 20 / MOVE_SECONDS);
+                : Mth.approach(closed, target, org.haruyq.mediasystems.client.MsClientCompat.realtimeDeltaTicks(minecraft) / 20 / MOVE_SECONDS);
         float size = size();
         PoseStack pose = graphics.pose();
         pose.pushPose();

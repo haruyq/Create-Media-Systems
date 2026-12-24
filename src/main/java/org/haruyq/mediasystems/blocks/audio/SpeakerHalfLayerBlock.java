@@ -31,7 +31,9 @@ public final class SpeakerHalfLayerBlock extends SpeakerShapeBlock {
     public static final EnumProperty<Direction.Axis> SPLIT = EnumProperty.create("split", Direction.Axis.class);
     public static final IntegerProperty NEGATIVE = IntegerProperty.create("negative_layers", 0, 8);
     public static final IntegerProperty POSITIVE = IntegerProperty.create("positive_layers", 0, 8);
+//? if >=1.21 {
     private static final MapCodec<SpeakerHalfLayerBlock> CODEC = simpleCodec(SpeakerHalfLayerBlock::new);
+//?}
     private final Map<BlockState, VoxelShape> shapes;
 
     public SpeakerHalfLayerBlock(Properties properties) {
@@ -52,10 +54,12 @@ public final class SpeakerHalfLayerBlock extends SpeakerShapeBlock {
         });
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<SpeakerHalfLayerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -64,7 +68,7 @@ public final class SpeakerHalfLayerBlock extends SpeakerShapeBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
     }
 
@@ -89,7 +93,7 @@ public final class SpeakerHalfLayerBlock extends SpeakerShapeBlock {
      * other sides place a block beside it, as a stack of them is built.
      */
     @Override
-    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         if (!context.getItemInHand().is(asItem())) {
             return false;
         }

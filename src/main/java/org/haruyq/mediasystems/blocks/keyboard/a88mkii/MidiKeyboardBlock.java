@@ -61,7 +61,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * is made into sound on each client near (see keyboard.client), from the keyboard itself or the speakers linked to it.
  */
 public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable {
+//? if >=1.21 {
     private static final MapCodec<MidiKeyboardBlock> CODEC = simpleCodec(MidiKeyboardBlock::new);
+//?}
     /** Its body, knobs and all, in sixteenths: the front towards +z, as it is drawn before it is turned to its facing. */
     private static final float BACK = (16 - Layout.DEPTH) / 2, TOP = 4;
     private static final Map<Direction, VoxelShape> SHAPES = new HashMap<>();
@@ -115,10 +117,12 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
         return SHAPES.get(facing).bounds().move(pos);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<? extends MidiKeyboardBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -131,13 +135,16 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
+    //? if >=1.21 {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
@@ -163,7 +170,7 @@ public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements Ent
     public record Output(BlockPos pos, Vec3 origin, Optional<Vec3> aim, Streams.Channel channel, float volume) {
     }
 
-    public static class Entity extends BlockEntity implements LiveSource {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements LiveSource {
         /** How far (blocks) it is heard without a speaker. */
         public static final double RANGE = 32;
         /**

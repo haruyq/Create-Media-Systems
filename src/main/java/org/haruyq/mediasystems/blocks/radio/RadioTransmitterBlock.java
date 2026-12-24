@@ -50,16 +50,20 @@ import net.minecraft.world.phys.BlockHitResult;
  * reach (see RadioStations).
  */
 public final class RadioTransmitterBlock extends SpeakerBlock {
+//? if >=1.21 {
     private static final MapCodec<RadioTransmitterBlock> CODEC = simpleCodec(RadioTransmitterBlock::new);
+//?}
 
     public RadioTransmitterBlock(Properties properties) {
         super(properties);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<RadioTransmitterBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -74,7 +78,11 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
 
     /** An empty hand asks for its frequency. */
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }

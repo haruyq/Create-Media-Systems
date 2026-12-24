@@ -258,7 +258,7 @@ public final class InstrumentAnimation {
     private static float ring(double age, float strength, int string) {
         if (age < 0 || age > 1.45) return 0;
         // Slow down the visual oscillation to keep it visible at game frame rates.
-        return (float)(.0032 * strength * Math.exp(-age / .26) * Math.cos(age * Math.TAU * (17 + string * .8)));
+        return (float)(.0032 * strength * Math.exp(-age / .26) * Math.cos(age * Math.PI * 2.0 * (17 + string * .8)));
     }
 
     private static float pick(double age, boolean down) {

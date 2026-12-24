@@ -17,7 +17,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -48,7 +48,7 @@ import org.joml.Vector3f;
 
 public final class InstrumentClient {
     private static final Deque<PlayerDraw> DRAWS = new ArrayDeque<>();
-    private static final Map<PlayerSkin.Model, InstrumentBody> BODIES = new EnumMap<>(PlayerSkin.Model.class);
+    private static final Map<MsClientEvents.SkinModel, InstrumentBody> BODIES = new EnumMap<>(MsClientEvents.SkinModel.class);
 
     private record Held(InteractionHand hand, ItemStack stack, TwoHanded item) {}
     private record PartState(ModelPart part, boolean skipDraw) {
@@ -66,7 +66,7 @@ public final class InstrumentClient {
             for (var skin : layers.skins()) {
                 PlayerRenderer renderer = layers.skin(skin);
                 if (renderer != null) layers.addLayer(renderer, new HeldInstrumentLayer(renderer));
-                BODIES.put(skin, new InstrumentBody(layers.context(), skin == PlayerSkin.Model.SLIM));
+                BODIES.put(skin, new InstrumentBody(layers.context(), skin == MsClientEvents.SkinModel.SLIM));
             }
         });
         MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, StandaloneRenderer::new,
@@ -190,7 +190,7 @@ public final class InstrumentClient {
         Vector3f p0 = full.transformPosition(new Vector3f(STRAT_JACK_POS));
         Vector3f p1 = full.transformPosition(new Vector3f(STRAT_JACK_TIP));
         var worldPos = cam.add(p0.x, p0.y, p0.z);
-        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * player.getScale(), 0)) > 2.5 * 2.5) return;
+        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * playerScale(player), 0)) > 2.5 * 2.5) return;
         var worldDir = new net.minecraft.world.phys.Vec3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z).normalize();
         PedalClientState.recordInstrumentJack(player.getUUID(), worldPos, worldDir);
     }
@@ -204,10 +204,10 @@ public final class InstrumentClient {
         var held = held(player);
         boolean melodica = WearableInstruments.carriesMelodica(player);
         if (IrisCompat.shadowPass() || !melodica && (held == null || InstrumentModel.rig(held.item.kind.model) == null)) return;
-        var model = BODIES.get(player.getSkin().model());
+        var model = BODIES.get(skinModel(player));
         if (model == null) return;
 
-        float partial = camera.getPartialTickTime();
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(camera);
         float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
 
         // The world camera supplies pitch, FOV and depth. Position the model from the player's feet,
@@ -219,7 +219,7 @@ public final class InstrumentClient {
         pose.pushPose();
         pose.translate(origin.x, origin.y, origin.z);
         pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
-        float scale = player.getScale() * .9375f;
+        float scale = playerScale(player) * .9375f;
         pose.scale(-scale, -scale, scale);
         // The vanilla camera sits on the neck axis. Put the shoulders three skin pixels behind
         // the eyes so looking down sights past the collar and along the fretboard.
@@ -265,17 +265,41 @@ public final class InstrumentClient {
     private static void drawArms(PoseStack pose, MultiBufferSource buffers, int light, Vector3f left, Vector3f right,
                                  boolean picking, AbstractClientPlayer player,
                                  PlayerModel<?> model) {
-        var skin = player.getSkin();
-        InstrumentPlayerArms.render(pose,buffers,light,skin.texture(),left,right,picking,
-                skin.model() == PlayerSkin.Model.SLIM, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),
+        InstrumentPlayerArms.render(pose, buffers, light, skinTexture(player), left, right, picking,
+                skinModel(player) == MsClientEvents.SkinModel.SLIM, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), model.leftArm, model.rightArm);
+    }
+
+    private static MsClientEvents.SkinModel skinModel(AbstractClientPlayer player) {
+        //? if >=1.21 {
+        return player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM
+                ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE;
+        //? } else {
+        /*return "slim".equals(player.getModelName()) ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE;
+        *///? }
+    }
+
+    private static ResourceLocation skinTexture(AbstractClientPlayer player) {
+        //? if >=1.21 {
+        return player.getSkin().texture();
+        //? } else {
+        /*return player.getSkinTextureLocation();
+        *///? }
+    }
+
+    private static float playerScale(Player player) {
+        //? if >=1.21 {
+        return player.getScale();
+        //? } else {
+        /*return 1.0f;
+        *///? }
     }
 
     static void drawMounted(PoseStack pose, MultiBufferSource buffers, int light, InstrumentKind kind, String finish,
                             InstrumentModel.Rig rig, InstrumentAnimation.Frame frame, InstrumentPlayerPose.Mount mount) {
         if (kind == InstrumentKind.STRATOCASTER) strap(pose,buffers,light,rig,mount);
         pose.pushPose();
-        pose.mulPose(mount.transform());
+        org.haruyq.mediasystems.client.MsClientCompat.mulPose(pose, mount.transform());
         InstrumentModel.render(pose,buffers,light,OverlayTexture.NO_OVERLAY,kind,finish,frame);
         pose.popPose();
     }

@@ -241,7 +241,7 @@ public final class KeyboardClient implements ClientFeature {
         MidiKeyboardBlock.Entity aimed = null;
         for (MidiKeyboardBlock.Entity keyboard : KeyboardAudio.near().values()) {
             ControlDrag.Look look = ControlDrag.look(keyboard.getBlockPos());
-            Vec3 reach = look.eye().add(look.along().scale(mc.player.blockInteractionRange()));
+            Vec3 reach = look.eye().add(look.along().scale(org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(mc.player)));
             double distance = MidiKeyboardBlock.body(keyboard.getBlockPos(), keyboard.facing()).clip(look.eye(), reach)
                     .map(hit -> hit.distanceTo(look.eye())).orElse(Double.MAX_VALUE);
             if (distance < nearest) {

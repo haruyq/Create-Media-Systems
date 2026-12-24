@@ -242,21 +242,21 @@ public final class FabricBridgeHooks {
         }
 
         public static void fireAddPlayerLayers(
-                Map<net.minecraft.client.resources.PlayerSkin.Model, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> renderers,
+                Map<MsClientEvents.SkinModel, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> renderers,
                 net.minecraft.client.renderer.entity.EntityRendererProvider.Context context,
                 BiConsumer<net.minecraft.client.renderer.entity.player.PlayerRenderer,
                         net.minecraft.client.renderer.entity.layers.RenderLayer<net.minecraft.client.player.AbstractClientPlayer,
                                 net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer>>> layerAdder) {
             MsClientEvents.PlayerLayerContext ctx = new MsClientEvents.PlayerLayerContext() {
                 @Override
-                public Set<net.minecraft.client.resources.PlayerSkin.Model> skins() {
+                public Set<MsClientEvents.SkinModel> skins() {
                     return renderers.keySet();
                 }
 
                 @Override
                 @Nullable
                 public net.minecraft.client.renderer.entity.player.PlayerRenderer skin(
-                        net.minecraft.client.resources.PlayerSkin.Model skin) {
+                        MsClientEvents.SkinModel skin) {
                     var r = renderers.get(skin);
                     return r instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr ? pr : null;
                 }

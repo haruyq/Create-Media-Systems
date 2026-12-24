@@ -60,8 +60,13 @@ public final class RadioStations extends SavedData {
     }
 
     static RadioStations get(ServerLevel level) {
+        //? if >=1.21 {
         return level.getDataStorage().computeIfAbsent(new Factory<>(RadioStations::new, RadioStations::load, null),
                 MediaSystems.MOD_ID + "_radio");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), RadioStations::new, MediaSystems.MOD_ID + "_radio");*/
+        //?}
     }
 
     /** The transmitter at {@code transmitter} is on air as {@code station} now; off air for null. */
@@ -182,7 +187,11 @@ public final class RadioStations extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag entries = new ListTag();
         stations.forEach((transmitter, station) -> {
             CompoundTag entry = new CompoundTag();

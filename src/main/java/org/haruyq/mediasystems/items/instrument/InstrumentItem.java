@@ -82,7 +82,11 @@ public class InstrumentItem extends Item implements NoReequipAnimationItem {
         }
 
         @Override
+        //? if >=1.21 {
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        //?} else {
+        /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> lines, TooltipFlag flag) {*/
+        //?}
             lines.add(KeytarFinish.of(stack).description().withStyle(ChatFormatting.GRAY));
         }
     }

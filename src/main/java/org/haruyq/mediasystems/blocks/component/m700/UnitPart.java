@@ -480,7 +480,7 @@ abstract class UnitPart {
         @Override
         void save(CompoundTag tag, HolderLookup.Provider registries) {
             if (!disc.isEmpty()) {
-                tag.put("Disc", disc.save(registries));
+                tag.put("Disc", org.haruyq.mediasystems.platform.MsCompat.saveItem(disc, registries));
             }
             tag.putBoolean("TrayOpen", trayOpen);
             transport.save(tag, KEYS);
@@ -488,7 +488,7 @@ abstract class UnitPart {
 
         @Override
         void load(CompoundTag tag, HolderLookup.Provider registries) {
-            disc = ItemStack.parseOptional(registries, tag.getCompound("Disc"));
+            disc = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Disc"), registries);
             trayOpen = tag.getBoolean("TrayOpen");
             transport.load(tag, KEYS);
         }
@@ -747,7 +747,7 @@ abstract class UnitPart {
         void save(CompoundTag tag, HolderLookup.Provider registries) {
             for (int deck = 0; deck < 2; deck++) {
                 if (!tapes[deck].isEmpty()) {
-                    tag.put("Tape" + deck, tapes[deck].save(registries));
+                    tag.put("Tape" + deck, org.haruyq.mediasystems.platform.MsCompat.saveItem(tapes[deck], registries));
                 }
                 tag.putInt("Motion" + deck, motions[deck].ordinal());
                 tag.putInt("TapeTrack" + deck, tracks[deck]);
@@ -758,7 +758,7 @@ abstract class UnitPart {
         @Override
         void load(CompoundTag tag, HolderLookup.Provider registries) {
             for (int deck = 0; deck < 2; deck++) {
-                tapes[deck] = ItemStack.parseOptional(registries, tag.getCompound("Tape" + deck));
+                tapes[deck] = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Tape" + deck), registries);
                 motions[deck] = HifiStackBlock.Motion.byId(tag.getInt("Motion" + deck));
                 tracks[deck] = Math.max(0, tag.getInt("TapeTrack" + deck));
                 clocks[deck].load(tag.getLong("TapeTicks" + deck), motions[deck] == HifiStackBlock.Motion.PLAY);

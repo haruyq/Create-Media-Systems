@@ -34,7 +34,9 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
     public static final BooleanProperty CROSS = BooleanProperty.create("cross");
     /** Whether a panel lies against the side of the block in that direction. */
     public static final Map<Direction, BooleanProperty> ON = PipeBlock.PROPERTY_BY_DIRECTION;
+//? if >=1.21 {
     private static final MapCodec<AcousticPanelBlock> CODEC = simpleCodec(AcousticPanelBlock::new);
+//?}
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.DOWN, box(0, 0, 0, 16, 3, 16), Direction.UP, box(0, 13, 0, 16, 16, 16),
             Direction.SOUTH, box(0, 0, 13, 16, 16, 16), Direction.NORTH, box(0, 0, 0, 16, 16, 3),
@@ -58,10 +60,12 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
         return defaultBlockState().setValue(ON.get(Direction.DOWN), false).setValue(ON.get(side), true);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<AcousticPanelBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -71,7 +75,7 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
 
     /** A panel goes into a block that has some, against a full side clicked that has none yet. */
     @Override
-    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         Direction side = context.getClickedFace().getOpposite();
         BlockPos wall = context.getClickedPos().relative(side);
         return context.getItemInHand().is(asItem()) && !state.getValue(ON.get(side))
@@ -88,7 +92,7 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
     }
 
@@ -107,7 +111,7 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
      * CROSS per side if that shows.
      */
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         boolean quarter = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
         BlockState turned = map(state, rotation::rotate);
         return quarter && (state.getValue(ON.get(Direction.UP)) || state.getValue(ON.get(Direction.DOWN)))
@@ -115,7 +119,7 @@ public final class AcousticPanelBlock extends Block implements Wrenchable {
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return map(state, mirror::mirror);
     }
 

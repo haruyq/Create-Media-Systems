@@ -6,16 +6,22 @@ import java.nio.ByteBuffer;
 
 import org.haruyq.mediasystems.MediaSystems;
 
+//? if >=1.21 {
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.freetype.FT_Face;
+import org.lwjgl.util.freetype.FreeType;
+import net.minecraft.client.gui.font.providers.FreeTypeUtil;
+//?} else {
+/*import org.lwjgl.stb.STBTTFontinfo;
+import org.lwjgl.stb.STBTruetype;*/
+//?}
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
-import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.util.freetype.FT_Face;
-import org.lwjgl.util.freetype.FreeType;
 
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.TrueTypeGlyphProvider;
@@ -28,7 +34,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.font.providers.FreeTypeUtil;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -118,6 +123,7 @@ final class DjGlyphs extends AbstractTexture {
         try (InputStream in = resources.open(TYPEFACE)) {
             file = TextureUtil.readResource(in);
             file.flip();
+            //? if >=1.21 {
             // As the game opens a font for a definition, but for its refusing all outlines but TrueType's.
             synchronized (FreeTypeUtil.LIBRARY_LOCK) {
                 try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -128,6 +134,14 @@ final class DjGlyphs extends AbstractTexture {
                     typeface = new TrueTypeGlyphProvider(file, opened, EM, 1, 0, 0, "");
                 }
             }
+            //?} else {
+            /*STBTTFontinfo info = STBTTFontinfo.malloc();
+            if (!STBTruetype.stbtt_InitFont(info, file)) {
+                info.free();
+                throw new IOException("Invalid font");
+            }
+            typeface = new TrueTypeGlyphProvider(file, info, EM, 1, 0, 0, "");*/
+            //?}
         } catch (IllegalStateException e) {
             MemoryUtil.memFree(file);
             // The game goes on without these letters; anything but this exception would stop it.
@@ -172,7 +186,14 @@ final class DjGlyphs extends AbstractTexture {
                 sheet.upload(x, y);
                 GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
                 // With a pixel of the clear around it, for its edge to be smoothed too.
-                glyph[0] = new Glyph(info.getAdvance() / EM, (sheet.getBearingLeft() - 1) / EM, (sheet.getBearingTop() + 1) / EM,
+                //? if >=1.21 {
+                float bearingLeft = sheet.getBearingLeft();
+                float bearingTop = sheet.getBearingTop();
+                //? } else {
+                /*float bearingLeft = sheet.getBearingX();
+                float bearingTop = sheet.getBearingY();
+                *///? }
+                glyph[0] = new Glyph(info.getAdvance() / EM, (bearingLeft - 1) / EM, (bearingTop + 1) / EM,
                         (wide + 2f) / EM, (tall + 2f) / EM, (x - 1f) / SIDE, (y - 1f) / SIDE, (x + wide + 1f) / SIDE, (y + tall + 1f) / SIDE);
                 x += wide + CLEAR;
                 row = Math.max(row, tall);

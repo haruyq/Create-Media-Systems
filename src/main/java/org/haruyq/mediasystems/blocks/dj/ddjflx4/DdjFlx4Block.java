@@ -70,7 +70,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * what they do goes to the host's rekordbox as the controller's own MIDI.
  */
 public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable {
+//? if >=1.21 {
     private static final MapCodec<DdjFlx4Block> CODEC = simpleCodec(DdjFlx4Block::new);
+//?}
     /** Its body in sixteenths: as wide as its block, as deep as that makes it, lying in the middle. */
     public static final float SCALE = 16 / (Control.RIGHT - Control.LEFT), DEPTH = (Control.FRONT - Control.BACK) * SCALE,
             REAR = (16 - DEPTH) / 2, HEIGHT = 1.3f;
@@ -88,10 +90,12 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<DdjFlx4Block> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -104,17 +108,21 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
@@ -267,7 +275,8 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
 
     static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Claim.TYPE, Claim.CODEC, (payload, context) -> {
-            if (near(context.player(), payload.pos()) instanceof Entity controller) {
+            Entity controller = near(context.player(), payload.pos());
+            if (controller != null) {
                 controller.claim((ServerPlayer) context.player(), payload.on(), payload.link());
             }
         });
@@ -281,7 +290,8 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         registrar.playBidirectional(Touch.TYPE, Touch.CODEC,
                 (payload, context) -> DjClient.touched(payload),
                 (payload, context) -> {
-                    if (near(context.player(), payload.pos()) instanceof Entity controller) {
+                    Entity controller = near(context.player(), payload.pos());
+                    if (controller != null) {
                         controller.touch(payload);
                         CmsAdvancements.award(context.player(), CmsEvent.DJ_M_NAGA);
                     }
@@ -295,7 +305,8 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
                     }
                 });
         registrar.playToServer(Want.TYPE, Want.CODEC, (payload, context) -> {
-            if (Reach.blockEntity(context.player(), payload.pos(), 128, Entity.class) instanceof Entity controller) {
+            Entity controller = Reach.blockEntity(context.player(), payload.pos(), 128, Entity.class);
+            if (controller != null) {
                 controller.want((ServerPlayer) context.player(), payload.deck(), payload.id());
             }
         });
@@ -366,7 +377,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
          * controller makes it theirs; from then on only they change that, from anywhere.
          */
         void claim(ServerPlayer player, boolean on, String next) {
-            if (host == null ? !on || !player.canInteractWithBlock(worldPosition, 4) : !host.equals(player.getUUID())) {
+            if (host == null ? !on || !org.haruyq.mediasystems.platform.MsCompat.canInteractWithBlock(player, worldPosition, 4) : !host.equals(player.getUUID())) {
                 return;
             }
             if (!on) {

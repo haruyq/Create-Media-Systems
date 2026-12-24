@@ -411,8 +411,8 @@ final class KeyboardAudio implements AutoCloseable {
             var resolved = super.resolve(manager);
             if (resolved != null && sound != SoundManager.EMPTY_SOUND && sound != SoundManager.INTENTIONALLY_EMPTY_SOUND
                     && !sound.shouldStream()) {
-                sound = new Sound(sound.getLocation(), sound.getVolume(), sound.getPitch(), sound.getWeight(), sound.getType(),
-                        true, false, sound.getAttenuationDistance());
+                sound = org.haruyq.mediasystems.client.MsClientCompat.createSound(sound.getLocation(), sound.getVolume(),
+                        sound.getPitch(), sound.getWeight(), sound.getType(), true, false, sound.getAttenuationDistance());
             }
             return resolved;
         }

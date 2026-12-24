@@ -47,7 +47,8 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
                 reg.accept((ResourceManagerReloadListener) KeytarMesh::reload));
         MsClientEvents.onAddPlayerLayers(layers -> {
             for (var skin : layers.skins()) {
-                if (layers.skin(skin) instanceof PlayerRenderer renderer) layers.addLayer(renderer, new WearableRenderer(renderer));
+                PlayerRenderer renderer = layers.skin(skin);
+                if (renderer != null) layers.addLayer(renderer, new WearableRenderer(renderer));
             }
         });
         MsClientEvents.onRenderHand(WearableRenderer::firstPerson);

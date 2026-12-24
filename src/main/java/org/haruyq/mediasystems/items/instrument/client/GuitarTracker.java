@@ -22,12 +22,12 @@ final class GuitarTracker {
     private double bestCost, hand = 2, inputLevel;
 
     static {
-        for (int k = 0; k < N/2; k++) { COS[k] = Math.cos(Math.TAU * k / N); SIN[k] = -Math.sin(Math.TAU * k / N); }
+        for (int k = 0; k < N/2; k++) { COS[k] = Math.cos(Math.PI * 2.0 * k / N); SIN[k] = -Math.sin(Math.PI * 2.0 * k / N); }
     }
 
     GuitarTracker() {
         Arrays.fill(base, -1);
-        for (int i = 0; i < WINDOW; i++) hann[i] = .5 - .5 * Math.cos(Math.TAU * i / (WINDOW-1));
+        for (int i = 0; i < WINDOW; i++) hann[i] = .5 - .5 * Math.cos(Math.PI * 2.0 * i / (WINDOW-1));
     }
 
     byte[] analyze(short[] pcm) {

@@ -5,10 +5,16 @@ import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
+//?} else {
+/*import net.minecraft.network.FriendlyByteBuf;*/
+//?}
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * Loader- and version-neutral networking facade replacing NeoForge {@code PayloadRegistrar} and
@@ -33,6 +39,7 @@ public final class MsNetwork {
             return this;
         }
 
+        //? if >=1.21 {
         <P extends MsPacket> void playToServer(PacketType<P> type,
                                                PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                BiConsumer<P, ServerContext> handler);
@@ -51,6 +58,25 @@ public final class MsNetwork {
                                                                    PacketCodec<? super RegistryFriendlyByteBuf, P> codec,
                                                                    BiConsumer<P, ClientContext> clientHandler,
                                                                    BiConsumer<P, ServerContext> serverHandler);
+        //?} else {
+        /*<P extends MsPacket> void playToServer(PacketType<P> type,
+                                               PacketCodec<? super FriendlyByteBuf, P> codec,
+                                               BiConsumer<P, ServerContext> handler);
+
+        <P extends MsPacket> void playToClient(PacketType<P> type,
+                                               PacketCodec<? super FriendlyByteBuf, P> codec,
+                                               BiConsumer<P, ClientContext> handler);
+
+        <P extends MsPacket> void playBidirectional(PacketType<P> type,
+                                                    PacketCodec<? super FriendlyByteBuf, P> codec,
+                                                    BiConsumer<P, ClientContext> clientHandler,
+                                                    BiConsumer<P, ServerContext> serverHandler);
+
+        <P extends MsPacket> void playBidirectionalOnNetworkThread(PacketType<P> type,
+                                                                   PacketCodec<? super FriendlyByteBuf, P> codec,
+                                                                   BiConsumer<P, ClientContext> clientHandler,
+                                                                   BiConsumer<P, ServerContext> serverHandler);*/
+        //?}
     }
 
     public interface Backend {
@@ -65,6 +91,8 @@ public final class MsNetwork {
         void sendToPlayersTrackingEntity(Entity entity, MsPacket packet);
 
         void sendToPlayersTrackingEntityAndSelf(Entity entity, MsPacket packet);
+
+        void sendToChunk(ServerLevel level, ChunkPos pos, MsPacket packet);
     }
 
     private MsNetwork() {
@@ -96,5 +124,9 @@ public final class MsNetwork {
 
     public static void sendToPlayersTrackingEntityAndSelf(Entity entity, MsPacket packet) {
         backend().sendToPlayersTrackingEntityAndSelf(entity, packet);
+    }
+
+    public static void sendToChunk(ServerLevel level, ChunkPos pos, MsPacket packet) {
+        backend().sendToChunk(level, pos, packet);
     }
 }

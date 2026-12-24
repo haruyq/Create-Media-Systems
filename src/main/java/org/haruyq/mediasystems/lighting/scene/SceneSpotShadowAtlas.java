@@ -254,12 +254,12 @@ final class SceneSpotShadowAtlas {
                 shader.safeGetUniform("Range").set(slot.range);
 
                 RenderSystem.setShader(() -> shader);
-                BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-                quad.addVertex(-1f, -1f, 0f);
-                quad.addVertex(1f, -1f, 0f);
-                quad.addVertex(1f, 1f, 0f);
-                quad.addVertex(-1f, 1f, 0f);
-                BufferUploader.drawWithShader(quad.buildOrThrow());
+                BufferBuilder quad = org.haruyq.mediasystems.client.MsClientCompat.tesselatorBegin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+                org.haruyq.mediasystems.client.MsVertex.pos(quad, -1f, -1f, 0f);
+                org.haruyq.mediasystems.client.MsVertex.pos(quad, 1f, -1f, 0f);
+                org.haruyq.mediasystems.client.MsVertex.pos(quad, 1f, 1f, 0f);
+                org.haruyq.mediasystems.client.MsVertex.pos(quad, -1f, 1f, 0f);
+                org.haruyq.mediasystems.client.MsClientCompat.tesselatorDraw(quad);
             } finally {
                 RenderSystem.activeTexture(prevActive);
                 if (depth) GL11.glEnable(GL11.GL_DEPTH_TEST); else GL11.glDisable(GL11.GL_DEPTH_TEST);

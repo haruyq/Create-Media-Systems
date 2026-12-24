@@ -342,7 +342,7 @@ public final class PedalboardRenderers {
 
         Camera camera = event.camera();
         Vec3 cam = camera.getPosition();
-        float partial = camera.getPartialTickTime();
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(camera);
         PoseStack pose = event.poseStack();
         var buffers = mc.renderBuffers().bufferSource();
         var snap = PedalClientState.snapshot();

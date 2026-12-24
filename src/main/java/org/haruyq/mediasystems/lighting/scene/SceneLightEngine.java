@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.api.lighting.client.SceneLights;
 import org.haruyq.mediasystems.client.IrisCompat;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.SurfaceLight;
 import org.haruyq.mediasystems.client.Workers;
@@ -34,9 +35,7 @@ import org.lwjgl.system.MemoryUtil;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
@@ -196,9 +195,9 @@ public final class SceneLightEngine {
 
     private record BuiltSection(
             Level level,
-            @Nullable ByteBufferBuilder surfaceBytes, @Nullable MeshData surfaceMesh, int surfaceQuads,
-            @Nullable ByteBufferBuilder glossyBytes, @Nullable MeshData glossyMesh, int glossyQuads,
-            @Nullable ByteBufferBuilder waterBytes, @Nullable MeshData waterMesh, int waterQuads
+            @Nullable MsMesh.Builder surfaceBytes, @Nullable MsMesh.Built surfaceMesh, int surfaceQuads,
+            @Nullable MsMesh.Builder glossyBytes, @Nullable MsMesh.Built glossyMesh, int glossyQuads,
+            @Nullable MsMesh.Builder waterBytes, @Nullable MsMesh.Built waterMesh, int waterQuads
     ) {
         void closeUnuploaded() {
             if (surfaceMesh != null) surfaceMesh.close();
@@ -594,20 +593,20 @@ public final class SceneLightEngine {
             if (built.surfaceMesh != null && built.surfaceQuads > 0) {
                 sec.surfaceVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 sec.surfaceVbo.bind();
-                sec.surfaceVbo.upload(built.surfaceMesh);
+                built.surfaceMesh.uploadTo(sec.surfaceVbo);
                 sec.surfaceQuads = built.surfaceQuads;
                 sec.tileRange = SceneLightmapAtlas.allocate(built.surfaceQuads);
             }
             if (built.glossyMesh != null && built.glossyQuads > 0) {
                 sec.glossyVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 sec.glossyVbo.bind();
-                sec.glossyVbo.upload(built.glossyMesh);
+                built.glossyMesh.uploadTo(sec.glossyVbo);
                 sec.glossyQuads = built.glossyQuads;
             }
             if (built.waterMesh != null && built.waterQuads > 0) {
                 sec.waterVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 sec.waterVbo.bind();
-                sec.waterVbo.upload(built.waterMesh);
+                built.waterMesh.uploadTo(sec.waterVbo);
                 sec.waterQuads = built.waterQuads;
             }
             VertexBuffer.unbind();
@@ -1129,12 +1128,15 @@ public final class SceneLightEngine {
             return new BuiltSection(level, null, null, 0, null, null, 0, null, null, 0);
         }
 
-        ByteBufferBuilder surfaceBytes = new ByteBufferBuilder(1024 * SurfaceLight.FORMAT.getVertexSize());
-        ByteBufferBuilder glossyBytes = new ByteBufferBuilder(256 * SurfaceLight.FORMAT.getVertexSize());
-        ByteBufferBuilder waterBytes = new ByteBufferBuilder(128 * SurfaceLight.FORMAT.getVertexSize());
-        BufferBuilder surfaceOut = new BufferBuilder(surfaceBytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
-        BufferBuilder glossyOut = new BufferBuilder(glossyBytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
-        BufferBuilder waterOut = new BufferBuilder(waterBytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        MsMesh.Builder surfaceBytes = MsMesh.Builder.begin(1024 * SurfaceLight.FORMAT.getVertexSize(),
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        MsMesh.Builder glossyBytes = MsMesh.Builder.begin(256 * SurfaceLight.FORMAT.getVertexSize(),
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        MsMesh.Builder waterBytes = MsMesh.Builder.begin(128 * SurfaceLight.FORMAT.getVertexSize(),
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        BufferBuilder surfaceOut = surfaceBytes.buffer();
+        BufferBuilder glossyOut = glossyBytes.buffer();
+        BufferBuilder waterOut = waterBytes.buffer();
         int[] counts = new int[3]; // 0 = surface, 1 = glossy, 2 = water
 
         try {
@@ -1157,10 +1159,10 @@ public final class SceneLightEngine {
                             above.set(baseX + x, baseY + y + 1, baseZ + z);
                             if (!level.getFluidState(above).is(FluidTags.WATER)) {
                                 float top = fluid.getHeight(level, pos);
-                                waterOut.addVertex(x, y + top, z).setUv(0, 0).setColor(0.04f, 0.02f, 0f, 1f).setNormal(0, 1, 0);
-                                waterOut.addVertex(x, y + top, z + 1).setUv(0, 1).setColor(0.04f, 0.02f, 0f, 1f).setNormal(0, 1, 0);
-                                waterOut.addVertex(x + 1, y + top, z + 1).setUv(1, 1).setColor(0.04f, 0.02f, 0f, 1f).setNormal(0, 1, 0);
-                                waterOut.addVertex(x + 1, y + top, z).setUv(1, 0).setColor(0.04f, 0.02f, 0f, 1f).setNormal(0, 1, 0);
+                                MsMesh.surfaceVertex(waterOut, x, y + top, z, 0, 0, 0.04f, 0.02f, 0f, 1f, 0, 1, 0);
+                                MsMesh.surfaceVertex(waterOut, x, y + top, z + 1, 0, 1, 0.04f, 0.02f, 0f, 1f, 0, 1, 0);
+                                MsMesh.surfaceVertex(waterOut, x + 1, y + top, z + 1, 1, 1, 0.04f, 0.02f, 0f, 1f, 0, 1, 0);
+                                MsMesh.surfaceVertex(waterOut, x + 1, y + top, z, 1, 0, 0.04f, 0.02f, 0f, 1f, 0, 1, 0);
                                 counts[2]++;
                             }
                             continue;
@@ -1176,19 +1178,15 @@ public final class SceneLightEngine {
                             int tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
                             for (int k = 0; k < 4; k++) {
                                 Vec3 p = corners[k];
-                                surfaceOut.addVertex((float) p.x, (float) p.y, (float) p.z)
-                                        .setUv(uv[2 * k], uv[2 * k + 1])
-                                        .setColor(tr, tg, tb, 255)
-                                        .setNormal(nx, ny, nz);
+                                MsMesh.surfaceVertex(surfaceOut, (float) p.x, (float) p.y, (float) p.z,
+                                        uv[2 * k], uv[2 * k + 1], tr, tg, tb, 255, nx, ny, nz);
                             }
                             counts[0]++;
                             if (glossy) {
                                 for (int k = 0; k < 4; k++) {
                                     Vec3 p = corners[k];
-                                    glossyOut.addVertex((float) p.x, (float) p.y, (float) p.z)
-                                            .setUv(uv[2 * k], uv[2 * k + 1])
-                                            .setColor(mat[0], mat[1], 1.0f, 1.0f)
-                                            .setNormal(nx, ny, nz);
+                                    MsMesh.surfaceVertex(glossyOut, (float) p.x, (float) p.y, (float) p.z,
+                                            uv[2 * k], uv[2 * k + 1], mat[0], mat[1], 1.0f, 1.0f, nx, ny, nz);
                                 }
                                 counts[1]++;
                             }
@@ -1196,9 +1194,9 @@ public final class SceneLightEngine {
                     }
                 }
             }
-            MeshData surfaceMesh = counts[0] > 0 ? surfaceOut.build() : null;
-            MeshData glossyMesh = counts[1] > 0 ? glossyOut.build() : null;
-            MeshData waterMesh = counts[2] > 0 ? waterOut.build() : null;
+            MsMesh.Built surfaceMesh = counts[0] > 0 ? surfaceBytes.build() : null;
+            MsMesh.Built glossyMesh = counts[1] > 0 ? glossyBytes.build() : null;
+            MsMesh.Built waterMesh = counts[2] > 0 ? waterBytes.build() : null;
             if (surfaceMesh == null) { surfaceBytes.close(); surfaceBytes = null; }
             if (glossyMesh == null) { glossyBytes.close(); glossyBytes = null; }
             if (waterMesh == null) { waterBytes.close(); waterBytes = null; }

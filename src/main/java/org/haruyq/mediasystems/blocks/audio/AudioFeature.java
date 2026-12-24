@@ -26,11 +26,13 @@ import org.haruyq.mediasystems.stream.PlaybackClock;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
+//? if >=1.21 {
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.JukeboxSong;
+//?}
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -46,14 +48,24 @@ public final class AudioFeature implements Feature {
     public static final HolderEntry<SoundEvent> NOTE_BLOCK_TRUMPET_OXIDIZED =
             SOUNDS.register("block.note_block.trumpet_oxidized", SoundEvent::createVariableRangeEvent);
 
+    //? if >=1.21 {
     public static final ResourceKey<JukeboxSong> CUSTOM_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, id("custom"));
+    //?} else {
+    /*public static final HolderEntry<SoundEvent> CUSTOM_DISC_SOUND =
+            SOUNDS.register("custom_disc", SoundEvent::createVariableRangeEvent);*/
+    //?}
 
     public static final MsItemData.Key<String> URL = MsItemData.register("url", Codec.STRING, PacketCodecs.STRING_UTF8);
     /** The track's cached title, shown on the disc. */
     public static final MsItemData.Key<String> TITLE = MsItemData.register("title", Codec.STRING, PacketCodecs.STRING_UTF8);
 
+    //? if >=1.21 {
     public static final ItemEntry<CustomDiscItem> CUSTOM_DISC = ITEMS.register("custom_disc",
             () -> new CustomDiscItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(CUSTOM_SONG)));
+    //?} else {
+    /*public static final ItemEntry<CustomDiscItem> CUSTOM_DISC = ITEMS.register("custom_disc",
+            () -> new CustomDiscItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));*/
+    //?}
     public static final ItemEntry<Item> RANGE_QUILL = ITEMS.register("range_quill",
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final MsAttachments.Key<EmitterRange> JUKEBOX_SETTINGS = MsAttachments.registerPersistentCustom(

@@ -191,7 +191,7 @@ public final class LauncherClient {
     }
 
     static void weaponPose(PoseStack pose, LauncherTimeline.Frame f, float hand, float equip, float bob) {
-        float partial=Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(Minecraft.getInstance(), true);
         var p=LauncherGunPose.sample(f,hand,aim(partial),kick(partial),bob);
         // Deliberately independent of vanilla equip/attack height: energy sync cannot stow a firearm.
         pose.translate(p.x(),p.y(),p.z());

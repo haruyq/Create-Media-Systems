@@ -47,14 +47,14 @@ public final class NoteBlockLocks {
         if (owner == null) {
             if (!held.is(Items.HONEYCOMB)) return null;
             set(level, pos, player.getUUID());
-            held.consume(1, player);
+            org.haruyq.mediasystems.platform.MsCompat.consume(held, 1, player);
             level.levelEvent(null, 3003, pos, 0);
             player.displayClientMessage(Component.translatable("media_systems.note_block.locked"), true);
             CmsAdvancements.award(player, CmsEvent.DO_NOT_RETUNE);
         } else if (MsPlatform.canAxeWaxOff(held)
                 && (owner.equals(player.getUUID()) || player.hasPermissions(2))) {
             set(level, pos, null);
-            held.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+            org.haruyq.mediasystems.platform.MsCompat.hurtAndBreak(held, 1, player, EquipmentSlot.MAINHAND);
             level.playSound(null, pos, SoundEvents.AXE_WAX_OFF, SoundSource.BLOCKS, 1, 1);
             level.levelEvent(null, 3004, pos, 0);
             player.displayClientMessage(Component.translatable("media_systems.note_block.unlocked"), true);

@@ -266,7 +266,7 @@ public final class CachedDecoder {
                 Memory memory = audio ? audioMemory : videoMemory;
                 if (memory == null || memory.size() < size) {
                     if (memory != null) {
-                        memory.close();
+                        org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(memory);
                     }
                     memory = new Memory(size);
                     if (audio) {
@@ -296,12 +296,8 @@ public final class CachedDecoder {
 
         @Override
         public void close() {
-            if (audioMemory != null) {
-                audioMemory.close();
-            }
-            if (videoMemory != null) {
-                videoMemory.close();
-            }
+            org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(audioMemory);
+            org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(videoMemory);
         }
     }
 }

@@ -76,13 +76,15 @@ public final class WearablePackets {
 
     static void register(MsNetwork.Registrar registrar) {
         registrar.playToServer(GuitarInput.TYPE, GuitarInput.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) WearableInstruments.guitar(player, packet.session, packet.frame);
+            ServerPlayer player = context.player();
+            if (player != null) WearableInstruments.guitar(player, packet.session, packet.frame);
         });
         registrar.playToClient(GuitarOutput.TYPE, GuitarOutput.CODEC, (packet, context) -> { if (client != null) client.guitar(packet); });
         registrar.playToClient(Open.TYPE, Open.CODEC, (packet, context) -> { if (client != null) client.open(packet); });
         registrar.playToClient(Update.TYPE, Update.CODEC, (packet, context) -> { if (client != null) client.update(packet); });
         registrar.playToServer(Input.TYPE, Input.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) WearableInstruments.input(player, packet.session, packet.message);
+            ServerPlayer player = context.player();
+            if (player != null) WearableInstruments.input(player, packet.session, packet.message);
         });
     }
 }

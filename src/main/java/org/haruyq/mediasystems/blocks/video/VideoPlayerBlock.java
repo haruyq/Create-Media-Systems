@@ -52,7 +52,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -70,7 +72,9 @@ import net.minecraft.world.phys.BlockHitResult;
 /** Plays a disc's playlist for its linked displays and speakers. */
 public class VideoPlayerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<VideoPlayerBlock> CODEC = simpleCodec(VideoPlayerBlock::new);
+//?}
 
     public record SetVolume(BlockPos pos, int volume) implements MsPacket {
         public static final PacketType<SetVolume> TYPE = PacketType.of(MediaSystems.id("video_player_volume"), SetVolume.class);
@@ -104,10 +108,12 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<VideoPlayerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -119,6 +125,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -130,9 +137,16 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
                                                BlockHitResult hit) {
         return ItemSlot.useWithoutItem(level, pos, player);
     }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        return ItemSlot.use(player.getItemInHand(hand), level, pos, player, hand);
+    }*/
+    //?}
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         ItemSlot.onRemove(this, state, level, pos, newState);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

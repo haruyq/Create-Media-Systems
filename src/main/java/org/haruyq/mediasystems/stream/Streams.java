@@ -617,7 +617,7 @@ public final class Streams {
             AcousticProbe.LevelVoxelWorld serverVoxel = null;
             for (ServerPlayer p : relay.listeners) {
                 if (p.isRemoved()) continue;
-                int clientViewDist = Math.min(Math.max(2, p.requestedViewDistance()), Math.max(2, serverViewDist));
+                int clientViewDist = Math.min(Math.max(2, org.haruyq.mediasystems.platform.MsCompat.requestedViewDistance(p)), Math.max(2, serverViewDist));
                 int remoteThreshold = Math.max(1, clientViewDist - 2);
                 int pCx = Mth.floor(p.getX()) >> 4;
                 int pCz = Mth.floor(p.getZ()) >> 4;

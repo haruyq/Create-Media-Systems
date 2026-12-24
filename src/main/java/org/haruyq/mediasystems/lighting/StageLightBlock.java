@@ -37,7 +37,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class StageLightBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<StageLightBlock> CODEC = simpleCodec(StageLightBlock::new);
+//?}
     private final Spec spec;
     public static final BooleanProperty HANGING = BooleanProperty.create("hanging");
     private static final Map<String, Component> FAMILY_NAMES = new ConcurrentHashMap<>();
@@ -91,10 +93,12 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(HANGING, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<StageLightBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -108,7 +112,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (!spec.bar()) {
             return box(2, 0, 2, 14, 16, 14);
         }
@@ -123,7 +127,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && !movedByPiston
                 && level.getBlockEntity(pos) instanceof Entity light) {
             light.unlink();
@@ -136,7 +140,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
      * the protected constructor): the console, the lighting link and the fixture controls take any subclass, and
      * {@link LightingIllumination#render} lights the faces its beam reaches. They draw themselves.
      */
-    public static class Entity extends BlockEntity implements DeviceInfo {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo {
         /** Its console; the console keeps its group and order (see LightingConsoleBlock.Entity.fixtures). */
         private Link console = Link.NONE;
         public int individualColor;
@@ -242,7 +246,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             LightingConsoleBlock.Entity owner = controller();
-            tooltip.add(Component.literal("    ").append(fixtureName().copy().withColor(LightingText.TEXT)));
+            tooltip.add(Component.literal("    ").append(org.haruyq.mediasystems.platform.MsCompat.withColor(fixtureName().copy(), LightingText.TEXT)));
             tooltip.add(Component.literal("     ").append(console.pos() == null ? LightingText.message(LightingText.OFF, "unlinked")
                     : LightingText.group(owner == null ? null : owner.settings, group())));
             tooltip.add(Component.literal("     ").append(LightingText.message("fixture", LightingText.number(order() + 1), LightingText.number(individualColor + 1))));

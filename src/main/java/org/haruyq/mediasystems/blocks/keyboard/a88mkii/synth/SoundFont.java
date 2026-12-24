@@ -21,7 +21,11 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.haruyq.mediasystems.MediaSystems;
 
 import net.minecraft.client.Minecraft;
+//? if >=1.21 {
 import net.minecraft.client.sounds.JOrbisAudioStream;
+//?} else {
+/*import com.mojang.blaze3d.audio.OggAudioStream;*/
+//?}
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -381,7 +385,11 @@ public final class SoundFont {
         if ((header.type & VORBIS) != 0) {
             byte[] ogg = new byte[MsMath.clamp((long) header.end - header.start, 0, Math.max(0, samples.limit() - header.start))];
             samples.get(header.start, ogg);
+            //? if >=1.21 {
             try (JOrbisAudioStream stream = new JOrbisAudioStream(new ByteArrayInputStream(ogg))) {
+            //?} else {
+            /*try (OggAudioStream stream = new OggAudioStream(new ByteArrayInputStream(ogg))) {*/
+            //?}
                 data = stream.readAll().order(ByteOrder.LITTLE_ENDIAN);
                 from = data.position() / 2;
                 frames = data.remaining() / 2;

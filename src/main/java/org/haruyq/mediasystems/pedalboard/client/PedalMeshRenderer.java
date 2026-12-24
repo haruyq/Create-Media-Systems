@@ -623,15 +623,15 @@ public final class PedalMeshRenderer {
                                   float ax, float ay, float az, float bx, float by, float bz,
                                   float cx, float cy, float cz, float dx, float dy, float dz,
                                   float nx, float ny, float nz, int r, int g, int b, int a, float u, float w, int light) {
-        v.addVertex(p.last(), ax, ay, az).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), ax, ay, az, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         if (Mesh.reversed(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz)) {
-            v.addVertex(p.last(), dx, dy, dz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), cx, cy, cz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), bx, by, bz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), dx, dy, dz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), cx, cy, cz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), bx, by, bz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         } else {
-            v.addVertex(p.last(), bx, by, bz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), cx, cy, cz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), dx, dy, dz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), bx, by, bz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), cx, cy, cz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), dx, dy, dz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         }
     }
 }

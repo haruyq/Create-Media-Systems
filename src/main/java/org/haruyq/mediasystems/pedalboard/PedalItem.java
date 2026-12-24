@@ -49,7 +49,11 @@ public class PedalItem extends BlockItem {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         PedalSpec spec = spec();
         if (spec == null) return;
         PedalState stored = MsItemData.get(stack, PedalboardFeature.PEDAL_STATE);
