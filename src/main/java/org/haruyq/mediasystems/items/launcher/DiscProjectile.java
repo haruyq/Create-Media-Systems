@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import org.haruyq.mediasystems.SableCompat;
@@ -89,7 +91,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     private DiscProjectile(Level level, LivingEntity owner, ItemStack disc, DiscPlayback playback) {
         super(LauncherFeature.DISC_PROJECTILE.get(), owner, level);
         ItemStack original = disc.copyWithCount(1);
-        original.set(LauncherFeature.DISC_PLAYBACK.get(), playback);
+        MsItemData.set(original, LauncherFeature.DISC_PLAYBACK, playback);
         setItem(original);
         setNoGravity(true);
         spawnedAtTick = level.getGameTime();
@@ -136,7 +138,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     /** Snapshot this CD's server clock when it leaves the world, without affecting any other CD. */
     public ItemStack playbackItem() {
         ItemStack item = getItem().copy();
-        item.set(LauncherFeature.DISC_PLAYBACK.get(), DiscPlayback.prepare(level(), item).at(playbackPositionTicks()));
+        MsItemData.set(item, LauncherFeature.DISC_PLAYBACK, DiscPlayback.prepare(level(), item).at(playbackPositionTicks()));
         return item;
     }
 
@@ -266,9 +268,9 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
                 discard();
                 return false;
             }
-            if (!getItem().has(LauncherFeature.DISC_PLAYBACK.get())) {
+            if (!MsItemData.has(getItem(), LauncherFeature.DISC_PLAYBACK)) {
                 ItemStack original = getItem().copyWithCount(1);
-                original.set(LauncherFeature.DISC_PLAYBACK.get(), DiscPlayback.prepare(level(), original));
+                MsItemData.set(original, LauncherFeature.DISC_PLAYBACK, DiscPlayback.prepare(level(), original));
                 setItem(original);
             }
             if (spawnedAtTick == Long.MIN_VALUE) spawnedAtTick = level().getGameTime();

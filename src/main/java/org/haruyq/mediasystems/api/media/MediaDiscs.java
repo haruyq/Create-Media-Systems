@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.api.media;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.blocks.audio.AudioFeature;
@@ -77,9 +79,9 @@ public final class MediaDiscs {
             return stack;
         }
         if (kind == Kind.CUSTOM_DISC) {
-            stack.set(AudioFeature.URL.get(), kept.get(0));
+            MsItemData.set(stack, AudioFeature.URL, kept.get(0));
         } else {
-            stack.set(DiscFeature.PLAYLIST.get(), kept);
+            MsItemData.set(stack, DiscFeature.PLAYLIST, kept);
         }
         return stack;
     }

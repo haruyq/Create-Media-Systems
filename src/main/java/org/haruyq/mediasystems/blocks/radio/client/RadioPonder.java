@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio.client;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import static org.haruyq.mediasystems.client.PonderScenes.holder;
@@ -92,7 +94,7 @@ public final class RadioPonder {
         say(scene, 130, util.vector().centerOf(antenna), PonderPalette.GREEN, "The station reaches 64 blocks from the antenna, plus 32 more for each mast under it, unless the server changes it. It is received even beyond the simulation distance.");
 
         ItemStack loudman = new ItemStack(LoudmanFeature.BLUE.get());
-        loudman.set(LoudmanFeature.TUNING.get(), new LoudmanItem.Tuning(RadioFeature.DEFAULT_FREQUENCY, LoudmanItem.MAX_VOLUME / 2, true));
+        MsItemData.set(loudman, LoudmanFeature.TUNING, new LoudmanItem.Tuning(RadioFeature.DEFAULT_FREQUENCY, LoudmanItem.MAX_VOLUME / 2, true));
         holder(scene, util.vector().of(2.5, 1, 0.5), 180, loudman);
         scene.idle(15);
         Vec3 hand = util.vector().of(2.2, 2.3, 0.3);

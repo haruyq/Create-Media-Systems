@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.items.instrument.WearableInstruments.Kind;
@@ -73,7 +75,7 @@ public class InstrumentItem extends Item {
 
         @Override
         public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-            if (!level.isClientSide) stack.remove(PowerFeature.ENERGY.get());
+            if (!level.isClientSide) MsItemData.remove(stack, PowerFeature.ENERGY);
         }
 
         @Override

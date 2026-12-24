@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
@@ -262,7 +264,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
         ItemStack item = new ItemStack(PartyBoxFeature.PARTYBOX.get());
         CompoundTag tag = new CompoundTag(); writeContents(tag);
         tag.putLong("Offset", positionTicks()); tag.putBoolean("Playing", false);
-        item.set(PartyBoxFeature.PARTYBOX_STATE.get(), tag);
+        MsItemData.set(item, PartyBoxFeature.PARTYBOX_STATE, tag);
         return item;
     }
     public void loadPortable(CompoundTag tag) { if (tag != null) readContents(tag, false); }

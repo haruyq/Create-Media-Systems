@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.Wrenchable;
@@ -30,12 +32,12 @@ public class LightingLinkItem extends Item {
     }
 
     public static LightingConsoleBlock.Entity selected(Player player) {
-        GlobalPos target = player.getMainHandItem().get(LightingFeature.LIGHTING_TARGET.get());
+        GlobalPos target = MsItemData.get(player.getMainHandItem(), LightingFeature.LIGHTING_TARGET);
         if (target == null || !target.dimension().equals(player.level().dimension())) {
             return null;
         }
-        BlockPos pos = Link.follow(player.level(), player.getMainHandItem(), LightingFeature.LIGHTING_TARGET.get(),
-                LightingFeature.LIGHTING_SOURCE.get());
+        BlockPos pos = Link.follow(player.level(), player.getMainHandItem(), LightingFeature.LIGHTING_TARGET,
+                LightingFeature.LIGHTING_SOURCE);
         return pos == null ? null : LightingConsoleBlock.find(player.level(), pos);
     }
 
@@ -150,7 +152,7 @@ public class LightingLinkItem extends Item {
 
     @Override
     public boolean onDroppedByPlayer(ItemStack item, Player player) {
-        item.remove(DisplayFeature.DISPLAY_TARGET.get());
+        MsItemData.remove(item, DisplayFeature.DISPLAY_TARGET);
         return super.onDroppedByPlayer(item, player);
     }
 

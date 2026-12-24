@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -35,14 +37,14 @@ public final class PedalCableItem extends Item {
         if (stack.getItem() instanceof PedalCableItem cable && !cable.kind.colorable) {
             return CableColor.BLACK;
         }
-        return stack.getOrDefault(PedalboardFeature.CABLE_COLOR.get(), CableColor.BLACK);
+        return MsItemData.getOrDefault(stack, PedalboardFeature.CABLE_COLOR, CableColor.BLACK);
     }
 
     public static ItemStack withColor(ItemStack stack, CableColor color) {
         if (color == CableColor.BLACK) {
-            stack.remove(PedalboardFeature.CABLE_COLOR.get());
+            MsItemData.remove(stack, PedalboardFeature.CABLE_COLOR);
         } else {
-            stack.set(PedalboardFeature.CABLE_COLOR.get(), color);
+            MsItemData.set(stack, PedalboardFeature.CABLE_COLOR, color);
         }
         return stack;
     }

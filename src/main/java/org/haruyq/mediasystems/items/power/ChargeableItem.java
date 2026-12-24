@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.power;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import net.minecraft.world.item.ItemStack;
@@ -15,12 +17,12 @@ public interface ChargeableItem {
 
     static int energy(ItemStack stack) {
         return stack.getItem() instanceof ChargeableItem item
-                ? MsMath.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), item.capacity()), 0, item.capacity()) : 0;
+                ? MsMath.clamp(MsItemData.getOrDefault(stack, PowerFeature.ENERGY, item.capacity()), 0, item.capacity()) : 0;
     }
 
     static void setEnergy(ItemStack stack, int energy) {
         if (stack.getItem() instanceof ChargeableItem item) {
-            stack.set(PowerFeature.ENERGY.get(), MsMath.clamp(energy, 0, item.capacity()));
+            MsItemData.set(stack, PowerFeature.ENERGY, MsMath.clamp(energy, 0, item.capacity()));
         }
     }
 

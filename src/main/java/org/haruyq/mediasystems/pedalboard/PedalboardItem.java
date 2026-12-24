@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -17,14 +19,14 @@ public final class PedalboardItem extends BlockItem {
     }
 
     public static PedalboardContents contentsOf(ItemStack stack) {
-        return stack.getOrDefault(PedalboardFeature.BOARD_CONTENTS.get(), PedalboardContents.EMPTY);
+        return MsItemData.getOrDefault(stack, PedalboardFeature.BOARD_CONTENTS, PedalboardContents.EMPTY);
     }
 
     public static ItemStack withContents(ItemStack stack, PedalboardContents contents) {
         if (contents.equals(PedalboardContents.EMPTY)) {
-            stack.remove(PedalboardFeature.BOARD_CONTENTS.get());
+            MsItemData.remove(stack, PedalboardFeature.BOARD_CONTENTS);
         } else {
-            stack.set(PedalboardFeature.BOARD_CONTENTS.get(), contents);
+            MsItemData.set(stack, PedalboardFeature.BOARD_CONTENTS, contents);
         }
         return stack;
     }

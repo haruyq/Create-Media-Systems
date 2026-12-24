@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.lighting;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.UUID;
@@ -12,7 +11,8 @@ import org.haruyq.mediasystems.Feature;
 
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -46,10 +46,10 @@ public final class LightingFeature implements Feature {
     public static final ItemEntry<?> LIGHTING_MONITOR_ITEM = ITEMS.registerSimpleBlockItem("lighting_monitor", LIGHTING_MONITOR);
     public static final Supplier<BlockEntityType<LightingConsoleBlock.Entity>> LIGHTING_CONSOLE_ENTITY = BLOCK_ENTITIES.register(
             "lighting_console", () -> BlockEntityType.Builder.of(LightingConsoleBlock.Entity::new, LIGHTING_CONSOLE.get()).build(null));
-    public static final Supplier<DataComponentType<GlobalPos>> LIGHTING_TARGET = COMPONENTS.registerComponentType(
-            "lighting_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
-    public static final Supplier<DataComponentType<UUID>> LIGHTING_SOURCE = COMPONENTS.registerComponentType(
-            "lighting_source", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> LIGHTING_TARGET = MsItemData.register(
+            "lighting_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
+    public static final MsItemData.Key<UUID> LIGHTING_SOURCE = MsItemData.register(
+            "lighting_source", UUIDUtil.CODEC, PacketCodecs.UUID);
     public static final ItemEntry<LightingLinkItem> LIGHTING_LINK = ITEMS.register("lighting_link",
             () -> new LightingLinkItem(new Item.Properties().stacksTo(1)));
 

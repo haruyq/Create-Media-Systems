@@ -1,31 +1,29 @@
 package org.haruyq.mediasystems.items.power;
 
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.LEGACY_IDS;
 import static org.haruyq.mediasystems.MediaSystems.id;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.Feature;
+import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 
 import com.mojang.serialization.Codec;
 
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class PowerFeature implements Feature {
     /** The FE a {@link ChargeableItem} holds. */
-    public static final Supplier<DataComponentType<Integer>> ENERGY = COMPONENTS.registerComponentType(
-            "cell_energy", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final MsItemData.Key<Integer> ENERGY = MsItemData.register(
+            "cell_energy", Codec.INT, PacketCodecs.VAR_INT);
     public static final ItemEntry<BatteryItem> BATTERY = ITEMS.register("battery",
             () -> new BatteryItem(new Item.Properties()));
 

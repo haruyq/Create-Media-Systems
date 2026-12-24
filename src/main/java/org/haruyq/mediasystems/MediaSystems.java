@@ -22,7 +22,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class MediaSystems {
     public static final String MOD_ID = "media_systems";
@@ -39,7 +38,6 @@ public final class MediaSystems {
 
     public static final MsRegistry<EntityType<?>> ENTITIES = MsRegistry.create(Registries.ENTITY_TYPE, MOD_ID);
     public static final MsRegistry<SoundEvent> SOUNDS = MsRegistry.create(Registries.SOUND_EVENT, MOD_ID);
-    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
     public static final MsBlockRegistry BLOCKS = MsBlockRegistry.create(MOD_ID);
     public static final MsItemRegistry ITEMS = MsItemRegistry.create(MOD_ID);
     public static final MsRegistry<BlockEntityType<?>> BLOCK_ENTITIES =
@@ -59,7 +57,7 @@ public final class MediaSystems {
         features.forEach(feature -> feature.register(modBus));
         ServerConfig.register();
         // Worlds from create_media_systems (1.x) and disksb (0.x) keep all blocks, items, entities, components, and data.
-        NeoForgePlatformServices.registerAll(modBus, LEGACY_IDS, COMPONENTS);
+        NeoForgePlatformServices.registerAll(modBus, LEGACY_IDS);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WorldMigration::onServerAboutToStart);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar(PROTOCOL);

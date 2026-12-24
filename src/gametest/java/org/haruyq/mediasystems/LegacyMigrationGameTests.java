@@ -16,6 +16,7 @@ import org.haruyq.mediasystems.pedalboard.PedalBlockEntity;
 import org.haruyq.mediasystems.pedalboard.PedalRegistry;
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.pedalboard.PedalboardFeature;
+import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.platform.RegistryEntry;
 
 import net.minecraft.core.BlockPos;
@@ -57,7 +58,15 @@ public final class LegacyMigrationGameTests {
         assertAllAliased(helper, MediaSystems.ITEMS.getEntries(), BuiltInRegistries.ITEM);
         assertAllAliased(helper, MediaSystems.BLOCK_ENTITIES.getEntries(), BuiltInRegistries.BLOCK_ENTITY_TYPE);
         assertAllAliased(helper, MediaSystems.ENTITIES.getEntries(), BuiltInRegistries.ENTITY_TYPE);
-        assertAllAliased(helper, MediaSystems.COMPONENTS, BuiltInRegistries.DATA_COMPONENT_TYPE);
+        for (MsItemData.Key<?> key : MsItemData.allKeys()) {
+            var expected = key.get();
+            String path = key.getId().getPath();
+            for (String legacyNs : MediaSystems.LEGACY_IDS) {
+                ResourceLocation oldId = ResourceLocation.fromNamespaceAndPath(legacyNs, path);
+                helper.assertTrue(BuiltInRegistries.DATA_COMPONENT_TYPE.get(oldId) == expected,
+                        "Component alias failed: " + oldId);
+            }
+        }
         assertAllAliased(helper, MediaSystems.SOUNDS.getEntries(), BuiltInRegistries.SOUND_EVENT);
         for (String att : List.of("jukebox_settings", "jukebox_clock", "note_block_locks",
                 "insulation_sheets", "instrument_wear", "source_id")) {

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.walkman.nws310;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.function.Consumer;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -60,7 +62,7 @@ public final class LoudmanItem extends Item {
     }
 
     public static Tuning tuning(ItemStack stack) {
-        return stack.getOrDefault(LoudmanFeature.TUNING.get(), Tuning.DEFAULT);
+        return MsItemData.getOrDefault(stack, LoudmanFeature.TUNING, Tuning.DEFAULT);
     }
 
     /** The Loudman {@code player} listens to: the first in their inventory that is on; null for none. */
@@ -121,7 +123,7 @@ public final class LoudmanItem extends Item {
                 ItemStack held = context.player().getItemInHand(payload.offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
                 if (held.getItem() instanceof LoudmanItem) {
                     // Tuning's constructor keeps its frequency and volume in range.
-                    held.set(LoudmanFeature.TUNING.get(), payload.tuning);
+                    MsItemData.set(held, LoudmanFeature.TUNING, payload.tuning);
                 }
             });
         }

@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.blocks.radio;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.Locale;
@@ -13,7 +12,8 @@ import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.ServerConfig;
 
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
@@ -58,8 +58,8 @@ public final class RadioFeature implements Feature {
     /** The hiss of a receiver that gets no station, or a weak one. */
     public static final Supplier<SoundEvent> STATIC = MediaSystems.SOUNDS.register("radio_static",
             SoundEvent::createVariableRangeEvent);
-    public static final Supplier<DataComponentType<GlobalPos>> RADIO_TARGET = COMPONENTS.registerComponentType(
-            "radio_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> RADIO_TARGET = MsItemData.register(
+            "radio_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
 
     private static BlockBehaviour.Properties metal() {
         return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops();

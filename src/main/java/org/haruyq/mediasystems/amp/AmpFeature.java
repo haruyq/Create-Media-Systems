@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.amp;
 
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -13,6 +12,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.pedalboard.PedalCableItem;
@@ -22,8 +22,8 @@ import org.haruyq.mediasystems.pedalboard.PedalCableItem;
  * Speaker Cable item, AmpState DataComponent, BlockEntityType, and network payloads.
  */
 public final class AmpFeature implements Feature {
-    public static final Supplier<DataComponentType<AmpState>> AMP_STATE = MediaSystems.COMPONENTS
-            .registerComponentType("amp_state", b -> b.persistent(AmpState.CODEC).networkSynchronized(AmpState.STREAM_CODEC));
+    public static final MsItemData.Key<AmpState> AMP_STATE = MsItemData.registerStream(
+            "amp_state", AmpState.CODEC, AmpState.STREAM_CODEC);
 
     // 5 Real-World Amplifiers + 3 4x12 Speaker Cabinets
     public static final BlockEntry<AmpBlock> ROLAND_JC_120 = registerAmpBlock(AmpRegistry.ROLAND_JC_120_ID);

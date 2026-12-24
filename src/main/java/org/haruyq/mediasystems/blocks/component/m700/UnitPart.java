@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -567,7 +569,7 @@ abstract class UnitPart {
         boolean door(ServerPlayer player, int deck, ItemStack held) {
             if (tapes[deck].isEmpty() && MediaItem.fits(held, DiscKind.Slot.TAPE_DECK)) {
                 tapes[deck] = held.split(1);
-                TapePosition at = tapes[deck].getOrDefault(HifiFeature.TAPE_POSITION.get(), TapePosition.START);
+                TapePosition at = MsItemData.getOrDefault(tapes[deck], HifiFeature.TAPE_POSITION, TapePosition.START);
                 tracks[deck] = Mth.clamp(at.track(), 0, tracks(deck).size());
                 clocks[deck].seek(at.ticks());
                 return true;
@@ -581,7 +583,7 @@ abstract class UnitPart {
 
         private ItemStack eject(int deck) {
             ItemStack tape = tapes[deck];
-            tape.set(HifiFeature.TAPE_POSITION.get(), new TapePosition(tracks[deck], (int) clocks[deck].position()));
+            MsItemData.set(tape, HifiFeature.TAPE_POSITION, new TapePosition(tracks[deck], (int) clocks[deck].position()));
             tapes[deck] = ItemStack.EMPTY;
             motions[deck] = HifiStackBlock.Motion.STOP;
             tracks[deck] = 0;

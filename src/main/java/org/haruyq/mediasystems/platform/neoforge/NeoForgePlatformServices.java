@@ -7,7 +7,9 @@ import java.util.List;
 import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.platform.MsBlockRegistry;
 import org.haruyq.mediasystems.platform.MsConfig;
+import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.platform.MsItemRegistry;
+import org.haruyq.mediasystems.platform.MsNetwork;
 import org.haruyq.mediasystems.platform.MsRegistry;
 import org.haruyq.mediasystems.platform.PlatformServices;
 import org.jetbrains.annotations.Nullable;
@@ -36,6 +38,8 @@ public final class NeoForgePlatformServices implements PlatformServices {
     private static volatile ModContainer modContainer;
     private static final List<DeferredRegister<?>> REGISTERED = new ArrayList<>();
     private final NeoForgeAttachments attachments = new NeoForgeAttachments();
+    private final NeoForgeItemData itemData = new NeoForgeItemData();
+    private final NeoForgeNetwork network = new NeoForgeNetwork();
 
     public static void bind(IEventBus bus, ModContainer container) {
         modBus = bus;
@@ -160,5 +164,15 @@ public final class NeoForgePlatformServices implements PlatformServices {
     @Override
     public MsAttachments.Backend attachments() {
         return attachments;
+    }
+
+    @Override
+    public MsItemData.Backend itemData() {
+        return itemData;
+    }
+
+    @Override
+    public MsNetwork.Backend network() {
+        return network;
     }
 }

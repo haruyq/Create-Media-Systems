@@ -9,9 +9,9 @@ import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.MsItemData;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -30,9 +30,8 @@ public final class WearableInstruments implements Feature {
     public static final ItemEntry<InstrumentItem> MELODICA = MediaSystems.ITEMS.register("melodica",
             () -> new InstrumentItem(Kind.MELODICA));
 
-    public static final Supplier<DataComponentType<KeytarFinish>> KEYTAR_FINISH = MediaSystems.COMPONENTS
-            .registerComponentType("keytar_finish", builder -> builder.persistent(KeytarFinish.CODEC)
-                    .networkSynchronized(KeytarFinish.STREAM_CODEC));
+    public static final MsItemData.Key<KeytarFinish> KEYTAR_FINISH = MsItemData.registerStream(
+            "keytar_finish", KeytarFinish.CODEC, KeytarFinish.STREAM_CODEC);
     public static final Supplier<KeytarFinishRecipe.Serializer> KEYTAR_FINISH_RECIPE = MediaSystems.RECIPE_SERIALIZERS
             .register("keytar_finish", KeytarFinishRecipe.Serializer::new);
 

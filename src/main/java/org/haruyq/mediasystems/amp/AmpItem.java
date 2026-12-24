@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +27,7 @@ public final class AmpItem extends BlockItem {
     }
 
     public static AmpState stateOf(ItemStack stack, ResourceLocation fallbackId) {
-        AmpState saved = stack.get(AmpFeature.AMP_STATE.get());
+        AmpState saved = MsItemData.get(stack, AmpFeature.AMP_STATE);
         AmpSpec spec = AmpRegistry.get(fallbackId);
         if (saved != null && saved.ampId().equals(fallbackId)) {
             return spec != null ? saved.normalized(spec) : saved;
@@ -36,9 +38,9 @@ public final class AmpItem extends BlockItem {
     public static ItemStack withState(ItemStack stack, AmpState state) {
         AmpSpec spec = AmpRegistry.get(state.ampId());
         if (spec != null && state.equals(spec.defaultState())) {
-            stack.remove(AmpFeature.AMP_STATE.get());
+            MsItemData.remove(stack, AmpFeature.AMP_STATE);
         } else {
-            stack.set(AmpFeature.AMP_STATE.get(), state);
+            MsItemData.set(stack, AmpFeature.AMP_STATE, state);
         }
         return stack;
     }

@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.blocks.component.m700;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.Collection;
@@ -12,7 +11,7 @@ import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.Feature;
 
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -44,8 +43,8 @@ public final class HifiFeature implements Feature {
             "hifi_speaker", () -> BlockEntityType.Builder.of(HifiSpeakerBlock.Entity::new, HIFI_SPEAKER.get()).build(null));
     public static final ItemEntry<HifiCableItem> HIFI_CABLE = ITEMS.register("audio_cable",
             () -> new HifiCableItem(new Item.Properties()));
-    public static final Supplier<DataComponentType<TapePosition>> TAPE_POSITION = COMPONENTS.registerComponentType(
-            "tape_position", b -> b.persistent(TapePosition.CODEC).networkSynchronized(TapePosition.STREAM_CODEC));
+    public static final MsItemData.Key<TapePosition> TAPE_POSITION = MsItemData.registerStream(
+            "tape_position", TapePosition.CODEC, TapePosition.STREAM_CODEC);
 
     public static HifiUnitItem hifiUnit(Unit unit) {
         return HIFI_UNITS.get(unit).get();

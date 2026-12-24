@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.disc;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.SOUNDS;
 import static org.haruyq.mediasystems.MediaSystems.id;
@@ -15,8 +14,6 @@ import org.haruyq.mediasystems.stream.DiscKind;
 
 import com.mojang.serialization.Codec;
 
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -25,14 +22,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 import org.haruyq.mediasystems.platform.RegistryEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
 /** The discs and tapes that hold a playlist, whatever plays them, and the drive emulator that shares a real disc. */
 public final class DiscFeature implements Feature {
-    public static final Supplier<DataComponentType<List<String>>> PLAYLIST = COMPONENTS.registerComponentType("playlist",
-            b -> b.persistent(Codec.STRING.listOf())
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())));
+    public static final MsItemData.Key<List<String>> PLAYLIST = MsItemData.register("playlist",
+            Codec.STRING.listOf(), PacketCodecs.STRING_UTF8.apply(PacketCodecs.list()));
 
     public static final ItemEntry<PlaylistItem> DVD = ITEMS.register("dvd",
             () -> new PlaylistItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), DiscKind.DVD));

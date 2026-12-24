@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.blocks.audio;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.SOUNDS;
 import static org.haruyq.mediasystems.MediaSystems.id;
@@ -17,15 +16,15 @@ import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.HolderEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 import org.haruyq.mediasystems.stream.EmitterRange;
 import org.haruyq.mediasystems.stream.PlaybackClock;
 
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
@@ -48,11 +47,9 @@ public final class AudioFeature implements Feature {
 
     public static final ResourceKey<JukeboxSong> CUSTOM_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, id("custom"));
 
-    public static final Supplier<DataComponentType<String>> URL = COMPONENTS.registerComponentType("url",
-            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    public static final MsItemData.Key<String> URL = MsItemData.register("url", Codec.STRING, PacketCodecs.STRING_UTF8);
     /** The track's cached title, shown on the disc. */
-    public static final Supplier<DataComponentType<String>> TITLE = COMPONENTS.registerComponentType("title",
-            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    public static final MsItemData.Key<String> TITLE = MsItemData.register("title", Codec.STRING, PacketCodecs.STRING_UTF8);
 
     public static final ItemEntry<CustomDiscItem> CUSTOM_DISC = ITEMS.register("custom_disc",
             () -> new CustomDiscItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(CUSTOM_SONG)));

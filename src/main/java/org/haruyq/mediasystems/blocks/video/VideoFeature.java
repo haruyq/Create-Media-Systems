@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.blocks.video;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.UUID;
@@ -13,10 +12,11 @@ import org.haruyq.mediasystems.ServerConfig;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsConfig;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -27,13 +27,13 @@ public final class VideoFeature implements Feature {
     public static final MsConfig.IntValue REMOTE_RANGE = ServerConfig.intSetting("remoteRange", "blocks",
             "Farthest (in blocks) a remote reaches the device it is paired with.", 64, 1, 4096);
 
-    public static final Supplier<DataComponentType<GlobalPos>> REMOTE_TARGET = COMPONENTS.registerComponentType(
-            "remote_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
-    public static final Supplier<DataComponentType<UUID>> REMOTE_SOURCE = COMPONENTS.registerComponentType(
-            "remote_source", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> REMOTE_TARGET = MsItemData.register(
+            "remote_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
+    public static final MsItemData.Key<UUID> REMOTE_SOURCE = MsItemData.register(
+            "remote_source", UUIDUtil.CODEC, PacketCodecs.UUID);
     /** What a remote paired with a PartyBox held; kept so old remotes load, then cleared. */
-    public static final Supplier<DataComponentType<UUID>> REMOTE_ENTITY = COMPONENTS.registerComponentType(
-            "remote_entity", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+    public static final MsItemData.Key<UUID> REMOTE_ENTITY = MsItemData.register(
+            "remote_entity", UUIDUtil.CODEC, PacketCodecs.UUID);
 
     public static final BlockEntry<VideoPlayerBlock> VIDEO_PLAYER = BLOCKS.register("blu_ray_player",
             () -> new VideoPlayerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.JUKEBOX)));

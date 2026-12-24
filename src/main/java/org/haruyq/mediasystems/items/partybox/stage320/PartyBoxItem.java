@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -25,7 +27,7 @@ public final class PartyBoxItem extends Item {
         var box = new PartyBoxEntity(PartyBoxFeature.PARTYBOX_ENTITY.get(), level);
         box.setPos(at.x, at.y, at.z);
         box.setYRot(player == null ? 0 : player.getYRot());
-        box.loadPortable(item.get(PartyBoxFeature.PARTYBOX_STATE.get()));
+        box.loadPortable(MsItemData.get(item, PartyBoxFeature.PARTYBOX_STATE));
         if (!level.noCollision(box) || !level.addFreshEntity(box)) return InteractionResult.FAIL;
         if (player == null || !player.getAbilities().instabuild) item.shrink(1);
         return InteractionResult.CONSUME;

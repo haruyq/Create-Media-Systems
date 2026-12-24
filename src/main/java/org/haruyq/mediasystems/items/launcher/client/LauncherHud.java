@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.platform.MsMath;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -119,7 +121,7 @@ public final class LauncherHud {
     /** The disc a shot would play, short enough for the name plate. */
     private static String discName(ItemStack disc) {
         if(disc.isEmpty())return "NO DISC";
-        String title=disc.getOrDefault(AudioFeature.TITLE.get(),disc.getHoverName().getString()).toUpperCase(java.util.Locale.ROOT);
+        String title=MsItemData.getOrDefault(disc, AudioFeature.TITLE,disc.getHoverName().getString()).toUpperCase(java.util.Locale.ROOT);
         var font=Minecraft.getInstance().font;
         if(font.width(Component.literal(title).withStyle(FONT))<=150)return title;
         while(!title.isEmpty() && font.width(Component.literal(title+"…").withStyle(FONT))>150)title=title.substring(0,title.length()-1);

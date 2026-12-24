@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -48,7 +50,7 @@ public class PlaylistItem extends Item implements MediaItem {
 
     @Override
     public List<String> links(ItemStack stack) {
-        return stack.getOrDefault(DiscFeature.PLAYLIST.get(), List.of());
+        return MsItemData.getOrDefault(stack, DiscFeature.PLAYLIST, List.of());
     }
 
     @Override
@@ -114,9 +116,9 @@ public class PlaylistItem extends Item implements MediaItem {
             }
         }
         if (playlist.isEmpty()) {
-            held.remove(DiscFeature.PLAYLIST.get());
+            MsItemData.remove(held, DiscFeature.PLAYLIST);
         } else {
-            held.set(DiscFeature.PLAYLIST.get(), playlist);
+            MsItemData.set(held, DiscFeature.PLAYLIST, playlist);
         }
         player.displayClientMessage(Component.translatable(disc.kind.hasPicture() ? "media_systems.disc.saved"
                 : "media_systems.disc.saved_tracks", playlist.size())

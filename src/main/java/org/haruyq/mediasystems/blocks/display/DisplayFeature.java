@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.blocks.display;
 
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.function.Supplier;
@@ -10,7 +9,6 @@ import java.util.function.Supplier;
 import org.haruyq.mediasystems.Feature;
 
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -19,15 +17,17 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 
 /** Displays that show a Blu-ray player's video, and image viewers; the Tuning Wrench links and sizes them (see DisplayWrench). */
 public final class DisplayFeature implements Feature {
     /** The Blu-ray player or hi-fi stack a Tuning Wrench has picked, which it links displays to. */
-    public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_SOURCE = COMPONENTS.registerComponentType(
-            "display_source", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> DISPLAY_SOURCE = MsItemData.register(
+            "display_source", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
     /** The display or image viewer a Tuning Wrench has selected for resizing. */
-    public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_TARGET = COMPONENTS.registerComponentType(
-            "display_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> DISPLAY_TARGET = MsItemData.register(
+            "display_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
     public static final BlockEntry<DisplayBlock> DISPLAY = BLOCKS.register("display",
             () -> new DisplayBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_CONCRETE).strength(1).noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));

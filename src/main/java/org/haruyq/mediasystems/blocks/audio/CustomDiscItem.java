@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -41,7 +43,7 @@ public class CustomDiscItem extends Item implements MediaItem {
 
     @Override
     public List<String> links(ItemStack stack) {
-        String url = stack.get(AudioFeature.URL.get());
+        String url = MsItemData.get(stack, AudioFeature.URL);
         return url == null ? List.of() : List.of(url);
     }
 
@@ -52,7 +54,7 @@ public class CustomDiscItem extends Item implements MediaItem {
             return InteractionResultHolder.pass(stack);
         }
         if (level.isClientSide) {
-            TextPromptScreen.open("media_systems.screen.url", stack.getOrDefault(AudioFeature.URL.get(), ""),
+            TextPromptScreen.open("media_systems.screen.url", MsItemData.getOrDefault(stack, AudioFeature.URL, ""),
                     UrlPolicy.MAX_LENGTH, value -> PacketDistributor.sendToServer(new SetDiscUrl(value)));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -60,8 +62,8 @@ public class CustomDiscItem extends Item implements MediaItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        String url = stack.get(AudioFeature.URL.get());
-        String title = stack.get(AudioFeature.TITLE.get());
+        String url = MsItemData.get(stack, AudioFeature.URL);
+        String title = MsItemData.get(stack, AudioFeature.TITLE);
         if (title != null && !title.isBlank()) {
             tooltip.add(Component.literal(title).withStyle(ChatFormatting.WHITE));
         } else if (url != null) {
@@ -101,9 +103,9 @@ public class CustomDiscItem extends Item implements MediaItem {
             player.displayClientMessage(Component.translatable("media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
             return;
         }
-        held.set(AudioFeature.URL.get(), url);
+        MsItemData.set(held, AudioFeature.URL, url);
         if (kind.title != null) {
-            held.set(AudioFeature.TITLE.get(), kind.title);
+            MsItemData.set(held, AudioFeature.TITLE, kind.title);
             player.displayClientMessage(Component.translatable("media_systems.url.saved", kind.title)
                     .withStyle(ChatFormatting.GREEN), true);
             return;
@@ -111,12 +113,12 @@ public class CustomDiscItem extends Item implements MediaItem {
         Optional<TitleCache.Entry> cached = TitleCache.get(url);
         if (cached.isPresent()) {
             String title = cached.get().title();
-            held.set(AudioFeature.TITLE.get(), title);
+            MsItemData.set(held, AudioFeature.TITLE, title);
             player.displayClientMessage(Component.translatable("media_systems.url.saved", title)
                     .withStyle(ChatFormatting.GREEN), true);
             return;
         }
-        held.remove(AudioFeature.TITLE.get());
+        MsItemData.remove(held, AudioFeature.TITLE);
         player.displayClientMessage(Component.translatable("media_systems.url.saved", url)
                 .withStyle(ChatFormatting.GREEN), true);
         if (kind == MediaKind.WEB) {
@@ -128,12 +130,12 @@ public class CustomDiscItem extends Item implements MediaItem {
     /** Backfills {@link AudioFeature#TITLE} if {@code player} is still holding the disc they just resolved a title for. */
     static void onTitleCached(ServerPlayer player, String url, String title) {
         ItemStack held = player.getMainHandItem();
-        if (!held.is(AudioFeature.CUSTOM_DISC.get()) || held.get(AudioFeature.TITLE.get()) != null) {
+        if (!held.is(AudioFeature.CUSTOM_DISC.get()) || MsItemData.get(held, AudioFeature.TITLE) != null) {
             return;
         }
-        String current = held.get(AudioFeature.URL.get());
+        String current = MsItemData.get(held, AudioFeature.URL);
         if (current != null && TitleCache.key(current).equals(TitleCache.key(url))) {
-            held.set(AudioFeature.TITLE.get(), title);
+            MsItemData.set(held, AudioFeature.TITLE, title);
         }
     }
 

@@ -2,7 +2,6 @@ package org.haruyq.mediasystems.pedalboard;
 
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +19,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.amp.AmpFeature;
@@ -29,12 +29,12 @@ import org.haruyq.mediasystems.amp.AmpFeature;
  * DataComponents, custom finish/color recipes, and server network synchronization.
  */
 public final class PedalboardFeature implements Feature {
-    public static final Supplier<DataComponentType<PedalState>> PEDAL_STATE = MediaSystems.COMPONENTS
-            .registerComponentType("pedal_state", b -> b.persistent(PedalState.CODEC).networkSynchronized(PedalState.STREAM_CODEC));
-    public static final Supplier<DataComponentType<PedalboardContents>> BOARD_CONTENTS = MediaSystems.COMPONENTS
-            .registerComponentType("pedalboard_contents", b -> b.persistent(PedalboardContents.CODEC).networkSynchronized(PedalboardContents.STREAM_CODEC));
-    public static final Supplier<DataComponentType<CableColor>> CABLE_COLOR = MediaSystems.COMPONENTS
-            .registerComponentType("cable_color", b -> b.persistent(CableColor.CODEC).networkSynchronized(CableColor.STREAM_CODEC));
+    public static final MsItemData.Key<PedalState> PEDAL_STATE = MsItemData.registerStream(
+            "pedal_state", PedalState.CODEC, PedalState.STREAM_CODEC);
+    public static final MsItemData.Key<PedalboardContents> BOARD_CONTENTS = MsItemData.registerStream(
+            "pedalboard_contents", PedalboardContents.CODEC, PedalboardContents.STREAM_CODEC);
+    public static final MsItemData.Key<CableColor> CABLE_COLOR = MsItemData.registerStream(
+            "cable_color", CableColor.CODEC, CableColor.STREAM_CODEC);
 
     // Unified Pedal & Utility Blocks (preserving legacy IDs for MT-2 and the 4 upgraded pedals)
     public static final BlockEntry<PedalBlock> TUNER = registerPedalBlock(PedalRegistry.TUNER_ID);

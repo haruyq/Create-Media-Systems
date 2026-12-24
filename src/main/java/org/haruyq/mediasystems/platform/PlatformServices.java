@@ -48,4 +48,8 @@ public interface PlatformServices {
     MsConfig.Builder createConfigBuilder();
 
     MsAttachments.Backend attachments();
+
+    MsItemData.Backend itemData();
+
+    MsNetwork.Backend network();
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.UUID;
 
 import org.haruyq.mediasystems.stream.MediaItem;
@@ -38,7 +40,7 @@ public record DiscPlayback(UUID id, String source, long positionTicks) {
     /** Changing the media starts that CD's new track at zero, keeping its physical identity. */
     static DiscPlayback prepare(Level level, ItemStack item) {
         String source = source(level, item);
-        DiscPlayback previous = item.get(LauncherFeature.DISC_PLAYBACK.get());
+        DiscPlayback previous = MsItemData.get(item, LauncherFeature.DISC_PLAYBACK);
         return previous == null ? new DiscPlayback(UUID.randomUUID(), source, 0)
                 : previous.source.equals(source) ? previous : new DiscPlayback(previous.id, source, 0);
     }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
@@ -97,40 +99,40 @@ public final class DisplayWrench {
     /** The player {@code wrench} has picked for displays in {@code level}; null for none. */
     @Nullable
     public static BlockPos picked(ItemStack wrench, Level level) {
-        GlobalPos picked = wrench.get(DisplayFeature.DISPLAY_SOURCE.get());
+        GlobalPos picked = MsItemData.get(wrench, DisplayFeature.DISPLAY_SOURCE);
         return picked != null && picked.dimension().equals(level.dimension()) ? picked.pos() : null;
     }
 
     /** The display or image viewer {@code wrench} has selected for resizing in {@code level}; null for none. */
     @Nullable
     public static BlockPos selected(ItemStack wrench, Level level) {
-        GlobalPos selected = wrench.get(DisplayFeature.DISPLAY_TARGET.get());
+        GlobalPos selected = MsItemData.get(wrench, DisplayFeature.DISPLAY_TARGET);
         return selected != null && selected.dimension().equals(level.dimension()) ? selected.pos() : null;
     }
 
     /** Clears any screen selected for resizing on {@code player}'s wrench and tells them; false if none was selected. */
     public static boolean clearSelected(Player player) {
         ItemStack wrench = player.getMainHandItem();
-        if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+        if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !MsItemData.has(wrench, DisplayFeature.DISPLAY_TARGET)) {
             return false;
         }
-        wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+        MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
         say(player, message("put_down").withStyle(ChatFormatting.GRAY));
         return true;
     }
 
     /** Drops a screen selection once the wrench leaves the player's hand, the screen goes, or they move far away. */
     public static void tickSelected(ItemStack wrench, Level level, Entity holder, boolean isSelected) {
-        if (level.isClientSide || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+        if (level.isClientSide || !MsItemData.has(wrench, DisplayFeature.DISPLAY_TARGET)) {
             return;
         }
         if (!isSelected || !(holder instanceof Player player)) {
-            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
             return;
         }
         BlockPos pos = selected(wrench, level);
         if (pos == null || ScreenEntity.near(player, pos, KEEP_SELECTED_REACH, ScreenEntity.class) == null) {
-            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
         }
     }
 
@@ -184,18 +186,18 @@ public final class DisplayWrench {
         ItemStack wrench = player.getMainHandItem();
         switch (action.kind) {
             case PICK -> {
-                wrench.set(DisplayFeature.DISPLAY_SOURCE.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+                MsItemData.set(wrench, DisplayFeature.DISPLAY_SOURCE, GlobalPos.of(level.dimension(), pos.immutable()));
                 // One device picked at a time, as a console or transmitter picked drops this one.
-                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-                wrench.remove(RadioFeature.RADIO_TARGET.get());
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_TARGET);
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_SOURCE);
+                MsItemData.remove(wrench, RadioFeature.RADIO_TARGET);
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 say(player, message("picked", level.getBlockState(pos).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case LINK -> {
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 if (!level.isLoaded(action.picked) || !(level.getBlockEntity(action.picked) instanceof VideoSource)) {
-                    wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+                    MsItemData.remove(wrench, DisplayFeature.DISPLAY_SOURCE);
                     say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
                 } else if (!Link.inReach(level, action.picked, action.at)) {
                     say(player, message("too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED));
@@ -206,15 +208,15 @@ public final class DisplayWrench {
                 }
             }
             case SELECT -> {
-                wrench.set(DisplayFeature.DISPLAY_TARGET.get(), GlobalPos.of(level.dimension(), action.at.immutable()));
-                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-                wrench.remove(RadioFeature.RADIO_TARGET.get());
-                wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+                MsItemData.set(wrench, DisplayFeature.DISPLAY_TARGET, GlobalPos.of(level.dimension(), action.at.immutable()));
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_TARGET);
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_SOURCE);
+                MsItemData.remove(wrench, RadioFeature.RADIO_TARGET);
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_SOURCE);
                 say(player, message("picked", level.getBlockState(action.at).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case DESELECT -> {
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 say(player, message("put_down").withStyle(ChatFormatting.GRAY));
             }
             case UNLINK -> {

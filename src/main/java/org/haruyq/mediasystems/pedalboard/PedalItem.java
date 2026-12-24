@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -30,7 +32,7 @@ public class PedalItem extends BlockItem {
     }
 
     public static PedalState stateOf(ItemStack stack, ResourceLocation pedalId) {
-        PedalState stored = stack.get(PedalboardFeature.PEDAL_STATE.get());
+        PedalState stored = MsItemData.get(stack, PedalboardFeature.PEDAL_STATE);
         if (stored != null && stored.pedalId().equals(pedalId)) return stored;
         PedalSpec spec = PedalRegistry.get(pedalId);
         return spec != null ? spec.defaultState() : new PedalState(pedalId, true, new int[0]);
@@ -39,9 +41,9 @@ public class PedalItem extends BlockItem {
     public static ItemStack withState(ItemStack stack, PedalState state) {
         PedalSpec spec = PedalRegistry.get(state.pedalId());
         if (spec != null && state.equals(spec.defaultState())) {
-            stack.remove(PedalboardFeature.PEDAL_STATE.get());
+            MsItemData.remove(stack, PedalboardFeature.PEDAL_STATE);
         } else {
-            stack.set(PedalboardFeature.PEDAL_STATE.get(), state);
+            MsItemData.set(stack, PedalboardFeature.PEDAL_STATE, state);
         }
         return stack;
     }
@@ -50,7 +52,7 @@ public class PedalItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         PedalSpec spec = spec();
         if (spec == null) return;
-        PedalState stored = stack.get(PedalboardFeature.PEDAL_STATE.get());
+        PedalState stored = MsItemData.get(stack, PedalboardFeature.PEDAL_STATE);
         if (stored != null && !spec.controls.isEmpty()) {
             StringBuilder summary = new StringBuilder();
             for (int i = 0; i < Math.min(3, spec.controls.size()); i++) {

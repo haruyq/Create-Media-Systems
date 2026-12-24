@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.stream.DiscKind;
@@ -70,7 +72,7 @@ public final class DiscLauncherItem extends Item {
         if(level.isClientSide || !player.isAlive() || player.isSpectator() || !(stack.getItem() instanceof DiscLauncherItem)
                 || !Float.isFinite(yaw) || !Float.isFinite(pitch) || Math.abs(pitch)>90)return false;
         long now = level.getGameTime();
-        Long previous=stack.get(LauncherFeature.LAUNCHER_SHOT_AT.get());
+        Long previous=MsItemData.get(stack, LauncherFeature.LAUNCHER_SHOT_AT);
         if (LauncherMagazine.reloading(stack) || player.getCooldowns().isOnCooldown(stack.getItem())
                 || previous!=null && now>=previous && now-previous<FIRE_INTERVAL_TICKS)return false;
         if (LauncherMagazine.count(stack) == 0) {
@@ -95,14 +97,14 @@ public final class DiscLauncherItem extends Item {
         if (!LauncherMagazine.spend(stack)) return false;
         // A projection of the disc, never the disc itself.
         ItemStack disc = master.copyWithCount(1);
-        disc.remove(LauncherFeature.DISC_PLAYBACK.get());
+        MsItemData.remove(disc, LauncherFeature.DISC_PLAYBACK);
         boolean aimed = aiming(player, stack);
         DiscProjectile projectile = DiscProjectile.forShot(player, disc, Vec3.directionFromRotation(pitch, yaw), aimed);
         if (!level.addFreshEntity(projectile)) {
             LauncherMagazine.setBatteries(stack, before);
             return false;
         }
-        stack.set(LauncherFeature.LAUNCHER_SHOT_AT.get(), now);
+        MsItemData.set(stack, LauncherFeature.LAUNCHER_SHOT_AT, now);
         player.getCooldowns().addCooldown(stack.getItem(), FIRE_INTERVAL_TICKS);
         player.setSprinting(false);
         if(player instanceof net.minecraft.server.level.ServerPlayer server)
@@ -118,8 +120,8 @@ public final class DiscLauncherItem extends Item {
         if (level.isClientSide || !(entity instanceof Player player)) return;
         // The one place a carried launcher passes through: an older launcher gives back its discs on its first tick.
         LauncherMagazine.migrateLegacy(player, stack);
-        stack.remove(LauncherFeature.LAUNCHER_AIM_MODULE.get());
-        Long started = stack.get(LauncherFeature.LAUNCHER_RELOAD_START.get());
+        MsItemData.remove(stack, LauncherFeature.LAUNCHER_AIM_MODULE);
+        Long started = MsItemData.get(stack, LauncherFeature.LAUNCHER_RELOAD_START);
         if (started == null) return;
         long age = level.getGameTime() - started;
         // A world-time jump can only make the already-escrowed reload finish sooner.

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.MediaSystems;
@@ -47,9 +49,9 @@ public class RemoteItem extends Item {
         }
         if (!context.getLevel().isClientSide) {
             Link link = Link.to(context.getLevel(), context.getClickedPos());
-            context.getItemInHand().set(VideoFeature.REMOTE_TARGET.get(), GlobalPos.of(context.getLevel().dimension(), link.pos()));
-            context.getItemInHand().set(VideoFeature.REMOTE_SOURCE.get(), link.id());
-            context.getItemInHand().remove(VideoFeature.REMOTE_ENTITY.get());
+            MsItemData.set(context.getItemInHand(), VideoFeature.REMOTE_TARGET, GlobalPos.of(context.getLevel().dimension(), link.pos()));
+            MsItemData.set(context.getItemInHand(), VideoFeature.REMOTE_SOURCE, link.id());
+            MsItemData.remove(context.getItemInHand(), VideoFeature.REMOTE_ENTITY);
             CmsAdvancements.award(player, CmsEvent.PAIR_REMOTE);
             player.displayClientMessage(Component.translatable("media_systems.remote.paired"), true);
         }
@@ -59,22 +61,22 @@ public class RemoteItem extends Item {
     /** Where the player {@code stack} is paired with is now (the stack follows it); null if unpaired or it is gone. */
     @Nullable
     public static GlobalPos target(Level level, ItemStack stack) {
-        GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
+        GlobalPos target = MsItemData.get(stack, VideoFeature.REMOTE_TARGET);
         if (target == null || level.isClientSide) {
             return target;
         }
         Level targetLevel = level.getServer().getLevel(target.dimension());
         BlockPos pos = targetLevel == null ? null
-                : Link.follow(targetLevel, stack, VideoFeature.REMOTE_TARGET.get(), VideoFeature.REMOTE_SOURCE.get());
+                : Link.follow(targetLevel, stack, VideoFeature.REMOTE_TARGET, VideoFeature.REMOTE_SOURCE);
         return pos == null ? null : GlobalPos.of(target.dimension(), pos);
     }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide && stack.has(VideoFeature.REMOTE_ENTITY.get())) {
+        if (!level.isClientSide && MsItemData.has(stack, VideoFeature.REMOTE_ENTITY)) {
             // Paired with a PartyBox, which no longer takes a remote: the remote is unpaired.
-            stack.remove(VideoFeature.REMOTE_ENTITY.get());
-            stack.remove(VideoFeature.REMOTE_TARGET.get());
+            MsItemData.remove(stack, VideoFeature.REMOTE_ENTITY);
+            MsItemData.remove(stack, VideoFeature.REMOTE_TARGET);
         }
         if (!level.isClientSide && level.getGameTime() % 10 == 0) {
             target(level, stack);
@@ -84,7 +86,7 @@ public class RemoteItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
+        GlobalPos target = MsItemData.get(stack, VideoFeature.REMOTE_TARGET);
         if (level.isClientSide) {
             if (target == null) {
                 player.displayClientMessage(Component.translatable("media_systems.remote.unpaired"), true);
@@ -97,7 +99,7 @@ public class RemoteItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
+        GlobalPos target = MsItemData.get(stack, VideoFeature.REMOTE_TARGET);
         if (target != null) {
             tooltip.add(Component.translatable("media_systems.remote.target", target.pos().getX(), target.pos().getY(),
                     target.pos().getZ()).withStyle(ChatFormatting.GRAY));
@@ -126,7 +128,7 @@ public class RemoteItem extends Item {
         if (!remote.is(VideoFeature.REMOTE.get())) return;
         GlobalPos target = RemoteItem.target(player.level(), remote);
         if (target == null) {
-            if (remote.has(VideoFeature.REMOTE_TARGET.get())) {
+            if (MsItemData.has(remote, VideoFeature.REMOTE_TARGET)) {
                 player.displayClientMessage(Component.translatable("media_systems.remote.missing"), true);
             }
             return;
