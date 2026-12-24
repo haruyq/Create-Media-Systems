@@ -50,6 +50,9 @@ public class LightingLinkItem extends Item {
         }
         LinkAction action = LinkAction.resolve(player, pos);
         if (action.kind() == LinkAction.Kind.NOTHING) {
+            if (!(level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof Wrenchable)) {
+                DisplayWrench.clearSelected(player);
+            }
             return false;
         }
         action.perform(player);

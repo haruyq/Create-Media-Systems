@@ -97,7 +97,7 @@ public final class TurntableLayout {
         }
 
         public Component label() {
-            return Component.translatable("create_media_systems.turntable.part." + name().toLowerCase(Locale.ROOT));
+            return Component.translatable("media_systems.turntable.part." + name().toLowerCase(Locale.ROOT));
         }
     }
 

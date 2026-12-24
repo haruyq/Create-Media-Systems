@@ -64,11 +64,11 @@ final class RemoteScreen extends Screen {
         button(left + 104, top, "⏹", Remotable.Action.STOP);
         button(left + 156, top, "⏭", Remotable.Action.NEXT);
         number = addRenderableWidget(new EditBox(font, left, top + 28, 96, 20,
-                Component.translatable("create_media_systems.screen.remote.number")));
+                Component.translatable("media_systems.screen.remote.number")));
         number.setMaxLength(3);
         number.setFilter(text -> text.chars().allMatch(Character::isDigit));
-        number.setHint(Component.translatable("create_media_systems.screen.remote.number"));
-        addRenderableWidget(Button.builder(Component.translatable("create_media_systems.screen.remote.play_number"), b -> {
+        number.setHint(Component.translatable("media_systems.screen.remote.number"));
+        addRenderableWidget(Button.builder(Component.translatable("media_systems.screen.remote.play_number"), b -> {
             if (!number.getValue().isEmpty()) {
                 send(Remotable.Action.SELECT, Integer.parseInt(number.getValue()));
             }
@@ -82,7 +82,7 @@ final class RemoteScreen extends Screen {
 
             @Override
             protected void updateMessage() {
-                setMessage(Component.translatable("create_media_systems.screen.remote.volume", Math.round(value * 100)));
+                setMessage(Component.translatable("media_systems.screen.remote.volume", Math.round(value * 100)));
             }
 
             @Override
@@ -137,7 +137,7 @@ final class RemoteScreen extends Screen {
         Component status;
         String url = null;
         if (videoPlayer == null) {
-            status = Component.translatable("create_media_systems.remote.out_of_sight");
+            status = Component.translatable("media_systems.remote.out_of_sight");
         } else {
             List<String> playlist = videoPlayer.playlist();
             if (playlist.isEmpty()) {

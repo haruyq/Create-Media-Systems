@@ -10,6 +10,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import org.haruyq.createmediasystems.CreateMediaSystems;
 
 /**
  * Immutable parameter & bypass snapshot for any pedal instance (floor block, board slot, or held item).
@@ -32,9 +33,9 @@ public final class PedalState {
     private final int[] values;
 
     public PedalState(ResourceLocation pedalId, boolean enabled, int[] values) {
-        this.pedalId = pedalId;
+        this.pedalId = CreateMediaSystems.normalizeId(pedalId);
         this.enabled = enabled;
-        PedalSpec spec = PedalRegistry.get(pedalId);
+        PedalSpec spec = PedalRegistry.get(this.pedalId);
         if (spec != null) {
             int n = spec.controls.size();
             this.values = new int[n];

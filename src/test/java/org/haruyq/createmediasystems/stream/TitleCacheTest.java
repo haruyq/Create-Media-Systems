@@ -20,7 +20,7 @@ class TitleCacheTest {
 
     @Test
     void persistsTitlesAndDurationsAcrossReopen(@TempDir Path dir) throws Exception {
-        Path db = dir.resolve("data").resolve("create_media_systems_titles.db");
+        Path db = dir.resolve("data").resolve("media_systems_titles.db");
         try (TitleCache.Store store = new TitleCache.Store(db, 100)) {
             store.put(TitleCache.key("https://www.youtube.com/watch?v=abc"), "Song A", 183.5);
             store.put(TitleCache.key("https://www.bilibili.com/ja/video/BV1PRtf6UE9x/?p=2"), "Bili Video", null);

@@ -34,7 +34,7 @@ public final class PedalboardItem extends BlockItem {
         PedalboardContents contents = contentsOf(stack);
         tooltip.add(contents.finish().displayName().copy().withStyle(ChatFormatting.GRAY));
         if (!contents.pedals().isEmpty()) {
-            tooltip.add(Component.translatable("pedalboard.create_media_systems.tooltip.loaded",
+            tooltip.add(Component.translatable("pedalboard.media_systems.tooltip.loaded",
                     contents.pedals().size(), contents.cables().size()).withStyle(ChatFormatting.AQUA));
             int shown = 0;
             for (var p : contents.pedals()) {

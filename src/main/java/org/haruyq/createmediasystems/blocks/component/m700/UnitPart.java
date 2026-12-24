@@ -64,7 +64,7 @@ abstract class UnitPart {
     abstract void load(CompoundTag tag, HolderLookup.Provider registries);
 
     static Component line(String key, Object... args) {
-        return Component.translatable("create_media_systems.hifi.goggles." + key, args);
+        return Component.translatable("media_systems.hifi.goggles." + key, args);
     }
 
     int knob(CompoundTag tag, String key, Control knob, int now) {
@@ -129,7 +129,7 @@ abstract class UnitPart {
 
         @Override
         Component status() {
-            return !power ? line("standby") : line("amplifier", Component.translatable("create_media_systems.hifi.input."
+            return !power ? line("standby") : line("amplifier", Component.translatable("media_systems.hifi.input."
                     + input.name().toLowerCase(Locale.ROOT)), volume + "%");
         }
 

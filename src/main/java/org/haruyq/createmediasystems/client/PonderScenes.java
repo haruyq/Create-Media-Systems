@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * What every feature's Ponder scene (hold W over the item) is made of. Scenes run on standalone Ponder base-plate
  * schematics ({@link #PLATE_5X5}, {@link #PLATE_5X8}, {@link #PLATE_7X7}) and place blocks directly into them.
- * Their English text is in the scenes; translations are in the lang files under {@code create_media_systems.ponder.<scene>.*}.
+ * Their English text is in the scenes; translations are in the lang files under {@code media_systems.ponder.<scene>.*}.
  */
 public final class PonderScenes {
     public static final ResourceLocation PLATE_5X5 = CreateMediaSystems.id("plate_5x5");

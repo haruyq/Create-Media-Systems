@@ -120,7 +120,7 @@ public final class SoundproofFeature implements Feature {
                 level.playSound(null, pos, has ? SoundEvents.WOOL_BREAK : SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1, 1);
                 if (player != null) {
                     player.displayClientMessage(Component.translatable(
-                            "create_media_systems.sound_insulation_sheet." + (has ? "removed" : "applied")), true);
+                            "media_systems.sound_insulation_sheet." + (has ? "removed" : "applied")), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

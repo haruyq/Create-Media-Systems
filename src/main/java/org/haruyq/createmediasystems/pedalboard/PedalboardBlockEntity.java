@@ -325,7 +325,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
                 .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
         if (pedals.isEmpty()) {
             tooltip.add(Component.literal("     ")
-                    .append(Component.translatable("pedalboard.create_media_systems.goggles.empty"))
+                    .append(Component.translatable("pedalboard.media_systems.goggles.empty"))
                     .withStyle(ChatFormatting.DARK_GRAY));
             return true;
         }

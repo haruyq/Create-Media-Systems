@@ -16,7 +16,7 @@ import com.mojang.blaze3d.audio.Library;
 abstract class LibraryMixin {
     @ModifyExpressionValue(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I",
             ordinal = 0))
-    private int create_media_systems$moreStreams(int vanilla, @Local(ordinal = 0) int channels) {
+    private int media_systems$moreStreams(int vanilla, @Local(ordinal = 0) int channels) {
         // Half of all channels (about 127 of OpenAL Soft's 255); the other half still covers far more ordinary sounds
         // than play at once. Never more sources than OpenAL Soft's default: every playing one costs the sound thread
         // and the mixer, and 4096 of them, one per speaker of a wall, froze the game waiting on the sound thread.

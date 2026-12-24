@@ -74,7 +74,7 @@ final class KeyboardScreen extends KeysScreen {
     private double knobFromY;
 
     KeyboardScreen(PxS1100Client client, PxS1100Client.Instrument instrument, boolean browser) {
-        super(Component.translatable("block.create_media_systems.px_s1100"), 10.5f, 3.234f);
+        super(Component.translatable("block.media_systems.px_s1100"), 10.5f, 3.234f);
         // The model's white shell and grey lettering, its keys, and the gold of the maker's name for what is lit.
         text = 0xFF3C3C3F;
         faint = 0xFF8E8E8B;

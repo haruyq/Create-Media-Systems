@@ -19,7 +19,7 @@ import org.haruyq.createmediasystems.blocks.piano.grand.PianoEvent;
 import org.haruyq.createmediasystems.blocks.piano.grand.client.MidiDecoder;
 
 record PonderScore(List<Cue> cues, int duration) {
-    private static final String ASSET = "/assets/create_media_systems/piano/pxs1100we/un_owen_sabi_piano_only.mid";
+    private static final String ASSET = "/assets/media_systems/piano/pxs1100we/un_owen_sabi_piano_only.mid";
     static final int FRAMES_PER_TICK = KeyboardSynth.RATE / 20;
 
     record Cue(int frame, List<PianoEvent> events) {}

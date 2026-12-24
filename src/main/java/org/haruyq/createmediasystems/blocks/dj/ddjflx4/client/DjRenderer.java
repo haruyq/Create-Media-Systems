@@ -74,7 +74,7 @@ public final class DjRenderer implements BlockEntityRenderer<DdjFlx4Block.Entity
 
     static {
         for (int level = 0; level < PRINTS.length; level++) {
-            PRINTS[level] = RenderType.create("create_media_systems_dj_print_" + level, DefaultVertexFormat.NEW_ENTITY,
+            PRINTS[level] = RenderType.create("media_systems_dj_print_" + level, DefaultVertexFormat.NEW_ENTITY,
                     VertexFormat.Mode.QUADS, 1536, true, false, RenderType.CompositeState.builder()
                             .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(

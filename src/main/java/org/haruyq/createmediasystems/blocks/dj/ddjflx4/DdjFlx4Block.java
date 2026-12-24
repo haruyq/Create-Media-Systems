@@ -482,11 +482,11 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             if (host == null) {
-                tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.ddj_flx4.free"))
+                tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.ddj_flx4.free"))
                         .withStyle(ChatFormatting.GRAY));
                 return true;
             }
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.drive.host", hostName))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.drive.host", hostName))
                     .withStyle(ChatFormatting.GRAY));
             DjState now = state();
             line(tooltip, "controller", now.has(DjState.HARDWARE));
@@ -496,9 +496,9 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         }
 
         private static void line(List<Component> tooltip, String what, boolean on) {
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.ddj_flx4." + what))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.ddj_flx4." + what))
                     .append(": ").withStyle(ChatFormatting.GRAY).append(Component.translatable(on
-                            ? "create_media_systems.ddj_flx4.on" : "create_media_systems.ddj_flx4.off")
+                            ? "media_systems.ddj_flx4.on" : "media_systems.ddj_flx4.off")
                             .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY)));
         }
 

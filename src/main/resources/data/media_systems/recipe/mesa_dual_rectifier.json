@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    "IKI",
+    "D D"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:obsidian"
+    },
+    "D": {
+      "item": "minecraft:black_wool"
+    }
+  },
+  "result": {
+    "id": "media_systems:mesa_dual_rectifier",
+    "count": 1
+  }
+}

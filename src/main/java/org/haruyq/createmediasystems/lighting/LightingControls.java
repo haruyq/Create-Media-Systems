@@ -439,7 +439,7 @@ public final class LightingControls {
             return hit.page.label();
         }
         Control control = hit.control();
-        var label = Component.translatable("create_media_systems.lighting.label."
+        var label = Component.translatable("media_systems.lighting.label."
                 + (control == null ? hit.slot.button().key : control.key)).withColor(LightingText.TEXT);
         return control == Control.RANGE
                 ? label.append(" ").append(LightingText.message(LightingText.MUTED, "range_help")) : label;

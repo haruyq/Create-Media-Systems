@@ -446,7 +446,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
             for (int channel = 0; channel < LineMixerBlock.channels(extension); channel++) {
                 BlockPos source = input(channel);
                 Component plugged = source == null || level == null
-                        ? Component.translatable("create_media_systems.line_mixer.empty").withStyle(ChatFormatting.DARK_GRAY)
+                        ? Component.translatable("media_systems.line_mixer.empty").withStyle(ChatFormatting.DARK_GRAY)
                         : level.getBlockState(source).getBlock().getName().withStyle(ChatFormatting.GRAY);
                 tooltip.add(Component.literal("     CH" + (first + channel + 1) + "  "
                         + percent(faders[channel]) + "  ").append(plugged));
@@ -546,20 +546,20 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         int number = mixer.firstChannel() + channel + 1;
         if (payload.source().equals(mixer.input(channel))) {
             mixer.plug(player.serverLevel(), channel, null);
-            player.displayClientMessage(Component.translatable("create_media_systems.line_mixer.unplugged", number), true);
+            player.displayClientMessage(Component.translatable("media_systems.line_mixer.unplugged", number), true);
             return;
         }
         if (!Link.linkable(player, payload.source(), payload.mixer(), MediaSource.class)) {
             return;
         }
         if (player.level().getBlockEntity(payload.source()) instanceof MixBus) {
-            player.displayClientMessage(Component.translatable("create_media_systems.line_mixer.no_mixer")
+            player.displayClientMessage(Component.translatable("media_systems.line_mixer.no_mixer")
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
         mixer.plug(player.serverLevel(), channel, payload.source());
         CmsAdvancements.checkLineMixer(player, mixer);
-        player.displayClientMessage(Component.translatable("create_media_systems.line_mixer.plugged", number,
+        player.displayClientMessage(Component.translatable("media_systems.line_mixer.plugged", number,
                 player.level().getBlockState(payload.source()).getBlock().getName()), true);
     }
 

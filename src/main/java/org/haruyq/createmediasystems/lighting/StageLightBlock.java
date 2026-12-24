@@ -53,7 +53,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
         if (name != null) {
             return name;
         }
-        return family.equals(Entity.DEFAULT_FAMILY) ? Component.translatable("create_media_systems.lighting.family")
+        return family.equals(Entity.DEFAULT_FAMILY) ? Component.translatable("media_systems.lighting.family")
                 : Component.literal(family);
     }
 

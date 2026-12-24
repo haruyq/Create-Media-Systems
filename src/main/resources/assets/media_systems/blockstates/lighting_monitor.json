@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "media_systems:block/lighting_monitor",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "media_systems:block/lighting_monitor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "media_systems:block/lighting_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "media_systems:block/lighting_monitor",
+      "y": 270
+    }
+  }
+}

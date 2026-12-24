@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "media_systems:speaker"
+  },
+  "result": {
+    "id": "media_systems:speaker_layer",
+    "count": 8
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "values": [
+    "media_systems:range_quill",
+    "media_systems:lighting_link",
+    "media_systems:remote",
+    "media_systems:shield_cable",
+    "media_systems:patch_cable",
+    "media_systems:dc_cable"
+  ]
+}

@@ -167,7 +167,7 @@ public abstract class KeysScreen extends InstrumentScreen {
             trailSpeed = slider((right - sliderWidth - keysX) / (float) keyWidth, (at[1] - stripY) / (float) keyWidth,
                     (right - keysX) / (float) keyWidth, (at[3] - stripY) / (float) keyWidth, KeysScreen::trailSpeedText,
                     25, 250, NoteTrailRenderer::speed, NoteTrailRenderer::speed)
-                    .hint(Component.translatable("create_media_systems.keys.note_speed_help"));
+                    .hint(Component.translatable("media_systems.keys.note_speed_help"));
         }
     }
 
@@ -224,7 +224,7 @@ public abstract class KeysScreen extends InstrumentScreen {
     @Nullable
     protected Component hintAt(double x, double y) {
         if (hasNoteTrails() && in(trailToggle(toggle()), x, y)) {
-            return Component.translatable("create_media_systems.keys.note_trails_help");
+            return Component.translatable("media_systems.keys.note_trails_help");
         }
         Face face = faceAt(x, y);
         return face == null ? null : face.hint;
@@ -236,11 +236,11 @@ public abstract class KeysScreen extends InstrumentScreen {
     protected boolean hasNoteTrails() { return false; }
 
     private static Component trailSpeedText(int percentage) {
-        return Component.translatable("create_media_systems.keys.note_speed", percentage + "%");
+        return Component.translatable("media_systems.keys.note_speed", percentage + "%");
     }
 
     private int[] trailToggle(int[] hide) {
-        var label = Component.translatable("create_media_systems.keys.note_trails");
+        var label = Component.translatable("media_systems.keys.note_trails");
         int right = hide[0] - Math.max(3, keyWidth / 4);
         int width = Math.round(font.width(label) * textScale) + keyWidth;
         return new int[] {right - width, hide[1], right, hide[3]};
@@ -251,7 +251,7 @@ public abstract class KeysScreen extends InstrumentScreen {
         int[] at = trailToggle(hide);
         int[] color = NoteTrailRenderer.enabled() ? lit : in(at, x, y) ? held : button;
         box(g, at[0], at[1], at[2], at[3], lineHeight() / 3, true, color[0], color[1]);
-        write(g, Component.translatable("create_media_systems.keys.note_trails").getString(),
+        write(g, Component.translatable("media_systems.keys.note_trails").getString(),
                 (at[0] + at[2]) / 2f, (at[1] + at[3]) / 2f + textScale / 2, textScale,
                 NoteTrailRenderer.enabled() ? ink : text, MIDDLE);
     }

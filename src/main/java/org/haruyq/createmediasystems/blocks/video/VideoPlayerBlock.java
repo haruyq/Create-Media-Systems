@@ -341,8 +341,8 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
                 NativeAudio.Progress progress = playback == null ? null : playback.progress();
                 if (progress != null && (sharing == null || progress.loading())) {
                     tooltip.add(Component.literal("     ").append(progress.loading()
-                            ? Component.translatable("create_media_systems.video_player.loading").withStyle(ChatFormatting.YELLOW)
-                            : Component.translatable("create_media_systems.video_player.position", value(PlaybackClock.format(progress.seconds())
+                            ? Component.translatable("media_systems.video_player.loading").withStyle(ChatFormatting.YELLOW)
+                            : Component.translatable("media_systems.video_player.position", value(PlaybackClock.format(progress.seconds())
                             + (progress.length() > 0 ? " / " + PlaybackClock.format(progress.length()) : ""), ChatFormatting.WHITE)))
                             .withStyle(ChatFormatting.GRAY));
                 }
@@ -350,7 +350,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
             if (playing) {
                 downloads.addTo(tooltip, "     ");
             }
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.video_player.volume_value",
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.video_player.volume_value",
                     value(volume + "%", ChatFormatting.AQUA))).withStyle(ChatFormatting.GRAY));
             return true;
         }

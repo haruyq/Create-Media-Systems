@@ -3,6 +3,7 @@ package org.haruyq.createmediasystems.mod;
 import java.util.List;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.WorldMigration;
 import org.haruyq.createmediasystems.amp.client.AmpClient;
 import org.haruyq.createmediasystems.amp.client.AmpPonder;
 import org.haruyq.createmediasystems.audio.SpatialAudioClient;
@@ -63,6 +64,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.loading.FMLPaths;
 
 @Mod(value = CreateMediaSystems.MOD_ID, dist = Dist.CLIENT)
 public final class CreateMediaSystemsClient {
@@ -90,6 +92,7 @@ public final class CreateMediaSystemsClient {
             new BoomboxClient(), new DjClient(), new SoundproofClient(), new TurntableClient());
 
     public CreateMediaSystemsClient(IEventBus modBus, ModContainer container) {
+        WorldMigration.migrateClientDirectories(FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get());
         FEATURES.forEach(feature -> feature.register(modBus));
         ClientConfig.register(container);
         ScreenLight.register();

@@ -74,7 +74,7 @@ public final class DjDisplay {
     static {
         for (int level = 0; level < EMS.length; level++) {
             for (int world = 0; world < 2; world++) {
-                LETTERS[level][world] = RenderType.create("create_media_systems_dj_letters_" + EMS[level] + "_" + world,
+                LETTERS[level][world] = RenderType.create("media_systems_dj_letters_" + EMS[level] + "_" + world,
                         DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, false,
                         RenderType.CompositeState.builder()
                                 .setShaderState(RenderStateShard.RENDERTYPE_TEXT_SHADER)

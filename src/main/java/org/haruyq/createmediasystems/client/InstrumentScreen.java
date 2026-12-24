@@ -45,11 +45,11 @@ public abstract class InstrumentScreen extends Screen {
     }
 
     protected Component toggleName() {
-        return Component.translatable(hidden ? "create_media_systems.keys.show" : "create_media_systems.keys.hide");
+        return Component.translatable(hidden ? "media_systems.keys.show" : "media_systems.keys.hide");
     }
 
     protected static Component toggleHint() {
-        return Component.translatable("create_media_systems.keys.hide_help");
+        return Component.translatable("media_systems.keys.hide_help");
     }
 
     protected void toggleHidden() {

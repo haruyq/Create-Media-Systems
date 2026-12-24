@@ -25,8 +25,8 @@ public final class NoteTrailRenderer {
     private static final float BOTTOM_UV = .25f, TOP_UV = .75f;
     private static final int SPARKS = 14;
     private static final NoteTrails.Clock CLOCK = new NoteTrails.Clock(System.nanoTime());
-    private static final RenderType LIGHT = material("create_media_systems_note_light", RenderStateShard.TRANSLUCENT_TRANSPARENCY, true);
-    private static final RenderType HALO = material("create_media_systems_note_halo", RenderStateShard.LIGHTNING_TRANSPARENCY, false);
+    private static final RenderType LIGHT = material("media_systems_note_light", RenderStateShard.TRANSLUCENT_TRANSPARENCY, true);
+    private static final RenderType HALO = material("media_systems_note_halo", RenderStateShard.LIGHTNING_TRANSPARENCY, false);
 
     public record Key(float x, float y, float z, float width) {}
 

@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:lighting_designer",
+  "display": {
+    "icon": {
+      "id": "media_systems:stage_light"
+    },
+    "title": {
+      "translate": "advancements.media_systems.light_and_sound_sync.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.light_and_sound_sync.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "synced": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "light_and_sound_sync"
+      }
+    }
+  }
+}

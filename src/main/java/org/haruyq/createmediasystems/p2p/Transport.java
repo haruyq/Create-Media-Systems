@@ -203,10 +203,10 @@ public final class Transport implements AutoCloseable {
         for (String variable : List.of("LOCALAPPDATA", "ProgramData")) {
             String base = System.getenv(variable);
             if (base != null && !base.isBlank()) {
-                fallbacks.add(Path.of(base, "create_media_systems", "webrtc"));
+                fallbacks.add(Path.of(base, "media_systems", "webrtc"));
             }
         }
-        fallbacks.add(Path.of(System.getProperty("java.io.tmpdir"), "create_media_systems", "webrtc"));
+        fallbacks.add(Path.of(System.getProperty("java.io.tmpdir"), "media_systems", "webrtc"));
         IOException failed = null;
         byte[] jar = null;
         for (Path base : loadable(dir, ansi, fallbacks)) {

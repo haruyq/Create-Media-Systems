@@ -10,5 +10,5 @@ import net.minecraft.client.sounds.SoundManager;
 @Mixin(SoundManager.class)
 public interface SoundManagerAccessor {
     @Accessor("soundEngine")
-    SoundEngine create_media_systems$soundEngine();
+    SoundEngine media_systems$soundEngine();
 }

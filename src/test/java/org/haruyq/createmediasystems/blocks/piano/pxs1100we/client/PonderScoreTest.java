@@ -21,7 +21,7 @@ class PonderScoreTest {
     void bundledMidiKeepsEveryNoteInBothHands() throws Exception {
         List<Attack> expected = new ArrayList<>();
         try (var input = PonderScoreTest.class.getResourceAsStream(
-                "/assets/create_media_systems/piano/pxs1100we/un_owen_sabi_piano_only.mid")) {
+                "/assets/media_systems/piano/pxs1100we/un_owen_sabi_piano_only.mid")) {
             var midi = MidiSystem.getSequence(new java.io.BufferedInputStream(input));
             assertEquals(480, midi.getResolution());
             assertEquals(34_000_000, midi.getMicrosecondLength());

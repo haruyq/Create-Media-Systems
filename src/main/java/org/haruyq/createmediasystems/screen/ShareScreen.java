@@ -97,7 +97,7 @@ public final class ShareScreen extends Screen {
     };
 
     private ShareScreen(BlockPos pos) {
-        super(Component.translatable("create_media_systems.screen_share.title"));
+        super(Component.translatable("media_systems.screen_share.title"));
         this.pos = pos.immutable();
         picking = ScreenShare.current() == null || !pos.equals(ScreenClient.server());
     }
@@ -143,9 +143,9 @@ public final class ShareScreen extends Screen {
         int x = width / 2 - 206;
         addRenderableWidget(CycleButton.<Integer>builder(h -> Component.literal(h + "p"))
                 .withValues(java.util.Arrays.stream(HEIGHTS).boxed().toList()).withInitialValue(resolution)
-                .create(x, y, 100, 20, Component.translatable("create_media_systems.screen_share.resolution"),
+                .create(x, y, 100, 20, Component.translatable("media_systems.screen_share.resolution"),
                         (b, value) -> resolution = value));
-        fps = addRenderableWidget(new EditBox(font, x + 104 + 30, y, 36, 20, Component.translatable("create_media_systems.screen_share.fps")));
+        fps = addRenderableWidget(new EditBox(font, x + 104 + 30, y, 36, 20, Component.translatable("media_systems.screen_share.fps")));
         fps.setFilter(text -> text.matches("\\d{0,3}"));
         fps.setValue(fpsText);
         fps.setResponder(text -> fpsText = text);
@@ -157,7 +157,7 @@ public final class ShareScreen extends Screen {
 
             @Override
             protected void updateMessage() {
-                setMessage(Component.translatable("create_media_systems.screen_share.bitrate_value", kbps));
+                setMessage(Component.translatable("media_systems.screen_share.bitrate_value", kbps));
             }
 
             @Override
@@ -166,9 +166,9 @@ public final class ShareScreen extends Screen {
             }
         });
         addRenderableWidget(CycleButton.<ScreenShare.Sound>builder(s -> Component.translatable(
-                        "create_media_systems.screen_share.sound." + s.name().toLowerCase(Locale.ROOT)))
+                        "media_systems.screen_share.sound." + s.name().toLowerCase(Locale.ROOT)))
                 .withValues(ScreenShare.Sound.values()).withInitialValue(sound)
-                .create(x + 308, y, 104, 20, Component.translatable("create_media_systems.screen_share.sound"),
+                .create(x + 308, y, 104, 20, Component.translatable("media_systems.screen_share.sound"),
                         (b, value) -> sound = value));
         micButton = addRenderableWidget(Button.builder(micLabel(), b -> {
             micsOpen = !micsOpen;
@@ -181,7 +181,7 @@ public final class ShareScreen extends Screen {
 
             @Override
             protected void updateMessage() {
-                setMessage(Component.translatable("create_media_systems.screen_share.volume", volume));
+                setMessage(Component.translatable("media_systems.screen_share.volume", volume));
             }
 
             @Override
@@ -191,9 +191,9 @@ public final class ShareScreen extends Screen {
             }
         });
         boolean live = ScreenShare.current() != null && pos.equals(ScreenClient.server());
-        addRenderableWidget(Button.builder(Component.translatable(live ? "create_media_systems.screen_share.apply"
-                : "create_media_systems.screen_share.go_live"), b -> goLive()).bounds(x + 254, y + 24, 77, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable(live ? "create_media_systems.screen_share.back" : "gui.cancel"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable(live ? "media_systems.screen_share.apply"
+                : "media_systems.screen_share.go_live"), b -> goLive()).bounds(x + 254, y + 24, 77, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable(live ? "media_systems.screen_share.back" : "gui.cancel"), b -> {
             if (live) {
                 picking = false;
                 rebuildWidgets();
@@ -204,7 +204,7 @@ public final class ShareScreen extends Screen {
     }
 
     private Component tab(boolean apps) {
-        Component name = Component.translatable(apps ? "create_media_systems.screen_share.apps" : "create_media_systems.screen_share.screens");
+        Component name = Component.translatable(apps ? "media_systems.screen_share.apps" : "media_systems.screen_share.screens");
         return apps == windowsTab ? name.copy().withStyle(ChatFormatting.UNDERLINE) : name;
     }
 
@@ -215,11 +215,11 @@ public final class ShareScreen extends Screen {
     }
 
     private Component micLabel() {
-        Component name = mic == null ? Component.translatable("create_media_systems.screen_share.mic.none")
+        Component name = mic == null ? Component.translatable("media_systems.screen_share.mic.none")
                 : devices.stream().filter(d -> d.id().equals(mic)).findFirst()
                         .<Component>map(d -> Component.literal(d.name()))
-                        .orElse(Component.translatable("create_media_systems.screen_share.loading"));
-        return Component.translatable("create_media_systems.screen_share.mic").append(": ").append(name);
+                        .orElse(Component.translatable("media_systems.screen_share.loading"));
+        return Component.translatable("media_systems.screen_share.mic").append(": ").append(name);
     }
 
     /** How many of the list's rows (None, then each microphone) show above its button. */
@@ -251,7 +251,7 @@ public final class ShareScreen extends Screen {
             int option = micScroll + i, y = top + i * ROW;
             String id = option == 0 ? null : devices.get(option - 1).id();
             g.fill(x, y, x + w, y + ROW, option == hovered ? 0xFF4E5058 : java.util.Objects.equals(id, mic) ? 0xFF3A3C42 : 0xFF2B2D31);
-            String name = option == 0 ? I18n.get("create_media_systems.screen_share.mic.none") : devices.get(option - 1).name();
+            String name = option == 0 ? I18n.get("media_systems.screen_share.mic.none") : devices.get(option - 1).name();
             g.drawString(font, font.plainSubstrByWidth(name, w - 8), x + 4, y + 3, 0xFFFFFF);
         }
         g.pose().popPose();
@@ -263,7 +263,7 @@ public final class ShareScreen extends Screen {
 
     private void goLive() {
         if (selected == null) {
-            message = Component.translatable("create_media_systems.screen_share.pick").withStyle(ChatFormatting.RED);
+            message = Component.translatable("media_systems.screen_share.pick").withStyle(ChatFormatting.RED);
             return;
         }
         int rate = fpsValue(fps.getValue().isEmpty() ? 30 : Integer.parseInt(fps.getValue()));
@@ -285,7 +285,7 @@ public final class ShareScreen extends Screen {
         if (preview == null) {
             preview = VideoFrame.standalone();
         }
-        addRenderableWidget(Button.builder(Component.translatable("create_media_systems.screen_share.change"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("media_systems.screen_share.change"), b -> {
             picking = true;
             ScreenShare share = ScreenShare.current();
             selected = share == null ? null : share.settings().source();
@@ -295,7 +295,7 @@ public final class ShareScreen extends Screen {
             }
             rebuildWidgets();
         }).bounds(width / 2 - 154, height - 30, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("create_media_systems.screen_share.stop").withStyle(ChatFormatting.RED), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("media_systems.screen_share.stop").withStyle(ChatFormatting.RED), b -> {
             ScreenClient.stop();
             onClose();
         }).bounds(width / 2 + 4, height - 30, 150, 20).build());
@@ -345,7 +345,7 @@ public final class ShareScreen extends Screen {
                     }
                 });
             } catch (java.io.IOException failed) {
-                mc.execute(() -> message = Component.translatable("create_media_systems.screen_share.sound_failed",
+                mc.execute(() -> message = Component.translatable("media_systems.screen_share.sound_failed",
                         failed.getMessage()).withStyle(ChatFormatting.GOLD));
             }
         });
@@ -425,11 +425,11 @@ public final class ShareScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
         if (!Platform.isWindows()) {
-            g.drawCenteredString(font, Component.translatable("create_media_systems.screen_share.windows_only"), width / 2, height / 2, 0xFFAAAA);
+            g.drawCenteredString(font, Component.translatable("media_systems.screen_share.windows_only"), width / 2, height / 2, 0xFFAAAA);
             return;
         }
         if (takenByAnother()) {
-            g.drawCenteredString(font, Component.translatable("create_media_systems.drive.host", entity().hostName()), width / 2, height / 2, 0xFFAAAA);
+            g.drawCenteredString(font, Component.translatable("media_systems.drive.host", entity().hostName()), width / 2, height / 2, 0xFFAAAA);
             return;
         }
         if (picking) {
@@ -448,7 +448,7 @@ public final class ShareScreen extends Screen {
         List<Card> cards = cards();
         if (cards.isEmpty()) {
             g.drawCenteredString(font, Component.translatable(loaded && (windows.size() + screens.size()) > 0
-                    ? "create_media_systems.screen_share.none" : "create_media_systems.screen_share.loading"), width / 2, top + 30, 0xAAAAAA);
+                    ? "media_systems.screen_share.none" : "media_systems.screen_share.loading"), width / 2, top + 30, 0xAAAAAA);
         }
         g.enableScissor(0, top, width, bottom);
         int columns = columns(), left = gridLeft();
@@ -472,9 +472,9 @@ public final class ShareScreen extends Screen {
         }
         g.disableScissor();
         if (windowsTab) {
-            g.drawString(font, Component.translatable("create_media_systems.screen_share.minimized"), gridLeft(), bottom + 2, 0x888888);
+            g.drawString(font, Component.translatable("media_systems.screen_share.minimized"), gridLeft(), bottom + 2, 0x888888);
         }
-        g.drawString(font, Component.translatable("create_media_systems.screen_share.fps"), width / 2 - 206 + 104, height - 48, 0xFFFFFF);
+        g.drawString(font, Component.translatable("media_systems.screen_share.fps"), width / 2 - 206 + 104, height - 48, 0xFFFFFF);
     }
 
     private void renderPreview(GuiGraphics g) {
@@ -490,7 +490,7 @@ public final class ShareScreen extends Screen {
         }
         if (share == null) {
             g.drawCenteredString(font, Component.translatable(pos.equals(ScreenClient.server())
-                    ? "create_media_systems.screen_share.status.starting" : "create_media_systems.screen_share.ended"),
+                    ? "media_systems.screen_share.status.starting" : "media_systems.screen_share.ended"),
                     width / 2, height / 2, 0xAAAAAA);
             return;
         }
@@ -507,18 +507,18 @@ public final class ShareScreen extends Screen {
         }
         ScreenShare.Settings settings = share.settings();
         int line = y + boxH + 6;
-        g.drawCenteredString(font, Component.translatable("create_media_systems.screen_share.live", settings.source().title())
+        g.drawCenteredString(font, Component.translatable("media_systems.screen_share.live", settings.source().title())
                 .withStyle(ChatFormatting.GREEN), width / 2, line, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("create_media_systems.screen_share.stats",
+        g.drawCenteredString(font, Component.translatable("media_systems.screen_share.stats",
                 String.format(Locale.ROOT, "%.0f/%d", share.capturedFps, settings.fps()),
                 String.format(Locale.ROOT, "%.0f", share.encodedFps), share.kbps, share.viewers), width / 2, line + 11, 0xCCCCCC);
         String status = share.status;
         Component told = status.isEmpty() ? Component.empty()
-                : status.startsWith("failed:") ? Component.translatable("create_media_systems.screen_share.status.failed", status.substring(7))
-                : Component.translatable("create_media_systems.screen_share.status." + status);
+                : status.startsWith("failed:") ? Component.translatable("media_systems.screen_share.status.failed", status.substring(7))
+                : Component.translatable("media_systems.screen_share.status." + status);
         g.drawCenteredString(font, told, width / 2, line + 22, 0xFFCC66);
         if (!share.soundStatus.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("create_media_systems.screen_share.sound_failed", share.soundStatus),
+            g.drawCenteredString(font, Component.translatable("media_systems.screen_share.sound_failed", share.soundStatus),
                     width / 2, line + 33, 0xFFCC66);
         } else if (settings.sound() != ScreenShare.Sound.NONE || settings.mic() != null) {
             int meter = 120;
@@ -528,7 +528,7 @@ public final class ShareScreen extends Screen {
         }
         ScreenServerBlock.Entity server = entity();
         if (server != null && !server.feeds()) {
-            g.drawCenteredString(font, Component.translatable("create_media_systems.screen_share.no_player"), width / 2, line + 44, 0xAAAAAA);
+            g.drawCenteredString(font, Component.translatable("media_systems.screen_share.no_player"), width / 2, line + 44, 0xAAAAAA);
         }
     }
 
@@ -557,7 +557,7 @@ public final class ShareScreen extends Screen {
             if (mouseX >= x && mouseX < x + CARD_WIDTH && mouseY >= y && mouseY < y + CARD_HEIGHT) {
                 selected = cards.get(i).source();
                 if (sound == ScreenShare.Sound.APP && !selected.window()) {
-                    message = Component.translatable("create_media_systems.screen_share.app_sound_window").withStyle(ChatFormatting.GOLD);
+                    message = Component.translatable("media_systems.screen_share.app_sound_window").withStyle(ChatFormatting.GOLD);
                 } else {
                     message = Component.empty();
                 }

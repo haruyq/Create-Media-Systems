@@ -332,7 +332,7 @@ public final class LightingPackets {
 
         /** Its id on the wire. */
         public final int id;
-        /** Its label's lang key, after {@code create_media_systems.lighting.label.}. */
+        /** Its label's lang key, after {@code media_systems.lighting.label.}. */
         public final String key;
         public final Press press;
         @Nullable

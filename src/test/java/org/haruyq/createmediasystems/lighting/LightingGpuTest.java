@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** The shaders say what LightingGpu says they do. */
 class LightingGpuTest {
     private static String shader(String name) throws IOException {
-        try (InputStream in = LightingGpuTest.class.getResourceAsStream("/assets/create_media_systems/shaders/core/" + name)) {
+        try (InputStream in = LightingGpuTest.class.getResourceAsStream("/assets/media_systems/shaders/core/" + name)) {
             assertTrue(in != null, name);
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }

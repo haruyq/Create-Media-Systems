@@ -119,11 +119,11 @@ public final class RadioLink {
     }
 
     private static MutableComponent message(String key) {
-        return Component.translatable("create_media_systems.radio." + key);
+        return Component.translatable("media_systems.radio." + key);
     }
 
     private static Component tooFar() {
-        return Component.translatable("create_media_systems.radio.too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED);
+        return Component.translatable("media_systems.radio.too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED);
     }
 
     private static void say(Player player, Component message) {

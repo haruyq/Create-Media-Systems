@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 
 /**
  * Thread-safe loader and cache for built-in bundled {@code .nam} amplifier models and 48 kHz {@code .wav} cabinet IRs
- * stored under {@code /assets/create_media_systems/nam/} and {@code /assets/create_media_systems/ir/}.
+ * stored under {@code /assets/media_systems/nam/} and {@code /assets/media_systems/ir/}.
  */
 public final class NamAssetLibrary {
     private static final Logger LOGGER = LogUtils.getLogger();

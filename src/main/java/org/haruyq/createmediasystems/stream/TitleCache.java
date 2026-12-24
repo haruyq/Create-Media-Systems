@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Server-side SQLite cache of custom disc and video titles (and known track durations), stored in
- * {@code <world>/data/create_media_systems_titles.db} and served to clients on demand over NeoForge packets.
+ * {@code <world>/data/media_systems_titles.db} and served to clients on demand over NeoForge packets.
  * <p>
  * When a client needs a title (e.g. disc tooltip, playlist screen, remote) it asks the server via {@link Query}.
  * Cache hits return immediately with {@link Response} ({@code found=true}); misses tell the client to resolve locally

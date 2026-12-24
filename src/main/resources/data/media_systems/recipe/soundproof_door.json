@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "IS",
+    "IS",
+    "IS"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "media_systems:sound_insulation_sheet"
+    }
+  },
+  "result": {
+    "id": "media_systems:soundproof_door",
+    "count": 1
+  }
+}

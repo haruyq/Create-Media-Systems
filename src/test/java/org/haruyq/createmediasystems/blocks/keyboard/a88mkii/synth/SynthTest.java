@@ -21,7 +21,7 @@ class SynthTest {
     @BeforeAll
     static void readTheBundledBank() throws IOException {
         try (InputStream in = SynthTest.class.getResourceAsStream(
-                "/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+                "/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             font = SoundFont.read(ByteBuffer.wrap(in.readAllBytes()));
         }
     }

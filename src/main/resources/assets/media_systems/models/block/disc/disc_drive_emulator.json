@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "media_systems:block/disc/disc_drive_emulator_top",
+    "front": "media_systems:block/disc/disc_drive_emulator_front",
+    "side": "media_systems:block/disc/disc_drive_emulator_side"
+  }
+}

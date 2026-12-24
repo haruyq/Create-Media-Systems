@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InstrumentVoicesTest {
     @Test void everyPlayablePitchSoundsEvenWhenTheReleaseArrivesBeforeTheFirstAudioBuffer() throws Exception {
         SoundFont bank;
-        try (var in = getClass().getResourceAsStream("/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+        try (var in = getClass().getResourceAsStream("/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             bank = SoundFont.read(ByteBuffer.wrap(in.readAllBytes()));
         }
         for (var kind : new Kind[]{Kind.FLUTE, Kind.TRUMPET}) {

@@ -31,12 +31,12 @@ public class HifiCableItem extends Item {
 
     static void pick(ServerPlayer player, HifiStackBlock.Entity stack, Streams.Channel channel) {
         if (!player.getMainHandItem().is(HifiFeature.HIFI_CABLE.get())) {
-            player.displayClientMessage(Component.translatable("create_media_systems.hifi.needs_cable")
+            player.displayClientMessage(Component.translatable("media_systems.hifi.needs_cable")
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
         PICKED.put(player.getUUID(), new From(GlobalPos.of(player.level().dimension(), stack.getBlockPos().immutable()), channel));
-        player.displayClientMessage(Component.translatable("create_media_systems.hifi.speaker_picked", channel.label()), true);
+        player.displayClientMessage(Component.translatable("media_systems.hifi.speaker_picked", channel.label()), true);
     }
 
     /** Where the cable {@code player} holds starts; null if they touched no terminal with it. */

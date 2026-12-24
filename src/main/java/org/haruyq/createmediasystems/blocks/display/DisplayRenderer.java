@@ -78,7 +78,7 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
     private static boolean picturesPending;
     /** Added to what's behind it, like light; the video's mipmaps are its blur. */
     private static final Function<ResourceLocation, RenderType> GLOW = Util.memoize(texture -> RenderType.create(
-            "create_media_systems_display_glow", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
+            "media_systems_display_glow", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, true,
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(() -> glowShader))
                     .setTextureState(new RenderStateShard.TextureStateShard(texture, true, true))

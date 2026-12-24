@@ -61,7 +61,7 @@ final class DjGlyphs extends AbstractTexture {
 
     static {
         for (int world = 0; world < 2; world++) {
-            TYPES[world] = RenderType.create("create_media_systems_dj_glyphs_" + world, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+            TYPES[world] = RenderType.create("media_systems_dj_glyphs_" + world, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
                     VertexFormat.Mode.QUADS, 1536, false, false, RenderType.CompositeState.builder()
                             .setShaderState(RenderStateShard.RENDERTYPE_TEXT_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(PICTURE, true, true))

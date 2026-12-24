@@ -29,7 +29,7 @@ import net.minecraft.util.Mth;
  * gets them up.
  */
 final class KeyboardScreen extends KeysScreen {
-    private static final String KEY = "create_media_systems.keyboard.";
+    private static final String KEY = "media_systems.keyboard.";
     private static final String[] BUTTONS = {"<", ">", "SNAP", "", "", "", "", "", "", "", "", "PREV", "NEXT", "PROG", "CC",
             "NOTE", "SHIFT", "FUNC", "", "", "", "", "", "", "", "", "LOWER", "UPPER 1", "UPPER 2", "SPLIT", "TRANS", "S1", "S2",
             "OCT-", "OCT+", ""};
@@ -90,7 +90,7 @@ final class KeyboardScreen extends KeysScreen {
     private final Map<Integer, Integer> typed = new HashMap<>();
 
     KeyboardScreen(KeyboardClient.Playing playing) {
-        super(Component.translatable("block.create_media_systems.midi_keyboard"), 13.52f, 0);
+        super(Component.translatable("block.media_systems.midi_keyboard"), 13.52f, 0);
         this.playing = playing;
         controller = playing.controller;
     }

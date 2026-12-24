@@ -47,7 +47,7 @@ public enum CableColor implements StringRepresentable {
     }
 
     public Component displayName() {
-        return Component.translatable("cable_color.create_media_systems." + id);
+        return Component.translatable("cable_color.media_systems." + id);
     }
 
     public static CableColor byId(String id) {

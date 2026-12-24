@@ -60,7 +60,7 @@ public final class CreateMediaSystemsMod {
             new TurntableFeature(), new Speaker301vFeature(), new AdvancementFeature());
 
     public static final Supplier<CreativeModeTab> TAB = CreateMediaSystems.TABS.register("main", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.create_media_systems"))
+            .title(Component.translatable("itemGroup.media_systems"))
             .icon(() -> new ItemStack(AudioFeature.CUSTOM_DISC.get()))
             .displayItems((params, output) -> {
                 Set<Item> items = new LinkedHashSet<>();
@@ -80,7 +80,7 @@ public final class CreateMediaSystemsMod {
 
     /**
      * The tab's sections in order. The client shows each under a banner, the sprite tab_section/<name>, titled
-     * itemGroup.create_media_systems.<name> (see TabSections). An item of no section is listed after the last one.
+     * itemGroup.media_systems.<name> (see TabSections). An item of no section is listed after the last one.
      */
     public static Map<String, List<Supplier<? extends Item>>> sections() {
         List<Supplier<? extends Item>> audio = new ArrayList<>(List.of(

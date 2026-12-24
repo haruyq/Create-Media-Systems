@@ -29,13 +29,13 @@ abstract class NoteBlockMixin extends Block {
 
     @ModifyExpressionValue(method = "triggerEvent", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;getSoundEvent()Lnet/minecraft/core/Holder;"))
-    private Holder<SoundEvent> create_media_systems$copperInstrument(Holder<SoundEvent> original, BlockState state,
+    private Holder<SoundEvent> media_systems$copperInstrument(Holder<SoundEvent> original, BlockState state,
                                                                    Level level, BlockPos pos, int id, int param) {
         return NoteBlockSounds.sound(original, level.getBlockState(pos.below()));
     }
 
     @Inject(method = "useWithoutItem", at = @At("HEAD"), cancellable = true)
-    private void create_media_systems$lockedTuning(BlockState state, Level level, BlockPos pos, Player player,
+    private void media_systems$lockedTuning(BlockState state, Level level, BlockPos pos, Player player,
                                                    BlockHitResult hit, CallbackInfoReturnable<InteractionResult> result) {
         InteractionResult locked = NoteBlockLocks.use(state, level, pos, player);
         if (locked != null) result.setReturnValue(locked);

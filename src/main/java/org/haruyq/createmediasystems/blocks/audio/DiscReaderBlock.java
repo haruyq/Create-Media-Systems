@@ -213,8 +213,8 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             String url = url();
             boolean playing = clock.running() && url != null;
-            tooltip.add(Component.literal("     ").append(Component.translatable(url == null ? "create_media_systems.video_player.empty"
-                    : playing ? "create_media_systems.video_player.playing" : "create_media_systems.video_player.stopped"))
+            tooltip.add(Component.literal("     ").append(Component.translatable(url == null ? "media_systems.video_player.empty"
+                    : playing ? "media_systems.video_player.playing" : "media_systems.video_player.stopped"))
                     .withStyle(url == null ? ChatFormatting.GRAY : playing ? ChatFormatting.GREEN : ChatFormatting.RED));
             DriveEmulatorBlock.Entity drive = disc.isEmpty() ? DriveEmulatorBlock.beside(level, worldPosition) : null;
             if (drive != null) {
@@ -227,10 +227,10 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
             if (playing) {
                 long ticks = clock.position() + (counting && level != null ? Math.max(0, level.getGameTime() - sentAt) : 0);
                 tooltip.add(Component.literal("     ").append(counting
-                        ? Component.translatable("create_media_systems.video_player.position",
+                        ? Component.translatable("media_systems.video_player.position",
                                 Component.literal(PlaybackClock.format(ticks / (double) PlaybackClock.TICKS_PER_SECOND))
                                         .withStyle(ChatFormatting.WHITE))
-                        : Component.translatable("create_media_systems.video_player.loading").withStyle(ChatFormatting.YELLOW))
+                        : Component.translatable("media_systems.video_player.loading").withStyle(ChatFormatting.YELLOW))
                         .withStyle(ChatFormatting.GRAY));
             }
             return true;

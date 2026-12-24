@@ -208,6 +208,10 @@ public final class PedalboardFeature implements Feature {
     @Override
     public void register(IEventBus modBus) {
         CreateMediaSystems.BLOCK_ENTITIES.addAlias(CreateMediaSystems.id("boss_mt_2"), CreateMediaSystems.id("pedal"));
+        for (String legacyNs : CreateMediaSystems.LEGACY_IDS) {
+            CreateMediaSystems.BLOCK_ENTITIES.addAlias(
+                    ResourceLocation.fromNamespaceAndPath(legacyNs, "boss_mt_2"), CreateMediaSystems.id("pedal"));
+        }
 
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof ServerLevel serverLevel) {

@@ -48,7 +48,7 @@ public final class NoteBlockLocks {
             set(level, pos, player.getUUID());
             held.consume(1, player);
             level.levelEvent(null, 3003, pos, 0);
-            player.displayClientMessage(Component.translatable("create_media_systems.note_block.locked"), true);
+            player.displayClientMessage(Component.translatable("media_systems.note_block.locked"), true);
             CmsAdvancements.award(player, CmsEvent.DO_NOT_RETUNE);
         } else if (held.canPerformAction(ItemAbilities.AXE_WAX_OFF)
                 && (owner.equals(player.getUUID()) || player.hasPermissions(2))) {
@@ -56,10 +56,10 @@ public final class NoteBlockLocks {
             held.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
             level.playSound(null, pos, SoundEvents.AXE_WAX_OFF, SoundSource.BLOCKS, 1, 1);
             level.levelEvent(null, 3004, pos, 0);
-            player.displayClientMessage(Component.translatable("create_media_systems.note_block.unlocked"), true);
+            player.displayClientMessage(Component.translatable("media_systems.note_block.unlocked"), true);
         } else {
             state.attack(level, pos, player);
-            player.displayClientMessage(Component.translatable("create_media_systems.note_block.is_locked"), true);
+            player.displayClientMessage(Component.translatable("media_systems.note_block.is_locked"), true);
         }
         return InteractionResult.CONSUME;
     }

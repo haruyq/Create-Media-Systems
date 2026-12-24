@@ -23,7 +23,7 @@ import com.mojang.logging.LogUtils;
 import com.sun.jna.Platform;
 
 /**
- * The programs displays resolve pages with, fetched from their GitHub releases into {@code create_media_systems/tools} and kept
+ * The programs displays resolve pages with, fetched from their GitHub releases into {@code media_systems/tools} and kept
  * up to date (a newer release is looked for once a day): yt-dlp, Deno (the JavaScript runtime yt-dlp needs to solve
  * YouTube's challenges) and a PO Token provider (bgutil, Rust build) with its yt-dlp plugin, which yt-dlp asks for
  * the tokens YouTube wants on some clients' streams. yt-dlp and Deno are checked against the SHA-256 their releases

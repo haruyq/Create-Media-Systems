@@ -15,7 +15,7 @@ import net.minecraft.client.model.geom.ModelPart;
 @Mixin(ModelPart.Cube.class)
 abstract class ModelCubeMixin {
     @Inject(method = "compile", at = @At("HEAD"), cancellable = true)
-    private void create_media_systems$shape(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
+    private void media_systems$shape(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
                                             int colour, CallbackInfo ci) {
         if (buffer instanceof DisplayLight.Shape shape) {
             ModelPart.Cube cube = (ModelPart.Cube) (Object) this;

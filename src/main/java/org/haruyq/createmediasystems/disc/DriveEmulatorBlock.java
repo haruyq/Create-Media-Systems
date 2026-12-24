@@ -336,7 +336,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
 
         public Component status() {
             Drive shown = drive == Drive.READY && starting ? Drive.LOADING : drive;
-            return Component.translatable("create_media_systems.drive." + shown.name().toLowerCase(Locale.ROOT))
+            return Component.translatable("media_systems.drive." + shown.name().toLowerCase(Locale.ROOT))
                     .withStyle(shown.color);
         }
 
@@ -478,14 +478,14 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
         }
 
         public void describe(List<Component> tooltip) {
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.drive.drive", status()))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.drive.drive", status()))
                     .withStyle(ChatFormatting.GRAY));
             if (drive != Drive.OPEN && drive != Drive.LOADING) {
-                tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.drive.disc", discName()))
+                tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.drive.disc", discName()))
                         .withStyle(ChatFormatting.GOLD));
             }
             if (drive != Drive.OPEN) {
-                tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.drive.host", hostName))
+                tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.drive.host", hostName))
                         .withStyle(ChatFormatting.GRAY));
             }
             if (drive == Drive.FAILED) {

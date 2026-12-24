@@ -188,7 +188,7 @@ final class NativeMediaResolver {
 
     private static URI manifest(String content, String suffix) throws IOException {
         if (content.length() > 1_048_576) throw new IOException("Native manifest is too large");
-        Path file = Files.createTempFile("create_media_systems-native-", suffix);
+        Path file = Files.createTempFile("media_systems-native-", suffix);
         file.toFile().deleteOnExit();
         Files.writeString(file, content, StandardCharsets.UTF_8);
         return file.toUri();

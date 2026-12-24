@@ -24,6 +24,6 @@ public enum AutoEffect implements StringRepresentable {
     }
 
     Component displayName() {
-        return Component.translatable("block.create_media_systems." + id);
+        return Component.translatable("block.media_systems." + id);
     }
 }

@@ -51,7 +51,7 @@ public class RemoteItem extends Item {
             context.getItemInHand().set(VideoFeature.REMOTE_SOURCE.get(), link.id());
             context.getItemInHand().remove(VideoFeature.REMOTE_ENTITY.get());
             CmsAdvancements.award(player, CmsEvent.PAIR_REMOTE);
-            player.displayClientMessage(Component.translatable("create_media_systems.remote.paired"), true);
+            player.displayClientMessage(Component.translatable("media_systems.remote.paired"), true);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
@@ -87,7 +87,7 @@ public class RemoteItem extends Item {
         GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
         if (level.isClientSide) {
             if (target == null) {
-                player.displayClientMessage(Component.translatable("create_media_systems.remote.unpaired"), true);
+                player.displayClientMessage(Component.translatable("media_systems.remote.unpaired"), true);
             } else {
                 RemoteScreen.open(target, hand);
             }
@@ -99,7 +99,7 @@ public class RemoteItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         GlobalPos target = stack.get(VideoFeature.REMOTE_TARGET.get());
         if (target != null) {
-            tooltip.add(Component.translatable("create_media_systems.remote.target", target.pos().getX(), target.pos().getY(),
+            tooltip.add(Component.translatable("media_systems.remote.target", target.pos().getX(), target.pos().getY(),
                     target.pos().getZ()).withStyle(ChatFormatting.GRAY));
         }
     }
@@ -127,7 +127,7 @@ public class RemoteItem extends Item {
         GlobalPos target = RemoteItem.target(player.level(), remote);
         if (target == null) {
             if (remote.has(VideoFeature.REMOTE_TARGET.get())) {
-                player.displayClientMessage(Component.translatable("create_media_systems.remote.missing"), true);
+                player.displayClientMessage(Component.translatable("media_systems.remote.missing"), true);
             }
             return;
         }
@@ -141,14 +141,14 @@ public class RemoteItem extends Item {
             return;
         }
         if (!player.level().isLoaded(pos) || !(player.level().getBlockEntity(pos) instanceof Remotable videoPlayer)) {
-            player.displayClientMessage(Component.translatable("create_media_systems.remote.missing").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable("media_systems.remote.missing").withStyle(ChatFormatting.RED), true);
             return;
         }
         videoPlayer.control(payload.action(), payload.value(), player);
     }
 
     private static void tooFar(ServerPlayer player) {
-        player.displayClientMessage(Component.translatable("create_media_systems.remote.too_far", VideoFeature.REMOTE_RANGE.get())
+        player.displayClientMessage(Component.translatable("media_systems.remote.too_far", VideoFeature.REMOTE_RANGE.get())
                 .withStyle(ChatFormatting.RED), true);
     }
 

@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:first_tone",
+  "display": {
+    "icon": {
+      "id": "media_systems:steelpan_low_c"
+    },
+    "title": {
+      "translate": "advancements.media_systems.tropical_breeze.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.tropical_breeze.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "play_steelpan"
+      }
+    }
+  }
+}

@@ -98,7 +98,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         }
 
         public Component label() {
-            return Component.translatable("create_media_systems.display.ratio." + name().toLowerCase(java.util.Locale.ROOT));
+            return Component.translatable("media_systems.display.ratio." + name().toLowerCase(java.util.Locale.ROOT));
         }
 
         /** The ratio {@code by} steps on, round the list. */
@@ -138,7 +138,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
 
     /** "W × H, ratio" for a screen {@code width} by {@code height} sixteenths. */
     public static Component sizeText(int width, int height, Ratio ratio) {
-        return Component.translatable("create_media_systems.display.size", ScreenEntity.format(width / (double) UNIT),
+        return Component.translatable("media_systems.display.size", ScreenEntity.format(width / (double) UNIT),
                 ScreenEntity.format(height / (double) UNIT), ratio.label());
     }
 
@@ -419,15 +419,15 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             super.addToDeviceTooltip(tooltip, isPlayerSneaking);
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.display.lighting_value",
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.display.lighting_value",
                     cinematic, ambient)).withStyle(ChatFormatting.GRAY));
             return true;
         }
 
         @Override
         protected Component shows() {
-            return source().map(at -> Component.translatable("create_media_systems.display.linked", at.getX(), at.getY(), at.getZ()))
-                    .orElseGet(() -> Component.translatable("create_media_systems.display.unlinked"));
+            return source().map(at -> Component.translatable("media_systems.display.linked", at.getX(), at.getY(), at.getZ()))
+                    .orElseGet(() -> Component.translatable("media_systems.display.unlinked"));
         }
 
         @Override

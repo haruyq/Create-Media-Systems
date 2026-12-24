@@ -228,7 +228,7 @@ public final class DisplayWrench {
                     CmsAdvancements.award(player, CmsEvent.OSHI_ON_THE_WALL);
                 }
                 say(player, Component.translatable(state.getValue(ImageViewerBlock.FRAMED)
-                        ? "create_media_systems.image_viewer.framed" : "create_media_systems.image_viewer.frameless"));
+                        ? "media_systems.image_viewer.framed" : "media_systems.image_viewer.frameless"));
             }
         }
         return true;
@@ -273,7 +273,7 @@ public final class DisplayWrench {
     }
 
     private static MutableComponent message(String key, Object... args) {
-        return Component.translatable("create_media_systems.display_wrench." + key, args);
+        return Component.translatable("media_systems.display_wrench." + key, args);
     }
 
     private static void say(Player player, Component message) {

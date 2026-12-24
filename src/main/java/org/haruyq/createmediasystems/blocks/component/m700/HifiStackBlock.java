@@ -523,8 +523,8 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
             } else if (live(control.unit)) {
                 parts.get(control.unit).work(player, control, value, held);
             } else {
-                player.displayClientMessage(Component.translatable(!has(Unit.AMPLIFIER) ? "create_media_systems.hifi.no_amplifier"
-                        : !amplifier.power ? "create_media_systems.hifi.standby" : "create_media_systems.hifi.unplugged")
+                player.displayClientMessage(Component.translatable(!has(Unit.AMPLIFIER) ? "media_systems.hifi.no_amplifier"
+                        : !amplifier.power ? "media_systems.hifi.standby" : "media_systems.hifi.unplugged")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
@@ -571,13 +571,13 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
                 return;
             }
             if (!has(Unit.AMPLIFIER) || !has(cable.unit)) {
-                player.displayClientMessage(Component.translatable("create_media_systems.hifi.no_other_end")
+                player.displayClientMessage(Component.translatable("media_systems.hifi.no_other_end")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
             ItemStack held = player.getMainHandItem();
             if (!held.is(HifiFeature.HIFI_CABLE.get())) {
-                player.displayClientMessage(Component.translatable("create_media_systems.hifi.needs_cable")
+                player.displayClientMessage(Component.translatable("media_systems.hifi.needs_cable")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
@@ -593,7 +593,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
             }
             url = url.trim();
             if (!url.isEmpty() && !UrlPolicy.isAllowed(url)) {
-                player.displayClientMessage(Component.translatable("create_media_systems.url.rejected")
+                player.displayClientMessage(Component.translatable("media_systems.url.rejected")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }

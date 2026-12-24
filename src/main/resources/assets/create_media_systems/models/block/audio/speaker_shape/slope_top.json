@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/block",
-  "loader": "neoforge:obj",
-  "model": "create_media_systems:models/block/audio/speaker_shape/slope_top.obj",
-  "textures": {
-    "particle": "create_media_systems:block/audio/speaker_side"
-  }
-}

@@ -112,7 +112,7 @@ class KeyboardSynthTest {
     @Test void aSoundFontInTheConfigDirectoryCanBeSelectedAndPlayed() throws Exception {
         var directory = Files.createDirectories(KeyboardSoundbank.directory());
         var custom = Files.createTempFile(directory, "keyboard-test-", ".sf3");
-        try (var samples = getClass().getResourceAsStream("/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+        try (var samples = getClass().getResourceAsStream("/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             Files.copy(samples, custom, StandardCopyOption.REPLACE_EXISTING);
             String name = custom.getFileName().toString();
             assertTrue(KeyboardSoundbank.choices().contains(name));
@@ -128,7 +128,7 @@ class KeyboardSynthTest {
 
     @Test void aSoundFontBorrowsTheTonesItLacksFromTheBundledOne() throws Exception {
         var custom = Files.createTempFile(Files.createDirectories(KeyboardSoundbank.directory()), "keyboard-test-", ".sf3");
-        try (var samples = getClass().getResourceAsStream("/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+        try (var samples = getClass().getResourceAsStream("/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             byte[] bytes = samples.readAllBytes();
             var file = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
             // Moves every preset but each bank's first program to bank 5.

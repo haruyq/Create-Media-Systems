@@ -126,8 +126,10 @@ public final class ServerConfig {
                             .executes(c -> set(c, setting.value(), setting.key(),
                                     IntegerArgumentType.getInteger(c, setting.argument())))));
         }
-        event.getDispatcher().register(Commands.literal(CreateMediaSystems.COMMAND)
+        var root = event.getDispatcher().register(Commands.literal(CreateMediaSystems.COMMAND)
                 .requires(source -> source.hasPermission(2)).then(config));
+        event.getDispatcher().register(Commands.literal(CreateMediaSystems.LEGACY_COMMAND)
+                .requires(source -> source.hasPermission(2)).redirect(root));
     }
 
     private static void onReload(ModConfigEvent.Reloading event) {
@@ -142,39 +144,39 @@ public final class ServerConfig {
         try {
             fresh = TomlFormat.instance().createParser().parse(file().getFullPath(), FileNotFoundAction.THROW_ERROR);
         } catch (RuntimeException e) {
-            source.sendFailure(Component.translatable("create_media_systems.command.config.unreadable", e.getMessage()));
+            source.sendFailure(Component.translatable("media_systems.command.config.unreadable", e.getMessage()));
             return 0;
         }
         if (!apply(fresh)) {
-            source.sendFailure(Component.translatable("create_media_systems.command.config.invalid"));
+            source.sendFailure(Component.translatable("media_systems.command.config.invalid"));
             return 0;
         }
         sync();
-        source.sendSuccess(() -> Component.translatable("create_media_systems.command.config.reloaded"), true);
+        source.sendSuccess(() -> Component.translatable("media_systems.command.config.reloaded"), true);
         return 1;
     }
 
     private static int editStunUrls(CommandContext<CommandSourceStack> context, StunSetting setting, boolean add) {
         String url = StringArgumentType.getString(context, "url").trim();
         if (add && !Protocol.isValidStunUrl(url)) {
-            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun.invalid", url));
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun.invalid", url));
             return 0;
         }
         List<String> urls = new ArrayList<>(setting.value().get());
         if (add && urls.size() >= Protocol.MAX_STUN_URLS && !urls.contains(url)) {
-            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun.full",
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun.full",
                     Protocol.MAX_STUN_URLS));
             return 0;
         }
         boolean changed = add ? !urls.contains(url) && urls.add(url) : urls.remove(url);
         String result = (add ? "added" : "removed") + (changed ? "" : ".unchanged");
         if (!changed) {
-            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.stun." + result, url));
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun." + result, url));
             return 0;
         }
         setting.value().set(urls);
         saved();
-        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.stun." + result, url), true);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.stun." + result, url), true);
         return 1;
     }
 
@@ -182,7 +184,7 @@ public final class ServerConfig {
         setting.value().set(new ArrayList<>(urls));
         saved();
         String shown = urls.isEmpty() ? "(none)" : String.join(", ", urls);
-        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.set", setting.key(), shown), true);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.set", setting.key(), shown), true);
         return 1;
     }
 
@@ -192,12 +194,12 @@ public final class ServerConfig {
         boolean changed = add ? !hosts.contains(host) && hosts.add(host) : hosts.remove(host);
         String result = (add ? "added" : "removed") + (changed ? "" : ".unchanged");
         if (!changed) {
-            context.getSource().sendFailure(Component.translatable("create_media_systems.command.config.host." + result, host));
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.host." + result, host));
             return 0;
         }
         ALLOWED_HOSTS.set(hosts);
         saved();
-        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.host." + result, host), true);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.host." + result, host), true);
         return 1;
     }
 
@@ -205,12 +207,12 @@ public final class ServerConfig {
             String key, T newValue) {
         value.set(newValue);
         saved();
-        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.set", key, String.valueOf(newValue)), true);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.set", key, String.valueOf(newValue)), true);
         return 1;
     }
 
     private static int show(CommandContext<CommandSourceStack> context, String key, Object value) {
-        context.getSource().sendSuccess(() -> Component.translatable("create_media_systems.command.config.value", key, String.valueOf(value)), false);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.value", key, String.valueOf(value)), false);
         return 1;
     }
 

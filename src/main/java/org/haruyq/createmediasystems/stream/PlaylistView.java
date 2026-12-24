@@ -19,6 +19,6 @@ public interface PlaylistView {
     }
 
     default MutableComponent track() {
-        return Component.translatable("create_media_systems.video_player.track", shownIndex() + 1, playlist().size());
+        return Component.translatable("media_systems.video_player.track", shownIndex() + 1, playlist().size());
     }
 }

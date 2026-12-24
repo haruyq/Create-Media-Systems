@@ -241,7 +241,7 @@ public final class Streams {
         }
 
         public Component label() {
-            return Component.translatable("create_media_systems.speaker.channel." + name().toLowerCase(Locale.ROOT));
+            return Component.translatable("media_systems.speaker.channel." + name().toLowerCase(Locale.ROOT));
         }
 
         public static Channel byId(int id) {
@@ -838,14 +838,14 @@ public final class Streams {
         String trimmed = url == null ? "" : url.strip();
         MediaKind kind = MediaKind.of(trimmed);
         if (kind == null) {
-            return Component.translatable("create_media_systems.disc.unknown_source");
+            return Component.translatable("media_systems.disc.unknown_source");
         }
         if (kind.title != null) {
             return Component.literal(kind.title);
         }
         String key = TitleCache.key(trimmed);
         if (key.isEmpty()) {
-            return Component.translatable("create_media_systems.disc.unknown_source");
+            return Component.translatable("media_systems.disc.unknown_source");
         }
         CompletableFuture<Optional<String>> entry = TITLES.computeIfAbsent(key, k -> {
             CompletableFuture<Optional<String>> pending = new CompletableFuture<>();
@@ -854,7 +854,7 @@ public final class Streams {
         });
         Optional<String> resolved = entry.getNow(null);
         return resolved == null ? null : resolved.<Component>map(Component::literal)
-                .orElseGet(() -> Component.translatable("create_media_systems.disc.unknown_source"));
+                .orElseGet(() -> Component.translatable("media_systems.disc.unknown_source"));
     }
 
     /** Client: handles the server's {@link TitleCache.Response} for an on-demand query or disc write. */

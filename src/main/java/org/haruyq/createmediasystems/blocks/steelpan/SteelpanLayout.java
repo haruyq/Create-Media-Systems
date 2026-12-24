@@ -16,7 +16,7 @@ public final class SteelpanLayout {
     private SteelpanLayout() {}
 
     private static Data load() {
-        String resource = "/assets/create_media_systems/models/block/steelpan/layout.json";
+        String resource = "/assets/media_systems/models/block/steelpan/layout.json";
         try (var input = SteelpanLayout.class.getResourceAsStream(resource)) {
             if (input == null) throw new IllegalStateException("Missing steelpan layout");
             var data = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), Data.class);

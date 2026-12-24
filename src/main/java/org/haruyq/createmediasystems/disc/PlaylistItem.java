@@ -67,10 +67,10 @@ public class PlaylistItem extends Item implements MediaItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         List<String> playlist = links(stack);
         if (playlist.isEmpty()) {
-            tooltip.add(Component.translatable("create_media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable("media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
-        tooltip.add(Component.translatable(kind.hasPicture() ? "create_media_systems.disc.entries" : "create_media_systems.disc.tracks", playlist.size()).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable(kind.hasPicture() ? "media_systems.disc.entries" : "media_systems.disc.tracks", playlist.size()).withStyle(ChatFormatting.GOLD));
         for (int i = 0; i < Math.min(playlist.size(), SHOWN_ENTRIES); i++) {
             Component title = Streams.title(playlist.get(i));
             tooltip.add(Component.literal((i + 1) + ". ").append(title == null ? Component.literal(playlist.get(i)) : title)
@@ -107,8 +107,8 @@ public class PlaylistItem extends Item implements MediaItem {
         for (int i = 0; i < playlist.size(); i++) {
             String url = playlist.get(i);
             if (!UrlPolicy.isAllowed(url) || !MediaKind.writableBy(url, player.getUUID()) && !disc.links(held).contains(url)) {
-                player.displayClientMessage(Component.translatable(disc.kind.hasPicture() ? "create_media_systems.disc.rejected"
-                        : "create_media_systems.disc.rejected_track", i + 1)
+                player.displayClientMessage(Component.translatable(disc.kind.hasPicture() ? "media_systems.disc.rejected"
+                        : "media_systems.disc.rejected_track", i + 1)
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
@@ -118,8 +118,8 @@ public class PlaylistItem extends Item implements MediaItem {
         } else {
             held.set(DiscFeature.PLAYLIST.get(), playlist);
         }
-        player.displayClientMessage(Component.translatable(disc.kind.hasPicture() ? "create_media_systems.disc.saved"
-                : "create_media_systems.disc.saved_tracks", playlist.size())
+        player.displayClientMessage(Component.translatable(disc.kind.hasPicture() ? "media_systems.disc.saved"
+                : "media_systems.disc.saved_tracks", playlist.size())
                 .withStyle(ChatFormatting.GREEN), true);
     }
 

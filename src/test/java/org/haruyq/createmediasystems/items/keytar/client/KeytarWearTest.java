@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class KeytarWearTest {
     private static KeytarMesh.Rig rig() throws Exception {
         try (var data = KeytarWearTest.class.getResourceAsStream(
-                "/assets/create_media_systems/models/item/ax_edge/ax_edge.mesh.json")) {
+                "/assets/media_systems/models/item/ax_edge/ax_edge.mesh.json")) {
             assertNotNull(data);
             return KeytarMesh.bake(new Gson().fromJson(new InputStreamReader(data, StandardCharsets.UTF_8), KeytarMesh.Geometry.class));
         }

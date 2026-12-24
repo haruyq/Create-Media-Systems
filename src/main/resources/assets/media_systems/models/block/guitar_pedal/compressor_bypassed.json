@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/guitar_pedal/compressor",
+  "textures": {
+    "lamp": "minecraft:block/gray_concrete"
+  }
+}

@@ -106,7 +106,7 @@ public final class RangeQuillHandler {
     static void discard() {
         firstPos = null;
         secondPos = null;
-        Quill.status("create_media_systems.range.abort");
+        Quill.status("media_systems.range.abort");
     }
 
     private static boolean mouseScrolled(double delta) {
@@ -142,7 +142,7 @@ public final class RangeQuillHandler {
 
         firstPos = BlockPos.containing(bb.minX, bb.minY, bb.minZ);
         secondPos = BlockPos.containing(bb.maxX, bb.maxY, bb.maxZ);
-        Quill.status("create_media_systems.range.dimensions", (int) bb.getXsize() + 1, (int) bb.getYsize() + 1, (int) bb.getZsize() + 1);
+        Quill.status("media_systems.range.dimensions", (int) bb.getXsize() + 1, (int) bb.getYsize() + 1, (int) bb.getZsize() + 1);
         return true;
     }
 
@@ -157,7 +157,7 @@ public final class RangeQuillHandler {
         }
         if (secondPos != null) {
             if (source == null || !Minecraft.getInstance().level.getBlockState(source).is(Blocks.JUKEBOX)) {
-                Quill.status("create_media_systems.range.no_jukebox");
+                Quill.status("media_systems.range.no_jukebox");
             } else {
                 Minecraft.getInstance().setScreen(RangeQuillScreen.forJukebox());
             }
@@ -181,16 +181,16 @@ public final class RangeQuillHandler {
         }
         if (firstPos == null && hovered != null && pickSource(player, hovered)) return true;
         if (selectedPos == null) {
-            Quill.status("create_media_systems.range.no_target");
+            Quill.status("media_systems.range.no_target");
             return true;
         }
         if (firstPos != null) {
             secondPos = selectedPos;
-            Quill.status("create_media_systems.range.second_pos");
+            Quill.status("media_systems.range.second_pos");
             return true;
         }
         firstPos = selectedPos;
-        Quill.status("create_media_systems.range.first_pos");
+        Quill.status("media_systems.range.first_pos");
         return true;
     }
 
@@ -204,11 +204,11 @@ public final class RangeQuillHandler {
             source = picked;
             current = null;
             PacketDistributor.sendToServer(new RangeQuill.QueryBlockSettings(source));
-            Quill.status("create_media_systems.range.linked", source.getX(), source.getY(), source.getZ());
+            Quill.status("media_systems.range.linked", source.getX(), source.getY(), source.getZ());
         } else if (hovered.is(Blocks.JUKEBOX)) {
             Minecraft.getInstance().setScreen(RangeQuillScreen.forJukebox());
         } else {
-            Quill.status("create_media_systems.range.reader_has_no_range");
+            Quill.status("media_systems.range.reader_has_no_range");
         }
         return true;
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/speaker/301v/standing",
+  "textures": {
+    "front": "media_systems:block/speaker/301v/front_mirrored"
+  }
+}

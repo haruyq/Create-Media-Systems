@@ -92,7 +92,7 @@ public final class TabSections {
                 int y = 18 + (row - topRow) * SLOT;
                 graphics.blitSprite(CreateMediaSystems.id("tab_section/" + section), 9, y, COLUMNS * SLOT - 2, SLOT - 2);
                 graphics.drawString(Minecraft.getInstance().font,
-                        Component.translatable("itemGroup.create_media_systems." + section), 13, y + 4, 0xFFFFFF);
+                        Component.translatable("itemGroup.media_systems." + section), 13, y + 4, 0xFFFFFF);
             }
         });
     }

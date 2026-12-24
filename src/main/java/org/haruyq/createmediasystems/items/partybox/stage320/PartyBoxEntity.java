@@ -162,7 +162,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
             return InteractionResult.CONSUME;
         }
         if (slot == 0 && PortablePlaylist.size(held) > 0 && PortablePlaylist.find(held, 0, 1) < 0) {
-            player.displayClientMessage(Component.translatable("create_media_systems.url.rejected"), true); return InteractionResult.CONSUME;
+            player.displayClientMessage(Component.translatable("media_systems.url.rejected"), true); return InteractionResult.CONSUME;
         }
         ItemStack previous = inventory.removeItemNoUpdate(slot);
         inventory.setItem(slot, held.copyWithCount(1));

@@ -195,7 +195,7 @@ var downloadNoteSounds = tasks.register('downloadNoteSounds') {
     inputs.property 'sounds', noteSounds
     outputs.dir noteResources
     doLast {
-        def destination = noteResources.get().dir('assets/create_media_systems/sounds/note').asFile
+        def destination = noteResources.get().dir("assets/${mod_id}/sounds/note").asFile
         destination.mkdirs()
         noteSounds.each { name, hash ->
             def output = new File(destination, "${name}.ogg")

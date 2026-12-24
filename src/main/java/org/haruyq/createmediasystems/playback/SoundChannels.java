@@ -27,19 +27,19 @@ public final class SoundChannels {
         if (handle == null) {
             return false;
         }
-        handle.execute(channel -> action.accept(((ChannelAccessor) channel).create_media_systems$source()));
+        handle.execute(channel -> action.accept(((ChannelAccessor) channel).media_systems$source()));
         return true;
     }
 
     public static void execute(Runnable task) {
-        ((SoundEngineAccessor) engine()).create_media_systems$executor().execute(task);
+        ((SoundEngineAccessor) engine()).media_systems$executor().execute(task);
     }
 
     private static ChannelAccess.ChannelHandle channel(SoundInstance sound) {
-        return ((SoundEngineAccessor) engine()).create_media_systems$instanceToChannel().get(sound);
+        return ((SoundEngineAccessor) engine()).media_systems$instanceToChannel().get(sound);
     }
 
     private static SoundEngine engine() {
-        return ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).create_media_systems$soundEngine();
+        return ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).media_systems$soundEngine();
     }
 }

@@ -13,8 +13,8 @@ import net.minecraft.client.sounds.SoundEngineExecutor;
 @Mixin(SoundEngine.class)
 public interface SoundEngineAccessor {
     @Accessor("instanceToChannel")
-    Map<SoundInstance, ChannelAccess.ChannelHandle> create_media_systems$instanceToChannel();
+    Map<SoundInstance, ChannelAccess.ChannelHandle> media_systems$instanceToChannel();
 
     @Accessor("executor")
-    SoundEngineExecutor create_media_systems$executor();
+    SoundEngineExecutor media_systems$executor();
 }

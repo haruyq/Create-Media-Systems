@@ -68,7 +68,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     static final RenderType CONSOLE_FRAME = RenderType.entityCutoutNoCull(CreateMediaSystems.id("textures/block/lighting_console_frame.png"));
     static final RenderType CONSOLE_PLATE = RenderType.entityCutoutNoCull(CreateMediaSystems.id("textures/block/lighting_console_plate.png"));
     static final RenderType CONSOLE_CASING = RenderType.entityCutoutNoCull(CreateMediaSystems.id("textures/block/lighting_console_casing.png"));
-    private static final RenderType LIGHT = RenderType.create("create_media_systems_stage_light",
+    private static final RenderType LIGHT = RenderType.create("media_systems_stage_light",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader))
@@ -894,7 +894,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                             .append(LightingPackets.Control.BRIGHTNESS.format(new LightingPackets.View(console, i, false,
                                     false, false))), 0.76f);
                 }
-                topText(buffers, matrix, 0.08f, 0.12f, Component.translatable("create_media_systems.lighting.group", settings.selectedGroup + 1).getString(),
+                topText(buffers, matrix, 0.08f, 0.12f, Component.translatable("media_systems.lighting.group", settings.selectedGroup + 1).getString(),
                         LightingText.groupColor(settings, settings.selectedGroup), 0.84f, 0);
             }
             if (page != null) {
@@ -923,7 +923,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                     boolean saving = i == 2 && LightingControls.saving(console);
                     panel(ink, matrix, x, 1.22f, x + 0.24f, 1.48f, saving ? 0xFFC75C : selectedBank ? 0x91D9E9 : 0x24374C);
                     String key = i == 2 ? saving ? "preset_cancel" : "preset_save" : "preset_bank." + i;
-                    topText(buffers, matrix, x + 0.015f, 1.39f, Component.translatable("create_media_systems.lighting." + key).getString(),
+                    topText(buffers, matrix, x + 0.015f, 1.39f, Component.translatable("media_systems.lighting." + key).getString(),
                             saving || selectedBank ? 0x101923 : 0xE6F1FF, 0.21f, 0);
                 }
                 float masterX = ConsoleLayout.MASTER_X;
@@ -932,7 +932,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                 box(metal, matrix, masterX - 0.06f, ConsoleLayout.deckHeight(masterZ), masterZ - 0.065f, masterX + 0.06f,
                         ConsoleLayout.deckHeight(masterZ) + 0.11f, masterZ + 0.065f, 0xE0E5F1, light);
                 faderCap(ink, matrix, masterX, masterZ, 0xF0F4FF);
-                topText(buffers, matrix, masterX - 0.06f, 1.46f, Component.translatable("create_media_systems.lighting.master_short").getString(),
+                topText(buffers, matrix, masterX - 0.06f, 1.46f, Component.translatable("media_systems.lighting.master_short").getString(),
                         0xE6F1FF, 0.12f, 0);
                 int current = selected.color(settings.selectedColor);
                 int nearest = nearest(current);
@@ -957,7 +957,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                     knob(metal, ink, matrix, rgb, ConsoleLayout.KNOB_Z, accents[i], light, (current >> ((2 - i) * 8) & 255) / 255f);
                     knob(metal, ink, matrix, setting, ConsoleLayout.KNOB_Z, 0xB6C3D9, light, values[i]);
                     topText(buffers, matrix, rgb - 0.03f, 1.2f, new String[]{"R", "G", "B"}[i], accents[i], 0.06f, 0);
-                    topText(buffers, matrix, setting - 0.11f, 1.2f, Component.translatable("create_media_systems.lighting.label."
+                    topText(buffers, matrix, setting - 0.11f, 1.2f, Component.translatable("media_systems.lighting.label."
                             + ConsoleLayout.SETTING_KNOBS[i].key).getString(), 0xE6F1FF, 0.22f, 0);
                 }
                 for (int i = 0; i < LightingSettings.COLORS; i++) {
@@ -982,12 +982,12 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
                 }
                 monitor(ink, matrix, 2, 0.08f, 0.3f, 1.14f, 1.21f, current);
                 text(buffers, matrix, 2.36f, 1.215f, LightingText.text(String.format("#%06X", current), LightingText.readable(current)), 0.55f);
-                topText(buffers, matrix, 1.08f, 0.12f, Component.translatable("create_media_systems.lighting."
+                topText(buffers, matrix, 1.08f, 0.12f, Component.translatable("media_systems.lighting."
                         + (LightingControls.saving(console) ? "preset_destination" : "label.preset")).getString(),
                         LightingControls.saving(console) ? LightingText.WARNING : LightingText.MODE, 0.84f, 0);
-                topText(buffers, matrix, 2.08f, 0.12f, Component.translatable("create_media_systems.lighting.color_short", settings.selectedColor + 1).getString(),
+                topText(buffers, matrix, 2.08f, 0.12f, Component.translatable("media_systems.lighting.color_short", settings.selectedColor + 1).getString(),
                         LightingText.readable(current), 0.84f, 0);
-                topText(buffers, matrix, 3.08f, 0.12f, Component.translatable("create_media_systems.lighting.aim_short").getString(), LightingText.NUMBER, 0.84f, 0);
+                topText(buffers, matrix, 3.08f, 0.12f, Component.translatable("media_systems.lighting.aim_short").getString(), LightingText.NUMBER, 0.84f, 0);
             }
             highlight(ink, matrix, hovered, 0x8AEAFF);
             highlight(ink, matrix, activated, 0xFFD074);

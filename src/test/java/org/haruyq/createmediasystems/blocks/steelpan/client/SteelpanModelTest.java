@@ -13,7 +13,7 @@ final class SteelpanModelTest {
     private static final long IMPACT=1_000_000_000L;
 
     private static SteelpanModel.Geometry geometry() throws Exception {
-        try (var input=SteelpanModelTest.class.getResourceAsStream("/assets/create_media_systems/models/block/steelpan/steelpan.mesh.json")) {
+        try (var input=SteelpanModelTest.class.getResourceAsStream("/assets/media_systems/models/block/steelpan/steelpan.mesh.json")) {
             assertNotNull(input);
             return new Gson().fromJson(new InputStreamReader(input,StandardCharsets.UTF_8),SteelpanModel.Geometry.class);
         }

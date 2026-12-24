@@ -16,7 +16,7 @@ final class InstrumentModelTest {
     private static final float EPSILON = .000003f;
 
     private static InstrumentModel.Geometry geometry(InstrumentKind kind) throws Exception {
-        String path = "/assets/create_media_systems/models/item/instruments/" + kind.model + ".mesh.json";
+        String path = "/assets/media_systems/models/item/instruments/" + kind.model + ".mesh.json";
         try (var input = InstrumentModelTest.class.getResourceAsStream(path)) {
             assertNotNull(input,path);
             return InstrumentModel.read(new InputStreamReader(input,StandardCharsets.UTF_8));

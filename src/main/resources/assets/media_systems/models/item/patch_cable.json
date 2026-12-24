@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "media_systems:item/pedalboard/patch_cable_jacket",
+    "layer1": "media_systems:item/pedalboard/patch_cable_plugs"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "media_systems:tweed": 1.0
+      },
+      "model": "media_systems:item/patch_cable_tweed"
+    }
+  ]
+}

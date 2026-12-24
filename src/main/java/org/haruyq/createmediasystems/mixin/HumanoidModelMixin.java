@@ -13,7 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 @Mixin(HumanoidModel.class)
 abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
-    private void create_media_systems$armPoses(LivingEntity entity, float walk, float amount, float age, float yaw,
+    private void media_systems$armPoses(LivingEntity entity, float walk, float amount, float age, float yaw,
                                                float pitch, CallbackInfo ci) {
         ArmPoses.pose((HumanoidModel<?>) (Object) this, entity, yaw, pitch);
     }

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Entity;
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
     @ModifyReturnValue(method = "getPackedLightCoords", at = @At("RETURN"))
-    private int create_media_systems$stageLight(int original, Entity entity, float partialTick) {
+    private int media_systems$stageLight(int original, Entity entity, float partialTick) {
         return LightingIllumination.light(entity, partialTick, original);
     }
 }

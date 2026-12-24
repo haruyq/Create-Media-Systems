@@ -57,7 +57,7 @@ public record Link(@Nullable BlockPos pos, @Nullable UUID id) {
         if (inReach(player.level(), source, emitter)) {
             return true;
         }
-        player.displayClientMessage(Component.translatable("create_media_systems.speaker.too_far", MAX_DISTANCE)
+        player.displayClientMessage(Component.translatable("media_systems.speaker.too_far", MAX_DISTANCE)
                 .withStyle(ChatFormatting.RED), true);
         return false;
     }

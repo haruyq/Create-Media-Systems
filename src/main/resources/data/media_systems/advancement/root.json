@@ -1,0 +1,96 @@
+{
+  "display": {
+    "icon": {
+      "id": "media_systems:custom_disc"
+    },
+    "title": {
+      "translate": "advancements.media_systems.root.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.root.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "media_systems:textures/block/lighting_console_casing.png"
+  },
+  "criteria": {
+    "has_custom_disc": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "media_systems:custom_disc"
+            ]
+          }
+        ]
+      }
+    },
+    "has_cd": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "media_systems:cd"
+            ]
+          }
+        ]
+      }
+    },
+    "has_cassette": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "media_systems:cassette"
+            ]
+          }
+        ]
+      }
+    },
+    "has_dvd": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "media_systems:dvd"
+            ]
+          }
+        ]
+      }
+    },
+    "has_blu_ray": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "media_systems:blu_ray"
+            ]
+          }
+        ]
+      }
+    },
+    "first_tone": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "first_tone"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_custom_disc",
+      "has_cd",
+      "has_cassette",
+      "has_dvd",
+      "has_blu_ray",
+      "first_tone"
+    ]
+  ]
+}

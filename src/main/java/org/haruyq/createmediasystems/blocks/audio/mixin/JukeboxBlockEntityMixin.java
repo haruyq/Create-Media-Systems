@@ -27,7 +27,7 @@ public abstract class JukeboxBlockEntityMixin implements MediaSource {
 
     /** Every way a disc enters or leaves a jukebox (hand, hopper, command) ends in setTheItem. */
     @Inject(method = "setTheItem", at = @At("TAIL"))
-    private void create_media_systems$restartStream(ItemStack item, CallbackInfo ci) {
+    private void media_systems$restartStream(ItemStack item, CallbackInfo ci) {
         JukeboxBlockEntity self = (JukeboxBlockEntity) (Object) this;
         if (self.getLevel() instanceof ServerLevel level) {
             Jukeboxes.restart(level, self);
@@ -35,7 +35,7 @@ public abstract class JukeboxBlockEntityMixin implements MediaSource {
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private static void create_media_systems$tickStream(Level level, BlockPos pos, BlockState state, JukeboxBlockEntity jukebox,
+    private static void media_systems$tickStream(Level level, BlockPos pos, BlockState state, JukeboxBlockEntity jukebox,
                                           CallbackInfo ci) {
         if (level instanceof ServerLevel server) {
             Jukeboxes.tick(server, jukebox);

@@ -56,7 +56,7 @@ public enum BoomboxKey {
     }
 
     public Component label() {
-        return Component.translatable("create_media_systems.boombox.key." + name().toLowerCase(Locale.ROOT));
+        return Component.translatable("media_systems.boombox.key." + name().toLowerCase(Locale.ROOT));
     }
 
     public static BoomboxKey byId(int id) {

@@ -297,15 +297,15 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
         }
 
         public Component status() {
-            return live() ? Component.translatable("create_media_systems.screen_server.live").withStyle(ChatFormatting.GREEN)
-                    : Component.translatable("create_media_systems.screen_server.idle").withStyle(ChatFormatting.GRAY);
+            return live() ? Component.translatable("media_systems.screen_server.live").withStyle(ChatFormatting.GREEN)
+                    : Component.translatable("media_systems.screen_server.idle").withStyle(ChatFormatting.GRAY);
         }
 
         /** What a Blu-ray Player playing this share says of it: what is shared, and whose it is. */
         public void describe(List<Component> tooltip) {
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.screen_server.showing", what))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.screen_server.showing", what))
                     .withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.screen_server.host", hostName))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.screen_server.host", hostName))
                     .withStyle(ChatFormatting.GRAY));
         }
 
@@ -316,7 +316,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
             if (!live()) {
                 return true;
             }
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.drive.host", hostName))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.drive.host", hostName))
                     .withStyle(ChatFormatting.GRAY));
             viewers.describe(tooltip, DriveEmulatorBlock.Disc.BLU_RAY);
             return true;

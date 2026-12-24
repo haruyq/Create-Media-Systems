@@ -175,7 +175,7 @@ public final class RangeQuill {
         // A tower broadcasts one source's track over its region: a mixer has none of its own.
         if (source != null && speaker instanceof BroadcastTowerBlock.Tower
                 && player.level().getBlockEntity(source) instanceof MixBus) {
-            player.displayClientMessage(Component.translatable("create_media_systems.line_mixer.no_tower")
+            player.displayClientMessage(Component.translatable("media_systems.line_mixer.no_tower")
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
@@ -188,7 +188,7 @@ public final class RangeQuill {
             }
         }
         sendBlockSettings(player, payload.speaker());
-        player.displayClientMessage(Component.translatable("create_media_systems.speaker.saved"), true);
+        player.displayClientMessage(Component.translatable("media_systems.speaker.saved"), true);
     }
 
     static void applyJukeboxSettings(ServerPlayer player, SetJukeboxSettings payload) {
@@ -197,7 +197,7 @@ public final class RangeQuill {
         }
         boolean tooBig = payload.area().map(RangeQuill::tooBig).orElse(false);
         if (tooBig) {
-            player.displayClientMessage(Component.translatable("create_media_systems.range.too_big", MAX_SIZE)
+            player.displayClientMessage(Component.translatable("media_systems.range.too_big", MAX_SIZE)
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
@@ -207,7 +207,7 @@ public final class RangeQuill {
         jukebox.setChanged();
         Jukeboxes.relay(player.serverLevel(), jukebox);
         sendBlockSettings(player, payload.jukebox());
-        player.displayClientMessage(Component.translatable("create_media_systems.range.saved"), true);
+        player.displayClientMessage(Component.translatable("media_systems.range.saved"), true);
     }
 
     /** Whether a side of {@code box} is over MAX_SIZE: counted in long, as BoundingBox's own spans overflow. */

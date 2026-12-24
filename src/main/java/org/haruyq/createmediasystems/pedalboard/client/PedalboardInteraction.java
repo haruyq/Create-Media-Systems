@@ -771,7 +771,7 @@ public final class PedalboardInteraction {
                             if (wp == null || wp.distanceToSqr(center) > maxDistSq) continue;
                             Vec3 wd = addr.worldDirection(level);
                             String chNum = "CH" + (mixer.firstChannel() + ch + 1);
-                            Component lbl = Component.translatable("block.create_media_systems.line_mixer")
+                            Component lbl = Component.translatable("block.media_systems.line_mixer")
                                     .append(" · " + chNum);
                             found.add(new AimedJack(addr, wp, wd, PedalSpec.JackKind.AUDIO_IN, lbl, chNum));
                         }
@@ -863,7 +863,7 @@ public final class PedalboardInteraction {
                         if (dSq < nearestSq) {
                             nearestSq = dSq;
                             String chNum = "CH" + (mixer.firstChannel() + ch + 1);
-                            Component lbl = Component.translatable("block.create_media_systems.line_mixer").append(" · " + chNum);
+                            Component lbl = Component.translatable("block.media_systems.line_mixer").append(" · " + chNum);
                             nearestCh = new AimedJack(addr, wp, addr.worldDirection(level), PedalSpec.JackKind.AUDIO_IN, lbl, chNum);
                         }
                     }

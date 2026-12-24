@@ -1,0 +1,55 @@
+newmtl black
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/black
+
+newmtl cast
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/cast
+
+newmtl controls
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/controls
+
+newmtl lens_dark
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/lens_dark
+
+newmtl lens_dark_edge
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/lens_dark_edge
+
+newmtl lens_on
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/lens_on
+
+newmtl lens_on_edge
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/lens_on_edge
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/rubber
+
+newmtl seam
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/seam
+
+newmtl slider_cap
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/slider_cap
+
+newmtl slider_groove
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/slider_groove
+
+newmtl steel
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/steel
+
+newmtl tread
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/tread
+
+newmtl washer
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/ge_7/washer

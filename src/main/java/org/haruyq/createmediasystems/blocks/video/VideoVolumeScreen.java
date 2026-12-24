@@ -22,7 +22,7 @@ final class VideoVolumeScreen extends AbstractSimiScreen {
     private PanelWidgets.ScrollField volume;
 
     VideoVolumeScreen(VideoPlayerBlock.Entity player) {
-        super(Component.translatable("create_media_systems.video_player.volume"));
+        super(Component.translatable("media_systems.video_player.volume"));
         this.playerPos = player.getBlockPos();
         this.initialVolume = Math.round(player.volume() * 100);
         this.currentVolume = initialVolume;
@@ -37,8 +37,8 @@ final class VideoVolumeScreen extends AbstractSimiScreen {
 
         volume = new PanelWidgets.ScrollField(x + 48, y + 25, 146, 18, 0, 101)
                 .shiftStep(10)
-                .titled(Component.translatable("create_media_systems.video_player.volume"))
-                .format(v -> Component.translatable("create_media_systems.range.volume_value", v))
+                .titled(Component.translatable("media_systems.video_player.volume"))
+                .format(v -> Component.translatable("media_systems.range.volume_value", v))
                 .calling(v -> {
                     currentVolume = v;
                     send(v);
@@ -46,14 +46,14 @@ final class VideoVolumeScreen extends AbstractSimiScreen {
         volume.setState(currentVolume);
 
         addRenderableWidget(new PanelWidgets.ActionButton(x + 8, y + 54, "×", 0xFFE86868,
-                Component.translatable("create_media_systems.display.lighting_revert"), () -> {
+                Component.translatable("media_systems.display.lighting_revert"), () -> {
             send(initialVolume);
             onClose();
         }));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 162, y + 54, "↺", 0xFFF0C040,
-                Component.translatable("create_media_systems.display.lighting_reset"), () -> volume.setStateAndNotify(100)));
+                Component.translatable("media_systems.display.lighting_reset"), () -> volume.setStateAndNotify(100)));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 184, y + 54, "✓", 0xFF5CC8B0,
-                Component.translatable("create_media_systems.range.confirm"), this::onClose));
+                Component.translatable("media_systems.range.confirm"), this::onClose));
         addRenderableWidget(volume);
     }
 

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "media_systems:block/display/display" },
+    "facing=east": { "model": "media_systems:block/display/display", "y": 90 },
+    "facing=south": { "model": "media_systems:block/display/display", "y": 180 },
+    "facing=west": { "model": "media_systems:block/display/display", "y": 270 }
+  }
+}

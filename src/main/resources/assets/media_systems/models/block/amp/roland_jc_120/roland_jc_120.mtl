@@ -1,0 +1,55 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/back
+
+newmtl chrome
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/chrome
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/dark_metal
+
+newmtl grille
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/grille
+
+newmtl panel
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/panel
+
+newmtl parts/black_flute
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/black_flute
+
+newmtl parts/black_gloss
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/black_gloss
+
+newmtl parts/cap_roland_silver
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/cap_roland_silver
+
+newmtl parts/chrome_machined
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/chrome_machined
+
+newmtl parts/jewel_on
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/jewel_on
+
+newmtl parts/pointer_black
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/pointer_black
+
+newmtl parts/rocker_on
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/parts/rocker_on
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/rubber
+
+newmtl tolex
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/amp/roland_jc_120/tolex

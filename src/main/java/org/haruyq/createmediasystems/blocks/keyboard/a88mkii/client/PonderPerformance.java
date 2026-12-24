@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
  * heard. Scrubbing the scene starts the sound over from there; pausing it stops the sound.
  */
 final class PonderPerformance {
-    private static final String ASSET = "/assets/create_media_systems/keyboard/a88mkii/spring.mid";
+    private static final String ASSET = "/assets/media_systems/keyboard/a88mkii/spring.mid";
     static final int FRAMES_PER_TICK = Synth.RATE / 20;
     /** Ticks the last notes ring on after the piece. */
     private static final int TAIL_TICKS = 40;

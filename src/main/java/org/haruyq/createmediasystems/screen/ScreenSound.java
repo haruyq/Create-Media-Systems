@@ -27,7 +27,7 @@ import com.mojang.logging.LogUtils;
  */
 final class ScreenSound implements AutoCloseable {
     /** Built by tools/screen-audio/build.sh. */
-    private static final String BUNDLED = "/create_media_systems/screen-audio/cms-screen-audio.exe";
+    private static final String BUNDLED = "/media_systems/screen-audio/cms-screen-audio.exe";
     /** 10 ms of 48 kHz stereo, 16-bit. */
     static final int CHUNK = 480 * 4;
     /** Chunks a source may get ahead of the mix before its oldest go: its clock and ours drift apart. */

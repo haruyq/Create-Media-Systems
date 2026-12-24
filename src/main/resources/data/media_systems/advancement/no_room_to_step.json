@@ -1,0 +1,29 @@
+{
+  "parent": "media_systems:glowing_feet",
+  "display": {
+    "icon": {
+      "id": "media_systems:pedalboard_xl"
+    },
+    "title": {
+      "translate": "advancements.media_systems.no_room_to_step.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.no_room_to_step.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "no_room_to_step"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 75
+  }
+}

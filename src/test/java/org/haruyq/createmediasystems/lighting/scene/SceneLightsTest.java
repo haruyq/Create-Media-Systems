@@ -79,7 +79,7 @@ class SceneLightsTest {
                 "display_light.vsh", "display_light.fsh"
         };
         for (String name : shaders) {
-            String path = "/assets/create_media_systems/shaders/core/" + name;
+            String path = "/assets/media_systems/shaders/core/" + name;
             try (InputStream in = SceneLightsTest.class.getResourceAsStream(path)) {
                 assertNotNull(in, "Missing shader resource: " + path);
                 String src = new String(in.readAllBytes(), StandardCharsets.UTF_8);

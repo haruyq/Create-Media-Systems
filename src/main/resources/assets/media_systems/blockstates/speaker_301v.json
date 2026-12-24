@@ -1,0 +1,88 @@
+{
+  "variants": {
+    "facing=north,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing"
+    },
+    "facing=north,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored"
+    },
+    "facing=north,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging"
+    },
+    "facing=north,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored"
+    },
+    "facing=east,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing",
+      "y": 90
+    },
+    "facing=east,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored",
+      "y": 90
+    },
+    "facing=east,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging",
+      "y": 90
+    },
+    "facing=east,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored",
+      "y": 90
+    },
+    "facing=south,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing",
+      "y": 180
+    },
+    "facing=south,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored",
+      "y": 180
+    },
+    "facing=south,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging",
+      "y": 180
+    },
+    "facing=south,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored",
+      "y": 180
+    },
+    "facing=west,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing",
+      "y": 270
+    },
+    "facing=west,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored",
+      "y": 270
+    },
+    "facing=west,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging",
+      "y": 270
+    },
+    "facing=west,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored",
+      "y": 270
+    },
+    "facing=up,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing"
+    },
+    "facing=up,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored"
+    },
+    "facing=up,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging"
+    },
+    "facing=up,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored"
+    },
+    "facing=down,hanging=false,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/standing"
+    },
+    "facing=down,hanging=false,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/standing_mirrored"
+    },
+    "facing=down,hanging=true,mirrored=false": {
+      "model": "media_systems:block/speaker/301v/hanging"
+    },
+    "facing=down,hanging=true,mirrored=true": {
+      "model": "media_systems:block/speaker/301v/hanging_mirrored"
+    }
+  }
+}

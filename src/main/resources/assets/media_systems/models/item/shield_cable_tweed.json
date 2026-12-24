@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "media_systems:item/pedalboard/shield_cable_tweed_jacket",
+    "layer1": "media_systems:item/pedalboard/shield_cable_plugs"
+  }
+}

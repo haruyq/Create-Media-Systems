@@ -1,0 +1,29 @@
+{
+  "parent": "media_systems:fm_station_open",
+  "display": {
+    "icon": {
+      "id": "media_systems:radio_antenna"
+    },
+    "title": {
+      "translate": "advancements.media_systems.skytree.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.skytree.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tall": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "skytree"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 75
+  }
+}

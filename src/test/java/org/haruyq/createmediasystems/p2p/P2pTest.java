@@ -77,9 +77,9 @@ class P2pTest {
 
     @Test
     void unpacksNativesWhereWindowsCanBeToldThePath() {
-        java.nio.file.Path japanese = java.nio.file.Path.of("C:/Users/fujit/AppData/Roaming/SBModUpdater/instances/SB発症盲目サーバー/create_media_systems/webrtc");
-        java.nio.file.Path local = java.nio.file.Path.of("C:/Users/fujit/AppData/Local/create_media_systems/webrtc");
-        java.nio.file.Path temp = java.nio.file.Path.of("C:/Users/fujit/AppData/Local/Temp/create_media_systems/webrtc");
+        java.nio.file.Path japanese = java.nio.file.Path.of("C:/Users/fujit/AppData/Roaming/SBModUpdater/instances/SB発症盲目サーバー/media_systems/webrtc");
+        java.nio.file.Path local = java.nio.file.Path.of("C:/Users/fujit/AppData/Local/media_systems/webrtc");
+        java.nio.file.Path temp = java.nio.file.Path.of("C:/Users/fujit/AppData/Local/Temp/media_systems/webrtc");
         assertEquals(java.util.List.of(local, temp), Transport.loadable(japanese, java.nio.charset.Charset.forName("windows-1252"),
                 java.util.List.of(local, temp)), "an English system locale can't spell the instance folder");
         assertEquals(java.util.List.of(japanese, local), Transport.loadable(japanese, java.nio.charset.Charset.forName("MS932"),

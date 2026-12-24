@@ -21,19 +21,19 @@ import net.minecraft.client.sounds.SoundEngine;
 abstract class SoundproofMixin {
     @ModifyExpressionValue(method = "play", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(FLnet/minecraft/sounds/SoundSource;)F"))
-    private float create_media_systems$soundproofedStart(float volume, @Local(argsOnly = true) SoundInstance sound) {
-        return create_media_systems$heard(volume, sound);
+    private float media_systems$soundproofedStart(float volume, @Local(argsOnly = true) SoundInstance sound) {
+        return media_systems$heard(volume, sound);
     }
 
     @ModifyReturnValue(method = "calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F",
             at = @At("RETURN"))
-    private float create_media_systems$soundproofed(float volume, @Local(argsOnly = true) SoundInstance sound) {
-        return create_media_systems$heard(volume, sound);
+    private float media_systems$soundproofed(float volume, @Local(argsOnly = true) SoundInstance sound) {
+        return media_systems$heard(volume, sound);
     }
 
     /** Never 0 for a sound that was not: a channel at 0 is stopped when its category's volume changes. */
     @Unique
-    private static float create_media_systems$heard(float volume, SoundInstance sound) {
+    private static float media_systems$heard(float volume, SoundInstance sound) {
         float heard = volume * SoundproofClient.gain(sound);
         return heard > 0 || volume <= 0 ? heard : Float.MIN_VALUE;
     }

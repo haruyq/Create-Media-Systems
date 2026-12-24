@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WSW",
+    "SKS",
+    "QSQ"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "S": {
+      "item": "media_systems:speaker"
+    },
+    "K": {
+      "item": "minecraft:smooth_stone"
+    },
+    "Q": {
+      "item": "minecraft:white_wool"
+    }
+  },
+  "result": {
+    "id": "media_systems:evh_5150iii_4x12",
+    "count": 1
+  }
+}

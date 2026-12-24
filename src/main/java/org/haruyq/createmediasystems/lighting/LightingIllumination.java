@@ -228,7 +228,7 @@ public final class LightingIllumination {
         Matrix4f drawModelView;
         Matrix4f drawProjection;
         SpotShadowAtlas.Slot shadowSlot;
-        final RenderType type = SurfaceLight.type("create_media_systems_spot_light", () -> shader, this::setup);
+        final RenderType type = SurfaceLight.type("media_systems_spot_light", () -> shader, this::setup);
 
         private void setup() {
             Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).setFilter(false, true);

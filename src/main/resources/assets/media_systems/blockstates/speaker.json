@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "facing=down,grille=none": {
+      "model": "media_systems:block/audio/speaker",
+      "x": 180
+    },
+    "facing=down,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille",
+      "x": 180
+    },
+    "facing=down,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel",
+      "x": 180
+    },
+    "facing=east,grille=none": {
+      "model": "media_systems:block/audio/speaker",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,grille=none": {
+      "model": "media_systems:block/audio/speaker",
+      "x": 90
+    },
+    "facing=north,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille",
+      "x": 90
+    },
+    "facing=north,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel",
+      "x": 90
+    },
+    "facing=south,grille=none": {
+      "model": "media_systems:block/audio/speaker",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,grille=none": {
+      "model": "media_systems:block/audio/speaker"
+    },
+    "facing=up,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille"
+    },
+    "facing=up,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel"
+    },
+    "facing=west,grille=none": {
+      "model": "media_systems:block/audio/speaker",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,grille=framed": {
+      "model": "media_systems:block/audio/speaker_grille",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,grille=panel": {
+      "model": "media_systems:block/audio/speaker_grille_panel",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

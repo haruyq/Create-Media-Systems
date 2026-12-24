@@ -125,7 +125,7 @@ public enum Control {
     }
 
     public Component label() {
-        return Component.translatable("create_media_systems.hifi.control." + name().toLowerCase(Locale.ROOT));
+        return Component.translatable("media_systems.hifi.control." + name().toLowerCase(Locale.ROOT));
     }
 
     public static Control byId(int id) {

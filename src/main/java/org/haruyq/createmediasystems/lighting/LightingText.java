@@ -34,7 +34,7 @@ public final class LightingText {
     }
 
     public static MutableComponent group(@Nullable LightingSettings settings, int group) {
-        return Component.translatable("create_media_systems.lighting.group", group + 1).withColor(groupColor(settings, group));
+        return Component.translatable("media_systems.lighting.group", group + 1).withColor(groupColor(settings, group));
     }
 
     public static MutableComponent on(boolean enabled) {
@@ -53,32 +53,32 @@ public final class LightingText {
         return mode(mode.key());
     }
 
-    /** The name under {@code create_media_systems.lighting.}{@code key}, in the colour of a mode. */
+    /** The name under {@code media_systems.lighting.}{@code key}, in the colour of a mode. */
     public static MutableComponent mode(String key) {
-        return Component.translatable("create_media_systems.lighting." + key).withColor(MODE);
+        return Component.translatable("media_systems.lighting." + key).withColor(MODE);
     }
 
     /** Preset key {@code slot}'s name: a built-in preset's, or with {@code custom} the console's saved slot's. */
     public static MutableComponent presetName(LightingConsoleBlock.Entity console, int slot, boolean custom) {
         boolean empty = custom && console.presets[slot] == null;
-        return Component.translatable("create_media_systems.lighting." + (custom
+        return Component.translatable("media_systems.lighting." + (custom
                         ? empty ? "preset_empty" : "preset_slot" : LightingSettings.Preset.values()[slot].key),
                 text(slot + 1, empty ? MUTED : NUMBER))
                 .withColor(empty ? MUTED : MODE);
     }
 
     public static MutableComponent label(String key, Component value) {
-        return Component.translatable("create_media_systems.lighting.label." + key).withColor(TEXT)
+        return Component.translatable("media_systems.lighting.label." + key).withColor(TEXT)
                 .append(": ").append(value.copy());
     }
 
-    /** The message under {@code create_media_systems.lighting.}{@code key}, in plain text colour. */
+    /** The message under {@code media_systems.lighting.}{@code key}, in plain text colour. */
     public static MutableComponent message(String key, Object... args) {
         return message(TEXT, key, args);
     }
 
-    /** The message under {@code create_media_systems.lighting.}{@code key}, in {@code color} (ON, OFF, WARNING, MUTED). */
+    /** The message under {@code media_systems.lighting.}{@code key}, in {@code color} (ON, OFF, WARNING, MUTED). */
     public static MutableComponent message(int color, String key, Object... args) {
-        return Component.translatable("create_media_systems.lighting." + key, args).withColor(color);
+        return Component.translatable("media_systems.lighting." + key, args).withColor(color);
     }
 }

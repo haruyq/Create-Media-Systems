@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/audio/speaker_shape/half_z_low_3",
+  "textures": {
+    "side": "media_systems:block/audio/speaker_row_b"
+  }
+}

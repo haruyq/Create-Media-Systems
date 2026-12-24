@@ -208,7 +208,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
      * (NEAR).
      */
     private static ShaderInstance acrylicShader;
-    private static final RenderType ACRYLIC_SHEET = RenderType.create("create_media_systems_acrylic",
+    private static final RenderType ACRYLIC_SHEET = RenderType.create("media_systems_acrylic",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(() -> acrylicShader))

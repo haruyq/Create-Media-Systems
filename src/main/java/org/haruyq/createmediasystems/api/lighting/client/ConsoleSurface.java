@@ -84,12 +84,12 @@ public interface ConsoleSurface {
         return LightingText.number(value);
     }
 
-    /** The name under {@code create_media_systems.lighting.}{@code key}, in the colour of a mode. */
+    /** The name under {@code media_systems.lighting.}{@code key}, in the colour of a mode. */
     static MutableComponent mode(String key) {
         return LightingText.mode(key);
     }
 
-    /** The label under {@code create_media_systems.lighting.label.}{@code key}, then ": " and {@code value}. */
+    /** The label under {@code media_systems.lighting.label.}{@code key}, then ": " and {@code value}. */
     static MutableComponent label(String key, Component value) {
         return LightingText.label(key, value);
     }

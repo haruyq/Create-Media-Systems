@@ -51,7 +51,7 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
     }
 
     /** Steel, yet opened by hand as a studio's door is. */
-    private static final BlockSetType TYPE = new BlockSetType("create_media_systems_soundproof", true, false, false,
+    private static final BlockSetType TYPE = new BlockSetType("media_systems_soundproof", true, false, false,
             BlockSetType.PressurePlateSensitivity.MOBS, SoundType.METAL, SoundEvents.IRON_DOOR_CLOSE,
             SoundEvents.IRON_DOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundEvents.IRON_TRAPDOOR_OPEN,
             SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON,

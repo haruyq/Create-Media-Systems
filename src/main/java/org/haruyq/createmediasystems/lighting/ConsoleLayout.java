@@ -297,7 +297,7 @@ public final class ConsoleLayout {
         /** Saves the selected group to the next preset key pressed. */
         PRESET_SAVE("preset_save");
 
-        /** Its label's lang key, after {@code create_media_systems.lighting.label.}. */
+        /** Its label's lang key, after {@code media_systems.lighting.label.}. */
         public final String key;
 
         Button(String key) {

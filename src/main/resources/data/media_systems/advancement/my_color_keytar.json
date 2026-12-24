@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:first_tone",
+  "display": {
+    "icon": {
+      "id": "media_systems:keytar"
+    },
+    "title": {
+      "translate": "advancements.media_systems.my_color_keytar.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.my_color_keytar.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "play_custom_keytar"
+      }
+    }
+  }
+}

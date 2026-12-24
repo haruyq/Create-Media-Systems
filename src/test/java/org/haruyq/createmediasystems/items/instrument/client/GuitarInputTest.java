@@ -19,7 +19,7 @@ class GuitarInputTest {
     private static SoundFont bank;
 
     @BeforeAll static void readTheBundledBank() throws IOException {
-        try (var in = GuitarInputTest.class.getResourceAsStream("/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+        try (var in = GuitarInputTest.class.getResourceAsStream("/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             bank = SoundFont.read(ByteBuffer.wrap(in.readAllBytes()));
         }
     }

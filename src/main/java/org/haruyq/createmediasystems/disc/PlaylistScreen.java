@@ -42,7 +42,7 @@ final class PlaylistScreen extends Screen {
     }
 
     private PlaylistScreen(List<String> playlist, int capacity) {
-        super(Component.translatable("create_media_systems.screen.playlist"));
+        super(Component.translatable("media_systems.screen.playlist"));
         this.capacity = capacity;
         entries = new ArrayList<>(playlist.subList(0, Math.min(playlist.size(), capacity)));
         if (entries.isEmpty()) {
@@ -58,7 +58,7 @@ final class PlaylistScreen extends Screen {
         for (int row = 0; row < ROWS && scroll + row < entries.size(); row++) {
             int entry = scroll + row;
             int y = top + row * ROW_HEIGHT;
-            EditBox box = new EditBox(font, left + 24, y, 246, 20, Component.translatable("create_media_systems.screen.playlist.url"));
+            EditBox box = new EditBox(font, left + 24, y, 246, 20, Component.translatable("media_systems.screen.playlist.url"));
             box.setMaxLength(UrlPolicy.MAX_LENGTH);
             box.setValue(entries.get(entry));
             box.setResponder(value -> entries.set(entry, value));
@@ -74,7 +74,7 @@ final class PlaylistScreen extends Screen {
                     .bounds(left + 318, y, 20, 20).build());
         }
         int bottom = top + ROWS * ROW_HEIGHT + 6;
-        addRenderableWidget(Button.builder(Component.translatable("create_media_systems.screen.playlist.add"), b -> add())
+        addRenderableWidget(Button.builder(Component.translatable("media_systems.screen.playlist.add"), b -> add())
                 .bounds(left + 24, bottom, 120, 20).build()).active = entries.size() < capacity;
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> done())
                 .bounds(left + 218, bottom, 120, 20).build()).active = !reading;
@@ -88,7 +88,7 @@ final class PlaylistScreen extends Screen {
             return;
         }
         reading = true;
-        status = Component.translatable("create_media_systems.screen.playlist.reading");
+        status = Component.translatable("media_systems.screen.playlist.reading");
         rebuildWidgets();
         int room = capacity - (int) rows.stream().filter(row -> !row.isBlank() && !YtDlp.isPlaylist(row)).count();
         Thread.ofVirtual().name("CMS playlist").start(() -> {
@@ -99,10 +99,10 @@ final class PlaylistScreen extends Screen {
                     videos.put(playlist, YtDlp.playlist(playlist, room));
                 }
             } catch (IOException e) {
-                failed = Component.translatable("create_media_systems.screen.playlist.failed", e.getMessage());
+                failed = Component.translatable("media_systems.screen.playlist.failed", e.getMessage());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                failed = Component.translatable("create_media_systems.screen.playlist.failed", e.toString());
+                failed = Component.translatable("media_systems.screen.playlist.failed", e.toString());
             }
             Component failure = failed;
             minecraft.execute(() -> {
@@ -171,7 +171,7 @@ final class PlaylistScreen extends Screen {
         for (int row = 0; row < ROWS && scroll + row < entries.size(); row++) {
             graphics.drawString(font, (scroll + row + 1) + ".", left, top + row * ROW_HEIGHT + 6, 0xA0A0A0);
         }
-        graphics.drawString(font, Component.translatable("create_media_systems.screen.playlist.count", entries.size(),
+        graphics.drawString(font, Component.translatable("media_systems.screen.playlist.count", entries.size(),
                 capacity), left + 150, top + ROWS * ROW_HEIGHT + 12, 0x808080);
         graphics.drawWordWrap(font, status, left, top + ROWS * ROW_HEIGHT + 32, 340, 0xFFFFFF);
     }

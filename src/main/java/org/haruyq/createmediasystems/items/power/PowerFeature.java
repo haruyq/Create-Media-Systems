@@ -2,8 +2,8 @@ package org.haruyq.createmediasystems.items.power;
 
 import static org.haruyq.createmediasystems.CreateMediaSystems.COMPONENTS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.ITEMS;
+import static org.haruyq.createmediasystems.CreateMediaSystems.LEGACY_IDS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.id;
-import static org.haruyq.createmediasystems.CreateMediaSystems.legacyId;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -15,6 +15,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -34,7 +35,9 @@ public final class PowerFeature implements Feature {
         for (String old : List.of("partybox_battery", "copper_disc_cell", "brass_disc_cell", "diamond_disc_cell",
                 "netherite_disc_cell", "resonant_disc_cell", "chemi_disc_cell")) {
             ITEMS.addAlias(id(old), BATTERY.getId());
-            ITEMS.addAlias(legacyId(old), id(old));
+            for (String legacyNs : LEGACY_IDS) {
+                ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(legacyNs, old), BATTERY.getId());
+            }
         }
         modBus.addListener(PowerFeature::registerCapabilities);
     }

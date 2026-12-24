@@ -31,7 +31,7 @@ class LightingAddonApiTest {
         String key = ((TranslatableContents) StageLightBlock.familyName(StageLightBlock.Entity.DEFAULT_FAMILY)
                 .getContents()).getKey();
         for (String language : new String[] {"en_us", "ja_jp"}) {
-            try (var in = LightingAddonApiTest.class.getResourceAsStream("/assets/create_media_systems/lang/" + language + ".json")) {
+            try (var in = LightingAddonApiTest.class.getResourceAsStream("/assets/media_systems/lang/" + language + ".json")) {
                 assertTrue(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().has(key),
                         language + " names the mod's own family");
             }

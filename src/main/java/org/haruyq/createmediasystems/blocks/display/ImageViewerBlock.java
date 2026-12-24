@@ -69,7 +69,7 @@ public class ImageViewerBlock extends DisplayBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide && level.getBlockEntity(anchor(level, pos)) instanceof Entity viewer) {
-            TextPromptScreen.open("create_media_systems.screen.image", viewer.image(), UrlPolicy.MAX_LENGTH,
+            TextPromptScreen.open("media_systems.screen.image", viewer.image(), UrlPolicy.MAX_LENGTH,
                     value -> PacketDistributor.sendToServer(new SetImage(viewer.getBlockPos(), value)));
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -116,7 +116,7 @@ public class ImageViewerBlock extends DisplayBlock {
 
         @Override
         protected Component shows() {
-            return image.isEmpty() ? Component.translatable("create_media_systems.image_viewer.empty")
+            return image.isEmpty() ? Component.translatable("media_systems.image_viewer.empty")
                     : Component.literal(image.length() > 48 ? image.substring(0, 47) + "…" : image);
         }
 
@@ -168,7 +168,7 @@ public class ImageViewerBlock extends DisplayBlock {
         }
         String url = payload.url().trim();
         if (!url.isEmpty() && !UrlPolicy.isAllowed(url)) {
-            player.displayClientMessage(Component.translatable("create_media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable("media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
             return;
         }
         viewer.setImage(url);

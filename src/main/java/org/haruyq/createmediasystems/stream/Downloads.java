@@ -62,7 +62,7 @@ public final class Downloads {
             return;
         }
         tooltip.add(Component.literal(indent)
-                .append(Component.translatable("create_media_systems.video_player.downloaded",
+                .append(Component.translatable("media_systems.video_player.downloaded",
                         Component.literal(average + "%").withStyle(ChatFormatting.AQUA)))
                 .append(downloaders > 1 ? Component.literal("  " + finished + "/" + downloaders).withStyle(ChatFormatting.WHITE)
                         : Component.empty())

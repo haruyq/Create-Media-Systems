@@ -78,7 +78,7 @@ public final class DeviceHud {
             } else {
                 lines.add(Component.translatable("partybox.goggles.battery",
                         DevicePanel.percent((float) box.energy() / BatteryItem.CAPACITY)).withStyle(ChatFormatting.GRAY));
-                lines.add(Component.translatable("cell.create_media_systems.energy", box.energy(), BatteryItem.CAPACITY)
+                lines.add(Component.translatable("cell.media_systems.energy", box.energy(), BatteryItem.CAPACITY)
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
             icon = box.getPickResult();

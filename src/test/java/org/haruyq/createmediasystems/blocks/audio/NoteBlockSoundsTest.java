@@ -22,7 +22,7 @@ class NoteBlockSoundsTest {
                     String name = wax + age + shape + (age.isEmpty() && shape.equals("copper") ? "_block" : "");
                     Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(name));
                     assertEquals(NoteBlockInstrument.HARP, block.defaultBlockState().instrument(), name);
-                    assertEquals(ResourceLocation.fromNamespaceAndPath("create_media_systems", "block.note_block." + sound),
+                    assertEquals(ResourceLocation.fromNamespaceAndPath("media_systems", "block.note_block." + sound),
                             NoteBlockSounds.sound(SoundEvents.NOTE_BLOCK_HARP, block.defaultBlockState()).value().getLocation(), name);
                 }
             }

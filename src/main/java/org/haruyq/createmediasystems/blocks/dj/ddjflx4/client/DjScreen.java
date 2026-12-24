@@ -55,7 +55,7 @@ final class DjScreen extends InstrumentScreen {
     private float jogSteps;
 
     DjScreen(BlockPos pos) {
-        super(Component.translatable("block.create_media_systems.ddj_flx4"));
+        super(Component.translatable("block.media_systems.ddj_flx4"));
         this.pos = pos;
     }
 
@@ -76,7 +76,7 @@ final class DjScreen extends InstrumentScreen {
                 DjClient.host(pos);
             }
         }).bounds(16 + font.width(title), 3, 70, 16)
-                .tooltip(Tooltip.create(Component.translatable("create_media_systems.ddj_flx4.host_help"))).build());
+                .tooltip(Tooltip.create(Component.translatable("media_systems.ddj_flx4.host_help"))).build());
     }
 
     @Nullable
@@ -118,7 +118,7 @@ final class DjScreen extends InstrumentScreen {
             return;
         }
         boolean mine = DjClient.hosting(pos);
-        host.setMessage(Component.translatable(mine ? "create_media_systems.ddj_flx4.stop" : "create_media_systems.ddj_flx4.host"));
+        host.setMessage(Component.translatable(mine ? "media_systems.ddj_flx4.stop" : "media_systems.ddj_flx4.host"));
         host.active = mine || controller.host() == null;
         // The world is not dimmed behind this screen: strips keep the header and the problem line readable.
         g.fill(0, 0, width, 22, 0xB0101418);
@@ -162,7 +162,7 @@ final class DjScreen extends InstrumentScreen {
         Lighting.setupFor3DItems();
         pose.popPose();
         if (hovered >= 0 && held < 0 && moved < 0) {
-            g.renderTooltip(font, Component.translatable("create_media_systems.ddj_flx4.control."
+            g.renderTooltip(font, Component.translatable("media_systems.ddj_flx4.control."
                     + Control.ofSlot(hovered).name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
         }
     }
@@ -170,19 +170,19 @@ final class DjScreen extends InstrumentScreen {
     private Component status(DdjFlx4Block.Entity controller) {
         DjClient.Status status = DjClient.status(pos);
         if (status == null) {
-            return controller.host() == null ? Component.translatable("create_media_systems.ddj_flx4.free").withStyle(ChatFormatting.GRAY)
-                    : Component.translatable("create_media_systems.drive.host", controller.hostName());
+            return controller.host() == null ? Component.translatable("media_systems.ddj_flx4.free").withStyle(ChatFormatting.GRAY)
+                    : Component.translatable("media_systems.drive.host", controller.hostName());
         }
         MutableComponent line = lamp("controller", status.hardware()).append("  ").append(lamp("rekordbox", status.rekordbox()))
                 .append("  ").append(lamp("sound", status.sound()));
         if (!status.out().isEmpty()) {
-            line.append("  ").append(Component.translatable("create_media_systems.ddj_flx4.midi_out", status.out()).withStyle(ChatFormatting.GRAY));
+            line.append("  ").append(Component.translatable("media_systems.ddj_flx4.midi_out", status.out()).withStyle(ChatFormatting.GRAY));
         }
         return line;
     }
 
     private static MutableComponent lamp(String what, boolean on) {
-        return Component.translatable("create_media_systems.ddj_flx4." + what)
+        return Component.translatable("media_systems.ddj_flx4." + what)
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY);
     }
 

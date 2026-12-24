@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import org.haruyq.createmediasystems.CreateMediaSystems;
 
 /**
  * Immutable persisted & network-synced state of one guitar amplifier or cabinet
@@ -28,6 +29,7 @@ public record AmpState(ResourceLocation ampId, int[] values) {
             (id, vals) -> new AmpState(id, vals.stream().mapToInt(Integer::intValue).toArray()));
 
     public AmpState {
+        ampId = CreateMediaSystems.normalizeId(ampId);
         values = values == null ? new int[0] : values.clone();
     }
 

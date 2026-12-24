@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:disc_launcher"
+    },
+    "title": {
+      "translate": "advancements.media_systems.forced_listening.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.forced_listening.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hit": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "forced_listening"
+      }
+    }
+  }
+}

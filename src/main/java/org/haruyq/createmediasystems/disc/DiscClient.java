@@ -104,16 +104,18 @@ public final class DiscClient {
 
     /** {@code /cms disc}; the server's {@code /cms config} and {@code /cms p2p} (see P2pClient) share the root. */
     private static void commands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(CreateMediaSystems.COMMAND).then(Commands.literal("disc")
-                .then(Commands.literal("load").then(Commands.argument("path", StringArgumentType.string())
-                        .executes(c -> load(StringArgumentType.getString(c, "path"), -1))
-                        .then(Commands.argument("title", IntegerArgumentType.integer(0, 99999))
-                                .executes(c -> load(StringArgumentType.getString(c, "path"), IntegerArgumentType.getInteger(c, "title"))))))
-                .then(Commands.literal("unload").executes(c -> {
-                    clear();
-                    say("unloaded", false);
-                    return 1;
-                }))));
+        for (String root : List.of(CreateMediaSystems.COMMAND, CreateMediaSystems.LEGACY_COMMAND)) {
+            event.getDispatcher().register(Commands.literal(root).then(Commands.literal("disc")
+                    .then(Commands.literal("load").then(Commands.argument("path", StringArgumentType.string())
+                            .executes(c -> load(StringArgumentType.getString(c, "path"), -1))
+                            .then(Commands.argument("title", IntegerArgumentType.integer(0, 99999))
+                                    .executes(c -> load(StringArgumentType.getString(c, "path"), IntegerArgumentType.getInteger(c, "title"))))))
+                    .then(Commands.literal("unload").executes(c -> {
+                        clear();
+                        say("unloaded", false);
+                        return 1;
+                    }))));
+        }
     }
 
     /** What a disc is read for: the disc held for {@code /cms disc load}, or a drive emulator (see DriveClient). */
@@ -378,7 +380,7 @@ public final class DiscClient {
     private static void say(String key, boolean error, Object... args) {
         var player = Minecraft.getInstance().player;
         if (player != null) {
-            player.displayClientMessage(Component.translatable("create_media_systems.disc_stream." + key, args)
+            player.displayClientMessage(Component.translatable("media_systems.disc_stream." + key, args)
                     .withStyle(error ? ChatFormatting.RED : ChatFormatting.GRAY), false);
         }
     }

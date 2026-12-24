@@ -8,5 +8,5 @@ import com.mojang.blaze3d.audio.Channel;
 @Mixin(Channel.class)
 public interface ChannelAccessor {
     @Accessor("source")
-    int create_media_systems$source();
+    int media_systems$source();
 }

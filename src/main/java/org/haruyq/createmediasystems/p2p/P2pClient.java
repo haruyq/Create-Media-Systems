@@ -136,35 +136,37 @@ public final class P2pClient {
     }
 
     private static void registerCommands(RegisterClientCommandsEvent event) {
-        // A client command under the server's /cms: NeoForge hands what no client command matches (/cms config) to the server.
-        event.getDispatcher().register(Commands.literal(CreateMediaSystems.COMMAND).then(Commands.literal("p2p")
-                .then(Commands.literal("host").executes(c -> request(P2p.Action.HOST, Minecraft.getInstance().player.getUUID(), "")))
-                .then(Commands.literal("join").then(Commands.argument("host", StringArgumentType.word())
-                        .suggests((c, builder) -> SharedSuggestionProvider.suggest(players(), builder))
-                        .executes(c -> join(StringArgumentType.getString(c, "host")))))
-                .then(Commands.literal("leave").executes(c -> leave()))
-                .then(Commands.literal("status").executes(c -> status()))
-                .then(Commands.literal("debug").executes(c -> {
-                    say(Component.translatable(P2pOverlay.toggle() ? "create_media_systems.p2p.debug.on"
-                            : "create_media_systems.p2p.debug.off"), false);
-                    return 1;
-                }))
-                .then(Commands.literal("ping").executes(c -> {
-                    List<Transport> open = sessions();
-                    if (open.isEmpty()) {
-                        say(Component.translatable("create_media_systems.p2p.none"), true);
-                        return 0;
-                    }
-                    open.forEach(Transport::ping);
-                    return 1;
-                }))));
+        // A client command under the server's /ms (and legacy /cms): NeoForge hands unmatched subcommands to the server.
+        for (String root : List.of(CreateMediaSystems.COMMAND, CreateMediaSystems.LEGACY_COMMAND)) {
+            event.getDispatcher().register(Commands.literal(root).then(Commands.literal("p2p")
+                    .then(Commands.literal("host").executes(c -> request(P2p.Action.HOST, Minecraft.getInstance().player.getUUID(), "")))
+                    .then(Commands.literal("join").then(Commands.argument("host", StringArgumentType.word())
+                            .suggests((c, builder) -> SharedSuggestionProvider.suggest(players(), builder))
+                            .executes(c -> join(StringArgumentType.getString(c, "host")))))
+                    .then(Commands.literal("leave").executes(c -> leave()))
+                    .then(Commands.literal("status").executes(c -> status()))
+                    .then(Commands.literal("debug").executes(c -> {
+                        say(Component.translatable(P2pOverlay.toggle() ? "media_systems.p2p.debug.on"
+                                : "media_systems.p2p.debug.off"), false);
+                        return 1;
+                    }))
+                    .then(Commands.literal("ping").executes(c -> {
+                        List<Transport> open = sessions();
+                        if (open.isEmpty()) {
+                            say(Component.translatable("media_systems.p2p.none"), true);
+                            return 0;
+                        }
+                        open.forEach(Transport::ping);
+                        return 1;
+                    }))));
+        }
     }
 
     private static int join(String name) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         PlayerInfo host = connection == null ? null : connection.getPlayerInfo(name);
         if (host == null) {
-            say(Component.translatable("create_media_systems.p2p.no_room", name), true);
+            say(Component.translatable("media_systems.p2p.no_room", name), true);
             return 0;
         }
         return request(P2p.Action.JOIN, host.getProfile().getId(), host.getProfile().getName());
@@ -176,7 +178,7 @@ public final class P2pClient {
      */
     static int request(P2p.Action action, UUID host, String name) {
         if (name.length() > P2p.MAX_HOST_NAME) {
-            say(Component.translatable("create_media_systems.p2p.no_room", name), true);
+            say(Component.translatable("media_systems.p2p.no_room", name), true);
             return 0;
         }
         Seat seat = SEATS.computeIfAbsent(host, h -> new Seat());
@@ -199,7 +201,7 @@ public final class P2pClient {
             seat.wanted = 0;
         });
         SEATS.clear();
-        say(Component.translatable("create_media_systems.p2p.left"), false);
+        say(Component.translatable("media_systems.p2p.left"), false);
         return 1;
     }
 
@@ -214,10 +216,10 @@ public final class P2pClient {
     private static int status() {
         List<Transport> open = sessions();
         if (open.isEmpty()) {
-            say(Component.translatable("create_media_systems.p2p.none"), false);
+            say(Component.translatable("media_systems.p2p.none"), false);
         }
         for (Transport t : open) {
-            say(Component.translatable("create_media_systems.p2p.status." + (t.host() ? "host" : "viewer"),
+            say(Component.translatable("media_systems.p2p.status." + (t.host() ? "host" : "viewer"),
                     t.state().name().toLowerCase(Locale.ROOT), t.connected().size(), mbps(t.budgetBps()), t.received()), false);
         }
         return 1;
@@ -279,7 +281,7 @@ public final class P2pClient {
                     opened.close();
                 }
             } else if (error != null) {
-                say(Component.translatable("create_media_systems.p2p.natives_failed", Protocol.reason(error)), true);
+                say(Component.translatable("media_systems.p2p.natives_failed", Protocol.reason(error)), true);
                 ended(host, seat, request);
             } else if (opened.state() == Transport.State.CLOSED) {
                 ended(host, seat, request);

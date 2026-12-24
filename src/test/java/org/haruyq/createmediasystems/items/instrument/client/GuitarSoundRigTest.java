@@ -24,7 +24,7 @@ final class GuitarSoundRigTest {
 
     @BeforeAll
     static void loadBank() throws Exception {
-        try (var in = GuitarSoundRigTest.class.getResourceAsStream("/assets/create_media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
+        try (var in = GuitarSoundRigTest.class.getResourceAsStream("/assets/media_systems/keyboard/a88mkii/generaluser_gs.sf3")) {
             assertNotNull(in, "Bundled generaluser_gs.sf3 missing");
             bank = SoundFont.read(ByteBuffer.wrap(in.readAllBytes()));
         }

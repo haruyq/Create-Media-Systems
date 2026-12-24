@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GPG",
+    "BCB",
+    " SH"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:piston"
+    },
+    "P": {
+      "item": "minecraft:clock"
+    },
+    "B": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:crossbow"
+    },
+    "S": {
+      "item": "minecraft:lightning_rod"
+    },
+    "H": {
+      "item": "minecraft:gold_block"
+    }
+  },
+  "result": {
+    "id": "media_systems:disc_launcher",
+    "count": 1
+  }
+}

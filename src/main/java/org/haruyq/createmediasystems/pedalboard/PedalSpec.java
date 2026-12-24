@@ -83,7 +83,7 @@ public final class PedalSpec {
         }
 
         public Component label() {
-            return Component.translatable("pedalboard.create_media_systems.jack." + name.toLowerCase(Locale.ROOT));
+            return Component.translatable("pedalboard.media_systems.jack." + name.toLowerCase(Locale.ROOT));
         }
     }
 

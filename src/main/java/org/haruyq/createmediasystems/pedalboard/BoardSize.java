@@ -87,7 +87,7 @@ public enum BoardSize implements StringRepresentable {
         }
 
         public Component displayName() {
-            return Component.translatable("board_finish.create_media_systems." + id);
+            return Component.translatable("board_finish.media_systems." + id);
         }
 
         public static Finish byMaterial(Item item) {

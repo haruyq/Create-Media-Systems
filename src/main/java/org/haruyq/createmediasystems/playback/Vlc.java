@@ -135,7 +135,7 @@ final class Vlc {
     }
 
     /**
-     * VideoLAN's own VLC for x86-64 Windows, downloaded once into {@code create_media_systems/vlc/<version>} and checked
+     * VideoLAN's own VLC for x86-64 Windows, downloaded once into {@code media_systems/vlc/<version>} and checked
      * against VideoLAN's published SHA-256; the parts playback and lighting analysis don't use (its interfaces,
      * scripting, network output) are left out.
      */

@@ -29,7 +29,7 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
     private PanelWidgets.ScrollField ambient;
 
     DisplayLightingScreen(DisplayBlock.Entity display) {
-        super(Component.translatable("create_media_systems.display.lighting"));
+        super(Component.translatable("media_systems.display.lighting"));
         this.display = display.getBlockPos();
         initialCinematic = Math.round(display.cinematic() * 100);
         initialAmbient = Math.round(display.ambient() * 100);
@@ -48,17 +48,17 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
         ambient = percent(x + 122, y + 25, 74, "ambient", ambientNow);
 
         addRenderableWidget(new PanelWidgets.ActionButton(x + 8, y + 54, "×", 0xFFE86868,
-                Component.translatable("create_media_systems.display.lighting_revert"), () -> {
+                Component.translatable("media_systems.display.lighting_revert"), () -> {
             send(initialCinematic, initialAmbient);
             onClose();
         }));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 162, y + 54, "↺", 0xFFF0C040,
-                Component.translatable("create_media_systems.display.lighting_reset"), () -> {
+                Component.translatable("media_systems.display.lighting_reset"), () -> {
             cinematic.setStateAndNotify(100);
             ambient.setStateAndNotify(100);
         }));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 184, y + 54, "✓", 0xFF5CC8B0,
-                Component.translatable("create_media_systems.range.confirm"), this::onClose));
+                Component.translatable("media_systems.range.confirm"), this::onClose));
 
         addRenderableWidget(cinematic);
         addRenderableWidget(ambient);
@@ -67,8 +67,8 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
     private PanelWidgets.ScrollField percent(int x, int y, int width, String key, int initial) {
         PanelWidgets.ScrollField input = new PanelWidgets.ScrollField(x, y, width, 18, 0, 101)
                 .shiftStep(10)
-                .titled(Component.translatable("create_media_systems.display." + key))
-                .format(v -> Component.translatable("create_media_systems.display." + key + "_value", v));
+                .titled(Component.translatable("media_systems.display." + key))
+                .format(v -> Component.translatable("media_systems.display." + key + "_value", v));
         input.setState(initial);
         input.calling(v -> {
             cinematicNow = cinematic.state();

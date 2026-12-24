@@ -64,7 +64,7 @@ public final class LightingSettings {
 
     /** One of a few ways a group does something, shown by its own lang key. Saved and sent as its ordinal. */
     public interface Mode {
-        /** Its name's key, after {@code create_media_systems.lighting.}. */
+        /** Its name's key, after {@code media_systems.lighting.}. */
         String key();
     }
 

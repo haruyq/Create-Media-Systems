@@ -206,7 +206,7 @@ public final class LauncherHud {
         }
     }
 
-    private static Component tr(String key) { return Component.translatable("hud.create_media_systems." + key); }
+    private static Component tr(String key) { return Component.translatable("hud.media_systems." + key); }
     private static void label(GuiGraphics gui, String text, float x, float y, float size, int color) {
         label(gui, Component.literal(text), x, y, size, color);
     }

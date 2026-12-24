@@ -47,12 +47,12 @@ public final class ViewerList {
     /** Its goggle tooltip lines, each viewer's connection judged against what {@code disc} needs. */
     public void describe(List<Component> tooltip, Disc disc) {
         tooltip.add(Component.literal("     ").append(Component.translatable(viewers.isEmpty()
-                ? "create_media_systems.drive.no_viewers" : "create_media_systems.drive.viewers")).withStyle(ChatFormatting.GRAY));
+                ? "media_systems.drive.no_viewers" : "media_systems.drive.viewers")).withStyle(ChatFormatting.GRAY));
         for (int i = 0; i < viewers.size(); i++) {
             Viewer viewer = viewers.get(i);
             Stability stability = viewer.stability(disc);
             tooltip.add(Component.literal("     " + names.get(i) + "  ").withStyle(ChatFormatting.WHITE)
-                    .append(Component.translatable("create_media_systems.drive.stability."
+                    .append(Component.translatable("media_systems.drive.stability."
                             + stability.name().toLowerCase(Locale.ROOT)).withStyle(stability.color()))
                     .append(Component.literal(!viewer.measured() ? "" : String.format(Locale.ROOT, "  %d ms  %.1f Mbps",
                             viewer.rttMillis(), viewer.kbps() / 1000.0)).withStyle(ChatFormatting.GRAY)));

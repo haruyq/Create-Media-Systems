@@ -364,7 +364,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
                     switch (key) {
                         case VOLUME_DOWN, VOLUME_UP -> {
                             volume = Mth.clamp(volume + (key == BoomboxKey.VOLUME_UP ? 1 : -1), 0, MAX_VOLUME);
-                            player.displayClientMessage(Component.translatable("create_media_systems.boombox.volume", volume), true);
+                            player.displayClientMessage(Component.translatable("media_systems.boombox.volume", volume), true);
                         }
                         case CD -> band = Band.CD;
                         case FM -> {
@@ -388,7 +388,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
                                 int next = frequency + (key == BoomboxKey.NEXT ? 1 : -1);
                                 frequency = next > RadioFeature.MAX_FREQUENCY ? RadioFeature.MIN_FREQUENCY
                                         : next < RadioFeature.MIN_FREQUENCY ? RadioFeature.MAX_FREQUENCY : next;
-                                player.displayClientMessage(Component.translatable("create_media_systems.radio.frequency_set",
+                                player.displayClientMessage(Component.translatable("media_systems.radio.frequency_set",
                                         RadioFeature.mhz(frequency)), true);
                             }
                         }

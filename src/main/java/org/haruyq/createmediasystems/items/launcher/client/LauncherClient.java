@@ -65,11 +65,11 @@ public final class LauncherClient {
     public static boolean headHit(){return headHit;}
     public static boolean killed(){return killed;}
     private static final KeyMapping RELOAD_KEY = new KeyMapping(
-            "key.create_media_systems.disc_launcher_reload",
+            "key.media_systems.disc_launcher_reload",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R,
-            "key.categories.create_media_systems");
+            "key.categories.media_systems");
 
     /** Both arms up to a launcher in the main hand: the trigger hand at the grip, the other one under the barrel. */
     private static void poseArms(net.minecraft.client.model.HumanoidModel<?> model,net.minecraft.world.entity.player.Player p,float yaw,float pitch) {

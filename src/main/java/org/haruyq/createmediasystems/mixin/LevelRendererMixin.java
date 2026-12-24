@@ -18,28 +18,28 @@ import net.minecraft.world.level.ChunkPos;
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
     @Inject(method = "setBlockDirty(Lnet/minecraft/core/BlockPos;Z)V", at = @At("HEAD"))
-    private void create_media_systems$blockChanged(BlockPos pos, boolean reRenderOnMainThread, CallbackInfo ci) {
+    private void media_systems$blockChanged(BlockPos pos, boolean reRenderOnMainThread, CallbackInfo ci) {
         WorldEvents.blockChanged(pos);
     }
 
     @Inject(method = "setBlocksDirty(IIIIII)V", at = @At("HEAD"))
-    private void create_media_systems$blocksChanged(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+    private void media_systems$blocksChanged(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
                                                     CallbackInfo ci) {
         WorldEvents.blocksChanged(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Inject(method = "setSectionDirtyWithNeighbors(III)V", at = @At("HEAD"))
-    private void create_media_systems$sectionsChanged(int x, int y, int z, CallbackInfo ci) {
+    private void media_systems$sectionsChanged(int x, int y, int z, CallbackInfo ci) {
         WorldEvents.sectionsChanged(x, y, z);
     }
 
     @Inject(method = "onChunkLoaded", at = @At("HEAD"))
-    private void create_media_systems$chunkLoaded(ChunkPos pos, CallbackInfo ci) {
+    private void media_systems$chunkLoaded(ChunkPos pos, CallbackInfo ci) {
         WorldEvents.chunkLoaded(pos.x, pos.z);
     }
 
     @Inject(method = "setLevel", at = @At("TAIL"))
-    private void create_media_systems$levelChanged(ClientLevel level, CallbackInfo ci) {
+    private void media_systems$levelChanged(ClientLevel level, CallbackInfo ci) {
         WorldEvents.levelChanged();
     }
 }

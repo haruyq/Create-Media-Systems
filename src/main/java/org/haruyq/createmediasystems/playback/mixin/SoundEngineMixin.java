@@ -22,20 +22,20 @@ import net.minecraft.client.sounds.SoundEngine;
 abstract class SoundEngineMixin {
     @ModifyExpressionValue(method = "play", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/audio/Listener;getGain()F"))
-    private float create_media_systems$playAtZeroMaster(float gain, @Local(argsOnly = true) SoundInstance sound) {
+    private float media_systems$playAtZeroMaster(float gain, @Local(argsOnly = true) SoundInstance sound) {
         return gain <= 0 && sound instanceof StreamSound ? 1 : gain;
     }
 
     @ModifyExpressionValue(method = "tickNonPaused", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Options;getSoundSourceVolume(Lnet/minecraft/sounds/SoundSource;)F"))
-    private float create_media_systems$keepAtZeroCategory(float volume, @Local SoundInstance sound) {
+    private float media_systems$keepAtZeroCategory(float volume, @Local SoundInstance sound) {
         return volume <= 0 && sound instanceof StreamSound ? 1 : volume;
     }
 
     /** Lowering a category to 0 stops every channel whose volume this gives as 0 (updateCategoryVolume). */
     @ModifyReturnValue(method = "calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F",
             at = @At("RETURN"))
-    private float create_media_systems$neverZero(float volume, @Local(argsOnly = true) SoundInstance sound) {
+    private float media_systems$neverZero(float volume, @Local(argsOnly = true) SoundInstance sound) {
         return volume <= 0 && sound instanceof StreamSound ? Float.MIN_VALUE : volume;
     }
 }

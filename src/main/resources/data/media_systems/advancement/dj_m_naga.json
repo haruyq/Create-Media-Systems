@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:ddj_flx4"
+    },
+    "title": {
+      "translate": "advancements.media_systems.dj_m_naga.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.dj_m_naga.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "touched": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "dj_m_naga"
+      }
+    }
+  }
+}

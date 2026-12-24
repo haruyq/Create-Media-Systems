@@ -130,12 +130,12 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
             if (from == null || from.stack().dimension() != level.dimension() || !level.isLoaded(from.stack().pos())
                     || !(level.getBlockEntity(from.stack().pos()) instanceof HifiStackBlock.Entity stack)
                     || !stack.has(Unit.AMPLIFIER)) {
-                player.displayClientMessage(Component.translatable("create_media_systems.hifi.pick_terminal")
+                player.displayClientMessage(Component.translatable("media_systems.hifi.pick_terminal")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
             if (SableCompat.distance(level, from.stack().pos(), worldPosition) > HifiCableItem.MAX_LENGTH) {
-                player.displayClientMessage(Component.translatable("create_media_systems.hifi.cable_too_short",
+                player.displayClientMessage(Component.translatable("media_systems.hifi.cable_too_short",
                         HifiCableItem.MAX_LENGTH).withStyle(ChatFormatting.RED), true);
                 return;
             }
@@ -147,7 +147,7 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
             CmsAdvancements.checkStereoSpeakers(player, level, from.stack().pos());
             HifiCableItem.done(player);
             level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4f, 1.3f);
-            player.displayClientMessage(Component.translatable("create_media_systems.hifi.speaker_connected",
+            player.displayClientMessage(Component.translatable("media_systems.hifi.speaker_connected",
                     from.channel().label()), true);
         }
 

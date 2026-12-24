@@ -67,7 +67,7 @@ final class SteelpanScreen extends InstrumentScreen {
     private float scale;
 
     SteelpanScreen(Target target) {
-        super(Component.translatable("block.create_media_systems.steelpan_low_c"));
+        super(Component.translatable("block.media_systems.steelpan_low_c"));
         this.target = target;
         midi = new MidiPort(this::receiveMidi, inputs::clear);
         midi.scan();

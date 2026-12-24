@@ -124,8 +124,8 @@ public final class PedalBlockEntity extends BlockEntity implements LiveSource, D
         if (spec.hasFootSwitch()) {
             tooltip.add(Component.literal("     ")
                     .append(Component.translatable(state.enabled()
-                            ? "pedalboard.create_media_systems.goggles.on"
-                            : "pedalboard.create_media_systems.goggles.bypass"))
+                            ? "pedalboard.media_systems.goggles.on"
+                            : "pedalboard.media_systems.goggles.bypass"))
                     .withStyle(state.enabled() ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
         }
         for (var control : spec.controls) {

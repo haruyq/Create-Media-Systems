@@ -171,14 +171,14 @@ public final class P2p {
         ServerPlayer host = request.action() == Action.JOIN
                 ? player.server.getPlayerList().getPlayerByName(request.host()) : null;
         if (request.action() == Action.JOIN && host == null) {
-            notice(player, request, Component.translatable("create_media_systems.p2p.no_room", request.host()));
+            notice(player, request, Component.translatable("media_systems.p2p.no_room", request.host()));
             return;
         }
         // Each seat by itself: a player near two discs asks for both rooms at once.
         Seat seat = new Seat(id, host == null ? id : host.getUUID());
         long now = System.currentTimeMillis();
         if (now - LAST_REQUEST.getOrDefault(seat, 0L) < COOLDOWN_MS) {
-            notice(player, request, Component.translatable("create_media_systems.p2p.cooldown"));
+            notice(player, request, Component.translatable("media_systems.p2p.cooldown"));
             return;
         }
         LAST_REQUEST.put(seat, now);
@@ -197,7 +197,7 @@ public final class P2p {
     static void request(Player player, Request request, UUID host) {
         synchronized (LOCK) {
             if (stopping) {
-                deliver(player, new Notice(Component.translatable("create_media_systems.p2p.no_room", request.host()),
+                deliver(player, new Notice(Component.translatable("media_systems.p2p.no_room", request.host()),
                         request.id()));
                 return;
             }
@@ -205,7 +205,7 @@ public final class P2p {
                 Seat seat = new Seat(player.id(), player.id());
                 end(seat, "The host started a new session");
                 if (ROOMS.size() >= MAX_ROOMS) {
-                    deliver(player, new Notice(Component.translatable("create_media_systems.p2p.too_many_rooms"),
+                    deliver(player, new Notice(Component.translatable("media_systems.p2p.too_many_rooms"),
                             request.id()));
                     return;
                 }
@@ -218,14 +218,14 @@ public final class P2p {
             }
             Room room = ROOMS.get(host);
             if (room == null || host.equals(player.id())) {
-                deliver(player, new Notice(Component.translatable("create_media_systems.p2p.no_room", request.host()),
+                deliver(player, new Notice(Component.translatable("media_systems.p2p.no_room", request.host()),
                         request.id()));
                 return;
             }
             Seat seat = new Seat(player.id(), host);
             end(seat, null);
             if (room.viewers.size() >= MAX_VIEWERS) {
-                deliver(player, new Notice(Component.translatable("create_media_systems.p2p.full"), request.id()));
+                deliver(player, new Notice(Component.translatable("media_systems.p2p.full"), request.id()));
                 return;
             }
             room.viewers.put(player.id(), new Viewer(player, request.id()));

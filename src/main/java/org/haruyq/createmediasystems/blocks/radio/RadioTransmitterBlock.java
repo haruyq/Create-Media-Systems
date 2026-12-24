@@ -78,11 +78,11 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
             return InteractionResult.PASS;
         }
         if (level.isClientSide && level.getBlockEntity(pos) instanceof Transmitter transmitter) {
-            TextPromptScreen.open("create_media_systems.screen.frequency", RadioFeature.mhz(transmitter.frequency()), 5, typed -> {
+            TextPromptScreen.open("media_systems.screen.frequency", RadioFeature.mhz(transmitter.frequency()), 5, typed -> {
                 try {
                     PacketDistributor.sendToServer(new RadioPackets.SetFrequency(pos, Math.round(Float.parseFloat(typed.trim()) * 10)));
                 } catch (NumberFormatException e) {
-                    player.displayClientMessage(Component.translatable("create_media_systems.radio.bad_frequency",
+                    player.displayClientMessage(Component.translatable("media_systems.radio.bad_frequency",
                             RadioFeature.mhz(RadioFeature.MIN_FREQUENCY), RadioFeature.mhz(RadioFeature.MAX_FREQUENCY))
                             .withStyle(ChatFormatting.RED), true);
                 }
@@ -97,7 +97,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
             return;
         }
         transmitter.tune(player.serverLevel(), payload.frequency());
-        player.displayClientMessage(Component.translatable("create_media_systems.radio.frequency_set",
+        player.displayClientMessage(Component.translatable("media_systems.radio.frequency_set",
                 RadioFeature.mhz(transmitter.frequency)), true);
     }
 
@@ -246,7 +246,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
         }
 
         private static void goggles(List<Component> tooltip, ChatFormatting color, String key, Object... args) {
-            tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.radio.goggles." + key, args))
+            tooltip.add(Component.literal("     ").append(Component.translatable("media_systems.radio.goggles." + key, args))
                     .withStyle(color));
         }
 

@@ -222,7 +222,7 @@ public final class AmpRegistry {
 
     @Nullable
     public static AmpSpec get(ResourceLocation id) {
-        return SPECS.get(id);
+        return SPECS.get(CreateMediaSystems.normalizeId(id));
     }
 
     public static Collection<AmpSpec> all() {

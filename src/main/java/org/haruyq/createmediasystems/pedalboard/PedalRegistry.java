@@ -80,7 +80,7 @@ public final class PedalRegistry {
 
     @Nullable
     public static PedalSpec get(ResourceLocation id) {
-        return SPECS.get(id);
+        return SPECS.get(CreateMediaSystems.normalizeId(id));
     }
 
     public static Collection<PedalSpec> all() {

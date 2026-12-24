@@ -52,7 +52,7 @@ public class CustomDiscItem extends Item implements MediaItem {
             return InteractionResultHolder.pass(stack);
         }
         if (level.isClientSide) {
-            TextPromptScreen.open("create_media_systems.screen.url", stack.getOrDefault(AudioFeature.URL.get(), ""),
+            TextPromptScreen.open("media_systems.screen.url", stack.getOrDefault(AudioFeature.URL.get(), ""),
                     UrlPolicy.MAX_LENGTH, value -> PacketDistributor.sendToServer(new SetDiscUrl(value)));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -71,7 +71,7 @@ public class CustomDiscItem extends Item implements MediaItem {
             }
         }
         tooltip.add(url == null
-                ? Component.translatable("create_media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY)
+                ? Component.translatable("media_systems.url.unset").withStyle(ChatFormatting.DARK_GRAY)
                 : Component.literal(url).withStyle(ChatFormatting.GRAY));
     }
 
@@ -98,13 +98,13 @@ public class CustomDiscItem extends Item implements MediaItem {
         }
         MediaKind kind = MediaKind.of(url);
         if (kind == null || !UrlPolicy.isAllowed(url) || !MediaKind.writableBy(url, player.getUUID())) {
-            player.displayClientMessage(Component.translatable("create_media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable("media_systems.url.rejected").withStyle(ChatFormatting.RED), true);
             return;
         }
         held.set(AudioFeature.URL.get(), url);
         if (kind.title != null) {
             held.set(AudioFeature.TITLE.get(), kind.title);
-            player.displayClientMessage(Component.translatable("create_media_systems.url.saved", kind.title)
+            player.displayClientMessage(Component.translatable("media_systems.url.saved", kind.title)
                     .withStyle(ChatFormatting.GREEN), true);
             return;
         }
@@ -112,12 +112,12 @@ public class CustomDiscItem extends Item implements MediaItem {
         if (cached.isPresent()) {
             String title = cached.get().title();
             held.set(AudioFeature.TITLE.get(), title);
-            player.displayClientMessage(Component.translatable("create_media_systems.url.saved", title)
+            player.displayClientMessage(Component.translatable("media_systems.url.saved", title)
                     .withStyle(ChatFormatting.GREEN), true);
             return;
         }
         held.remove(AudioFeature.TITLE.get());
-        player.displayClientMessage(Component.translatable("create_media_systems.url.saved", url)
+        player.displayClientMessage(Component.translatable("media_systems.url.saved", url)
                 .withStyle(ChatFormatting.GREEN), true);
         if (kind == MediaKind.WEB) {
             // Ask the writing client to resolve metadata locally and populate the server SQLite cache.

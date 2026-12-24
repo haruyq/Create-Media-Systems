@@ -1,0 +1,63 @@
+newmtl back
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/back
+
+newmtl black
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/black
+
+newmtl chassis
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/chassis
+
+newmtl dark_metal
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/dark_metal
+
+newmtl endcap
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/endcap
+
+newmtl faceplate
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/faceplate
+
+newmtl front
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/front
+
+newmtl led_amber
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_amber
+
+newmtl led_amber_rim
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_amber_rim
+
+newmtl led_cyan
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_cyan
+
+newmtl led_cyan_rim
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_cyan_rim
+
+newmtl led_green
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_green
+
+newmtl led_green_rim
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/led_green_rim
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/rubber
+
+newmtl steel
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/steel
+
+newmtl top
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/power_supply/va_08/top

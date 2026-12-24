@@ -20,7 +20,7 @@ abstract class ItemPickerMenuMixin {
     @Shadow protected abstract int getRowIndexForScroll(float scrollOffs);
 
     @Inject(method = "scrollTo", at = @At("HEAD"))
-    private void create_media_systems$sections(float pos, CallbackInfo ci) {
+    private void media_systems$sections(float pos, CallbackInfo ci) {
         TabSections.scrolling(items);
         TabSections.scrolledTo(getRowIndexForScroll(pos));
     }

@@ -33,7 +33,7 @@ public class InstrumentItem extends Item {
         if ((kind == Kind.STRATOCASTER || kind == Kind.KEYTAR) && player.isShiftKeyDown()) {
             if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
                 if (PedalNetworkData.get(serverLevel).unplugToWaiting(serverLevel, player.getUUID(),
-                        Component.translatable("pedalboard.create_media_systems.instrument_unplugged"))) {
+                        Component.translatable("pedalboard.media_systems.instrument_unplugged"))) {
                     return InteractionResultHolder.sidedSuccess(stack, false);
                 }
             } else {

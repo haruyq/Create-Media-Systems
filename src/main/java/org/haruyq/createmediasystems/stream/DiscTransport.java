@@ -201,9 +201,9 @@ public final class DiscTransport {
     }
 
     public Component state() {
-        return Component.translatable(deck.playlist().isEmpty() ? "create_media_systems.video_player.empty"
-                : !playing ? "create_media_systems.video_player.stopped"
-                : paused() ? "create_media_systems.video_player.paused" : "create_media_systems.video_player.playing");
+        return Component.translatable(deck.playlist().isEmpty() ? "media_systems.video_player.empty"
+                : !playing ? "media_systems.video_player.stopped"
+                : paused() ? "media_systems.video_player.paused" : "media_systems.video_player.playing");
     }
 
     public void save(CompoundTag tag, Keys keys) {

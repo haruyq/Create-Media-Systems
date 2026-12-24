@@ -94,7 +94,7 @@ final class Images {
             if (error != null) {
                 picture.failed = true;
                 Throwable cause = error.getCause() != null ? error.getCause() : error;
-                Reports.show(Component.translatable("create_media_systems.image.failed",
+                Reports.show(Component.translatable("media_systems.image.failed",
                         cause.getMessage() == null ? cause.toString() : cause.getMessage()), true);
             } else if (PICTURES.get(url) != picture) {
                 image.close(); // let go of while it loaded

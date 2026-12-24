@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:first_tone",
+  "display": {
+    "icon": {
+      "id": "media_systems:grand_piano"
+    },
+    "title": {
+      "translate": "advancements.media_systems.concert_hall.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.concert_hall.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "concert_hall"
+      }
+    }
+  }
+}

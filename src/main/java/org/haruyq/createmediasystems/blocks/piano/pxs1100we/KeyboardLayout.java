@@ -83,7 +83,7 @@ public final class KeyboardLayout {
     }
 
     private static JsonObject read(String path) {
-        String asset = "/assets/create_media_systems/" + path;
+        String asset = "/assets/media_systems/" + path;
         try (var input = KeyboardLayout.class.getResourceAsStream(asset)) {
             if (input == null) throw new IOException("Missing " + asset);
             return JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();

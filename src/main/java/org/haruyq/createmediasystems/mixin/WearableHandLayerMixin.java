@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandLayer.class)
 abstract class WearableHandLayerMixin {
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
-    private void create_media_systems$useWornLayer(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
+    private void media_systems$useWornLayer(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
             HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo callback) {
         if (entity instanceof Player && (stack.is(WearableInstruments.KEYTAR.get()) || stack.is(WearableInstruments.MELODICA.get()))) {
             callback.cancel();

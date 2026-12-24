@@ -100,16 +100,16 @@ public final class DriveScreen extends Screen {
             addRenderableWidget(CycleButton.<Integer>builder(i -> name(tracks.audio, i, locale))
                     .withValues(IntStream.range(0, tracks.audio.size()).boxed().toList())
                     .withInitialValue(tracks.audio())
-                    .create(width / 2 - 14 - wide, y, wide, 20, Component.translatable("create_media_systems.drive.audio"),
+                    .create(width / 2 - 14 - wide, y, wide, 20, Component.translatable("media_systems.drive.audio"),
                             (button, value) -> DriveClient.choose(value, tracks.subtitle())));
         }
         if (!tracks.subtitles.isEmpty()) {
             addRenderableWidget(CycleButton.<Integer>builder(i -> i < 0
-                            ? Component.translatable("create_media_systems.drive.subtitles.off")
+                            ? Component.translatable("media_systems.drive.subtitles.off")
                             : name(tracks.subtitles, i, locale))
                     .withValues(IntStream.range(-1, tracks.subtitles.size()).boxed().toList())
                     .withInitialValue(tracks.subtitle())
-                    .create(width / 2 + 14, y, wide, 20, Component.translatable("create_media_systems.drive.subtitles"),
+                    .create(width / 2 + 14, y, wide, 20, Component.translatable("media_systems.drive.subtitles"),
                             (button, value) -> DriveClient.choose(tracks.audio(), value)));
         }
     }
@@ -181,18 +181,18 @@ public final class DriveScreen extends Screen {
         graphics.drawCenteredString(font, title, width / 2, (int) (middle() - size * .43f) - 20, 0xFFFFFF);
         graphics.drawCenteredString(font, emulator.status(), width / 2, y, 0xFFFFFF);
         if (drive == Drive.OPEN) {
-            graphics.drawCenteredString(font, Component.translatable("create_media_systems.drive.hint."
+            graphics.drawCenteredString(font, Component.translatable("media_systems.drive.hint."
                     + DriveClient.hint(emulator)).withStyle(ChatFormatting.GRAY), width / 2, y + 12, 0xFFFFFF);
             return;
         }
         if (drive != Drive.LOADING) {
             // Known once the real drive has made the disc out.
-            graphics.drawCenteredString(font, Component.translatable("create_media_systems.drive.disc", emulator.discName())
+            graphics.drawCenteredString(font, Component.translatable("media_systems.drive.disc", emulator.discName())
                     .withStyle(ChatFormatting.GOLD), width / 2, y += 12, 0xFFFFFF);
         }
         graphics.drawCenteredString(font, drive == Drive.FAILED
                 ? Component.literal(font.plainSubstrByWidth(emulator.error(), width - 40)).withStyle(ChatFormatting.RED)
-                : Component.translatable("create_media_systems.drive.host", emulator.hostName())
+                : Component.translatable("media_systems.drive.host", emulator.hostName())
                         .withStyle(ChatFormatting.GRAY), width / 2, y + 12, 0xFFFFFF);
     }
 

@@ -296,7 +296,7 @@ public final class DjClient implements ClientFeature {
             if (wanted.isEmpty()) {
                 return;
             }
-            Component why = Component.translatable("create_media_systems.ddj_flx4.no_midi_out", named);
+            Component why = Component.translatable("media_systems.ddj_flx4.no_midi_out", named);
             for (MidiDevice.Info info : MidiSystem.getMidiDeviceInfo()) {
                 if (!info.getName().toLowerCase(Locale.ROOT).contains(wanted)) {
                     continue;
@@ -316,7 +316,7 @@ public final class DjClient implements ClientFeature {
                     mapping();
                     return;
                 } catch (MidiUnavailableException | RuntimeException taken) {
-                    why = Component.translatable("create_media_systems.ddj_flx4.midi_out_failed", info.getName(), String.valueOf(taken.getMessage()));
+                    why = Component.translatable("media_systems.ddj_flx4.midi_out_failed", info.getName(), String.valueOf(taken.getMessage()));
                 }
             }
             outProblem = why;
@@ -565,7 +565,7 @@ public final class DjClient implements ClientFeature {
             }
             soundTried = true;
             if (!P2pClient.connect(me)) {
-                problem = Component.translatable("create_media_systems.ddj_flx4.no_p2p");
+                problem = Component.translatable("media_systems.ddj_flx4.no_p2p");
                 return;
             }
             int pid = rekordbox == null ? 0 : rekordbox.pid();
@@ -584,7 +584,7 @@ public final class DjClient implements ClientFeature {
                         }
                     });
                 } catch (IOException | RuntimeException failed) {
-                    problem = Component.translatable("create_media_systems.ddj_flx4.no_sound",
+                    problem = Component.translatable("media_systems.ddj_flx4.no_sound",
                             failed.getMessage() == null ? failed.toString() : failed.getMessage());
                 }
             });

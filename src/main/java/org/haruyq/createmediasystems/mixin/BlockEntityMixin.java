@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 @Mixin(BlockEntity.class)
 public abstract class BlockEntityMixin {
     @Inject(method = {"setLevel", "loadWithComponents"}, at = @At("TAIL"))
-    private void create_media_systems$followSource(CallbackInfo ci) {
+    private void media_systems$followSource(CallbackInfo ci) {
         BlockIdentity.loaded((BlockEntity) (Object) this);
     }
 }

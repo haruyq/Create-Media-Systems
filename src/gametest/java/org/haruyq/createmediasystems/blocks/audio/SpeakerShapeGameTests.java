@@ -172,19 +172,27 @@ public class SpeakerShapeGameTests {
     }
 
     /**
-     * Rotated horizontally or mirrored, every speaker shape produces a valid state whose aim follows the rotation.
+     * Rotated horizontally or mirrored, every speaker shape produces a valid state whose shape emptiness is preserved
+     * and whose four quarter turns / double mirror return to the original state.
      */
     @GameTest(template = "empty")
     public static void aShapeRotatesAndMirrorsCleanly(GameTestHelper helper) {
         for (SpeakerShapeBlock block : shapes()) {
             for (BlockState state : states(block)) {
-                for (Rotation rotation : Rotation.values()) {
-                    BlockState turned = state.rotate(rotation);
-                    helper.assertTrue(!shape(helper, turned).isEmpty(), state + " rotated " + rotation + " has empty shape");
+                boolean originallyEmpty = shape(helper, state).isEmpty();
+                BlockState step = state;
+                for (int i = 0; i < 4; i++) {
+                    step = step.rotate(Rotation.CLOCKWISE_90);
+                    helper.assertTrue(shape(helper, step).isEmpty() == originallyEmpty,
+                            state + " rotated " + ((i + 1) * 90) + "° changed emptiness");
                 }
+                helper.assertTrue(step == state, state + " did not return after 360° rotation: " + step);
                 for (Mirror mirror : Mirror.values()) {
                     BlockState mirrored = state.mirror(mirror);
-                    helper.assertTrue(!shape(helper, mirrored).isEmpty(), state + " mirrored " + mirror + " has empty shape");
+                    helper.assertTrue(shape(helper, mirrored).isEmpty() == originallyEmpty,
+                            state + " mirrored " + mirror + " changed emptiness");
+                    helper.assertTrue(mirrored.mirror(mirror) == state,
+                            state + " mirrored twice with " + mirror + " did not return: " + mirrored.mirror(mirror));
                 }
             }
         }

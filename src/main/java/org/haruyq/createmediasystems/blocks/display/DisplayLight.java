@@ -267,7 +267,7 @@ public final class DisplayLight {
         int bodyCount;
         boolean specular;
         ResourceLocation video;
-        final RenderType type = SurfaceLight.type("create_media_systems_display_light", () -> shader, this::setup);
+        final RenderType type = SurfaceLight.type("media_systems_display_light", () -> shader, this::setup);
         private boolean[] sliceVis = new boolean[0];
 
         private void setup() {

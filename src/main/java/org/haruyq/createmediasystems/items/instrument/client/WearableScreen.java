@@ -179,16 +179,16 @@ final class WearableScreen extends KeysScreen {
             }).lit(() -> monitor).hint(tr("input.monitor_help"));
             button(width * .65f, 5.44f, width, 6.57f, () -> {
                 var rig = PedalClientState.resolveForPlayer(player.level(), player.getUUID());
-                if (!rig.connected()) return Component.translatable("pedalboard.create_media_systems.status.unplugged");
-                if (rig.powerBroken()) return Component.translatable("pedalboard.create_media_systems.status.no_power");
-                if (rig.outputs().isEmpty()) return Component.translatable("pedalboard.create_media_systems.status.no_output");
-                return Component.translatable("pedalboard.create_media_systems.status.connected", rig.chain().size());
+                if (!rig.connected()) return Component.translatable("pedalboard.media_systems.status.unplugged");
+                if (rig.powerBroken()) return Component.translatable("pedalboard.media_systems.status.no_power");
+                if (rig.outputs().isEmpty()) return Component.translatable("pedalboard.media_systems.status.no_output");
+                return Component.translatable("pedalboard.media_systems.status.connected", rig.chain().size());
             }, () -> {
                 if (PedalClientState.isConnected(player.getUUID()) && minecraft.getConnection() != null) {
                     PacketDistributor.sendToServer(new PedalboardPackets.UnplugInstrument());
                 }
             }).lit(() -> PedalClientState.resolveForPlayer(player.level(), player.getUUID()).audibleElectrically())
-                    .hint(Component.translatable("pedalboard.create_media_systems.status.help"));
+                    .hint(Component.translatable("pedalboard.media_systems.status.help"));
             button(0, 1.55f, width * .32f, 2.72f, () -> tr("pickup." + view.notes.pickup()),
                     () -> send(control(PICKUP, Math.round(((view.notes.pickup() + 1) % 5) * 127 / 4f)))).hint(tr("pickup_help"));
             slider(width * .33f, 1.55f, width * .53f, 2.72f, v -> tr("volume", v), 0, 127,
@@ -239,7 +239,7 @@ final class WearableScreen extends KeysScreen {
         String hints = kind.model == null ? tr(keytar() ? "keys" : "keys.notes").getString() : "";
         String name = title.getString();
         if (kind.model != null) {
-            int hide = Math.round((font.width(Component.translatable("create_media_systems.keys.hide")) + 12) * textScale);
+            int hide = Math.round((font.width(Component.translatable("media_systems.keys.hide")) + 12) * textScale);
             name = fit(name, stripWidth - hide - keyWidth);
             write(g, fit(tr("keys.notes").getString(), stripWidth - keyWidth), keysX + stripWidth * .5f,
                     keysY - (deck + felt) * .5f, textScale, faint, MIDDLE);

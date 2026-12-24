@@ -45,7 +45,7 @@ final class PianoScreen extends KeysScreen {
     private int mouse = -1;
 
     PianoScreen(PianoClient client, PianoClient.Instrument instrument) {
-        super(Component.translatable("block.create_media_systems.grand_piano"), 4.6f, 2.4f);
+        super(Component.translatable("block.media_systems.grand_piano"), 4.6f, 2.4f);
         // The model's colours (PianoMesh).
         text = 0xFFF1EDE6;
         faint = 0xFF9A917E;

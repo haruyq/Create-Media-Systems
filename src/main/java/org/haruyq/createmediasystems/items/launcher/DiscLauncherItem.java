@@ -79,16 +79,16 @@ public final class DiscLauncherItem extends Item {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         LauncherFeature.DISC_LATCH_SOUND.get(), SoundSource.PLAYERS, .6f, 1.2f);
             } else if (!LauncherMagazine.reloading(stack) && now%20==0) player.displayClientMessage(
-                    Component.translatable("create_media_systems.launcher.need_battery"), true);
+                    Component.translatable("media_systems.launcher.need_battery"), true);
             return false;
         }
         ItemStack master = disc(player);
         if (master.isEmpty()) {
-            if (now % 20 == 0) player.displayClientMessage(Component.translatable("create_media_systems.launcher.no_disc"), true);
+            if (now % 20 == 0) player.displayClientMessage(Component.translatable("media_systems.launcher.no_disc"), true);
             return false;
         }
         if (!MediaItem.allowed(master)) {
-            player.displayClientMessage(Component.translatable("create_media_systems.url.rejected"), true);
+            player.displayClientMessage(Component.translatable("media_systems.url.rejected"), true);
             return false;
         }
         var before = LauncherMagazine.batteries(stack);
@@ -146,7 +146,7 @@ public final class DiscLauncherItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (LauncherMagazine.reloading(stack)) {
-            tooltip.add(Component.translatable("create_media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
+            tooltip.add(Component.translatable("media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
         }
     }
 }

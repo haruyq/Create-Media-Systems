@@ -60,25 +60,25 @@ final class RangeQuillScreen extends AbstractSimiScreen {
 
     static RangeQuillScreen forJukebox() {
         EmitterRange current = RangeQuillHandler.current();
-        return new RangeQuillScreen(Component.translatable("create_media_systems.range.title"), new ItemStack(Items.JUKEBOX),
+        return new RangeQuillScreen(Component.translatable("media_systems.range.title"), new ItemStack(Items.JUKEBOX),
                 current == null ? 1 : current.volume(), null, 0, RangeQuillScreen::rangeStatus,
-                Component.translatable("create_media_systems.range.reset", (int) EmitterRange.DEFAULT_RANGE),
+                Component.translatable("media_systems.range.reset", (int) EmitterRange.DEFAULT_RANGE),
                 (volume, reset, option) -> RangeQuillHandler.save(volume, reset), RangeQuillHandler::discard);
     }
 
     /** {@code picked} is the quill's picked source; saving links the speaker to it. */
     static RangeQuillScreen forSpeaker(RangeQuill.SpeakerInfo info, @Nullable BlockPos picked) {
         Optional<BlockPos> connectTo = Optional.ofNullable(picked).filter(p -> !p.equals(info.source().orElse(null)));
-        Supplier<Component> status = () -> connectTo.map(p -> Component.translatable("create_media_systems.speaker.status_connect", xyz(p)))
-                .or(() -> info.source().map(p -> Component.translatable("create_media_systems.speaker.status_connected", xyz(p))))
-                .orElseGet(() -> Component.translatable("create_media_systems.speaker.status_unlinked"));
+        Supplier<Component> status = () -> connectTo.map(p -> Component.translatable("media_systems.speaker.status_connect", xyz(p)))
+                .or(() -> info.source().map(p -> Component.translatable("media_systems.speaker.status_connected", xyz(p))))
+                .orElseGet(() -> Component.translatable("media_systems.speaker.status_unlinked"));
         List<Component> channels = Arrays.stream(Streams.Channel.values()).map(Streams.Channel::label).toList();
         var level = Minecraft.getInstance().level;
         var block = level == null ? AudioFeature.SPEAKER.get() : level.getBlockState(info.speaker()).getBlock();
         var icon = block instanceof BroadcastTowerBlock || block instanceof SpeakerShapeBlock
                 ? new ItemStack(block) : new ItemStack(AudioFeature.SPEAKER_ITEM.get());
-        return new RangeQuillScreen(Component.translatable("create_media_systems.speaker.title"), icon,
-                info.volume(), channels, info.channel().ordinal(), status, Component.translatable("create_media_systems.speaker.disconnect"),
+        return new RangeQuillScreen(Component.translatable("media_systems.speaker.title"), icon,
+                info.volume(), channels, info.channel().ordinal(), status, Component.translatable("media_systems.speaker.disconnect"),
                 (volume, reset, channel) -> PacketDistributor.sendToServer(new RangeQuill.SetSpeaker(
                         info.speaker(), reset ? Optional.empty() : connectTo, reset, volume, Streams.Channel.byId(channel))),
                 () -> { });
@@ -94,27 +94,27 @@ final class RangeQuillScreen extends AbstractSimiScreen {
 
         volume = new PanelWidgets.ScrollField(x + 48, y + 25, volumeWidth, 18, 0, 101)
                 .shiftStep(10)
-                .titled(Component.translatable("create_media_systems.range.volume"))
-                .format(v -> Component.translatable("create_media_systems.range.volume_value", v));
+                .titled(Component.translatable("media_systems.range.volume"))
+                .format(v -> Component.translatable("media_systems.range.volume_value", v));
         volume.setState(initialVolume);
 
         if (options != null) {
             option = new PanelWidgets.ScrollField(x + 48 + volumeWidth + 6, y + 25, 148 - volumeWidth - 6, 18, 0, options.size())
                     .shiftStep(1)
-                    .titled(Component.translatable("create_media_systems.speaker.channel"))
+                    .titled(Component.translatable("media_systems.speaker.channel"))
                     .format(options::get);
             option.setState(initialOption);
         }
 
         addRenderableWidget(new PanelWidgets.ActionButton(x + 8, y + 54, "×", 0xFFE86868,
-                Component.translatable("create_media_systems.range.discard"), () -> {
+                Component.translatable("media_systems.range.discard"), () -> {
             discard.run();
             onClose();
         }));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 162, y + 54, "↺", 0xFFF0C040,
                 resetTooltip, () -> save(true)));
         addRenderableWidget(new PanelWidgets.ActionButton(x + 184, y + 54, "✓", 0xFF5CC8B0,
-                Component.translatable("create_media_systems.range.confirm"), () -> save(false)));
+                Component.translatable("media_systems.range.confirm"), () -> save(false)));
 
         addRenderableWidget(volume);
         if (option != null) {
@@ -139,12 +139,12 @@ final class RangeQuillScreen extends AbstractSimiScreen {
     private static Component rangeStatus() {
         BoundingBox selection = RangeQuillHandler.selection();
         if (selection != null) {
-            return Component.translatable("create_media_systems.range.status_new", size(selection));
+            return Component.translatable("media_systems.range.status_new", size(selection));
         }
         EmitterRange current = RangeQuillHandler.current();
         return current == null || current.area().isEmpty()
-                ? Component.translatable("create_media_systems.range.status_default", (int) EmitterRange.DEFAULT_RANGE)
-                : Component.translatable("create_media_systems.range.status_kept", size(current.area().get()));
+                ? Component.translatable("media_systems.range.status_default", (int) EmitterRange.DEFAULT_RANGE)
+                : Component.translatable("media_systems.range.status_kept", size(current.area().get()));
     }
 
     private static String size(BoundingBox box) {

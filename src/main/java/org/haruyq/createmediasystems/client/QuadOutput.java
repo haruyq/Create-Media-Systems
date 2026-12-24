@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.RenderType;
  */
 public final class QuadOutput implements VertexConsumer {
     /** Opaque, unlit, position and colour, both sides: printed panels, screens and lenses. */
-    public static final RenderType FLAT = RenderType.create("create_media_systems_lighting_controls",
+    public static final RenderType FLAT = RenderType.create("media_systems_lighting_controls",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader))

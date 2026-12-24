@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/audio/speaker_shape/layer_8_panel",
+  "textures": {
+    "side": "media_systems:block/audio/speaker_side"
+  }
+}
