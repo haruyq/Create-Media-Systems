@@ -1,4 +1,4 @@
-# Create: Media Systems
+# Media Systems
 
 様々なメディアをゲーム内で再生可能にするNeoForge向けMod
 
