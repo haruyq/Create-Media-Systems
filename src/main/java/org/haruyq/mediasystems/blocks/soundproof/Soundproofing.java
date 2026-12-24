@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import org.haruyq.mediasystems.MediaSystems;
+import org.haruyq.mediasystems.platform.MsAttachments;
 
 import com.mojang.serialization.Codec;
 
@@ -71,14 +72,14 @@ public final class Soundproofing {
     }
 
     static Set<BlockPos> sheets(LevelChunk chunk) {
-        return chunk.getExistingData(SoundproofFeature.SHEETS).orElse(Set.of());
+        return MsAttachments.getExisting(chunk, SoundproofFeature.SHEETS).orElse(Set.of());
     }
 
     static void set(Level level, BlockPos pos, boolean sheeted) {
         LevelChunk chunk = level.getChunkAt(pos);
         Set<BlockPos> sheets = new HashSet<>(sheets(chunk));
         if (sheeted ? !sheets.add(pos.immutable()) : !sheets.remove(pos)) return;
-        if (sheets.isEmpty()) chunk.removeData(SoundproofFeature.SHEETS);
-        else chunk.setData(SoundproofFeature.SHEETS, Set.copyOf(sheets));
+        if (sheets.isEmpty()) MsAttachments.remove(chunk, SoundproofFeature.SHEETS);
+        else MsAttachments.set(chunk, SoundproofFeature.SHEETS, Set.copyOf(sheets));
     }
 }

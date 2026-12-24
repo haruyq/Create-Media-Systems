@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
+import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.Codec;
@@ -24,7 +26,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.common.ItemAbilities;
 
 /**
  * Note blocks whose tuning is waxed in place: honeycomb locks one, and only whoever locked it (or an operator)
@@ -50,7 +51,7 @@ public final class NoteBlockLocks {
             level.levelEvent(null, 3003, pos, 0);
             player.displayClientMessage(Component.translatable("media_systems.note_block.locked"), true);
             CmsAdvancements.award(player, CmsEvent.DO_NOT_RETUNE);
-        } else if (held.canPerformAction(ItemAbilities.AXE_WAX_OFF)
+        } else if (MsPlatform.canAxeWaxOff(held)
                 && (owner.equals(player.getUUID()) || player.hasPermissions(2))) {
             set(level, pos, null);
             held.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
@@ -70,7 +71,7 @@ public final class NoteBlockLocks {
     }
 
     private static Map<BlockPos, UUID> locks(Level level, BlockPos pos) {
-        return level.getChunkAt(pos).getExistingData(AudioFeature.NOTE_BLOCK_LOCKS).orElse(Map.of());
+        return MsAttachments.getExisting(level.getChunkAt(pos), AudioFeature.NOTE_BLOCK_LOCKS).orElse(Map.of());
     }
 
     private static void set(Level level, BlockPos pos, @Nullable UUID owner) {
@@ -78,7 +79,7 @@ public final class NoteBlockLocks {
         if (owner == null) locks.remove(pos);
         else locks.put(pos.immutable(), owner);
         LevelChunk chunk = level.getChunkAt(pos);
-        if (locks.isEmpty()) chunk.removeData(AudioFeature.NOTE_BLOCK_LOCKS);
-        else chunk.setData(AudioFeature.NOTE_BLOCK_LOCKS, Map.copyOf(locks));
+        if (locks.isEmpty()) MsAttachments.remove(chunk, AudioFeature.NOTE_BLOCK_LOCKS);
+        else MsAttachments.set(chunk, AudioFeature.NOTE_BLOCK_LOCKS, Map.copyOf(locks));
     }
 }

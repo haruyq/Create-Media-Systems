@@ -22,11 +22,11 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.haruyq.mediasystems.platform.MsConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 /**
  * Radio: a transmitter sends its source's track from the antenna on top of a mast, on a frequency; whoever carries a
@@ -37,19 +37,19 @@ public final class RadioFeature implements Feature {
     public static final int MIN_FREQUENCY = 760, MAX_FREQUENCY = 1080, DEFAULT_FREQUENCY = 800;
     /** How far (blocks) an antenna with no mast under it reaches. */
     public static final int BASE_REACH = 64;
-    public static final ModConfigSpec.IntValue REACH_PER_MAST = ServerConfig.intSetting("radioReachPerMast",
+    public static final MsConfig.IntValue REACH_PER_MAST = ServerConfig.intSetting("radioReachPerMast",
             "radio_reach_per_mast", "Blocks of reach each mast block under a radio antenna adds to its 64.", 32, 1, 256);
 
-    public static final DeferredBlock<RadioMastBlock> MAST = BLOCKS.register("radio_mast",
+    public static final BlockEntry<RadioMastBlock> MAST = BLOCKS.register("radio_mast",
             () -> new RadioMastBlock(metal(), Block.box(6, 0, 6, 10, 16, 10)));
-    public static final DeferredBlock<RadioMastBlock> ANTENNA = BLOCKS.register("radio_antenna",
+    public static final BlockEntry<RadioMastBlock> ANTENNA = BLOCKS.register("radio_antenna",
             () -> new RadioMastBlock(metal(), Block.box(5, 0, 5, 11, 16, 11)));
-    public static final DeferredBlock<RadioTransmitterBlock> TRANSMITTER = BLOCKS.register("radio_transmitter",
+    public static final BlockEntry<RadioTransmitterBlock> TRANSMITTER = BLOCKS.register("radio_transmitter",
             () -> new RadioTransmitterBlock(metal()));
 
-    public static final DeferredItem<BlockItem> MAST_ITEM = ITEMS.registerSimpleBlockItem(MAST);
-    public static final DeferredItem<BlockItem> ANTENNA_ITEM = ITEMS.registerSimpleBlockItem(ANTENNA);
-    public static final DeferredItem<BlockItem> TRANSMITTER_ITEM = ITEMS.registerSimpleBlockItem(TRANSMITTER);
+    public static final ItemEntry<BlockItem> MAST_ITEM = ITEMS.registerSimpleBlockItem(MAST);
+    public static final ItemEntry<BlockItem> ANTENNA_ITEM = ITEMS.registerSimpleBlockItem(ANTENNA);
+    public static final ItemEntry<BlockItem> TRANSMITTER_ITEM = ITEMS.registerSimpleBlockItem(TRANSMITTER);
 
     public static final Supplier<BlockEntityType<RadioTransmitterBlock.Transmitter>> TRANSMITTER_ENTITY =
             BLOCK_ENTITIES.register("radio_transmitter", () -> BlockEntityType.Builder

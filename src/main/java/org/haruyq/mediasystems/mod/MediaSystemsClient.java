@@ -22,6 +22,8 @@ import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.TabSections;
 import org.haruyq.mediasystems.client.WorldEvents;
+import org.haruyq.mediasystems.platform.MsPlatform;
+import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 import org.haruyq.mediasystems.disc.DiscClient;
 import org.haruyq.mediasystems.blocks.display.DisplayClient;
 import org.haruyq.mediasystems.blocks.component.m700.HifiClient;
@@ -64,7 +66,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.loading.FMLPaths;
 
 @Mod(value = MediaSystems.MOD_ID, dist = Dist.CLIENT)
 public final class MediaSystemsClient {
@@ -92,9 +93,10 @@ public final class MediaSystemsClient {
             new BoomboxClient(), new DjClient(), new SoundproofClient(), new TurntableClient());
 
     public MediaSystemsClient(IEventBus modBus, ModContainer container) {
-        WorldMigration.migrateClientDirectories(FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get());
+        NeoForgePlatformServices.bind(modBus, container);
+        WorldMigration.migrateClientDirectories(MsPlatform.gameDir(), MsPlatform.configDir());
         FEATURES.forEach(feature -> feature.register(modBus));
-        ClientConfig.register(container);
+        ClientConfig.register();
         ScreenLight.register();
         TabSections.register();
         WorldEvents.register();

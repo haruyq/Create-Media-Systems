@@ -26,7 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.haruyq.mediasystems.platform.MsConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -61,7 +61,7 @@ public final class LightingMidi {
                     + " cc22=pan cc23=tilt cc32-37=group cc48-55=slot cc64-69=preset cc41=enabled cc42=audio cc43=motion"
                     + " cc44=pattern cc45=strobe cc46=cycle cc58=mapping cc59=count cc60=video cc61=band cc62=target");
 
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> CONTROLLERS = ClientConfig.BUILDER
+    private static final MsConfig.Value<List<? extends String>> CONTROLLERS = ClientConfig.BUILDER
             .comment("MIDI controllers that work the lighting console you point at, beside the Akai APC mini, the KORG nanoKONTROL2 and the Pioneer DJ DDJ-FLX4, which work as they are. Each entry is part of the device's name, a colon, then what its controls work: 'X-TOUCH: cc1-6=brightness cc9=master note8-13=group'. cc and note numbers are those the device sends, on any MIDI channel, or on one alone with it in front ('ch2.cc19=master'); a range works the groups, slots or keys in turn, and a number after a name starts from that one ('cc20=brightness3'). Faders and knobs: brightness (6 groups), selected (the selected group's brightness), master, red, green, blue, range, spread, speed, pan, tilt. Keys: group (6), preset (6), slot (8), color (the 64 palette cells, from the bottom left), enabled, audio, band, cycle, pattern, motion, target, strobe, count, mapping, video. An entry here comes before the built-in ones; one with nothing after the colon keeps that device closed.")
             .defineListAllowEmpty("lightingMidiControllers", List.of(), () -> "", entry -> entry instanceof String);
 

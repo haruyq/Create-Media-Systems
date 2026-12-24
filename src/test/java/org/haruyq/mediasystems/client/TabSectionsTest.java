@@ -28,8 +28,9 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import org.haruyq.mediasystems.platform.RegistryEntry;
+
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 class TabSectionsTest {
     private static final String NS = MediaSystems.MOD_ID;
@@ -73,7 +74,7 @@ class TabSectionsTest {
         }
 
         Set<Item> registered = MediaSystems.ITEMS.getEntries().stream()
-                .map(DeferredHolder::get)
+                .map(RegistryEntry::get)
                 .collect(Collectors.toSet());
         assertEquals(registered, seen, "every registered item should belong to a creative tab section");
     }

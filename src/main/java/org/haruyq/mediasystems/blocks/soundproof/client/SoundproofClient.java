@@ -8,6 +8,7 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofFeature;
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.blocks.soundproof.Soundproofing;
 import org.haruyq.mediasystems.client.ClientFeature;
 import org.haruyq.mediasystems.client.Quill;
@@ -92,7 +93,7 @@ public final class SoundproofClient implements ClientFeature {
             for (int z = at.getZ() - OUTLINE_RANGE >> 4; z <= at.getZ() + OUTLINE_RANGE >> 4; z++) {
                 LevelChunk chunk = mc.level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) continue;
-                for (BlockPos pos : chunk.getExistingData(SoundproofFeature.SHEETS).orElse(Set.of())) {
+                for (BlockPos pos : MsAttachments.getExisting(chunk, SoundproofFeature.SHEETS).orElse(Set.of())) {
                     if (pos.closerThan(at, OUTLINE_RANGE)) sheets.add(pos);
                 }
             }

@@ -1,30 +1,28 @@
 package org.haruyq.mediasystems.stream;
 
-import static org.haruyq.mediasystems.MediaSystems.ATTACHMENTS;
 import static org.haruyq.mediasystems.MediaSystems.SOUNDS;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.Feature;
+import org.haruyq.mediasystems.platform.HolderEntry;
+import org.haruyq.mediasystems.platform.MsAttachments;
 
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public final class StreamFeature implements Feature {
     /** Placeholder event: every stream plays through it, the audio itself comes from {@code getStream}. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STREAM =
+    public static final HolderEntry<SoundEvent> STREAM =
             SOUNDS.register("stream", SoundEvent::createVariableRangeEvent);
-    public static final Supplier<AttachmentType<UUID>> SOURCE_ID = ATTACHMENTS.register(
-            "source_id", () -> AttachmentType.builder(UUID::randomUUID).serialize(UUIDUtil.CODEC).build());
+    public static final MsAttachments.Key<UUID> SOURCE_ID = MsAttachments.registerPersistent(
+            "source_id", UUID::randomUUID, UUIDUtil.CODEC);
 
     @Override
     public void register(IEventBus modBus) {

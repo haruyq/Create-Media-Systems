@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.haruyq.mediasystems.MediaSystems;
+import org.haruyq.mediasystems.platform.MsAttachments;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +36,8 @@ public final class BlockIdentity extends SavedData {
     @Nullable
     public static UUID of(Level level, @Nullable BlockPos pos) {
         BlockEntity block = pos == null || !level.isLoaded(pos) ? null : level.getBlockEntity(pos);
-        return block != null && block.hasData(StreamFeature.SOURCE_ID) ? block.getData(StreamFeature.SOURCE_ID) : null;
+        return block != null && MsAttachments.has(block, StreamFeature.SOURCE_ID)
+                ? MsAttachments.get(block, StreamFeature.SOURCE_ID) : null;
     }
 
     /**
@@ -51,8 +53,8 @@ public final class BlockIdentity extends SavedData {
         if (block == null) {
             return null;
         }
-        boolean given = !block.hasData(StreamFeature.SOURCE_ID);
-        UUID id = block.getData(StreamFeature.SOURCE_ID);
+        boolean given = !MsAttachments.has(block, StreamFeature.SOURCE_ID);
+        UUID id = MsAttachments.get(block, StreamFeature.SOURCE_ID);
         if (given) {
             block.setChanged();
         }
@@ -62,8 +64,8 @@ public final class BlockIdentity extends SavedData {
 
     /** A block entity with an id joined a server level, loaded or moved there by Sable. */
     public static void loaded(BlockEntity block) {
-        if (block.getLevel() instanceof ServerLevel level && block.hasData(StreamFeature.SOURCE_ID)) {
-            get(level).put(block.getData(StreamFeature.SOURCE_ID), block.getBlockPos());
+        if (block.getLevel() instanceof ServerLevel level && MsAttachments.has(block, StreamFeature.SOURCE_ID)) {
+            get(level).put(MsAttachments.get(block, StreamFeature.SOURCE_ID), block.getBlockPos());
         }
     }
 

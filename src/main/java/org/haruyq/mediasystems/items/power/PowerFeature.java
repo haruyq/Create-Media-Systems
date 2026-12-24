@@ -20,13 +20,13 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class PowerFeature implements Feature {
     /** The FE a {@link ChargeableItem} holds. */
     public static final Supplier<DataComponentType<Integer>> ENERGY = COMPONENTS.registerComponentType(
             "cell_energy", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
-    public static final DeferredItem<BatteryItem> BATTERY = ITEMS.register("battery",
+    public static final ItemEntry<BatteryItem> BATTERY = ITEMS.register("battery",
             () -> new BatteryItem(new Item.Properties()));
 
     @Override

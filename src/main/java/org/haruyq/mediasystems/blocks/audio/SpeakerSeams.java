@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.neoforged.neoforge.registries.DeferredBlock;
+import org.haruyq.mediasystems.platform.BlockEntry;
 
 /**
  * Client: the rows along the sides of speaker layers, half layers and cabinets drawn through from one block to the
@@ -47,7 +47,7 @@ final class SpeakerSeams {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.ModifyBakingResult event) -> {
             Map<ModelResourceLocation, BakedModel> models = event.getModels();
-            for (DeferredBlock<?> holder : List.of(AudioFeature.SPEAKER_LAYER, AudioFeature.SPEAKER_HALF_LAYER,
+            for (BlockEntry<?> holder : List.of(AudioFeature.SPEAKER_LAYER, AudioFeature.SPEAKER_HALF_LAYER,
                     AudioFeature.SPEAKER_CABINET)) {
                 for (BlockState state : holder.get().getStateDefinition().getPossibleStates()) {
                     ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);

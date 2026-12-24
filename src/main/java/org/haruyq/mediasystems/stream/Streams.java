@@ -21,6 +21,7 @@ import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import org.haruyq.mediasystems.SableCompat;
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.audio.AcousticProbe;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastProfile;
 
@@ -454,7 +455,7 @@ public final class Streams {
 
     /** A source block entity is known by its id, which it keeps when Sable moves it or its chunk reloads. */
     private static UUID key(BlockEntity source) {
-        return source.getData(StreamFeature.SOURCE_ID);
+        return MsAttachments.get(source, StreamFeature.SOURCE_ID);
     }
 
     @Nullable

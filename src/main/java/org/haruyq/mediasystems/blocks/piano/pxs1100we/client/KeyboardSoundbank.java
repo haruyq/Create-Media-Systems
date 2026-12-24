@@ -17,7 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 
 import com.mojang.logging.LogUtils;
-import net.neoforged.fml.loading.FMLPaths;
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.synth.SoundFont;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardSettings;
@@ -77,7 +77,7 @@ final class KeyboardSoundbank {
     }
 
     static Path directory() {
-        return FMLPaths.CONFIGDIR.get().resolve(MediaSystems.MOD_ID).resolve("soundfonts");
+        return MsPlatform.configDir().resolve(MediaSystems.MOD_ID).resolve("soundfonts");
     }
 
     static List<String> choices() {

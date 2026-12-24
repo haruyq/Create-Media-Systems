@@ -22,9 +22,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import org.haruyq.mediasystems.platform.RegistryEntry;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Every block's resources and tags against one table: what mines it and whether it drops itself. What else a block
@@ -138,7 +138,7 @@ class BlockResourcesTest {
 
     private static Map<String, Block> registered() {
         return MediaSystems.BLOCKS.getEntries().stream()
-                .collect(Collectors.toMap(entry -> entry.getId().getPath(), DeferredHolder::get, (a, b) -> a, TreeMap::new));
+                .collect(Collectors.toMap(entry -> entry.getId().getPath(), RegistryEntry::get, (a, b) -> a, TreeMap::new));
     }
 
     @Test

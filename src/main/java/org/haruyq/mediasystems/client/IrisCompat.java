@@ -4,15 +4,14 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.logging.LogUtils;
 
-import net.neoforged.fml.ModList;
-
 /** Whether an Iris shader pack is on, asked through Iris' API by reflection: no dependency, and false without Iris. */
 public final class IrisCompat {
-    private static final boolean LOADED = ModList.get().isLoaded("iris");
+    private static final boolean LOADED = MsPlatform.isModLoaded("iris");
     @Nullable
     private static final MethodHandle IN_USE = LOADED ? api("isShaderPackInUse") : null;
     @Nullable

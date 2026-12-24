@@ -27,9 +27,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.RegistryEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class LauncherFeature implements Feature {
     /** The disc launcher stores original individual discs, not lossy item identifiers. */
@@ -68,21 +68,21 @@ public final class LauncherFeature implements Feature {
     public static final Supplier<DataComponentType<Boolean>> LAUNCHER_AIM_MODULE = COMPONENTS.registerComponentType(
             "launcher_aim_module", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_FIRE_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_FIRE_SOUND =
             SOUNDS.register("disc_fire", () -> SoundEvent.createVariableRangeEvent(id("disc_fire")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_LATCH_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_LATCH_SOUND =
             SOUNDS.register("disc_latch", () -> SoundEvent.createVariableRangeEvent(id("disc_latch")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_INSERT_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_INSERT_SOUND =
             SOUNDS.register("disc_insert", () -> SoundEvent.createVariableRangeEvent(id("disc_insert")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_CHARGE_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_CHARGE_SOUND =
             SOUNDS.register("disc_charge", () -> SoundEvent.createVariableRangeEvent(id("disc_charge")));
 
-    public static final DeferredBlock<ReloadGlowBlock> RELOAD_GLOW = BLOCKS.register("reload_glow", () -> new ReloadGlowBlock(
+    public static final BlockEntry<ReloadGlowBlock> RELOAD_GLOW = BLOCKS.register("reload_glow", () -> new ReloadGlowBlock(
             BlockBehaviour.Properties.of().air().noCollission().noOcclusion().noLootTable().replaceable()
                     .strength(-1, 3600000).lightLevel(state -> 15)));
-    public static final DeferredItem<DiscLauncherItem> DISC_LAUNCHER = ITEMS.register("disc_launcher",
+    public static final ItemEntry<DiscLauncherItem> DISC_LAUNCHER = ITEMS.register("disc_launcher",
             () -> new DiscLauncherItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<EntityType<?>, EntityType<DiscProjectile>> DISC_PROJECTILE =
+    public static final RegistryEntry<EntityType<DiscProjectile>> DISC_PROJECTILE =
             ENTITIES.register("disc_projectile", () -> EntityType.Builder.<DiscProjectile>of(
                     DiscProjectile::new, MobCategory.MISC).sized(.35f, .12f)
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":disc_projectile"));

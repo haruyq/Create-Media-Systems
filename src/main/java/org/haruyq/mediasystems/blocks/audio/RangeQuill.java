@@ -6,6 +6,7 @@ import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.stream.EmitterRange;
 import org.haruyq.mediasystems.stream.MediaSource;
 import org.haruyq.mediasystems.stream.MixBus;
@@ -17,7 +18,6 @@ import org.jetbrains.annotations.Nullable;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -29,8 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -39,26 +37,21 @@ public final class RangeQuill {
     public static final int MAX_SIZE = 256;
 
     /**
-     * A jukebox's range as it is saved on it; it also reads saves from before the area was relative, which had
-     * it in place.
+     * Reads a jukebox's saved range, migrating older absolute areas into coordinates relative to the jukebox.
      */
-    public static final IAttachmentSerializer<Tag, EmitterRange> JUKEBOX_SERIALIZER = new IAttachmentSerializer<>() {
-        @Override
-        public EmitterRange read(IAttachmentHolder holder, Tag tag, HolderLookup.Provider provider) {
-            EmitterRange range = EmitterRange.CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(EmitterRange.DEFAULT);
-            if (range.area().isEmpty() && tag instanceof CompoundTag saved && saved.contains("area")
-                    && holder instanceof BlockEntity jukebox) {
-                Optional<BoundingBox> placed = BoundingBox.CODEC.parse(NbtOps.INSTANCE, saved.get("area")).result();
-                return new EmitterRange(placed.map(box -> relative(box, jukebox.getBlockPos())), range.volume());
-            }
-            return range;
+    static EmitterRange readJukeboxRange(Object holder, Tag tag) {
+        EmitterRange range = EmitterRange.CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(EmitterRange.DEFAULT);
+        if (range.area().isEmpty() && tag instanceof CompoundTag saved && saved.contains("area")
+                && holder instanceof BlockEntity jukebox) {
+            Optional<BoundingBox> placed = BoundingBox.CODEC.parse(NbtOps.INSTANCE, saved.get("area")).result();
+            return new EmitterRange(placed.map(box -> relative(box, jukebox.getBlockPos())), range.volume());
         }
+        return range;
+    }
 
-        @Override
-        public Tag write(EmitterRange range, HolderLookup.Provider provider) {
-            return EmitterRange.CODEC.encodeStart(NbtOps.INSTANCE, range).getOrThrow();
-        }
-    };
+    static Tag writeJukeboxRange(EmitterRange range) {
+        return EmitterRange.CODEC.encodeStart(NbtOps.INSTANCE, range).getOrThrow();
+    }
 
     private RangeQuill() {
     }
@@ -156,7 +149,8 @@ public final class RangeQuill {
     static void sendBlockSettings(ServerPlayer player, BlockPos pos) {
         BlockEntity target = quillTarget(player, pos);
         if (target instanceof JukeboxBlockEntity jukebox) {
-            PacketDistributor.sendToPlayer(player, new JukeboxSettingsInfo(pos, jukebox.getData(AudioFeature.JUKEBOX_SETTINGS)));
+            PacketDistributor.sendToPlayer(player,
+                    new JukeboxSettingsInfo(pos, MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS)));
         } else if (target instanceof SpeakerBlock.Entity speaker) {
             PacketDistributor.sendToPlayer(player,
                     new SpeakerInfo(pos, speaker.source(), speaker.volume(), speaker.channel()));
@@ -201,9 +195,9 @@ public final class RangeQuill {
                     .withStyle(ChatFormatting.RED), true);
             return;
         }
-        Optional<BoundingBox> area = payload.keepArea() ? jukebox.getData(AudioFeature.JUKEBOX_SETTINGS).area()
+        Optional<BoundingBox> area = payload.keepArea() ? MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS).area()
                 : payload.area().map(box -> relative(box, payload.jukebox()));
-        jukebox.setData(AudioFeature.JUKEBOX_SETTINGS, new EmitterRange(area, payload.volume()));
+        MsAttachments.set(jukebox, AudioFeature.JUKEBOX_SETTINGS, new EmitterRange(area, payload.volume()));
         jukebox.setChanged();
         Jukeboxes.relay(player.serverLevel(), jukebox);
         sendBlockSettings(player, payload.jukebox());

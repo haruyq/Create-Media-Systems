@@ -17,15 +17,15 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.RegistryEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class PartyBoxFeature implements Feature {
     public static final Supplier<DataComponentType<CompoundTag>> PARTYBOX_STATE = COMPONENTS.registerComponentType(
             "partybox_state", b -> b.persistent(CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
-    public static final DeferredItem<PartyBoxItem> PARTYBOX = ITEMS.register("partybox_stage_320",
+    public static final ItemEntry<PartyBoxItem> PARTYBOX = ITEMS.register("partybox_stage_320",
             () -> new PartyBoxItem(new Item.Properties().rarity(Rarity.RARE)));
-    public static final DeferredHolder<EntityType<?>, EntityType<PartyBoxEntity>> PARTYBOX_ENTITY =
+    public static final RegistryEntry<EntityType<PartyBoxEntity>> PARTYBOX_ENTITY =
             ENTITIES.register("partybox_stage_320", () -> EntityType.Builder.<PartyBoxEntity>of(
                     PartyBoxEntity::new, MobCategory.MISC).sized(.40f, .69f)
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":partybox_stage_320"));

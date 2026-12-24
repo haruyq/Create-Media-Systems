@@ -4,14 +4,14 @@ import java.util.List;
 
 import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.ServerConfig;
+import org.haruyq.mediasystems.platform.MsConfig;
 
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class P2pFeature implements Feature {
     /** STUN servers players use to find their public address for direct P2P (default: Cloudflare). Never TURN. */
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> STUN_URLS = ServerConfig.stunUrls(
+    public static final MsConfig.Value<List<? extends String>> STUN_URLS = ServerConfig.stunUrls(
             "p2pStunUrls",
             "STUN servers players use for direct P2P NAT traversal (default: stun:stun.cloudflare.com:3478). Empty is enough on a LAN. Only stun: URLs are accepted; TURN relays are never allowed.",
             List.of(Protocol.DEFAULT_STUN_URL));

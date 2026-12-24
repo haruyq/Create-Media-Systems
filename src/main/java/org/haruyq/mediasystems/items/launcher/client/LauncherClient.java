@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.math.Axis;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.haruyq.mediasystems.platform.MsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.LocalPlayer;
@@ -45,10 +45,10 @@ import org.lwjgl.glfw.GLFW;
 /** Holds only client-side render hooks. Common/server classes never load client code. */
 public final class LauncherClient {
     private LauncherClient() {}
-    public static final ModConfigSpec.EnumValue<LauncherDamageDisplay.Mode> DAMAGE_NUMBERS = ClientConfig.BUILDER
+    public static final MsConfig.EnumValue<LauncherDamageDisplay.Mode> DAMAGE_NUMBERS = ClientConfig.BUILDER
             .comment("Weapon damage numbers: STACKING combines recent hits on the same target, FLOATING shows individual hits, BOTH shows both, OFF hides numbers.")
             .defineEnum("launcherDamageNumbers", LauncherDamageDisplay.Mode.STACKING);
-    public static final ModConfigSpec.EnumValue<LauncherDamageDisplay.Crosshair> CROSSHAIR_FEEDBACK = ClientConfig.BUILDER
+    public static final MsConfig.EnumValue<LauncherDamageDisplay.Crosshair> CROSSHAIR_FEEDBACK = ClientConfig.BUILDER
             .comment("X_WITH_SHIELD shows a confirmed-hit X plus Minecraft absorption shield feedback; X shows only the X; OFF hides both.")
             .defineEnum("launcherCrosshairFeedback", LauncherDamageDisplay.Crosshair.X_WITH_SHIELD);
     private static final LauncherGunMotion MOTION=new LauncherGunMotion();

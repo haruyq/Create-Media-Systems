@@ -10,16 +10,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Feature;
 
 public final class SteelpanFeature implements Feature {
-    public static final DeferredBlock<SteelpanBlock> BLOCK = MediaSystems.BLOCKS.register("steelpan_low_c",
+    public static final BlockEntry<SteelpanBlock> BLOCK = MediaSystems.BLOCKS.register("steelpan_low_c",
             () -> new SteelpanBlock(BlockBehaviour.Properties.of().strength(1.5f).sound(SoundType.METAL)
                     .noOcclusion().pushReaction(PushReaction.BLOCK)));
-    public static final DeferredItem<BlockItem> ITEM = MediaSystems.ITEMS.register("steelpan_low_c",
+    public static final ItemEntry<BlockItem> ITEM = MediaSystems.ITEMS.register("steelpan_low_c",
             () -> new BlockItem(BLOCK.get(), new Item.Properties().stacksTo(1)));
     public static final Supplier<BlockEntityType<SteelpanBlock.Entity>> ENTITY = MediaSystems.BLOCK_ENTITIES.register(
             "steelpan_low_c", () -> BlockEntityType.Builder.of(SteelpanBlock.Entity::new, BLOCK.get()).build(null));

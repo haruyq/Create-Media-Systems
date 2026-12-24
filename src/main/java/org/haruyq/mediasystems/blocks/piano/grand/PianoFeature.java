@@ -10,16 +10,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Feature;
 
 public final class PianoFeature implements Feature {
-    public static final DeferredBlock<GrandPianoBlock> PIANO = MediaSystems.BLOCKS.register("grand_piano",
+    public static final BlockEntry<GrandPianoBlock> PIANO = MediaSystems.BLOCKS.register("grand_piano",
             () -> new GrandPianoBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD)
                     .noOcclusion().pushReaction(PushReaction.BLOCK)));
-    public static final DeferredItem<BlockItem> PIANO_ITEM = MediaSystems.ITEMS.register("grand_piano",
+    public static final ItemEntry<BlockItem> PIANO_ITEM = MediaSystems.ITEMS.register("grand_piano",
             () -> new BlockItem(PIANO.get(), new Item.Properties().stacksTo(1)) {
                 @Override
                 protected boolean placeBlock(BlockPlaceContext context, BlockState state) {

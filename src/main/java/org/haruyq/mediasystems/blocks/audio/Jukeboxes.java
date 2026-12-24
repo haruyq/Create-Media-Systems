@@ -2,6 +2,7 @@ package org.haruyq.mediasystems.blocks.audio;
 
 import java.util.Optional;
 
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.stream.DiscKind;
 import org.haruyq.mediasystems.stream.MediaItem;
 import org.haruyq.mediasystems.stream.PlaybackClock;
@@ -19,7 +20,7 @@ public final class Jukeboxes {
 
     @Nullable
     public static Streams.Source nowPlaying(JukeboxBlockEntity jukebox) {
-        PlaybackClock clock = jukebox.getData(AudioFeature.JUKEBOX_CLOCK);
+        PlaybackClock clock = MsAttachments.get(jukebox, AudioFeature.JUKEBOX_CLOCK);
         return plays(jukebox) && clock.running()
                 ? new Streams.Source(MediaItem.url(jukebox.getTheItem()), clock.position(), null) : null;
     }
@@ -30,7 +31,7 @@ public final class Jukeboxes {
 
     public static void restart(ServerLevel level, JukeboxBlockEntity jukebox) {
         Streams.stop(jukebox);
-        PlaybackClock clock = jukebox.getData(AudioFeature.JUKEBOX_CLOCK);
+        PlaybackClock clock = MsAttachments.get(jukebox, AudioFeature.JUKEBOX_CLOCK);
         if (plays(jukebox)) {
             clock.start(0);
             Streams.loading(jukebox, null, clock, level.getGameTime());
@@ -42,7 +43,7 @@ public final class Jukeboxes {
 
     /** A disc playing since before its chunk loaded is taken up where its song player is. */
     public static void tick(ServerLevel level, JukeboxBlockEntity jukebox) {
-        PlaybackClock clock = jukebox.getData(AudioFeature.JUKEBOX_CLOCK);
+        PlaybackClock clock = MsAttachments.get(jukebox, AudioFeature.JUKEBOX_CLOCK);
         boolean plays = plays(jukebox);
         if (plays && !clock.running()) {
             clock.start(jukebox.getSongPlayer().getTicksSinceSongStarted());
@@ -67,6 +68,6 @@ public final class Jukeboxes {
             jukebox.setChanged();
         }
         Streams.relay(level, jukebox, new Streams.Sound(jukebox.getBlockPos().getCenter(), Optional.empty(), Streams.Channel.MIX,
-                jukebox.getBlockPos()), jukebox.getData(AudioFeature.JUKEBOX_SETTINGS));
+                jukebox.getBlockPos()), MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS));
     }
 }

@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.RegistryEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 /** The discs and tapes that hold a playlist, whatever plays them, and the drive emulator that shares a real disc. */
 public final class DiscFeature implements Feature {
@@ -34,28 +34,28 @@ public final class DiscFeature implements Feature {
             b -> b.persistent(Codec.STRING.listOf())
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())));
 
-    public static final DeferredItem<PlaylistItem> DVD = ITEMS.register("dvd",
+    public static final ItemEntry<PlaylistItem> DVD = ITEMS.register("dvd",
             () -> new PlaylistItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), DiscKind.DVD));
-    public static final DeferredItem<PlaylistItem> BLU_RAY = ITEMS.register("blu_ray",
+    public static final ItemEntry<PlaylistItem> BLU_RAY = ITEMS.register("blu_ray",
             () -> new PlaylistItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), DiscKind.BLU_RAY));
-    public static final DeferredItem<PlaylistItem> CD = ITEMS.register("cd",
+    public static final ItemEntry<PlaylistItem> CD = ITEMS.register("cd",
             () -> new PlaylistItem(new Item.Properties().stacksTo(1), DiscKind.CD));
-    public static final DeferredItem<PlaylistItem> CASSETTE = ITEMS.register("cassette",
+    public static final ItemEntry<PlaylistItem> CASSETTE = ITEMS.register("cassette",
             () -> new PlaylistItem(new Item.Properties().stacksTo(1), DiscKind.CASSETTE));
 
     /** A disc drive emulator's: its disc turning (a loop), its tray closing and opening, and its head finding the disc's start. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRIVE_SPIN =
+    public static final RegistryEntry<SoundEvent> DRIVE_SPIN =
             SOUNDS.register("drive_spin", () -> SoundEvent.createVariableRangeEvent(id("drive_spin")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRIVE_TRAY =
+    public static final RegistryEntry<SoundEvent> DRIVE_TRAY =
             SOUNDS.register("drive_tray", () -> SoundEvent.createVariableRangeEvent(id("drive_tray")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRIVE_TRAY_OPEN =
+    public static final RegistryEntry<SoundEvent> DRIVE_TRAY_OPEN =
             SOUNDS.register("drive_tray_open", () -> SoundEvent.createVariableRangeEvent(id("drive_tray_open")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRIVE_SEEK =
+    public static final RegistryEntry<SoundEvent> DRIVE_SEEK =
             SOUNDS.register("drive_seek", () -> SoundEvent.createVariableRangeEvent(id("drive_seek")));
 
-    public static final DeferredBlock<DriveEmulatorBlock> DRIVE_EMULATOR = BLOCKS.register("disc_drive_emulator",
+    public static final BlockEntry<DriveEmulatorBlock> DRIVE_EMULATOR = BLOCKS.register("disc_drive_emulator",
             () -> new DriveEmulatorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.JUKEBOX)));
-    public static final DeferredItem<?> DRIVE_EMULATOR_ITEM = ITEMS.registerSimpleBlockItem("disc_drive_emulator", DRIVE_EMULATOR);
+    public static final ItemEntry<?> DRIVE_EMULATOR_ITEM = ITEMS.registerSimpleBlockItem("disc_drive_emulator", DRIVE_EMULATOR);
     public static final Supplier<BlockEntityType<DriveEmulatorBlock.Entity>> DRIVE_EMULATOR_ENTITY = BLOCK_ENTITIES.register(
             "disc_drive_emulator", () -> BlockEntityType.Builder.of(DriveEmulatorBlock.Entity::new, DRIVE_EMULATOR.get()).build(null));
 

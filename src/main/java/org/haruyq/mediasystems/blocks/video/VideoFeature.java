@@ -10,6 +10,9 @@ import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.ServerConfig;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsConfig;
 
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -18,13 +21,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
 
 public final class VideoFeature implements Feature {
-    public static final ModConfigSpec.IntValue REMOTE_RANGE = ServerConfig.intSetting("remoteRange", "blocks",
+    public static final MsConfig.IntValue REMOTE_RANGE = ServerConfig.intSetting("remoteRange", "blocks",
             "Farthest (in blocks) a remote reaches the device it is paired with.", 64, 1, 4096);
 
     public static final Supplier<DataComponentType<GlobalPos>> REMOTE_TARGET = COMPONENTS.registerComponentType(
@@ -35,16 +35,16 @@ public final class VideoFeature implements Feature {
     public static final Supplier<DataComponentType<UUID>> REMOTE_ENTITY = COMPONENTS.registerComponentType(
             "remote_entity", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
-    public static final DeferredBlock<VideoPlayerBlock> VIDEO_PLAYER = BLOCKS.register("blu_ray_player",
+    public static final BlockEntry<VideoPlayerBlock> VIDEO_PLAYER = BLOCKS.register("blu_ray_player",
             () -> new VideoPlayerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.JUKEBOX)));
-    public static final DeferredItem<?> VIDEO_PLAYER_ITEM = ITEMS.registerSimpleBlockItem("blu_ray_player", VIDEO_PLAYER);
+    public static final ItemEntry<?> VIDEO_PLAYER_ITEM = ITEMS.registerSimpleBlockItem("blu_ray_player", VIDEO_PLAYER);
     public static final Supplier<BlockEntityType<VideoPlayerBlock.Entity>> VIDEO_PLAYER_ENTITY = BLOCK_ENTITIES.register(
             "blu_ray_player", () -> BlockEntityType.Builder.of(VideoPlayerBlock.Entity::new, VIDEO_PLAYER.get()).build(null));
-    public static final DeferredItem<RemoteItem> REMOTE = ITEMS.register("remote",
+    public static final ItemEntry<RemoteItem> REMOTE = ITEMS.register("remote",
             () -> new RemoteItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredBlock<EqualizerBlock> EQUALIZER = BLOCKS.register("equalizer",
+    public static final BlockEntry<EqualizerBlock> EQUALIZER = BLOCKS.register("equalizer",
             () -> new EqualizerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.JUKEBOX)));
-    public static final DeferredItem<?> EQUALIZER_ITEM = ITEMS.registerSimpleBlockItem("equalizer", EQUALIZER);
+    public static final ItemEntry<?> EQUALIZER_ITEM = ITEMS.registerSimpleBlockItem("equalizer", EQUALIZER);
     public static final Supplier<BlockEntityType<EqualizerBlock.Entity>> EQUALIZER_ENTITY = BLOCK_ENTITIES.register(
             "equalizer", () -> BlockEntityType.Builder.of(EqualizerBlock.Entity::new, EQUALIZER.get()).build(null));
 
