@@ -75,7 +75,7 @@ public final class EmitterAudioManager {
         modBus.addListener((SoundEngineLoadEvent event) -> Minecraft.getInstance().execute(EmitterAudioManager::stopAll));
     }
 
-    /** Adds the emitters of one kind (launched discs, PartyBoxes, megaphones) that {@code finder} finds near a camera. */
+    /** Adds the emitters of one kind (launched discs, PartyBoxes) that {@code finder} finds near a camera. */
     public static void add(Function<Entity, Stream<? extends MusicEmitter>> finder) {
         FINDERS.add(finder);
     }

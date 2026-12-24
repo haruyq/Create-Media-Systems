@@ -52,12 +52,6 @@
         "event": "play_steelpan"
       }
     },
-    "drum_kit": {
-      "trigger": "create_media_systems:cms_event",
-      "conditions": {
-        "event": "play_drum_kit"
-      }
-    },
     "flute": {
       "trigger": "create_media_systems:cms_event",
       "conditions": {

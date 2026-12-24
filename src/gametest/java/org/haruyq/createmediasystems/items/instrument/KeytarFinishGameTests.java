@@ -16,7 +16,6 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 
 @GameTestHolder(CreateMediaSystems.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -24,7 +23,6 @@ public final class KeytarFinishGameTests {
     @GameTest(template = "empty")
     public static void allDyesRepaintEitherShellAndPreserveTheInstrument(GameTestHelper test) {
         var original = new ItemStack(WearableInstruments.KEYTAR.get());
-        ChargeableItem.setEnergy(original, 5678);
         original.set(DataComponents.CUSTOM_NAME, Component.literal("My keytar"));
         test.assertTrue(KeytarFinish.of(original).equals(KeytarFinish.DEFAULT), "Unpainted keytars use the white and silver finish");
 
@@ -54,8 +52,8 @@ public final class KeytarFinishGameTests {
         var recipe = result.value();
         test.assertTrue(!recipe.isSpecial() && recipe.getIngredients().size() == 2, "Recipe viewers can show the ingredients");
         var painted = recipe.assemble(input, level.registryAccess());
-        test.assertTrue(ChargeableItem.energy(painted) == 5678 && painted.getHoverName().equals(keytar.getHoverName()),
-                "Painting preserves the charge and custom name");
+        test.assertTrue(painted.getHoverName().equals(keytar.getHoverName()),
+                "Painting preserves the custom name");
         return painted;
     }
 }

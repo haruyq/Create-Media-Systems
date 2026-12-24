@@ -7,7 +7,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.MovingBroadcastPackets;
-import org.haruyq.createmediasystems.items.power.PowerFeature;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.Create;
@@ -91,19 +90,13 @@ public final class BroadcastPonder {
         notes(scene, mouth, 120);
         say(scene, 120, mouth, PonderPalette.GREEN, "While the base has power, the horns play the source in all four directions. Players up to 400 blocks away hear it, even beyond the simulation distance.");
 
-        scene.world().setKineticSpeed(util.select().fromTo(motor, base), 0);
-        scene.overlay().showControls(util.vector().blockSurface(base, Direction.NORTH), Pointing.DOWN, 40).rightClick()
-                .withItem(new ItemStack(PowerFeature.BATTERY.get()));
-        notes(scene, mouth, 130);
-        say(scene, 130, util.vector().centerOf(base), "Without a turning shaft, the base runs on its energy reserve, which Forge Energy or a charged battery used on it fills. On a moving contraption, only the reserve powers it.");
-
         swapHead(scene, head, BroadcastFeature.DIGITAL_HORN.get().defaultBlockState());
         notes(scene, mouth, 130);
         say(scene, 130, mouth, "The Digital Broadcast Horn reaches 500 blocks with a fuller sound. The analog horn cuts off the lows and highs and distorts a little.");
 
         swapHead(scene, head, BroadcastFeature.ARRAY.get().defaultBlockState());
         notes(scene, mouth, 140);
-        say(scene, 140, mouth, "The Digital Broadcast Column Array reaches 800 blocks with the clearest highs. Its beam is flatter, so it is quieter for listeners far above or below it, and it uses the most energy.");
+        say(scene, 140, mouth, "The Digital Broadcast Column Array reaches 800 blocks with the clearest highs. Its beam is flatter, so it is quieter for listeners far above or below it.");
     }
 
     /** Air first, so the level drops the old head's block entity, whose cached state picks the mesh. */

@@ -22,11 +22,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.CreateMediaSystems;
@@ -40,33 +38,6 @@ import org.haruyq.createmediasystems.stream.Streams;
 @GameTestHolder(CreateMediaSystems.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class KeyboardGameTests {
-    @GameTest(template = "empty")
-    public static void fuelKeepsPoweringTheDcJackAfterReload(GameTestHelper test) {
-        var level = test.getLevel();
-        var root = test.absolutePos(new BlockPos(3, 2, 3));
-        var state = PxS1100Feature.BLOCK.get().defaultBlockState();
-        test.assertTrue(KeyboardBlock.place(level, root, state), "Could not place the keyboard");
-        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
-        var direction = state.getValue(KeyboardBlock.FACING);
-        var back = direction.getOpposite();
-        var pos = KeyboardBlock.dcInput(state).at(root, state).relative(back);
-        level.setBlockAndUpdate(pos, PxS1100Feature.ADAPTER.get().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, direction));
-        var adapter = (KeyboardPowerAdapter.Supply) level.getBlockEntity(pos);
-        var coal = new ItemStack(Items.COAL, 2);
-        test.assertTrue(adapter.fuel.insert(new ItemStack(Items.STICK)) == 1, "A vanilla burnable item was rejected");
-        test.assertTrue(adapter.fuel.insert(coal) == 0 && adapter.fuel.take().is(Items.STICK), "Mixed fuel corrupted the slot");
-        test.assertTrue(adapter.fuel.insert(coal) == 2, "Coal was rejected");
-        adapter.tick();
-        test.assertTrue(keyboard.runtime().energy() == 20 && adapter.fuel.remaining() == 1599, "Coal did not power the keyboard");
-        var saved = adapter.saveWithoutMetadata(level.registryAccess());
-        adapter.loadWithComponents(saved, level.registryAccess());
-        adapter.tick();
-        test.assertTrue(keyboard.runtime().energy() == 40 && adapter.fuel.remaining() == 1598, "Fuel did not resume at its saved position");
-        test.assertTrue(adapter.fuel.take().getCount() == 1 && adapter.fuel.take().isEmpty(), "A consumed fuel item was duplicated");
-        test.succeed();
-    }
-
     @GameTest(template = "empty")
     public static void hayacioKeepsSeparatePerformerSessions(GameTestHelper test) {
         var level = test.getLevel();
@@ -89,62 +60,13 @@ public final class KeyboardGameTests {
         test.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
-    public static void keyboardAdapterPowersItsDcJackFromFeOrRotation(GameTestHelper test) {
-        var level = test.getLevel();
-        var recipe = CraftingInput.of(3, 3, List.of(
-                AllItems.IRON_SHEET.asStack(), AllItems.COPPER_SHEET.asStack(), AllItems.IRON_SHEET.asStack(),
-                new ItemStack(Items.REDSTONE), AllBlocks.ANDESITE_CASING.asStack(), new ItemStack(Items.REDSTONE),
-                ItemStack.EMPTY, AllBlocks.SHAFT.asStack(), ItemStack.EMPTY));
-        test.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, recipe, level)
-                .filter(match -> match.id().equals(CreateMediaSystems.id("px_s1100_power_adapter"))
-                        && match.value().assemble(recipe, level.registryAccess()).is(PxS1100Feature.ADAPTER_ITEM.get()))
-                .isPresent(), "Wrong AC adapter recipe");
-        var root = test.absolutePos(new BlockPos(3, 2, 3));
-        var state = PxS1100Feature.BLOCK.get().defaultBlockState().setValue(KeyboardBlock.FULL_SIZE, true);
-        for (var part : KeyboardBlock.parts(state)) {
-            if (part.y == 0) level.setBlockAndUpdate(part.at(root, state).below(), Blocks.STONE.defaultBlockState());
-        }
-        test.assertTrue(KeyboardBlock.place(level, root, state), "Keyboard fixture did not fit");
-        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
-        var back = state.getValue(KeyboardBlock.FACING).getOpposite();
-        var dc = KeyboardBlock.dcInput(state).at(root, state);
-        var bass = KeyboardBlock.Part.BASS.at(root, state);
-        test.assertTrue(KeyboardBlock.isAdapterPort(dc, level.getBlockState(dc), back) && !dc.equals(bass),
-                "The physical jack no longer accepts an adapter");
-        var pos = bass.relative(back);
-        level.setBlockAndUpdate(pos, PxS1100Feature.ADAPTER.get().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, back.getOpposite()));
-        var supply = (KeyboardPowerAdapter.Supply) level.getBlockEntity(pos);
-        var fe = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, back);
-        test.assertTrue(fe != null && level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, back.getOpposite()) == null
-                && PxS1100Feature.ADAPTER.get().hasShaftTowards(level, pos, supply.getBlockState(), Direction.DOWN),
-                "The FE socket or shaft is on the wrong face");
-        test.assertTrue(fe.receiveEnergy(40, true) == 40 && fe.getEnergyStored() == 0
-                && fe.receiveEnergy(40, false) == 40, "FE storage did not respect simulation");
-        supply.tick();
-        test.assertTrue(keyboard.runtime().energy() == 20 && fe.getEnergyStored() == 20
-                && supply.getBlockState().getValue(BlockStateProperties.POWERED), "The DC cable did not transfer FE");
-        supply.tick();
-        supply.tick();
-        test.assertTrue(keyboard.runtime().energy() == 40 && fe.getEnergyStored() == 0
-                && !supply.getBlockState().getValue(BlockStateProperties.POWERED), "The adapter delivered energy after its inputs stopped");
-        level.setBlockAndUpdate(pos.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP));
-        test.runAfterDelay(25, () -> {
-            test.assertTrue(Math.abs(supply.getSpeed()) >= KeyboardPowerAdapter.MIN_RPM && keyboard.runtime().energy() > 40
-                    && fe.getEnergyStored() == 0 && supply.getBlockState().getValue(BlockStateProperties.POWERED),
-                    "A rotating Create shaft did not power the keyboard without FE");
-            test.succeed();
-        });
-    }
-
     @GameTest(template = "empty")
-    public static void keyboardCraftsPlacesChargesAndDropsAsOneItem(GameTestHelper test) {
+    public static void keyboardCraftsPlacesAndDropsAsOneItem(GameTestHelper test) {
         var level = test.getLevel();
         var recipe = CraftingInput.of(3, 3, List.of(
                 new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ),
                 AllItems.BRASS_SHEET.asStack(), new ItemStack(Items.NOTE_BLOCK), AllItems.BRASS_SHEET.asStack(),
-                new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get()), AllItems.PRECISION_MECHANISM.asStack(), AllItems.ANDESITE_ALLOY.asStack()));
+                AllItems.ELECTRON_TUBE.asStack(), AllItems.PRECISION_MECHANISM.asStack(), AllItems.ANDESITE_ALLOY.asStack()));
         var item = PxS1100Feature.ITEM.get();
         test.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, recipe, level)
                 .filter(match -> match.id().equals(CreateMediaSystems.id("px_s1100"))
@@ -161,7 +83,6 @@ public final class KeyboardGameTests {
             if (part.y == 0) level.setBlockAndUpdate(part.at(root, placed).below(), Blocks.STONE.defaultBlockState());
         }
         var treble = KeyboardBlock.Part.TOP_TREBLE.at(root, placed);
-        var dcIn = KeyboardBlock.dcInput(placed).at(root, placed);
         var hit = new BlockHitResult(root.below().getCenter().add(0, .5, 0), Direction.UP, root.below(), false);
         var context = new BlockPlaceContext(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
         level.setBlockAndUpdate(treble, Blocks.STONE.defaultBlockState());
@@ -181,24 +102,19 @@ public final class KeyboardGameTests {
         test.assertTrue(Math.abs(a.distanceTo(b) - (Layout.KEYS_RIGHT - Layout.KEYS_LEFT) / 16) < .00001
                 && KeyboardBlock.local(root, placed, a).distanceTo(new Vec3(low.maxX(), low.y(), low.minZ())) < .00001,
                 "The installed keybed must match Koland and preserve hit coordinates");
-        var port = level.getCapability(Capabilities.EnergyStorage.BLOCK, dcIn, facing.getOpposite());
-        test.assertTrue(port != null && level.getCapability(Capabilities.EnergyStorage.BLOCK, dcIn, facing) == null
-                && level.getCapability(Capabilities.EnergyStorage.BLOCK, root, facing.getOpposite()) == null,
-                "The DC input must face the back of the bass half");
-        test.assertTrue(port.receiveEnergy(4000, true) == 2048 && port.getEnergyStored() == 0
-                && port.receiveEnergy(200, false) == 200 && !keyboard.runtime().powered(), "FE simulation or off switch is incorrect");
+        test.assertTrue(keyboard.runtime().powered(), "Keyboard should be playable immediately without FE");
         var data = keyboard.saveWithoutMetadata(level.registryAccess());
+        data.getCompound(KeyboardBlockEntity.DATA).putBoolean("Switch", false);
+        keyboard.loadWithComponents(data, level.registryAccess());
+        test.assertFalse(keyboard.runtime().powered(), "Power switch state was lost after reload");
         data.getCompound(KeyboardBlockEntity.DATA).putBoolean("Switch", true);
         keyboard.loadWithComponents(data, level.registryAccess());
-        test.assertTrue(keyboard.runtime().powered(), "Power switch or FE was lost after reload");
-        keyboard.runtime().tick();
-        test.assertTrue(port.getEnergyStored() == 190 && port.extractEnergy(100, false) == 0, "Wrong power draw");
+        test.assertTrue(keyboard.runtime().powered(), "Power switch did not turn back on after reload");
         keyboard.decorations(false, false);
         var bass = KeyboardBlock.Part.BASS.at(root, placed);
+        var topBass = KeyboardBlock.Part.TOP_BASS.at(root, placed);
         test.assertFalse(keyboard.state().getValue(KeyboardBlock.STAND) || level.getBlockState(bass).getValue(KeyboardBlock.RACK)
-                || !level.getBlockState(dcIn).isAir() || !level.getBlockState(treble).isAir(), "Tabletop mode left stand parts");
-        test.assertTrue(!port.canReceive() && level.getCapability(Capabilities.EnergyStorage.BLOCK, bass, facing.getOpposite()) != null,
-                "Tabletop mode did not move the DC input down to the case");
+                || !level.getBlockState(topBass).isAir() || !level.getBlockState(treble).isAir(), "Tabletop mode left stand parts");
         var rotated = keyboard.state().setValue(KeyboardBlock.FACING, Rotation.CLOCKWISE_90.rotate(facing));
         for (var part : KeyboardBlock.parts(rotated)) {
             level.setBlockAndUpdate(part.at(root, rotated).below(), Blocks.STONE.defaultBlockState());
@@ -207,7 +123,7 @@ public final class KeyboardGameTests {
         test.assertTrue(PxS1100Feature.BLOCK.get().onWrenched(keyboard.state(),
                 new UseOnContext(player, InteractionHand.MAIN_HAND, wrenchHit)).consumesAction()
                 && level.getBlockState(bass).isAir() && level.getBlockEntity(root) == keyboard
-                && keyboard.runtime().energy() == 190, "Wrench rotation misplaced a half or reset the keyboard");
+                && keyboard.runtime().powered(), "Wrench rotation misplaced a half or reset the keyboard");
         bass = KeyboardBlock.Part.BASS.at(root, rotated);
         level.destroyBlock(bass, true, player);
         for (var part : KeyboardBlock.parts(rotated)) {
@@ -219,7 +135,7 @@ public final class KeyboardGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void keyboardCarriesPowerAndAllPartsOnCreate(GameTestHelper test) {
+    public static void keyboardCarriesStateAndAllPartsOnCreate(GameTestHelper test) {
         var level = test.getLevel();
         var root = test.absolutePos(new BlockPos(3, 4, 3));
         var deck = root.below();
@@ -229,13 +145,6 @@ public final class KeyboardGameTests {
         level.setBlockAndUpdate(deck, Blocks.IRON_BLOCK.defaultBlockState());
         test.assertTrue(KeyboardBlock.place(level, root, state), "Fixture placement failed");
         var source = (KeyboardBlockEntity) level.getBlockEntity(root);
-        source.runtime().charge(1400, false);
-        var back = state.getValue(KeyboardBlock.FACING).getOpposite();
-        var adapterPos = KeyboardBlock.Part.BASS.at(root, state).relative(back);
-        level.setBlockAndUpdate(adapterPos, PxS1100Feature.ADAPTER.get().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, back.getOpposite()));
-        var input = level.getCapability(Capabilities.EnergyStorage.BLOCK, adapterPos, back);
-        test.assertTrue(input != null && input.receiveEnergy(80, false) == 80, "The adapter did not buffer FE");
         var data = source.saveWithoutMetadata(level.registryAccess());
         data.getCompound(KeyboardBlockEntity.DATA).putIntArray("Tape", new int[] {
                 0, KeyboardMidi.note(60, 92).pack(), 12, KeyboardMidi.note(60, 0).pack()});
@@ -245,32 +154,22 @@ public final class KeyboardGameTests {
         var bearing = (MechanicalBearingBlockEntity) level.getBlockEntity(bearingPos);
         bearing.assemble();
         var carrier = bearing.getMovedContraption();
-        test.assertTrue(carrier != null && carrier.getContraption().getBlocks().size() == KeyboardBlock.parts(state).size() + 2
-                && level.getBlockState(adapterPos).isAir(), "Create did not pick up the keyboard and its adapter");
+        test.assertTrue(carrier != null && carrier.getContraption().getBlocks().size() == KeyboardBlock.parts(state).size() + 1,
+                "Create did not pick up the keyboard");
         for (var part : KeyboardBlock.parts(state)) {
             test.assertTrue(level.getBlockState(part.at(root, state)).isAir(), "Create left behind " + part);
         }
         var local = root.subtract(deck);
         var target = new KeyboardPackets.Target(carrier.getId(), local);
         var runtime = MountedKeyboard.find(level, target);
-        test.assertTrue(runtime != null && runtime.energy() == 1400, "Captured keyboard lost its FE or actor");
+        test.assertTrue(runtime != null && runtime.powered(), "Captured keyboard lost its actor or state");
         carrier.tickActors();
-        var adapterLocal = adapterPos.subtract(deck);
-        var actor = carrier.getContraption().getActorAt(adapterLocal);
-        test.assertTrue(actor != null && KeyboardPowerAdapter.stored(actor.right.blockEntityData) == 60
-                && runtime.energy() == 1420, "The moving adapter did not power the keyboard");
         carrier.setAngle(90);
         var landedPos = BlockPos.containing(carrier.toGlobalVector(Vec3.atCenterOf(local), 1));
-        var landedAdapterPos = BlockPos.containing(carrier.toGlobalVector(Vec3.atCenterOf(adapterLocal), 1));
         bearing.disassemble();
         var landed = (KeyboardBlockEntity) level.getBlockEntity(landedPos);
-        test.assertTrue(landed != null && landed.runtime().energy() == 1420 && landed.runtime().view().getInt("Events") == 2
-                && !landed.state().getValue(KeyboardBlock.RACK), "Disassembly lost power or the rack setting");
-        var landedBack = landed.state().getValue(KeyboardBlock.FACING).getOpposite();
-        var landedInput = level.getCapability(Capabilities.EnergyStorage.BLOCK, landedAdapterPos, landedBack);
-        test.assertTrue(landedInput != null && landedInput.getEnergyStored() == 60
-                && landedAdapterPos.equals(KeyboardBlock.Part.BASS.at(landedPos, landed.state()).relative(landedBack)),
-                "Disassembly lost the adapter's stored FE or its orientation");
+        test.assertTrue(landed != null && landed.runtime().powered() && landed.runtime().view().getInt("Events") == 2
+                && !landed.state().getValue(KeyboardBlock.RACK), "Disassembly lost the tape or rack setting");
         for (var part : KeyboardBlock.parts(state)) {
             test.assertTrue(KeyboardBlock.part(level.getBlockState(part.at(landedPos, landed.state())), part, landed.state()),
                     "Create did not restore " + part);
@@ -289,10 +188,6 @@ public final class KeyboardGameTests {
         }
         test.assertTrue(KeyboardBlock.place(level, root, compact), "Compact keyboard fixture did not fit");
         var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
-        var back = compact.getValue(KeyboardBlock.FACING).getOpposite();
-        var bass = KeyboardBlock.Part.BASS.at(root, compact);
-        var legacyPort = level.getCapability(Capabilities.EnergyStorage.BLOCK, bass, back);
-        test.assertTrue(legacyPort != null && legacyPort.receiveEnergy(640, false) == 640, "Compact keyboard did not accept FE");
         var blocked = KeyboardBlock.Part.TOP_TREBLE.at(root, full);
         level.setBlockAndUpdate(blocked, Blocks.STONE.defaultBlockState());
         test.runAfterDelay(25, () -> {
@@ -301,15 +196,8 @@ public final class KeyboardGameTests {
         });
         test.runAfterDelay(50, () -> {
             test.assertTrue(keyboard == level.getBlockEntity(root) && keyboard.state().getValue(KeyboardBlock.FULL_SIZE)
-                    && keyboard.runtime().energy() == 640
                     && KeyboardBlock.part(level.getBlockState(blocked), KeyboardBlock.Part.TOP_TREBLE, full),
-                    "Upgrade did not expand the existing charged keyboard");
-            var floorPort = level.getCapability(Capabilities.EnergyStorage.BLOCK, bass, back);
-            var dcPort = level.getCapability(Capabilities.EnergyStorage.BLOCK, KeyboardBlock.dcInput(full).at(root, full), back);
-            test.assertTrue(legacyPort.canReceive() && floorPort != null && floorPort.receiveEnergy(100, false) == 100
-                    && dcPort != null && dcPort.getEnergyStored() == 740
-                    && level.getCapability(Capabilities.EnergyStorage.BLOCK, bass, back.getOpposite()) == null,
-                    "Existing rear wiring stopped charging the same battery after expansion");
+                    "Upgrade did not expand the existing keyboard");
             test.succeed();
         });
     }

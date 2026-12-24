@@ -18,7 +18,6 @@ import org.haruyq.createmediasystems.items.keytar.client.KeytarMesh;
 import org.haruyq.createmediasystems.items.keytar.client.KeytarWear;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaMesh;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaWear;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
@@ -107,9 +106,7 @@ public final class WearableClient implements WearablePackets.Client {
         }
 
         boolean powered(Player player) {
-            if (!ready(player)) return false;
-            return has(WearableInstruments.POWERED)
-                    || player == Minecraft.getInstance().player && ChargeableItem.energy(player.getMainHandItem()) > 0;
+            return ready(player);
         }
 
         private boolean has(int flag) { return (flags & flag) != 0; }
@@ -172,7 +169,6 @@ public final class WearableClient implements WearablePackets.Client {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         var view = VIEWS.computeIfAbsent(packet.player(), ignored -> new View());
-        boolean wasPowered = view.has(WearableInstruments.POWERED);
         view.flags = packet.flags();
         view.missingTicks = 0;
         view.finish = packet.finish();
@@ -188,8 +184,6 @@ public final class WearableClient implements WearablePackets.Client {
                 if (player != null) view.audio.tick(player, view.notes, true);
                 return;
             }
-        } else if (view.notes.kind == Kind.KEYTAR && wasPowered && !view.has(WearableInstruments.POWERED)) {
-            view.audio.stop();
         }
         for (int message : packet.events()) view.play(message);
     }
@@ -226,7 +220,7 @@ public final class WearableClient implements WearablePackets.Client {
             if (view.lastInput != 0 && System.nanoTime()-view.lastInput > 300_000_000L) showInput(view,new byte[0]);
             if (player != null && player.isAlive()) {
                 view.missingTicks = 0;
-                if (view.session != 0) view.audio.tick(player, view.notes, view.notes.kind != Kind.KEYTAR || view.powered(player));
+                if (view.session != 0) view.audio.tick(player, view.notes, true);
                 else view.audio.stop();
             } else {
                 view.audio.stop();

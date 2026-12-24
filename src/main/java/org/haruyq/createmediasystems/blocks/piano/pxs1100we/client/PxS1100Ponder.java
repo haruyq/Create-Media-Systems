@@ -21,16 +21,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoEvent;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoState;
-import org.haruyq.createmediasystems.items.power.PowerFeature;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardBlock;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardBlockEntity;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardLayout;
@@ -62,7 +59,7 @@ final class PxS1100Ponder {
     private PxS1100Ponder() {}
 
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(PxS1100Feature.BLOCK.getId(), PxS1100Feature.ADAPTER_ITEM.getId())
+        helper.forComponents(PxS1100Feature.BLOCK.getId())
                 .addStoryBoard(Create.asResource("redstone_link"), PxS1100Ponder::studio)
                 .addStoryBoard(Create.asResource("redstone_link"), PxS1100Ponder::performance);
     }
@@ -91,24 +88,6 @@ final class PxS1100Ponder {
         BlockPos root = keyboard(scene, util);
         Vec3 keys = KeyboardBlock.point(root, STATE, new Vec3(1, .72, .43));
         Vec3 power = KeyboardBlock.point(root, STATE, MODEL.power);
-        Vec3 dcIn = KeyboardBlock.point(root, STATE, MODEL.dcIn);
-        Vec3 usb = KeyboardBlock.point(root, STATE, MODEL.usbMidi);
-
-        scene.rotateCameraY(180);
-        scene.idle(20);
-        scene.overlay().showControls(dcIn, Pointing.DOWN, 50).rightClick().withItem(new ItemStack(PowerFeature.BATTERY.get()));
-        say(scene, 100, dcIn, "It needs power: feed Forge Energy into the back of its bass side, or right-click it with a charged Battery Pack.");
-
-        BlockPos adapter = KeyboardBlock.Part.BASS.at(root, STATE).relative(STATE.getValue(KeyboardBlock.FACING).getOpposite());
-        scene.world().setBlock(adapter, PxS1100Feature.ADAPTER.get().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, STATE.getValue(KeyboardBlock.FACING)), false);
-        scene.world().showSection(util.select().position(adapter), Direction.DOWN);
-        scene.idle(15);
-        scene.overlay().showControls(util.vector().topOf(adapter), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(Items.COAL));
-        say(scene, 130, util.vector().topOf(adapter), PonderPalette.GREEN, "Or set an AC Adapter on the floor right behind it. The adapter runs on a shaft turning below it, on Forge Energy, or on furnace fuel right-clicked into it.");
-        say(scene, 100, usb, "A real MIDI keyboard plugged into the computer plays it too: pick the device in the Settings of its screen.");
-        scene.rotateCameraY(-180);
-        scene.idle(20);
 
         scene.overlay().showControls(power, Pointing.DOWN, 30).rightClick();
         scene.addInstruction(ignored -> {
@@ -119,10 +98,11 @@ final class PxS1100Ponder {
         scene.addInstruction(ignored -> demo.view.remove("Flash"));
         scene.effects().indicateSuccess(root);
         scene.overlay().showControls(keys, Pointing.DOWN, 30).rightClick();
-        say(scene, 110, keys, "Turn it on with its power button, then right-click it to play with the mouse or the computer's keyboard. Space works the damper.");
+        say(scene, 110, keys, "Right-click it to play with the mouse or the computer's keyboard. Space works the damper, and the power button turns it on or off.");
         scene.addInstruction(ignored -> demo.keys.apply(PianoEvent.control(PianoEvent.DAMPER, 103)));
         scene.idle(10);
         scene.addInstruction(ignored -> demo.keys.apply(PianoEvent.control(PianoEvent.DAMPER, 0)));
+        say(scene, 100, keys, "A real MIDI keyboard plugged into the computer plays it too: pick the device in the Settings of its screen.");
 
         BlockPos left = util.grid().at(4, 1, 3);
         BlockPos right = util.grid().at(0, 1, 3);
@@ -257,7 +237,6 @@ final class PxS1100Ponder {
 
         void reset() {
             view.putBoolean("Powered", false);
-            view.putInt("Energy", 100_000);
             view.remove("Flash");
             settings = new KeyboardSettings();
             settings.volume = 82;

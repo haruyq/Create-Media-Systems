@@ -21,7 +21,6 @@ import org.haruyq.createmediasystems.items.instrument.InstrumentItem;
 import org.haruyq.createmediasystems.items.instrument.InstrumentState;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments.Kind;
 import org.haruyq.createmediasystems.items.instrument.WearablePackets;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.pedalboard.PedalboardPackets;
 import org.haruyq.createmediasystems.pedalboard.client.PedalClientState;
 import org.lwjgl.glfw.GLFW;
@@ -236,8 +235,7 @@ final class WearableScreen extends KeysScreen {
     private static final String[] NOTE_NAMES = {"C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"};
 
     @Override protected void draw(GuiGraphics g, double x, double y) {
-        var stack = player.getItemInHand(hand);
-        String status = keytar() ? tr("charge", Math.round(ChargeableItem.charge(stack) * 100) + "%").getString() : "";
+        String status = "";
         String hints = kind.model == null ? tr(keytar() ? "keys" : "keys.notes").getString() : "";
         String name = title.getString();
         if (kind.model != null) {

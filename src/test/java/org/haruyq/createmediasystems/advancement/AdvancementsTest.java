@@ -34,7 +34,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
 /**
- * Validates all 61 CMS advancements: valid MC 1.21.1 codec deserialization, tree connectivity to root,
+ * Validates all 55 CMS advancements: valid MC 1.21.1 codec deserialization, tree connectivity to root,
  * existing icons, complete ja_jp/en_us translations, and exact alignment with {@link CmsEvent}.
  */
 class AdvancementsTest {
@@ -63,7 +63,7 @@ class AdvancementsTest {
             }
         }
 
-        assertEquals(61, files.size(), "Expected 61 CMS advancements");
+        assertEquals(55, files.size(), "Expected 55 CMS advancements");
         assertTrue(files.containsKey("root"), "root advancement must exist");
 
         Map<String, String> parents = new HashMap<>();

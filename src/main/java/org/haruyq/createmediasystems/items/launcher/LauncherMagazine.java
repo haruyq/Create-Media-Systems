@@ -98,19 +98,28 @@ public final class LauncherMagazine {
             installed.set(i, eject ? ItemStack.EMPTY : incoming.get(i));
         }
         setBatteries(launcher, installed);
-        out.stream().filter(b -> !b.isEmpty()).forEach(b -> player.getInventory().placeItemBackInInventory(b));
+        out.stream().filter(b -> !b.isEmpty() && ChargeableItem.energy(b) > 0)
+                .forEach(b -> player.getInventory().placeItemBackInInventory(b));
         player.getInventory().setChanged();
         return true;
     }
 
-    /** Spends one shot's energy from the batteries in slot order; false, and nothing spent, if they hold less. */
+    /** Spends one shot's energy from the batteries in slot order, consuming any that reach zero. */
     public static boolean spend(ItemStack launcher) {
         if (reloading(launcher) || count(launcher) == 0) return false;
         NonNullList<ItemStack> installed = batteries(launcher);
         int owed = ENERGY_PER_SHOT;
-        for (ItemStack battery : installed) {
-            int taken = Math.min(owed, ChargeableItem.energy(battery));
-            ChargeableItem.setEnergy(battery, ChargeableItem.energy(battery) - taken);
+        for (int i = 0; i < installed.size() && owed > 0; i++) {
+            ItemStack battery = installed.get(i);
+            if (battery.isEmpty()) continue;
+            int stored = ChargeableItem.energy(battery);
+            int taken = Math.min(owed, stored);
+            int remaining = stored - taken;
+            if (remaining <= 0) {
+                installed.set(i, ItemStack.EMPTY);
+            } else {
+                ChargeableItem.setEnergy(battery, remaining);
+            }
             owed -= taken;
         }
         setBatteries(launcher, installed);

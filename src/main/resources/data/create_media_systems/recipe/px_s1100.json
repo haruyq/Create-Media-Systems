@@ -7,7 +7,7 @@
     "S": { "item": "create:brass_sheet" },
     "N": { "item": "minecraft:note_block" },
     "A": { "item": "create:andesite_alloy" },
-    "B": { "item": "create_media_systems:battery" },
+    "B": { "item": "create:electron_tube" },
     "P": { "item": "create:precision_mechanism" }
   },
   "result": { "id": "create_media_systems:px_s1100", "count": 1 }

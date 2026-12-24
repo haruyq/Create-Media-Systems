@@ -27,7 +27,6 @@ import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
 import org.haruyq.createmediasystems.pedalboard.PedalboardFeature;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
-import org.haruyq.createmediasystems.items.megaphone.megaphone30.MegaphoneFeature;
 import org.haruyq.createmediasystems.p2p.P2pFeature;
 import org.haruyq.createmediasystems.screen.ScreenFeature;
 import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxFeature;
@@ -35,7 +34,6 @@ import org.haruyq.createmediasystems.blocks.piano.grand.PianoFeature;
 import org.haruyq.createmediasystems.blocks.soundproof.SoundproofFeature;
 import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableFeature;
-import org.haruyq.createmediasystems.blocks.stagecustom.StageCustomFeature;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanFeature;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.PxS1100Feature;
@@ -53,11 +51,11 @@ import net.neoforged.fml.common.Mod;
 @Mod(CreateMediaSystems.MOD_ID)
 public final class CreateMediaSystemsMod {
     /** Making each loads its registry entries. */
-    private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(), new MegaphoneFeature(),
+    private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(),
             new PartyBoxFeature(), new LauncherFeature(), new AudioFeature(), new DiscFeature(), new VideoFeature(),
             new DisplayFeature(), new LightingFeature(), new HifiFeature(), new P2pFeature(), new BroadcastFeature(),
             new KeyboardFeature(), new PianoFeature(), new WearableInstruments(), new InstrumentFeature(), new PedalboardFeature(), new AmpFeature(), new SteelpanFeature(),
-            new StageCustomFeature(), new ScreenFeature(),
+            new ScreenFeature(),
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
             new TurntableFeature(), new Speaker301vFeature(), new AdvancementFeature());
 
@@ -93,8 +91,8 @@ public final class CreateMediaSystemsMod {
         audio.addAll(List.of(HifiFeature.HIFI_SPEAKER_ITEM, Speaker301vFeature.ITEM, DjFeature.ITEM,
                 TurntableFeature.ITEM));
         List<Supplier<? extends Item>> instruments = new ArrayList<>(List.of(
-                KeyboardFeature.KEYBOARD_ITEM, PxS1100Feature.ITEM, PxS1100Feature.ADAPTER_ITEM, PianoFeature.PIANO_ITEM,
-                SteelpanFeature.ITEM, StageCustomFeature.ITEM, StageCustomFeature.COMPLETE_ITEM,
+                KeyboardFeature.KEYBOARD_ITEM, PxS1100Feature.ITEM, PianoFeature.PIANO_ITEM,
+                SteelpanFeature.ITEM,
                 WearableInstruments.KEYTAR, WearableInstruments.MELODICA));
         instruments.addAll(InstrumentFeature.ITEMS);
         List<Supplier<? extends Item>> effectors = new ArrayList<>();
@@ -106,8 +104,8 @@ public final class CreateMediaSystemsMod {
         cables.add(AmpFeature.SPEAKER_CABLE);
         cables.add(HifiFeature.HIFI_CABLE);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
-                PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
-                LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));
+                PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY,
+                LauncherFeature.DISC_LAUNCHER));
         portable.addAll(LoudmanFeature.all());
 
         Map<String, List<Supplier<? extends Item>>> sections = new LinkedHashMap<>();

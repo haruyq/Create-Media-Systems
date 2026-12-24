@@ -7,10 +7,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Outdoor speech acoustics, with one block approximating one metre. */
 public enum BroadcastProfile {
-    STANDARD(0, 0, 0, 0, 1, 1, 1, 0, 0),
-    HORN(1, 400, 8, 30, .24, .82, 96, 350, 3800),
-    ARRAY(2, 800, 12, 7.5, .16, .72, 240, 380, 11_000),
-    DIGITAL_HORN(3, 500, 10, 30, .22, .79, 128, 180, 6500);
+    STANDARD(0, 0, 0, 1, 1, 1, 0, 0),
+    HORN(1, 400, 30, .24, .82, 96, 350, 3800),
+    ARRAY(2, 800, 7.5, .16, .72, 240, 380, 11_000),
+    DIGITAL_HORN(3, 500, 30, .22, .79, 128, 180, 6500);
 
     private static final double EDGE_FADE = .08;
 
@@ -19,16 +19,14 @@ public enum BroadcastProfile {
 
     private final int id;
     public final int reach;
-    public final int energyPerTick;
     public final int highPassHz;
     public final int lowPassHz;
     private final double halfBeam, offAxis, below, reference;
 
-    BroadcastProfile(int id, int reach, int energyPerTick, double halfBeam, double offAxis, double below,
+    BroadcastProfile(int id, int reach, double halfBeam, double offAxis, double below,
             double reference, int highPassHz, int lowPassHz) {
         this.id = id;
         this.reach = reach;
-        this.energyPerTick = energyPerTick;
         this.halfBeam = halfBeam;
         this.offAxis = offAxis;
         this.below = below;

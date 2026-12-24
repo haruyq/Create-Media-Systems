@@ -7,7 +7,6 @@ import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.Feature;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.component.DataComponentType;
@@ -37,8 +36,7 @@ public final class WearableInstruments implements Feature {
     public static final Supplier<KeytarFinishRecipe.Serializer> KEYTAR_FINISH_RECIPE = CreateMediaSystems.RECIPE_SERIALIZERS
             .register("keytar_finish", KeytarFinishRecipe.Serializer::new);
 
-    public static final int STRAPPED = 1, READY = 2, CARRIED = 4, POWERED = 8;
-    private static final int ENERGY_INTERVAL = 10;
+    public static final int STRAPPED = 1, READY = 2, CARRIED = 4;
     private static final Supplier<AttachmentType<Outfit>> OUTFIT = CreateMediaSystems.ATTACHMENTS.register("instrument_wear",
             () -> AttachmentType.builder(Outfit::new).build());
     private static int nextSession;
@@ -95,7 +93,6 @@ public final class WearableInstruments implements Feature {
         final InteractionHand hand;
         final ItemStack stack;
         final InstrumentState notes;
-        int paidUntil;
         long window;
         int messages;
         double audioCredit = 8;
@@ -115,25 +112,11 @@ public final class WearableInstruments implements Feature {
             this.hand = hand;
             stack = player.getItemInHand(hand);
             notes = new InstrumentState(kind);
-            paidUntil = player.tickCount;
         }
 
         boolean valid(ServerPlayer player) {
             return player.isAlive() && !player.isSpectator() && player.getItemInHand(hand) == stack
                     && stack.getItem() instanceof InstrumentItem item && item.canPlay(player, hand);
-        }
-
-        boolean powered(ServerPlayer player) {
-            return notes.kind != Kind.KEYTAR || paidUntil > player.tickCount || ChargeableItem.energy(stack) > 0;
-        }
-
-        void pay(ServerPlayer player) {
-            if (notes.kind != Kind.KEYTAR || !notes.sounding() || paidUntil > player.tickCount) return;
-            int remaining = ChargeableItem.energy(stack);
-            int paid = Math.min(remaining, ENERGY_INTERVAL);
-            if (paid == 0) return;
-            ChargeableItem.setEnergy(stack, remaining - paid);
-            paidUntil = player.tickCount + paid;
         }
 
         boolean allows() {
@@ -217,9 +200,7 @@ public final class WearableInstruments implements Feature {
             return;
         }
         if (!session.allows() || !session.notes.apply(message)) return;
-        session.pay(player);
-        if (InstrumentState.command(message) == InstrumentState.NOTE && InstrumentState.second(message) > 0
-                && session.powered(player)) {
+        if (InstrumentState.command(message) == InstrumentState.NOTE && InstrumentState.second(message) > 0) {
             awardWearablePlayed(player, session);
         }
         var visible = appearance(player, session);
@@ -270,7 +251,6 @@ public final class WearableInstruments implements Feature {
             finish(player, outfit);
             return;
         }
-        if (session != null) session.pay(player);
         var visible = appearance(player, session);
         if (!visible.equals(outfit.previous)) broadcast(player, outfit, visible, false);
     }
@@ -284,12 +264,7 @@ public final class WearableInstruments implements Feature {
     private static Appearance appearance(ServerPlayer player, @Nullable Session session) {
         var keytar = wornKeytar(player);
         int flags = keytar.isEmpty() ? 0 : STRAPPED;
-        if (ready(player)) {
-            flags |= READY;
-            boolean powered = session != null && session.notes.kind == Kind.KEYTAR && session.valid(player)
-                    ? session.powered(player) : ChargeableItem.energy(keytar) > 0;
-            if (powered) flags |= POWERED;
-        }
+        if (ready(player)) flags |= READY;
         if (carriesMelodica(player)) flags |= CARRIED;
         if (session != null && session.notes.kind.model != null) flags |= session.notes.kind.wireId << 4;
         return new Appearance(flags, KeytarFinish.of(keytar));

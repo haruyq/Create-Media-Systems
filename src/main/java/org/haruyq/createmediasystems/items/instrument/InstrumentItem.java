@@ -3,7 +3,7 @@ package org.haruyq.createmediasystems.items.instrument;
 import java.util.List;
 
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments.Kind;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
+import org.haruyq.createmediasystems.items.power.PowerFeature;
 import org.haruyq.createmediasystems.pedalboard.PedalNetworkData;
 
 import net.minecraft.ChatFormatting;
@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -67,20 +68,17 @@ public class InstrumentItem extends Item {
         return slotChanged || !ItemStack.isSameItem(old, next);
     }
 
-    static final class Keytar extends InstrumentItem implements ChargeableItem {
-        private static final int CAPACITY = 36000;
-
+    static final class Keytar extends InstrumentItem {
         Keytar() { super(Kind.KEYTAR); }
-        @Override public int capacity() { return CAPACITY; }
-        @Override public boolean isBarVisible(ItemStack stack) { return true; }
-        @Override public int getBarWidth(ItemStack stack) { return ChargeableItem.barWidth(stack); }
-        @Override public int getBarColor(ItemStack stack) { return ChargeableItem.energy(stack) == 0 ? 0xE55843 : 0x45E0CB; }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+            if (!level.isClientSide) stack.remove(PowerFeature.ENERGY.get());
+        }
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             lines.add(KeytarFinish.of(stack).description().withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("wearable.energy_hint", ChargeableItem.energy(stack), CAPACITY)
-                    .withStyle(ChatFormatting.AQUA));
         }
     }
 }

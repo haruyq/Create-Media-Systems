@@ -38,11 +38,11 @@ public class AdvancementGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void serverLoadsAllSixtyOneAdvancements(GameTestHelper helper) {
+    public static void serverLoadsAllAdvancements(GameTestHelper helper) {
         long count = helper.getLevel().getServer().getAdvancements().getAllAdvancements().stream()
                 .filter(holder -> holder.id().getNamespace().equals(CreateMediaSystems.MOD_ID))
                 .count();
-        helper.assertTrue(count == 61, "Expected 61 CMS advancements loaded on server, found " + count);
+        helper.assertTrue(count == 55, "Expected 55 CMS advancements loaded on server, found " + count);
         helper.succeed();
     }
 
@@ -56,23 +56,23 @@ public class AdvancementGameTests {
         CmsAdvancements.award(player, CmsEvent.PAIR_REMOTE);
         helper.assertTrue(done(player, "home_theater"), "home_theater should unlock after both criteria");
 
-        CmsEvent[] tenInstruments = {
+        CmsEvent[] nineInstruments = {
                 CmsEvent.PLAY_MIDI_KEYBOARD, CmsEvent.PLAY_PX_S1100, CmsEvent.PLAY_GRAND_PIANO,
                 CmsEvent.PLAY_MELODICA, CmsEvent.PLAY_KEYTAR, CmsEvent.PLAY_STEELPAN,
-                CmsEvent.PLAY_DRUM_KIT, CmsEvent.PLAY_FLUTE, CmsEvent.PLAY_TRUMPET,
+                CmsEvent.PLAY_FLUTE, CmsEvent.PLAY_TRUMPET,
                 CmsEvent.PLAY_STRATOCASTER
         };
-        for (int i = 0; i < tenInstruments.length; i++) {
-            CmsAdvancements.awardInstrument(player, tenInstruments[i]);
+        for (int i = 0; i < nineInstruments.length; i++) {
+            CmsAdvancements.awardInstrument(player, nineInstruments[i]);
             if (i == 0) {
                 helper.assertTrue(done(player, "first_tone"), "first_tone should unlock on first instrument");
                 helper.assertTrue(done(player, "root"), "root should also unlock when playing first instrument");
             }
-            if (i < tenInstruments.length - 1) {
+            if (i < nineInstruments.length - 1) {
                 helper.assertFalse(done(player, "one_man_orchestra"), "one_man_orchestra unlocked too early at " + i);
             }
         }
-        helper.assertTrue(done(player, "one_man_orchestra"), "one_man_orchestra should unlock after all 10 instruments");
+        helper.assertTrue(done(player, "one_man_orchestra"), "one_man_orchestra should unlock after all 9 instruments");
         helper.succeed();
     }
 

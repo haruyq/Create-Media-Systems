@@ -138,7 +138,7 @@ public final class BroadcastTowerBlock extends SpeakerBlock {
                 registeredSource = source;
             }
             boolean powered = source != null && volume() > 0 && Streams.source(level, source) != null
-                    && base(level).filter(base -> base.supply(profile(), level.getGameTime())).isPresent();
+                    && base(level).filter(BroadcastBaseBlock.Base::powered).isPresent();
             if (powered && SableCompat.containing(level, worldPosition) != null) {
                 if (broadcasting) Streams.stop(this);
                 broadcasting = false;
@@ -149,7 +149,7 @@ public final class BroadcastTowerBlock extends SpeakerBlock {
                 float gain = level.getBlockEntity(source) instanceof MediaSource media ? media.gain() : 1;
                 var frame = MovingBroadcastPackets.Frame.at(-1, worldPosition,
                         local -> SableCompat.toWorld(level, worldPosition, local));
-                onShip.relay(level, frame, source, null, channel(), volume() * gain, profile(), refresh);
+                onShip.relay(level, frame, source, channel(), volume() * gain, profile(), refresh);
                 return;
             }
             shipBroadcasting = false;

@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Music played from a thing that moves through the world on its own server clock (a launched disc, a PartyBox, a
- * megaphone; see stream.Portable), as this client sees it now: what EmitterAudioManager plays for this listener.
+ * Music played from a thing that moves through the world on its own server clock (a launched disc, a PartyBox;
+ * see stream.Portable), as this client sees it now: what EmitterAudioManager plays for this listener.
  */
 public interface MusicEmitter {
     /** Which one it is: the same while the same thing plays on (an entity's UUID, a held item's own id). */
@@ -61,7 +61,7 @@ public interface MusicEmitter {
     /** How loud it is for {@code ear}, the camera (0..1). */
     double gain(Entity ear);
 
-    /** Its own sound, which its samples go through in order: a PartyBox's bass, a megaphone's horn. */
+    /** Its own sound, which its samples go through in order: a PartyBox's bass. */
     default List<UnaryOperator<AudioStream>> decorators() {
         return List.of();
     }

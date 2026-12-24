@@ -31,7 +31,6 @@ import org.haruyq.createmediasystems.pedalboard.client.PedalboardClient;
 import org.haruyq.createmediasystems.pedalboard.client.PedalboardPonder;
 import org.haruyq.createmediasystems.items.launcher.client.LauncherClient;
 import org.haruyq.createmediasystems.lighting.LightingClient;
-import org.haruyq.createmediasystems.items.megaphone.megaphone30.client.MegaphoneClient;
 import org.haruyq.createmediasystems.blocks.piano.grand.client.PianoClient;
 import org.haruyq.createmediasystems.blocks.piano.grand.client.PianoPonder;
 import org.haruyq.createmediasystems.blocks.broadcast.client.BroadcastPonder;
@@ -40,13 +39,10 @@ import org.haruyq.createmediasystems.screen.ScreenClient;
 import org.haruyq.createmediasystems.screen.ScreenPonder;
 import org.haruyq.createmediasystems.items.instrument.client.WearablePonder;
 import org.haruyq.createmediasystems.items.launcher.client.LauncherPonder;
-import org.haruyq.createmediasystems.items.megaphone.megaphone30.client.MegaphonePonder;
 import org.haruyq.createmediasystems.items.partybox.stage320.client.PartyBoxPonder;
 import org.haruyq.createmediasystems.blocks.soundproof.client.SoundproofClient;
 import org.haruyq.createmediasystems.blocks.speaker.model301v.client.Speaker301vPonder;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.client.TurntableClient;
-import org.haruyq.createmediasystems.blocks.stagecustom.client.StageCustomClient;
-import org.haruyq.createmediasystems.blocks.stagecustom.client.StageCustomPonder;
 import org.haruyq.createmediasystems.blocks.steelpan.client.SteelpanPonder;
 import org.haruyq.createmediasystems.blocks.steelpan.client.SteelpanClient;
 import org.haruyq.createmediasystems.p2p.P2pClient;
@@ -73,7 +69,6 @@ public final class CreateMediaSystemsClient {
     private static final List<ClientFeature> FEATURES = List.of(BatteryRenderer.CLIENT,
             ClientFeature.withPonder(LauncherClient::register, LauncherPonder::register),
             ClientFeature.withPonder(PartyBoxClient::register, PartyBoxPonder::register),
-            ClientFeature.withPonder(MegaphoneClient::register, MegaphonePonder::register),
             EmitterAudioManager::register, ClientStreams::register,
             // Before AudioClient: the 301V's own scene is shown before the speakers' scene,
             // and pedalboard/shield interactions win over line-mixer fader drags.
@@ -89,7 +84,6 @@ public final class CreateMediaSystemsClient {
             ClientFeature.withPonder(WearableClient::register, WearablePonder::register),
             ClientFeature.withPonder(InstrumentClient::register, InstrumentPonder::register),
             ClientFeature.withPonder(SteelpanClient::register, SteelpanPonder::register),
-            ClientFeature.withPonder(StageCustomClient::register, StageCustomPonder::register),
             ClientFeature.withPonder(ScreenClient::register, ScreenPonder::register),
             ClientFeature.withPonder(RadioClient::register, RadioPonder::register), LoudmanClient::register,
             new BoomboxClient(), new DjClient(), new SoundproofClient(), new TurntableClient());

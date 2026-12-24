@@ -7,11 +7,9 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.stream.EmitterRange;
-import org.haruyq.createmediasystems.stream.MediaSource;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
 import org.haruyq.createmediasystems.stream.StreamPackets;
 import org.haruyq.createmediasystems.stream.Streams;
@@ -21,9 +19,8 @@ final class MovingBroadcast {
     private boolean active;
 
     void relay(ServerLevel level, MovingBroadcastPackets.Frame frame, @Nullable BlockPos link,
-            @Nullable MediaSource.Keyed aboard, Streams.Channel channel, float volume, BroadcastProfile profile,
-            boolean refresh) {
-        var playing = aboard == null ? link == null ? null : Streams.source(level, link) : aboard.nowPlaying();
+            Streams.Channel channel, float volume, BroadcastProfile profile, boolean refresh) {
+        var playing = link == null ? null : Streams.source(level, link);
         if (playing == null || volume <= 0) {
             stop();
             return;
@@ -35,13 +32,8 @@ final class MovingBroadcast {
         var audience = level.players().stream()
                 .filter(player -> SableCompat.eye(player, 1).distanceToSqr(frame.origin()) <= reachSquared)
                 .toList();
-        if (aboard != null) {
-            Streams.relay(level, this, target, aboard, audience,
-                    (source, load) -> play(source, load, null, channel, profile, frame));
-        } else {
-            Streams.relayMoving(level, this, target, link, channel, profile, audience,
-                    (source, load) -> play(source, load, link, channel, profile, frame));
-        }
+        Streams.relayMoving(level, this, target, link, channel, profile, audience,
+                (source, load) -> play(source, load, link, channel, profile, frame));
         var update = new MovingBroadcastPackets.Update(target.id(), seconds(playing), volume, frame);
         audience.forEach(player -> PacketDistributor.sendToPlayer(player, update));
     }

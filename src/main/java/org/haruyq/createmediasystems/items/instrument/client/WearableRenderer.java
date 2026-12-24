@@ -40,7 +40,6 @@ import org.haruyq.createmediasystems.items.keytar.client.KeytarMesh;
 import org.haruyq.createmediasystems.items.keytar.client.KeytarWear;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaMesh;
 import org.haruyq.createmediasystems.items.melodica.client.MelodicaWear;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 
 final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private WearableRenderer(PlayerRenderer renderer) {
@@ -167,7 +166,7 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
             pose.pushPose();
             pose.translate(.5, .5, .5);
             if (stack.is(WearableInstruments.KEYTAR.get())) {
-                KeytarMesh.draw(pose, buffers, light, overlay, note -> 0, ChargeableItem.energy(stack) > 0, 0, 0,
+                KeytarMesh.draw(pose, buffers, light, overlay, note -> 0, true, 0, 0,
                         KeytarFinish.of(stack));
             } else {
                 pose.scale(1.55f, 1.55f, 1.55f);

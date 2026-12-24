@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,10 +24,6 @@ public final class DiscLauncherItem extends Item {
     public static final int ENERGY_COLOR = 0x5CE4D7;
 
     public DiscLauncherItem(Properties properties) { super(properties); }
-
-    public static boolean hasAimModule(ItemStack launcher) {
-        return launcher.getOrDefault(LauncherFeature.LAUNCHER_AIM_MODULE.get(), false);
-    }
 
     /**
      * The disc a shot plays, found the way a bow finds its arrow: the off hand, then the hotbar, then the rest of the
@@ -62,11 +57,6 @@ public final class DiscLauncherItem extends Item {
         player.startUsingItem(hand);
         player.setSprinting(false);
         return InteractionResultHolder.consume(stack);
-    }
-
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
-        if (!level.isClientSide && user instanceof Player player) LauncherAimLock.clear(player);
     }
 
     @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack){return net.minecraft.world.item.UseAnim.NONE;}
@@ -108,9 +98,6 @@ public final class DiscLauncherItem extends Item {
         disc.remove(LauncherFeature.DISC_PLAYBACK.get());
         boolean aimed = aiming(player, stack);
         DiscProjectile projectile = DiscProjectile.forShot(player, disc, Vec3.directionFromRotation(pitch, yaw), aimed);
-        if (aimed && hasAimModule(stack) && LauncherAimLock.hasLock(player)) {
-            projectile.markLockedOn();
-        }
         if (!level.addFreshEntity(projectile)) {
             LauncherMagazine.setBatteries(stack, before);
             return false;
@@ -131,6 +118,7 @@ public final class DiscLauncherItem extends Item {
         if (level.isClientSide || !(entity instanceof Player player)) return;
         // The one place a carried launcher passes through: an older launcher gives back its discs on its first tick.
         LauncherMagazine.migrateLegacy(player, stack);
+        stack.remove(LauncherFeature.LAUNCHER_AIM_MODULE.get());
         Long started = stack.get(LauncherFeature.LAUNCHER_RELOAD_START.get());
         if (started == null) return;
         long age = level.getGameTime() - started;
@@ -159,9 +147,6 @@ public final class DiscLauncherItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (LauncherMagazine.reloading(stack)) {
             tooltip.add(Component.translatable("create_media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
-        }
-        if (hasAimModule(stack)) {
-            tooltip.add(Component.translatable("create_media_systems.launcher.aim_module").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
     }
 }

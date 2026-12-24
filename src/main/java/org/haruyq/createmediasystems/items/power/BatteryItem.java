@@ -1,22 +1,21 @@
 package org.haruyq.createmediasystems.items.power;
 
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 
-/** The one replaceable battery pack that portable devices and the disc launcher run on. Crafting makes it empty; the charger fills it. */
+/** The one disposable battery pack that portable devices and the disc launcher run on. Crafted full; consumed when empty. */
 public final class BatteryItem extends Item implements ChargeableItem {
     /** 68 Wh, in FE. */
     public static final int CAPACITY = 244800;
 
-    public BatteryItem(Properties properties) { super(properties.stacksTo(1)); }
+    public BatteryItem(Properties properties) {
+        super(properties.stacksTo(1).component(PowerFeature.ENERGY.get(), CAPACITY));
+    }
 
     /** Whether a battery slot takes {@code stack}: a battery, never another chargeable item. */
     public static boolean fits(ItemStack stack) { return stack.getItem() instanceof BatteryItem; }
@@ -46,18 +45,6 @@ public final class BatteryItem extends Item implements ChargeableItem {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (!level.isClientSide && entity instanceof Player player) settleLegacy(player, stack);
-    }
-
-    @Override
-    public InteractionResult useOn(UseOnContext context) {
-        var player = context.getPlayer();
-        var level = context.getLevel();
-        if (player == null || !player.isShiftKeyDown()
-                || !(level.getBlockEntity(context.getClickedPos()) instanceof DiscCellCharger charger)) {
-            return super.useOn(context);
-        }
-        if (!level.isClientSide) charger.supplyReserve(player, context.getItemInHand());
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override public int capacity() { return CAPACITY; }

@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -23,7 +22,6 @@ import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Output;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Routing;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
@@ -32,7 +30,6 @@ import static org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardMidi.
 import static org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Action;
 
 final class KeyboardRuntime {
-    static final int DRAW = 10, CAPACITY = DRAW * 20 * 60 * 60 * 4, MAX_INPUT = 2048;
     public static final double RANGE = 48;
     private static final int MAX_TAPE = 10_000;
     private static final AtomicInteger TOKENS = new AtomicInteger();
@@ -71,7 +68,7 @@ final class KeyboardRuntime {
     private final int[] banks = new int[16];
     private KeyboardSettings settings;
     private CompoundTag tapeSettings;
-    private int energy, playback, beat, pulse, nextColor;
+    private int playback, beat, pulse, nextColor;
     private boolean switched, metro, poweredLast;
     private int tapeDuration;
     private long recordedAt = -1, playingAt = -1, flash, lastEvent = -600, lastWheel = -1;
@@ -80,8 +77,7 @@ final class KeyboardRuntime {
         this.host = host;
         settings = KeyboardSettings.load(data.getCompound("Settings"));
         tapeSettings = data.getCompound("TapeSettings");
-        energy = Math.clamp(data.getInt("Energy"), 0, CAPACITY);
-        switched = data.getBoolean("Switch");
+        switched = !data.contains("Switch") || data.getBoolean("Switch");
         poweredLast = powered();
         var stored = data.getIntArray("Tape");
         int last = 0;
@@ -102,7 +98,6 @@ final class KeyboardRuntime {
         data.put("Settings", settings.save());
         data.put("TapeSettings", tapeSettings.copy());
         data.putBoolean("Switch", switched);
-        data.putInt("Energy", energy);
         data.putInt("TapeDuration", tapeDuration);
         var stored = new int[tape.size() * 2];
         for (int i = 0; i < tape.size(); i++) {
@@ -125,29 +120,12 @@ final class KeyboardRuntime {
         data.putBoolean("Live", !players.isEmpty() || metro || playingAt >= 0 || keys.active());
         data.putBoolean("Stand", host.state().getValue(KeyboardBlock.STAND));
         data.putBoolean("Rack", host.state().getValue(KeyboardBlock.RACK));
-        data.putInt("Energy", energy);
         data.putInt("Events", tape.size());
         data.putLong("Flash", flash);
         return data;
     }
 
-    boolean powered() { return switched && energy >= DRAW; }
-    int energy() { return energy; }
-
-    int charge(int offered, boolean simulate) {
-        int accepted = Math.clamp(offered, 0, Math.min(MAX_INPUT, CAPACITY - energy));
-        if (!simulate && accepted > 0) {
-            energy += accepted;
-            host.changed(false);
-        }
-        return accepted;
-    }
-
-    void battery(ServerPlayer player, ItemStack battery) {
-        if (!near(player)) return;
-        energy += ChargeableItem.drawBattery(battery, CAPACITY - energy);
-        changed();
-    }
+    boolean powered() { return switched; }
 
     int open(ServerPlayer player, boolean browser) {
         if (!near(player)) return 0;
@@ -367,10 +345,6 @@ final class KeyboardRuntime {
             poweredLast = power;
             if (!power) silence();
             changed();
-        }
-        if (power) {
-            energy -= DRAW;
-            if (now % 20 == 0) host.changed(players.isEmpty());
         }
         var gone = players.keySet().stream().filter(id ->
                 !(host.world().getPlayerByUUID(id) instanceof ServerPlayer player) || !near(player)).toList();

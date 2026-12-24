@@ -1,5 +1,5 @@
 {
-  "parent": "create_media_systems:fully_charged",
+  "parent": "create_media_systems:root",
   "display": {
     "icon": {
       "id": "create_media_systems:partybox_stage_320"

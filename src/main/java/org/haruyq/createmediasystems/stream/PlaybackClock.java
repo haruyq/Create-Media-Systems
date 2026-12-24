@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
  * Where a source is in its track, on the server's game time: how far in it was ({@code offset}) when it began counting
  * ({@code start}), and whether it runs. Every source plays on one. A block source's stands while its listeners load
  * its track (see Streams#loading and Streams#tick) and counts only the ticks its block is ticked; a portable one's (a
- * launched disc, a PartyBox, a megaphone) runs on game time wherever it is, and its clients read it the same way.
+ * launched disc, a PartyBox) runs on game time wherever it is, and its clients read it the same way.
  * Each change bumps its revision, which a portable's clients take as a new playback.
  */
 public final class PlaybackClock {
@@ -234,7 +234,7 @@ public final class PlaybackClock {
     }
 
     /**
-     * What a battery-powered clock (a PartyBox's, a megaphone's) has spent: when it last settled, and the part of an
+     * What a battery-powered clock (a PartyBox's) has spent: when it last settled, and the part of an
      * energy unit it owes.
      */
     public static final class Drain {

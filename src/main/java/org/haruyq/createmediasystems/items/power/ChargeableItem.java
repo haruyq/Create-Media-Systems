@@ -4,8 +4,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * An item that keeps FE in its {@link PowerFeature#ENERGY} component, up to its capacity. FE cables and the cell charger
- * only ever charge it; what it powers spends its energy through {@link #setEnergy}.
+ * An item that keeps FE in its {@link PowerFeature#ENERGY} component, up to its capacity. External FE chargers only
+ * ever charge it; what it powers spends its energy through {@link #setEnergy}.
  */
 public interface ChargeableItem {
     /** The most FE one of these holds. */
@@ -13,22 +13,13 @@ public interface ChargeableItem {
 
     static int energy(ItemStack stack) {
         return stack.getItem() instanceof ChargeableItem item
-                ? Math.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), 0), 0, item.capacity()) : 0;
+                ? Math.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), item.capacity()), 0, item.capacity()) : 0;
     }
 
     static void setEnergy(ItemStack stack, int energy) {
         if (stack.getItem() instanceof ChargeableItem item) {
             stack.set(PowerFeature.ENERGY.get(), Math.clamp(energy, 0, item.capacity()));
         }
-    }
-
-    /** Transfers charge from a removable battery into a device with the given free capacity. */
-    static int drawBattery(ItemStack battery, int room) {
-        if (!BatteryItem.fits(battery)) return 0;
-        int stored = energy(battery);
-        int moved = Math.min(stored, Math.max(0, room));
-        if (moved > 0) setEnergy(battery, stored - moved);
-        return moved;
     }
 
     /** How full {@code stack} is, 0..1; 0 for any other item. */

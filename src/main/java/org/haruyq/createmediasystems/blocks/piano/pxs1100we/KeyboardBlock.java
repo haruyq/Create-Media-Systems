@@ -14,11 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
@@ -45,7 +42,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.piano.PianoPlacement;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
-import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.jetbrains.annotations.Nullable;
 
 public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable, TransformableBlock, SableCompat.SilentAssemblyRemoval {
@@ -142,44 +138,6 @@ public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable,
         return point(root, state, layout.speakers.get(index).add(0, state.getValue(STAND) ? 0 : layout.tabletop, 0));
     }
 
-    public static Part dcInput(BlockState state) {
-        if (!state.getValue(FULL_SIZE)) return Part.BASS;
-        var at = modelToLocal(state, dcJack(state));
-        return at.y >= 1 ? Part.TOP_BASS : Part.BASS;
-    }
-
-    public static Vec3 dcJack(BlockPos root, BlockState state) {
-        return point(root, state, dcJack(state));
-    }
-
-    private static Vec3 dcJack(BlockState state) {
-        var layout = KeyboardLayout.PX;
-        return layout.dcIn.add(0, state.getValue(STAND) ? 0 : layout.tabletop, 0);
-    }
-
-    private static boolean isDcPort(BlockPos pos, BlockState state, Direction back) {
-        return state.is(PxS1100Feature.BLOCK.get()) && state.getValue(FACING).getOpposite() == back
-                && dcInput(state).at(root(pos, state), state).equals(pos);
-    }
-
-    public static boolean isAdapterPort(BlockPos pos, BlockState state, Direction back) {
-        if (isDcPort(pos, state, back)) return true;
-        // A stand also accepts a floor-mounted adapter, whose lead reaches the raised jack.
-        return state.is(PxS1100Feature.BLOCK.get()) && state.getValue(STAND) && state.getValue(PART) == Part.BASS
-                && state.getValue(FACING).getOpposite() == back;
-    }
-
-    static boolean powerInput(BlockState state, Part part) {
-        // Existing floor-level wiring stays connected after a compact keyboard expands.
-        return part == Part.BASS || part == dcInput(state);
-    }
-
-    private static void invalidatePowerInputs(Level level, BlockPos root, BlockState state) {
-        for (var part : parts(state)) {
-            if (powerInput(state, part)) level.invalidateCapabilities(part.at(root, state));
-        }
-    }
-
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         var state = defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(FULL_SIZE, true);
@@ -227,9 +185,7 @@ public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable,
                     level.removeBlock(pos, true);
                 }
             }
-            invalidatePowerInputs(level, root, before);
         }
-        invalidatePowerInputs(level, root, after);
         return true;
     }
 
@@ -242,16 +198,6 @@ public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable,
             interact(runtime, server, state, local);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!BatteryItem.fits(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (player instanceof ServerPlayer server && level.getBlockEntity(root(pos, state)) instanceof KeyboardBlockEntity keyboard) {
-            keyboard.runtime().battery(server, stack);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     static void interact(KeyboardRuntime runtime, ServerPlayer player, BlockState state, Vec3 local) {

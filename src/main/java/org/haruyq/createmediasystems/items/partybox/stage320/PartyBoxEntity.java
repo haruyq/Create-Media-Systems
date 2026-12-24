@@ -149,11 +149,16 @@ public final class PartyBoxEntity extends Entity implements Portable {
             if (!level().isClientSide) togglePull(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        int slot = held.is(AllItems.WRENCH.get()) ? 1 : BatteryItem.fits(held) ? 1 : PortablePlaylist.fits(held) || held.isEmpty() ? 0 : -1;
+        int slot = held.is(AllItems.WRENCH.get()) ? 1
+                : BatteryItem.fits(held) && ChargeableItem.energy(held) > 0 ? 1
+                : PortablePlaylist.fits(held) || held.isEmpty() ? 0 : -1;
         if (slot < 0 || (held.isEmpty() || held.is(AllItems.WRENCH.get())) && inventory.getItem(slot).isEmpty()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (held.isEmpty() || held.is(AllItems.WRENCH.get())) {
-            player.getInventory().placeItemBackInInventory(inventory.removeItemNoUpdate(slot));
+            ItemStack removed = inventory.removeItemNoUpdate(slot);
+            if (slot == 0 || ChargeableItem.energy(removed) > 0) {
+                player.getInventory().placeItemBackInInventory(removed);
+            }
             inventory.setChanged();
             return InteractionResult.CONSUME;
         }
@@ -163,7 +168,9 @@ public final class PartyBoxEntity extends Entity implements Portable {
         ItemStack previous = inventory.removeItemNoUpdate(slot);
         inventory.setItem(slot, held.copyWithCount(1));
         held.shrink(1);
-        if (!previous.isEmpty()) player.getInventory().placeItemBackInInventory(previous);
+        if (!previous.isEmpty() && (slot == 0 || ChargeableItem.energy(previous) > 0)) {
+            player.getInventory().placeItemBackInInventory(previous);
+        }
         return InteractionResult.CONSUME;
     }
     @Override public boolean isPickable() { return !isRemoved(); }
@@ -238,7 +245,14 @@ public final class PartyBoxEntity extends Entity implements Portable {
         var paid = PortablePlaylist.settle(disc(), level().registryAccess(), clock, drain, now, track(), energy(),
                 PartyBoxSpecs.DRAIN_PER_TICK);
         entityData.set(ENERGY, paid.energy());
-        ChargeableItem.setEnergy(inventory.getItem(1), paid.energy());
+        if (paid.energy() <= 0) {
+            changing = true;
+            inventory.setItem(1, ItemStack.EMPTY);
+            changing = false;
+            entityData.set(BATTERY, ItemStack.EMPTY);
+        } else {
+            ChargeableItem.setEnergy(inventory.getItem(1), paid.energy());
+        }
         entityData.set(TRACK, paid.track());
         keep(clock);
     }
@@ -259,13 +273,16 @@ public final class PartyBoxEntity extends Entity implements Portable {
         clock().save(tag); tag.putInt("Track", track()); drain.save(tag, "PowerFraction");
     }
     private void readContents(CompoundTag tag, boolean world) {
+        ItemStack loadedBattery = ItemStack.parseOptional(registryAccess(), tag.getCompound("Battery"));
+        int loadedEnergy = Math.min(ChargeableItem.energy(loadedBattery), Math.max(0, tag.getInt("Energy")));
+        if (loadedEnergy <= 0) loadedBattery = ItemStack.EMPTY;
         changing=true;
         inventory.setItem(0, ItemStack.parseOptional(registryAccess(), tag.getCompound("Disc")));
-        inventory.setItem(1, ItemStack.parseOptional(registryAccess(), tag.getCompound("Battery")));
+        inventory.setItem(1, loadedBattery);
         changing=false;
         entityData.set(DISC, inventory.getItem(0).copy()); entityData.set(BATTERY, inventory.getItem(1).copy());
         entityData.set(TRACK, PortablePlaylist.index(disc(), tag.getInt("Track")));
-        entityData.set(ENERGY, Math.min(ChargeableItem.energy(inventory.getItem(1)), Math.max(0, tag.getInt("Energy"))));
+        entityData.set(ENERGY, loadedEnergy);
         // Packed into an item it stood still; in the world its clock ran on while unloaded, and its battery pays for that.
         long now = level().getGameTime();
         PlaybackClock saved = PlaybackClock.read(tag);

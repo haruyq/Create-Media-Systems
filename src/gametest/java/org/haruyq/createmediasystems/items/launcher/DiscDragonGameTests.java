@@ -1,10 +1,8 @@
 package org.haruyq.createmediasystems.items.launcher;
 
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.*;
@@ -12,7 +10,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.gametest.*;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 
 @GameTestHolder(CreateMediaSystems.MOD_ID) @PrefixGameTestTemplate(false)
 public final class DiscDragonGameTests {
@@ -24,60 +21,6 @@ public final class DiscDragonGameTests {
         var parts=d.getSubEntities();for(int i=0;i<parts.length;i++)parts[i].setPos(b.add(i*6,2,0));return d;
     }
     private static DiscProjectile disc(GameTestHelper h){var d=new DiscProjectile(h.getLevel(),h.makeMockPlayer(GameType.SURVIVAL),new ItemStack(Items.MUSIC_DISC_CAT));d.setDeltaMovement(1,0,0);return d;}
-
-    @GameTest(batch = "launcher", template="empty")
-    public static void assistedShotLeadsTheMovingDragonHeadThroughRealFlightTicks(GameTestHelper h) {
-        var level = h.getLevel();
-        var dragon = dragon(h);
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 88, 1))));
-        Vec3 eye = player.getEyePosition();
-        var head = dragon.head;
-        Vec3 motion = new Vec3(.9, 0, 0);
-        head.setPos(eye.add(.1, -.5, 38));
-        head.xo = head.getX() - motion.x;
-        head.yo = head.getY();
-        head.zo = head.getZ();
-        level.getChunkAt(head.blockPosition());
-
-        var original = new ItemStack(Items.MUSIC_DISC_CAT);
-        var launcher = LauncherBatteryGameTests.launcher(1);
-        player.getInventory().setItem(40, original);
-        launcher.set(LauncherFeature.LAUNCHER_AIM_MODULE.get(), true);
-        player.getInventory().setItem(0, launcher);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        var lock = LauncherAimLock.tick(player);
-        h.assertTrue(lock.target() == dragon.getId() && lock.part() == 0 && lock.point().x > head.getX() + 6,
-                "The lock predicts the movement of the actual head collider");
-
-        var unsteered = h.makeMockPlayer(GameType.SURVIVAL);
-        unsteered.setPos(player.position());
-        unsteered.getInventory().setItem(0, launcher.copy());
-        unsteered.getInventory().setItem(40, original.copy());
-        unsteered.startUsingItem(InteractionHand.MAIN_HAND);
-        h.assertTrue(LauncherAimLock.tick(unsteered).target() == dragon.getId(), "The comparison launcher also has a lock");
-        h.assertTrue(DiscLauncherItem.fire(unsteered, 0, 0), "The trigger fires from the current view angle");
-        var manual = level.getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).getFirst();
-        h.assertTrue(manual.getDeltaMovement().normalize().distanceTo(new Vec3(0, 0, 1)) < 1e-7,
-                "A lock by itself cannot secretly turn the shot away from the camera");
-
-        player.lookAt(Anchor.EYES, lock.point());
-        h.assertTrue(DiscLauncherItem.fire(player, player.getYRot(), player.getXRot()), "The steered view fires");
-        var assisted = level.getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2), d -> d != manual).getFirst();
-
-        for (int tick = 0; tick < 8; tick++) {
-            head.setPos(head.position().add(motion));
-            manual.tick();
-            assisted.tick();
-        }
-        h.assertTrue(!manual.embedded(), "An uncorrected shot misses the dragon head after it crosses the eye line");
-        h.assertTrue(assisted.attachmentTarget() == dragon && assisted.attachedToHead() && dragon.getHealth() == 150,
-                "The leading shot reaches the actual head eight flight ticks later and deals head damage");
-        manual.discard();
-        assisted.discard();
-        dragon.discard();
-        h.succeed();
-    }
 
     @GameTest(batch = "launcher", template="empty") public static void actualSweptHeadHitAttachesToTheParentAndMovesWithTheAnimatedHead(GameTestHelper h){
         var dragon=dragon(h);var part=dragon.head;var shot=disc(h);var start=part.position().add(-2,.5,0);shot.setPos(start);

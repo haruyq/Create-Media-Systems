@@ -8,21 +8,17 @@ import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 
-import com.simibubi.create.AllBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -88,11 +84,11 @@ public final class LauncherBatteryGameTests {
                 "An empty magazine starts loading the carried battery instead of firing");
         h.assertTrue(player.getInventory().getItem(4).isEmpty(), "The incoming battery is held by the launcher");
         LauncherMagazine.finish(player, gun);
-        // 4 x 244800 - 195 x 5000 = 4200 FE stay in the last slot; the spare goes into the first flat one.
+        // 4 x 244800 - 195 x 5000 = 4200 FE stay in the last slot; the first three were consumed when spent, and the spare fills slot 0.
         h.assertTrue(LauncherMagazine.count(gun) == (BatteryItem.CAPACITY + 4200) / LauncherMagazine.ENERGY_PER_SHOT
-                && LauncherMagazine.installed(gun) == 4, "The charged battery replaces a flat one and the rest stay installed");
-        h.assertTrue(player.getInventory().items.stream().filter(b -> BatteryItem.fits(b) && ChargeableItem.energy(b) == 0).count() == 1,
-                "The replaced flat battery comes back once");
+                && LauncherMagazine.installed(gun) == 2, "Spent batteries are consumed and the spare loads into an empty slot");
+        h.assertTrue(player.getInventory().items.stream().noneMatch(BatteryItem::fits),
+                "Spent batteries are consumed rather than returned empty");
         h.succeed();
     }
 
@@ -140,7 +136,9 @@ public final class LauncherBatteryGameTests {
     }
 
     @GameTest(batch = "launcher", template="empty")
-    public static void aBatteryTakesFeButNeverGivesAny(GameTestHelper h) {
+    public static void aBatteryStartsFullAndTakesFeWithoutGivingAny(GameTestHelper h) {
+        ItemStack fresh = new ItemStack(PowerFeature.BATTERY.get());
+        h.assertTrue(ChargeableItem.energy(fresh) == BatteryItem.CAPACITY, "A newly crafted battery starts at 100% FE");
         ItemStack battery = battery(0);
         var energy = battery.getCapability(Capabilities.EnergyStorage.ITEM);
         h.assertTrue(energy != null && energy.receiveEnergy(1_000_000, true) == BatteryItem.CAPACITY, "FE simulation reports its capacity");
@@ -167,8 +165,8 @@ public final class LauncherBatteryGameTests {
                 "The flat battery's slot gets the charged one, and a save mid-reload keeps it");
         h.assertTrue(LauncherMagazine.finish(player, restored), "Recovered reload finishes");
         h.assertTrue(ItemStack.matches(old, LauncherMagazine.batteries(restored).get(0)) && ItemStack.matches(next, LauncherMagazine.batteries(restored).get(1))
-                && player.getInventory().countItem(PowerFeature.BATTERY.get()) == 1, "Only the flat battery comes back, exactly once");
-        h.assertTrue(!LauncherMagazine.finish(player, restored) && player.getInventory().countItem(PowerFeature.BATTERY.get()) == 1,
+                && player.getInventory().countItem(PowerFeature.BATTERY.get()) == 0, "The flat battery is discarded while charged ones stay");
+        h.assertTrue(!LauncherMagazine.finish(player, restored) && player.getInventory().countItem(PowerFeature.BATTERY.get()) == 0,
                 "Finishing twice cannot duplicate a battery");
         h.succeed();
     }
@@ -256,44 +254,6 @@ public final class LauncherBatteryGameTests {
                 && owner.getInventory().countItem(PowerFeature.BATTERY.get()) == 0,
                 "The loaded cell leaves the launcher as its disc");
         h.succeed();
-    }
-
-    @GameTest(batch = "launcher", template="empty")
-    public static void chargerSimulationSaveAndRemovalPreserveOneRealBattery(GameTestHelper h) {
-        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
-        h.getLevel().setBlockAndUpdate(pos, LauncherFeature.DISC_CELL_CHARGER.get().defaultBlockState());
-        var charger = (DiscCellCharger) h.getLevel().getBlockEntity(pos);
-        h.assertTrue(new ItemStack(Items.STONE_PICKAXE).isCorrectToolForDrops(charger.getBlockState())
-                && !new ItemStack(Items.WOODEN_PICKAXE).isCorrectToolForDrops(charger.getBlockState()),
-                "The charger is recoverable with its proper survival pickaxe tier");
-        charger.insert(battery(0));
-        var port = h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, pos, null);
-        h.assertTrue(port != null && port.receiveEnergy(1000, true) == 1000 && ChargeableItem.energy(charger.cell()) == 0,
-                "Charging simulation leaves the dock unchanged");
-        port.receiveEnergy(1000, false);
-        CompoundTag saved = charger.saveWithoutMetadata(h.getLevel().registryAccess());
-        var restored = new DiscCellCharger(pos, charger.getBlockState());
-        restored.loadWithComponents(saved, h.getLevel().registryAccess());
-        h.assertTrue(ItemStack.matches(charger.cell(), restored.cell()), "Block save/reload keeps the exact energy");
-        h.getLevel().destroyBlock(pos, false);
-        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
-        h.assertTrue(drops.size() == 1 && ChargeableItem.energy(drops.getFirst().getItem()) == 1000, "Breaking a charger returns its battery");
-        h.succeed();
-    }
-
-    @GameTest(batch = "launcher", template="empty", timeoutTicks=100)
-    public static void createRotationChargesABatteryWithoutAnElectricalAddon(GameTestHelper h) {
-        BlockPos motor = h.absolutePos(new BlockPos(1, 1, 1));
-        BlockPos dock = motor.above();
-        h.getLevel().setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(DirectionalBlock.FACING, net.minecraft.core.Direction.UP));
-        h.getLevel().setBlockAndUpdate(dock, LauncherFeature.DISC_CELL_CHARGER.get().defaultBlockState());
-        var charger = (DiscCellCharger) h.getLevel().getBlockEntity(dock);
-        charger.insert(battery(0));
-        h.runAfterDelay(30, () -> {
-            h.assertTrue(Math.abs(charger.getSpeed()) >= 16 && ChargeableItem.energy(charger.cell()) > 0,
-                    "A real Create shaft connection charges the battery without CEE, Plant or FE machinery");
-            h.succeed();
-        });
     }
 
     @GameTest(batch = "launcher", template="empty")

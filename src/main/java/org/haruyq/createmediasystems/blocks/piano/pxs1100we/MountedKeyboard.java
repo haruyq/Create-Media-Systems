@@ -16,7 +16,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
-import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.jetbrains.annotations.Nullable;
 
 final class MountedKeyboard implements MovementBehaviour {
@@ -158,9 +157,7 @@ final class MountedKeyboard implements MovementBehaviour {
             var context = keyboardAt(carrier, root);
             if (context == null) return false;
             var runtime = host(context, carrier).runtime;
-            var held = player.getItemInHand(hand);
-            if (BatteryItem.fits(held)) runtime.battery(server, held);
-            else runtime.open(server, false);
+            runtime.open(server, false);
             return true;
         }
     }

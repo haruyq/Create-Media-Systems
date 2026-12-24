@@ -4,10 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -145,11 +143,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
 
         void updatePosition(Minecraft mc) {
             Frame current = frame;
-            if (frame.contraption() >= 0 && level.getEntity(frame.contraption()) instanceof AbstractContraptionEntity carrier) {
-                BlockPos plot = carrier.blockPosition();
-                current = Frame.at(frame.contraption(), frame.head(),
-                        local -> SableCompat.toRenderWorld(level, plot, carrier.toGlobalVector(local, 1)));
-            } else if (frame.contraption() < 0 && SableCompat.containing(level, frame.head()) != null) {
+            if (SableCompat.containing(level, frame.head()) != null) {
                 current = Frame.at(-1, frame.head(), local -> SableCompat.toRenderWorld(level, frame.head(), local));
             } else {
                 double blend = Math.clamp((level.getGameTime() - receivedAt) / (double) Streams.RELAY_TICKS, 0, 1);

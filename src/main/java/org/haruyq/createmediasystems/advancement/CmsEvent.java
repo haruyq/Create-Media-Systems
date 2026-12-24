@@ -33,7 +33,6 @@ public enum CmsEvent {
     FIRST_TONE,
     PLAY_MIDI_KEYBOARD,
     PLAY_PX_S1100,
-    COAL_POWERED_PIANO,
     PLAY_GRAND_PIANO,
     CONCERT_HALL,
     WATCH_YOUR_FINGERS,
@@ -42,7 +41,6 @@ public enum CmsEvent {
     PLAY_KEYTAR,
     PLAY_CUSTOM_KEYTAR,
     PLAY_STEELPAN,
-    PLAY_DRUM_KIT,
     PLAY_FLUTE,
     PLAY_TRUMPET,
     PLAY_STRATOCASTER,
@@ -72,14 +70,10 @@ public enum CmsEvent {
     SKYTREE,
     FIVE_PM_CHIME,
     REACH_800M,
-    ROLLING_SIREN,
 
     // Portable, Launcher & Misc
-    FULLY_CHARGED,
     SIGMA_BOY,
-    EARDRUM_BREAKER,
     FORCED_LISTENING,
-    AIM_ASSIST,
     MIND_BLOWING_MUSIC,
     GOOD_EARS,
     DO_NOT_RETUNE;

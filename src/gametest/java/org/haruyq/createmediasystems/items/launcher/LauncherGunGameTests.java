@@ -1,22 +1,13 @@
 package org.haruyq.createmediasystems.items.launcher;
 
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import com.simibubi.create.AllItems;
-import com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -52,141 +43,6 @@ public final class LauncherGunGameTests {
                 "ADS has no random spread, lowered muzzle origin or inherited strafe velocity");
         h.assertTrue(!DiscLauncherItem.fire(p,0,0) && LauncherMagazine.count(gun)==23,"Duplicate requests cannot exceed server cadence");
         h.assertTrue(!DiscLauncherItem.fire(p,Float.NaN,0),"Invalid look data cannot fire");d.discard();h.succeed();
-    }
-
-    @GameTest(batch = "launcher", template="empty")
-    public static void aimAssistCorrectsAVisibleNearMissWithoutTurningThroughCover(GameTestHelper h) {
-        var level = h.getLevel();
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
-        Vec3 base = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 12, 1)));
-        player.setPos(base);
-        var target = EntityType.IRON_GOLEM.create(level);
-        target.setNoAi(true);
-        target.setNoGravity(true);
-        target.setPos(base.add(.92, 0, 16));
-        level.getChunkAt(target.blockPosition());
-        level.addFreshEntity(target);
-
-        Vec3 forward = new Vec3(0, 0, 1);
-        Vec3 eye = player.getEyePosition();
-        var manual = shot(h, player);
-        manual.setPos(eye);
-        h.assertTrue(DiscBallistics.trace(manual, eye, eye.add(forward.scale(32)), e -> e == target).getType()
-                == HitResult.Type.MISS, "The original reticle ray misses the target");
-
-        var launcher = gun();
-        player.getInventory().setItem(0, launcher);
-        player.getInventory().setItem(40, new ItemStack(Items.MUSIC_DISC_CAT));
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        h.assertTrue(LauncherAimLock.tick(player).equals(LauncherFeedback.Lock.NONE),
-                "A bare launcher cannot acquire a lock");
-        launcher.set(LauncherFeature.LAUNCHER_AIM_MODULE.get(), true);
-        var lock = LauncherAimLock.tick(player);
-        h.assertTrue(lock.target() == target.getId() && lock.point().distanceTo(DiscBallistics.hitBoxes(target).getFirst().getCenter()) < 1e-7,
-                "A visible near miss locks onto the torso hitbox");
-        player.lookAt(Anchor.EYES, lock.point());
-        h.assertTrue(DiscLauncherItem.fire(player, player.getYRot(), player.getXRot()), "The aimed trigger fires");
-        var fired = level.getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).getFirst();
-        Vec3 assisted = fired.getDeltaMovement().normalize();
-        h.assertTrue(assisted.dot(forward) >= Math.cos(Math.toRadians(6)) - 1e-6,
-                "The trigger nudges the projectile within the assist cone");
-        for (int tick = 0; tick < 8 && !fired.embedded(); tick++) fired.tick();
-        h.assertTrue(fired.attachmentTarget() == target, "The assisted shot hits and attaches to the target");
-        fired.discard();
-
-        player.stopUsingItem();
-        LauncherAimLock.tick(player);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        Vec3 headCenter = DiscHitZones.headBox(target).orElseThrow().getCenter();
-        player.lookAt(Anchor.EYES, headCenter);
-        var headLock = LauncherAimLock.tick(player);
-        h.assertTrue(headLock.target() == target.getId() && headLock.point().distanceTo(headCenter) < 1e-7,
-                "Aiming at the head locks onto the head hitbox");
-        var disc = new ItemStack(Items.MUSIC_DISC_CAT);
-        var hipfire = DiscProjectile.forShot(player, disc, forward, false);
-        Vec3 hipfireEnd = eye.add(hipfire.getDeltaMovement().normalize().scale(32));
-        h.assertTrue(DiscBallistics.trace(hipfire, eye, hipfireEnd, e -> e == target).getType() == HitResult.Type.MISS,
-                "Hip fire leaves the near miss uncorrected");
-
-        BlockPos cover = BlockPos.containing(eye.add(.4, 0, 8));
-        level.setBlockAndUpdate(cover, Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(cover.above(), Blocks.STONE.defaultBlockState());
-        h.assertTrue(LauncherAimLock.tick(player).equals(LauncherFeedback.Lock.NONE), "Cover drops the lock");
-        level.removeBlock(cover, false);
-        level.removeBlock(cover.above(), false);
-        target.discard();
-        h.succeed();
-    }
-
-    @GameTest(batch = "launcher", template="empty")
-    public static void lockKeepsAnOrdinaryTargetUntilThePlayerLowersTheLauncher(GameTestHelper h) {
-        var level = h.getLevel();
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
-        Vec3 base = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 67, 1)));
-        player.setPos(base);
-        var launcher = gun();
-        launcher.set(LauncherFeature.LAUNCHER_AIM_MODULE.get(), true);
-        player.getInventory().setItem(0, launcher);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        var first = EntityType.IRON_GOLEM.create(level);
-        first.setNoAi(true);
-        first.setPos(base.add(1, 0, 17));
-        level.getChunkAt(first.blockPosition());
-        level.addFreshEntity(first);
-        h.assertTrue(LauncherAimLock.tick(player).target() == first.getId(), "The first golem is acquired");
-
-        var second = EntityType.IRON_GOLEM.create(level);
-        second.setNoAi(true);
-        second.setPos(base.add(-3, 0, 16));
-        level.getChunkAt(second.blockPosition());
-        level.addFreshEntity(second);
-        player.lookAt(Anchor.EYES, DiscBallistics.hitBoxes(second).getFirst().getCenter());
-        h.assertTrue(LauncherAimLock.tick(player).target() == first.getId(),
-                "The lock keeps tracking the first golem while a second crosses the reticle");
-
-        player.stopUsingItem();
-        LauncherAimLock.tick(player);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        h.assertTrue(LauncherAimLock.tick(player).target() == second.getId(),
-                "Lowering the launcher lets the player pick a new target");
-        first.discard();
-        second.discard();
-        h.succeed();
-    }
-
-    @GameTest(batch = "launcher", template="empty")
-    public static void aimModuleCraftsAndSmithingKeepsTheLoadedBatteries(GameTestHelper h) {
-        var level = h.getLevel();
-        var mechanical = level.getRecipeManager().byKey(CreateMediaSystems.id("launcher_aim_module")).orElseThrow().value();
-        h.assertTrue(mechanical instanceof MechanicalCraftingRecipe recipe
-                        && recipe.getWidth() == 5 && recipe.getHeight() == 5
-                        && recipe.getResultItem(level.registryAccess()).is(LauncherFeature.LAUNCHER_AIM_MODULE_ITEM.get()),
-                "The registered module recipe uses the five-by-five Mechanical Crafter");
-
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos table = h.absolutePos(new BlockPos(1, 1, 1));
-        level.setBlockAndUpdate(table, Blocks.SMITHING_TABLE.defaultBlockState());
-        var menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, table));
-        var launcher = gun();
-        launcher.set(DataComponents.CUSTOM_NAME, Component.literal("Loaded launcher"));
-        var loaded = LauncherMagazine.batteries(launcher);
-        menu.getSlot(0).set(new ItemStack(LauncherFeature.LAUNCHER_AIM_MODULE_ITEM.get()));
-        menu.getSlot(1).set(launcher);
-        menu.getSlot(2).set(AllItems.STURDY_SHEET.asStack());
-        menu.clicked(3, 0, ClickType.PICKUP, player);
-        ItemStack installed = menu.getCarried();
-        h.assertTrue(DiscLauncherItem.hasAimModule(installed) && installed.getHoverName().getString().equals("Loaded launcher")
-                        && ItemStack.listMatches(loaded, LauncherMagazine.batteries(installed)),
-                "Taking the smithing result mounts the module while preserving the renamed launcher and its loaded batteries");
-        h.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty()
-                        && menu.getSlot(2).getItem().isEmpty(), "Smithing consumes the three inputs");
-        var restored = ItemStack.parse(level.registryAccess(), installed.save(level.registryAccess())).orElseThrow();
-        menu.getSlot(0).set(new ItemStack(LauncherFeature.LAUNCHER_AIM_MODULE_ITEM.get()));
-        menu.getSlot(1).set(restored);
-        menu.getSlot(2).set(AllItems.STURDY_SHEET.asStack());
-        h.assertTrue(DiscLauncherItem.hasAimModule(restored) && menu.getSlot(3).getItem().isEmpty(),
-                "The mount persists through a save and accepts only one module");
-        h.succeed();
     }
 
     @GameTest(batch = "launcher", template="empty")

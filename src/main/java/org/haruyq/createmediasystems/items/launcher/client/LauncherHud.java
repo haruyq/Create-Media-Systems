@@ -12,7 +12,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -88,9 +87,7 @@ public final class LauncherHud {
         }
         g.pose().popPose();
         if(mc.options.getCameraType().isFirstPerson() && !mc.getDebugOverlay().showDebugScreen()) {
-            Vec3 point = reload ? null : LauncherClient.lockedPoint(mc);
-            if (point != null) lockMarker(g, mc, point, unit, partial);
-            reticle(g,mc,unit,aim,reload,point != null);
+            reticle(g,mc,unit,aim,reload);
             damageNumbers(g,mc,unit,partial);
         }
     }
@@ -126,24 +123,7 @@ public final class LauncherHud {
         while(!title.isEmpty() && font.width(Component.literal(title+"…").withStyle(FONT))>150)title=title.substring(0,title.length()-1);
         return title+"…";
     }
-    private static final int LOCK_COLOR = 0xFFC1ACFF;
-
-    private static void lockMarker(GuiGraphics g, Minecraft mc, Vec3 point, float unit, float partial) {
-        var at = project(mc, g, point.x, point.y, point.z, partial);
-        if (at == null) return;
-        g.pose().pushPose();
-        g.pose().translate(at[0], at[1], 0);
-        g.pose().scale(unit, unit, 1);
-        for (int x : new int[] {-1, 1}) for (int y : new int[] {-1, 1}) {
-            line(g, x * 15, y * 15, x * 9, y * 15, 3, 0xA0000000);
-            line(g, x * 15, y * 15, x * 15, y * 9, 3, 0xA0000000);
-            line(g, x * 15, y * 15, x * 9, y * 15, 1.25f, LOCK_COLOR);
-            line(g, x * 15, y * 15, x * 15, y * 9, 1.25f, LOCK_COLOR);
-        }
-        g.pose().popPose();
-    }
-
-    private static void reticle(GuiGraphics g,Minecraft mc,float unit,float aim,boolean reload,boolean locked) {
+    private static void reticle(GuiGraphics g,Minecraft mc,float unit,float aim,boolean reload) {
         if(reload)return;
         g.pose().pushPose();g.pose().translate(g.guiWidth()*.5f,g.guiHeight()*.5f,0);g.pose().scale(unit,unit,1);
         float movement=(float)Math.min(1,mc.player.getDeltaMovement().horizontalDistance()*4);
@@ -153,7 +133,7 @@ public final class LauncherHud {
             line(g,a*gap,0,a*(gap+5),0,1.4f,(alpha<<24)|0xF0F2EA);
             line(g,0,a*gap,0,a*(gap+5),1.4f,(alpha<<24)|0xF0F2EA);
         }
-        int dot=locked?LOCK_COLOR:aim>.7?0xFFFF5149:WHITE;
+        int dot=aim>.7?0xFFFF5149:WHITE;
         polygon(g,0xA0000000,0,-2.5f,2.5f,0,0,2.5f,-2.5f,0);
         polygon(g,dot,0,-1.1f,1.1f,0,0,1.1f,-1.1f,0);
         float age=LauncherClient.hitAge();

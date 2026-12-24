@@ -4,7 +4,6 @@ import org.haruyq.createmediasystems.items.power.PowerFeature;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.CreateMediaSystems;
-import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.disc.DiscFeature;
 import org.haruyq.createmediasystems.stream.DiscUrl;
 import com.simibubi.create.AllItems;
@@ -52,18 +51,17 @@ public final class PartyBoxGameTests {
         var box=box(h,1);CompoundTag tag=new CompoundTag();box.save(tag);
         long now=h.getLevel().getGameTime();tag.putLong("PowerAt",now-1000);tag.putLong("Start",now-1000);
         box.load(tag);box.tick();
-        h.assertTrue(box.energy()==0 && !box.playing(),"An unloaded battery cannot provide free power");
+        h.assertTrue(box.energy()==0 && box.battery().isEmpty() && !box.playing(),"An unloaded depleted battery is consumed and cannot provide free power");
         h.assertTrue(box.positionTicks()>0 && box.positionTicks()<10,"Clock freezes when the last FE ran out, not when the chunk reloaded");
         h.assertTrue(box.inventory.getItem(0).is(Items.MUSIC_DISC_CAT),"Depletion preserves the real source disc");h.succeed();
     }
-    @GameTest(batch = "launcher", template="empty") public static void batteryCanUseTheExistingCreateChargerAndFESimulationIsPure(GameTestHelper h) {
-        ItemStack battery=new ItemStack(PowerFeature.BATTERY.get());
+    @GameTest(batch = "launcher", template="empty") public static void batteryStartsFullAndFESimulationIsPure(GameTestHelper h) {
+        ItemStack fresh=new ItemStack(PowerFeature.BATTERY.get());
+        h.assertTrue(ChargeableItem.energy(fresh)==BatteryItem.CAPACITY,"A newly crafted battery starts fully charged");
+        ItemStack battery=new ItemStack(PowerFeature.BATTERY.get());ChargeableItem.setEnergy(battery,0);
         var port=battery.getCapability(Capabilities.EnergyStorage.ITEM);
         h.assertTrue(port!=null && port.receiveEnergy(1000,true)==1000 && ChargeableItem.energy(battery)==0,"FE simulation changes nothing");
-        BlockPos pos=h.absolutePos(new BlockPos(1,1,1));h.getLevel().setBlockAndUpdate(pos,LauncherFeature.DISC_CELL_CHARGER.get().defaultBlockState());
-        var charger=(org.haruyq.createmediasystems.items.launcher.DiscCellCharger)h.getLevel().getBlockEntity(pos);charger.insert(battery);
-        var dock=h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,pos,null);dock.receiveEnergy(777,false);
-        h.assertTrue(ChargeableItem.energy(charger.cell())==777,"The normal rotation/FE charger charges a real PartyBox battery");
+        h.assertTrue(port.receiveEnergy(777,false)==777 && ChargeableItem.energy(battery)==777,"External FE chargers can still top up a battery");
         h.assertTrue(port.extractEnergy(1000,false)==0,"Battery cannot generate free energy");h.succeed();
     }
     @GameTest(batch = "launcher", template="empty") public static void unloadedFinishedSongsStopConsumingPowerAtTheirEnd(GameTestHelper h) {

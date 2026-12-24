@@ -584,7 +584,7 @@ final class KeyboardScreen extends KeysScreen {
     private void drawPanel(GuiGraphics g) {
         picture(g, PANEL, keysX, keysY - deck, keysX + stripWidth, keysY - felt, PANEL_U, 0, PANEL_ACROSS, PANEL_DOWN, PANEL_WIDE, PANEL_HIGH);
         if (flag("Powered")) {
-            if (instrument.view.getInt("Energy") >= 12000 || ticks / 6 % 2 == 0) light(g, onPanel(POWER_LIGHT));
+            light(g, onPanel(POWER_LIGHT));
             for (String button : LIGHTS) {
                 if (lit(button)) light(g, onPanel(KeyboardLayout.PX.panel.get(button)));
             }
@@ -609,9 +609,7 @@ final class KeyboardScreen extends KeysScreen {
     }
 
     @Override protected void draw(GuiGraphics g, double x, double y) {
-        int energy = instrument.view.getInt("Energy");
-        var power = flag("Powered") ? t("energy", Math.max(1, (int) (energy * 100L / 2880000)))
-                : t(flag("Switch") ? "needs_power" : "power_off");
+        var power = t(flag("Powered") ? "power_on" : "power_off");
         // At the right: what it records or plays; or the SoundFont, among the settings; or how the computer's keys play it.
         Component right = t("keys_help", base / 12 - 1);
         int rightColor = faint;

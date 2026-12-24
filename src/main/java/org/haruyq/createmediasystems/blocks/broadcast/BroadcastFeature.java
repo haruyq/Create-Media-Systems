@@ -4,20 +4,13 @@ import static org.haruyq.createmediasystems.CreateMediaSystems.BLOCKS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.createmediasystems.CreateMediaSystems.ITEMS;
 
-import java.util.List;
 import java.util.function.Supplier;
-
-import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
-import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -54,13 +47,6 @@ public final class BroadcastFeature implements Feature {
 
     @Override
     public void register(IEventBus modBus) {
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            var tower = new MovingBroadcastTower();
-            for (var head : List.of(HORN, DIGITAL_HORN, ARRAY)) MovementBehaviour.REGISTRY.register(head.get(), tower);
-            MovingInteractionBehaviour.REGISTRY.register(BASE.get(), new MovingBroadcastTower.BaseInteraction());
-        }));
-        modBus.addListener((RegisterCapabilitiesEvent event) -> event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                BASE_ENTITY.get(), (base, face) -> base.port()));
         NeoForge.EVENT_BUS.addListener(BroadcastCoverage::tick);
     }
 

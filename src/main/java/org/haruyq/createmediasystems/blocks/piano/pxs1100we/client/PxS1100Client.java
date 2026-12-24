@@ -13,7 +13,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -169,8 +168,6 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
     public void register(IEventBus bus) {
         KeyboardPackets.client(this);
         KeyboardRenderer.register(bus);
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(PxS1100Feature.ADAPTER_ENTITY.get(), context -> new KeyboardAdapterRenderer()));
         WorldEvents.onLevelChanged(this::clear);
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::scrollKnob);

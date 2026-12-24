@@ -24,15 +24,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import org.haruyq.createmediasystems.items.launcher.DiscLauncherItem;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -48,8 +44,6 @@ import org.lwjgl.glfw.GLFW;
 
 /** Holds only client-side render hooks. Common/server classes never load client code. */
 public final class LauncherClient {
-    private static final float MAX_AIM_TURN_PER_TICK = 12;
-
     private LauncherClient() {}
     public static final ModConfigSpec.EnumValue<LauncherDamageDisplay.Mode> DAMAGE_NUMBERS = ClientConfig.BUILDER
             .comment("Weapon damage numbers: STACKING combines recent hits on the same target, FLOATING shows individual hits, BOTH shows both, OFF hides numbers.")
@@ -59,8 +53,6 @@ public final class LauncherClient {
             .defineEnum("launcherCrosshairFeedback", LauncherDamageDisplay.Crosshair.X_WITH_SHIELD);
     private static final LauncherGunMotion MOTION=new LauncherGunMotion();
     private static final LauncherDamageDisplay DAMAGE=new LauncherDamageDisplay();
-    private static LauncherFeedback.Lock lock = LauncherFeedback.Lock.NONE;
-    private static Vec3 viewAimPoint;
     public static LauncherDamageDisplay damageDisplay(){return DAMAGE;}
     private static boolean triggerDown;
     private static Object currentPlayer;
@@ -72,37 +64,6 @@ public final class LauncherClient {
     public static float hitAge(){return (System.nanoTime()-hitAt)/1_000_000_000f;}
     public static boolean headHit(){return headHit;}
     public static boolean killed(){return killed;}
-
-    static Entity lockedPart(Minecraft mc) {
-        if (mc.level == null || mc.player == null || lock.target() < 0 || !mc.player.isUsingItem()
-                || !mc.options.keyUse.isDown() || !DiscLauncherItem.hasAimModule(mc.player.getMainHandItem())) return null;
-        Entity target = mc.level.getEntity(lock.target());
-        if (target == null || !target.isAlive()) return null;
-        if (target instanceof EnderDragon dragon && lock.part() >= 0 && lock.part() < dragon.getSubEntities().length) {
-            return dragon.getSubEntities()[lock.part()];
-        }
-        return target;
-    }
-
-    static Vec3 lockedPoint(Minecraft mc) {
-        return lockedPart(mc) == null ? null : viewAimPoint;
-    }
-
-    private static void steerView(LocalPlayer player, Vec3 point) {
-        Vec3 offset = point.subtract(player.getEyePosition());
-        if (offset.lengthSqr() < 1e-8) return;
-        float wantedYaw = (float) Math.toDegrees(Math.atan2(-offset.x, offset.z));
-        float wantedPitch = (float) -Math.toDegrees(Math.atan2(offset.y, offset.horizontalDistance()));
-        float yaw = Mth.approachDegrees(player.getYRot(), wantedYaw, MAX_AIM_TURN_PER_TICK);
-        float pitch = Mth.approach(player.getXRot(), wantedPitch, MAX_AIM_TURN_PER_TICK);
-        player.setYRot(yaw);
-        player.setYHeadRot(yaw);
-        player.setXRot(pitch);
-        // Keep the rendered view and the next trigger packet on the same rotation.
-        player.yRotO = yaw;
-        player.yHeadRotO = yaw;
-        player.xRotO = pitch;
-    }
     private static final KeyMapping RELOAD_KEY = new KeyMapping(
             "key.create_media_systems.disc_launcher_reload",
             KeyConflictContext.IN_GAME,
@@ -140,9 +101,7 @@ public final class LauncherClient {
     public static void shot(LauncherFeedback.Shot shot) {
         var mc=Minecraft.getInstance();if(mc.player==null || shot.tick()==lastShot)return;
         lastShot=shot.tick();MOTION.shot();
-        if (lockedPoint(mc) == null) {
-            float add=.42f-.24f*aim(1);cameraKick+=add;mc.player.setXRot(Math.max(-90,mc.player.getXRot()-add));
-        }
+        float add=.42f-.24f*aim(1);cameraKick+=add;mc.player.setXRot(Math.max(-90,mc.player.getXRot()-add));
     }
 
     /** This player's shot hit: the hit marker, damage numbers and sound. */
@@ -154,12 +113,6 @@ public final class LauncherClient {
                 net.minecraft.sounds.SoundEvent.createVariableRangeEvent(CreateMediaSystems.id(headHit?"disc_headshot":"disc_hit")),1,.45f));
     }
 
-    /** The server locked, or released, this player's aim-module target. */
-    public static void lock(LauncherFeedback.Lock feedback) {
-        if (lock.target() != feedback.target() || lock.part() != feedback.part()) viewAimPoint = null;
-        lock = feedback;
-    }
-
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(RELOAD_KEY);
     }
@@ -167,7 +120,7 @@ public final class LauncherClient {
     private static void onClientTick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();var player=mc.player;
         if(mc.level!=null)for(var entity:mc.level.entitiesForRendering())if(entity instanceof DiscProjectile disc)disc.refreshAttachedPose();
-        if(currentPlayer!=player){currentPlayer=player;triggerDown=false;lastShot=Long.MIN_VALUE;MOTION.reset();DAMAGE.reset();cameraKick=0;lock=LauncherFeedback.Lock.NONE;}
+        if(currentPlayer!=player){currentPlayer=player;triggerDown=false;lastShot=Long.MIN_VALUE;MOTION.reset();DAMAGE.reset();cameraKick=0;}
         boolean holding=player!=null && player.getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get()) && !player.isSpectator() && player.isAlive();
         boolean active=holding && mc.screen==null && mc.getOverlay()==null
                 && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed();
@@ -179,12 +132,7 @@ public final class LauncherClient {
             if(wantsAim)player.setSprinting(false);
         }
         MOTION.tick(wantsAim);
-        if (!wantsAim) lock = LauncherFeedback.Lock.NONE;
-        viewAimPoint = wantsAim && lockedPart(mc) != null ? lock.point() : null;
-        if (viewAimPoint != null) {
-            steerView(player, viewAimPoint);
-            cameraKick = 0;
-        } else if(player!=null && cameraKick>.0001f) {
+        if(player!=null && cameraKick>.0001f) {
             float returned=cameraKick*.30f;cameraKick-=returned;player.setXRot(Math.min(90,player.getXRot()+returned));
         }
         boolean fire=active && mc.options.keyAttack.isDown();
@@ -248,7 +196,6 @@ public final class LauncherClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(LauncherFeature.DISC_PROJECTILE.get(), DiscProjectileRenderer::new);
-        event.registerBlockEntityRenderer(LauncherFeature.DISC_CELL_CHARGER_ENTITY.get(), DiscCellChargerRenderer::new);
     }
 
     /** The gun's idle sway in first person. */

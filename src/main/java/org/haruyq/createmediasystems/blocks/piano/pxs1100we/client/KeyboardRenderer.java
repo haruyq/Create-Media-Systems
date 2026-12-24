@@ -104,7 +104,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         if (powered && !farLod) {
             for (int i = 0; i < LEDS.size(); i++) {
                 boolean on = switch (LEDS.get(i)) {
-                    case "power" -> view.getInt("Energy") >= 12000 || (now / 6) % 2 == 0;
+                    case "power" -> true;
                     case "function" -> view.getBoolean("Browser");
                     case "sound_mode" -> settings.reverb > 0 || settings.chorus > 0;
                     case "metronome" -> view.getBoolean("Metro");

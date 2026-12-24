@@ -18,7 +18,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -29,7 +28,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
@@ -37,12 +35,9 @@ import org.haruyq.createmediasystems.blocks.audio.DiscReaderBlock;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastBaseBlock;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastTowerBlock;
-import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
 import org.haruyq.createmediasystems.items.launcher.DiscProjectile;
-import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxEntity;
 import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxFeature;
-import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.stream.DiscUrl;
 import org.haruyq.createmediasystems.stream.Streams;
 
@@ -50,39 +45,29 @@ import org.haruyq.createmediasystems.stream.Streams;
 @PrefixGameTestTemplate(false)
 public final class MovingEquipmentSableGameTests {
     @GameTest(template = "empty")
-    public static void shipKeepsItsBroadcastLinkEnergyAndChargingItemWhenMoved(GameTestHelper h) {
+    public static void shipKeepsItsBroadcastLinkAndTrolleyPlacementWhenMoved(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos start = h.absolutePos(new BlockPos(2, 5, 2));
         level.setBlockAndUpdate(start, BroadcastFeature.BASE.get().defaultBlockState());
         level.setBlockAndUpdate(start.above(), BroadcastFeature.MAST.get().defaultBlockState());
         level.setBlockAndUpdate(start.above(2), BroadcastFeature.ARRAY.get().defaultBlockState());
         level.setBlockAndUpdate(start.east(), AudioFeature.DISC_READER.get().defaultBlockState());
-        level.setBlockAndUpdate(start.west(), LauncherFeature.DISC_CELL_CHARGER.get().defaultBlockState());
         var source = (DiscReaderBlock.Entity) level.getBlockEntity(start.east());
         var tower = (BroadcastTowerBlock.Tower) level.getBlockEntity(start.above(2));
         var disc = new ItemStack(AudioFeature.CUSTOM_DISC.get());
         disc.set(AudioFeature.URL.get(), new DiscUrl(UUID.randomUUID(), UUID.randomUUID()).toString());
         source.insert(disc, null);
         tower.configure(level, start.east(), 1, Streams.Channel.MIX);
-        ((BroadcastBaseBlock.Base) level.getBlockEntity(start)).port().receiveEnergy(500, false);
-        var charger = (DiscCellCharger) level.getBlockEntity(start.west());
-        var cell = new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get());
-        ChargeableItem.setEnergy(cell, 75);
-        charger.insert(cell);
-        List<BlockPos> blocks = List.of(start, start.above(), start.above(2), start.east(), start.west());
+        List<BlockPos> blocks = List.of(start, start.above(), start.above(2), start.east());
         var ship = Ships.assemble(level, start, blocks, new BoundingBox3i(
-                start.getX() - 1, start.getY(), start.getZ(), start.getX() + 1, start.getY() + 2, start.getZ()));
+                start.getX(), start.getY(), start.getZ(), start.getX() + 1, start.getY() + 2, start.getZ()));
         var plot = ship.getPlot().getCenterBlock();
         var afloat = (BroadcastTowerBlock.Tower) level.getBlockEntity(plot.above(2));
         ship.logicalPose().orientation().rotationY(Math.PI / 2);
         ship.logicalPose().position().add(7, 0, 12);
         afloat.relay(level);
-        var base = afloat.base(level).orElseThrow();
-        h.assertTrue(afloat.source().orElseThrow().equals(plot.east()) && base.port().getEnergyStored() == 488,
-                "The transformed tower relays the ship's source and spends its original FE");
-        var chargingPort = level.getCapability(Capabilities.EnergyStorage.BLOCK, plot.west(), Direction.SOUTH);
-        h.assertTrue(chargingPort != null && chargingPort.receiveEnergy(128, false) == 128,
-                "The assembled charger's FE port is live");
+        h.assertTrue(afloat.source().orElseThrow().equals(plot.east()),
+                "The transformed tower keeps its linked source on the ship");
 
         var mock = h.makeMockPlayer(GameType.SURVIVAL);
         mock.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PartyBoxFeature.PARTYBOX.get()));
@@ -99,13 +84,8 @@ public final class MovingEquipmentSableGameTests {
         remove(level, ship);
         var restored = (BroadcastTowerBlock.Tower) level.getBlockEntity(transform.apply(plot.above(2)));
         restored.followSource(level);
-        var dock = (DiscCellCharger) level.getBlockEntity(transform.apply(plot.west()));
-        h.assertTrue(restored.source().orElseThrow().equals(transform.apply(plot.east()))
-                && restored.base(level).orElseThrow().port().getEnergyStored() == 488,
-                "Disassembly keeps the new source coordinates and remaining reserve");
-        h.assertTrue(ChargeableItem.energy(dock.cell()) == 203
-                && level.getEntitiesOfClass(ItemEntity.class, new AABB(start).inflate(12)).isEmpty(),
-                "The charging item and its FE are restored without duplication");
+        h.assertTrue(restored.source().orElseThrow().equals(transform.apply(plot.east())),
+                "Disassembly keeps the new source coordinates");
         h.succeed();
     }
 
@@ -158,26 +138,20 @@ public final class MovingEquipmentSableGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void shaftsSupplyTheTowerAndChargerOnAShip(GameTestHelper h) {
+    public static void shaftsSupplyTheTowerOnAShip(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos start = h.absolutePos(new BlockPos(4, 3, 4));
         var motor = AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP);
         level.setBlockAndUpdate(start.below(), motor);
-        level.setBlockAndUpdate(start.west().below(), motor);
         level.setBlockAndUpdate(start, BroadcastFeature.BASE.get().defaultBlockState());
         level.setBlockAndUpdate(start.above(), BroadcastFeature.HORN.get().defaultBlockState());
-        level.setBlockAndUpdate(start.west(), LauncherFeature.DISC_CELL_CHARGER.get().defaultBlockState());
-        var blocks = List.of(start.below(), start.west().below(), start, start.above(), start.west());
+        var blocks = List.of(start.below(), start, start.above());
         var ship = Ships.assemble(level, start, blocks, new BoundingBox3i(
-                start.getX() - 1, start.getY() - 1, start.getZ(), start.getX(), start.getY() + 1, start.getZ()));
+                start.getX(), start.getY() - 1, start.getZ(), start.getX(), start.getY() + 1, start.getZ()));
         var plot = ship.getPlot().getCenterBlock();
         var base = (BroadcastBaseBlock.Base) level.getBlockEntity(plot);
-        var charger = (DiscCellCharger) level.getBlockEntity(plot.west());
-        charger.insert(new ItemStack(org.haruyq.createmediasystems.items.power.PowerFeature.BATTERY.get()));
         h.runAfterDelay(8, () -> {
-            h.assertTrue(Math.abs(base.getSpeed()) >= BroadcastBaseBlock.Base.MIN_RPM && base.port().getEnergyStored() == 0,
-                    "The tower gets RPM through its bottom shaft on the ship without drawing reserve FE");
-            h.assertTrue(ChargeableItem.energy(charger.cell()) > 0, "The other shaft charges a cell on the ship");
+            h.assertTrue(base.powered(), "The tower gets RPM through its bottom shaft on the ship");
             remove(level, ship);
             h.succeed();
         });

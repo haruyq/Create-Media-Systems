@@ -1,12 +1,6 @@
 package org.haruyq.createmediasystems.items.launcher;
 
-import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
-import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-
-import static org.haruyq.createmediasystems.CreateMediaSystems.ATTACHMENTS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.BLOCKS;
-import static org.haruyq.createmediasystems.CreateMediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.createmediasystems.CreateMediaSystems.COMPONENTS;
 import static org.haruyq.createmediasystems.CreateMediaSystems.ENTITIES;
 import static org.haruyq.createmediasystems.CreateMediaSystems.ITEMS;
@@ -28,13 +22,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -74,10 +64,9 @@ public final class LauncherFeature implements Feature {
             "launcher_pending_cell", b -> b.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
     public static final Supplier<DataComponentType<Boolean>> LAUNCHER_EJECT_ONLY = COMPONENTS.registerComponentType(
             "launcher_eject_only", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    /** Kept registered so launchers saved with a removed Predictive Aim Module still load cleanly; stripped on tick. */
     public static final Supplier<DataComponentType<Boolean>> LAUNCHER_AIM_MODULE = COMPONENTS.registerComponentType(
             "launcher_aim_module", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
-    static final Supplier<AttachmentType<LauncherAimLock>> AIM_LOCK = ATTACHMENTS.register(
-            "launcher_aim_lock", () -> AttachmentType.builder(LauncherAimLock::new).build());
 
     public static final DeferredHolder<SoundEvent, SoundEvent> DISC_FIRE_SOUND =
             SOUNDS.register("disc_fire", () -> SoundEvent.createVariableRangeEvent(id("disc_fire")));
@@ -91,16 +80,8 @@ public final class LauncherFeature implements Feature {
     public static final DeferredBlock<ReloadGlowBlock> RELOAD_GLOW = BLOCKS.register("reload_glow", () -> new ReloadGlowBlock(
             BlockBehaviour.Properties.of().air().noCollission().noOcclusion().noLootTable().replaceable()
                     .strength(-1, 3600000).lightLevel(state -> 15)));
-    public static final DeferredBlock<DiscCellChargerBlock> DISC_CELL_CHARGER = BLOCKS.register("disc_cell_charger",
-            () -> new DiscCellChargerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()
-                    .lightLevel(state -> state.getValue(DiscCellChargerBlock.CHARGING) ? 12 : 0)));
-    public static final DeferredItem<?> DISC_CELL_CHARGER_ITEM = ITEMS.registerSimpleBlockItem("disc_cell_charger", DISC_CELL_CHARGER);
-    public static final Supplier<BlockEntityType<DiscCellCharger>> DISC_CELL_CHARGER_ENTITY = BLOCK_ENTITIES.register(
-            "disc_cell_charger", () -> BlockEntityType.Builder.of(DiscCellCharger::new, DISC_CELL_CHARGER.get()).build(null));
     public static final DeferredItem<DiscLauncherItem> DISC_LAUNCHER = ITEMS.register("disc_launcher",
-            () -> new DiscLauncherItem(new Item.Properties().stacksTo(1).component(LAUNCHER_AIM_MODULE.get(), false)));
-    public static final DeferredItem<Item> LAUNCHER_AIM_MODULE_ITEM = ITEMS.register("launcher_aim_module",
-            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+            () -> new DiscLauncherItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<EntityType<?>, EntityType<DiscProjectile>> DISC_PROJECTILE =
             ENTITIES.register("disc_projectile", () -> EntityType.Builder.<DiscProjectile>of(
                     DiscProjectile::new, MobCategory.MISC).sized(.35f, .12f)
@@ -108,18 +89,12 @@ public final class LauncherFeature implements Feature {
 
     @Override
     public void register(IEventBus modBus) {
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            MovementBehaviour.REGISTRY.register(DISC_CELL_CHARGER.get(), new MovingDiscCellCharger());
-            MovingInteractionBehaviour.REGISTRY.register(DISC_CELL_CHARGER.get(), new MovingDiscCellCharger.Interaction());
-        }));
-        modBus.addListener(DiscCellCharger::registerCapabilities);
         NeoForge.EVENT_BUS.register(DiscLauncherTrigger.class);
         NeoForge.EVENT_BUS.register(DiscProjectileLifecycle.class);
     }
 
     @Override
     public void registerPayloads(PayloadRegistrar registrar) {
-        MovingDiscCellCharger.register(registrar);
         DiscLauncherReloadPacket.registerPayloads(registrar);
         DiscLauncherTrigger.register(registrar);
         LauncherFeedback.register(registrar);

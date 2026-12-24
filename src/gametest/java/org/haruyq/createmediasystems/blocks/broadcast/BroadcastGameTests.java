@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.CreateMediaSystems;
@@ -65,41 +64,26 @@ public final class BroadcastGameTests {
         h.succeed();
     }
 
-    @GameTest(batch = "launcher", template = "empty")
-    public static void forgeEnergyPowersOnlyAnIntactBroadcastingMast(GameTestHelper h) {
-        var station = station(h, BroadcastFeature.ARRAY.get());
-        var level = h.getLevel();
-        var port = level.getCapability(Capabilities.EnergyStorage.BLOCK, station.base.getBlockPos(), Direction.WEST);
-        h.assertTrue(port != null && port.receiveEnergy(120, true) == 120 && port.getEnergyStored() == 0,
-                "The FE side port simulates without spending or charging");
-        port.receiveEnergy(120, false);
-        station.tower.relay(level);
-        h.assertTrue(port.getEnergyStored() == 120 && !station.relaying(), "An idle station draws nothing");
-        play(h, station);
-        h.assertTrue(station.relaying() && port.getEnergyStored() == 108, "The array broadcasts on 12 FE/t");
-        station.tower.relay(level);
-        h.assertTrue(port.getEnergyStored() == 108, "A source refresh in the same tick costs no extra FE");
-        level.setBlockAndUpdate(station.mast, Blocks.AIR.defaultBlockState());
-        station.tower.relay(level);
-        h.assertTrue(!station.relaying() && port.getEnergyStored() == 108, "A broken mast cuts the audio and energy draw");
-        h.succeed();
-    }
-
     @GameTest(batch = "launcher", template = "empty", timeoutTicks = 90)
-    public static void aCreateShaftPowersAStationWithoutForgeEnergy(GameTestHelper h) {
+    public static void aCreateShaftPowersAnIntactBroadcastMast(GameTestHelper h) {
         var station = station(h, BroadcastFeature.HORN.get());
         var level = h.getLevel();
         var motor = station.base.getBlockPos().below();
         level.setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP));
         play(h, station);
         h.runAfterDelay(26, () -> {
-            h.assertTrue(Math.abs(station.base.getSpeed()) >= 16 && station.relaying()
-                    && station.base.port().getEnergyStored() == 0, "An actual rotating bottom shaft drives the broadcast");
+            h.assertTrue(station.base.powered() && station.relaying(), "An actual rotating bottom shaft drives the broadcast");
+            level.setBlockAndUpdate(station.mast, Blocks.AIR.defaultBlockState());
+            station.tower.relay(level);
+            h.assertTrue(!station.relaying(), "A broken mast cuts the audio");
+            level.setBlockAndUpdate(station.mast, BroadcastFeature.MAST.get().defaultBlockState());
+            station.tower.relay(level);
+            h.assertTrue(station.relaying(), "Restoring the mast resumes the broadcast");
             level.setBlockAndUpdate(motor, Blocks.AIR.defaultBlockState());
             station.tower.relay(level);
         });
         h.runAfterDelay(32, () -> {
-            h.assertTrue(!station.relaying() && station.source.nowPlaying() != null,
+            h.assertTrue(!station.base.powered() && !station.relaying() && station.source.nowPlaying() != null,
                     "Power loss silences the head while its linked source keeps its playback");
             h.succeed();
         });
