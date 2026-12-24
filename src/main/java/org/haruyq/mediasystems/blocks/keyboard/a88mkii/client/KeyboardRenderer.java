@@ -36,9 +36,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Draws the keyboard: its body, its 88 keys (those held pressed down), and its pod with every pad, knob, button and
@@ -59,10 +57,10 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
     private static final int ROUND = 12;
     private static final Panel NEW = new Panel();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 KeyboardFeature.KEYBOARD_ENTITY.get(), context -> new KeyboardRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             Minecraft mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override

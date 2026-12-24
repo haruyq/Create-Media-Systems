@@ -1,6 +1,7 @@
 package org.haruyq.mediasystems.platform;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -53,6 +54,8 @@ public final class MsNetwork {
     }
 
     public interface Backend {
+        void registerPayloads(String protocolVersion, Consumer<Registrar> callback);
+
         void sendToServer(MsPacket packet);
 
         void sendToPlayer(ServerPlayer player, MsPacket packet);
@@ -69,6 +72,10 @@ public final class MsNetwork {
 
     private static Backend backend() {
         return MsPlatform.services().network();
+    }
+
+    public static void registerPayloads(String protocolVersion, Consumer<Registrar> callback) {
+        backend().registerPayloads(protocolVersion, callback);
     }
 
     public static void sendToServer(MsPacket packet) {

@@ -24,13 +24,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-
 /** Displays on this client: their renderer, and the display and image viewer scenes. */
 public final class DisplayClient implements ClientFeature {
     @Override
-    public void register(IEventBus modBus) {
-        DisplayRenderer.register(modBus);
+    public void register() {
+        DisplayRenderer.register();
     }
 
     @Override

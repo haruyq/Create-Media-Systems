@@ -26,9 +26,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class WearableClient implements WearablePackets.Client {
     private static final WearableClient INSTANCE = new WearableClient();
@@ -36,10 +34,10 @@ public final class WearableClient implements WearablePackets.Client {
 
     private WearableClient() {}
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         WearablePackets.client(INSTANCE);
-        WearableRenderer.register(modBus);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick(Minecraft.getInstance()));
+        WearableRenderer.register();
+        MsClientEvents.onClientTickPost(() -> tick(Minecraft.getInstance()));
         WorldEvents.onLevelChanged(() -> {
             VIEWS.values().forEach(view -> view.audio.stop());
             VIEWS.clear();

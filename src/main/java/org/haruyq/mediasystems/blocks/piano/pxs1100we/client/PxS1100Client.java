@@ -12,10 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.mediasystems.blocks.piano.client.NoteTrails;
@@ -165,12 +162,12 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
     private PxS1100Client() {}
 
     @Override
-    public void register(IEventBus bus) {
+    public void register() {
         KeyboardPackets.client(this);
-        KeyboardRenderer.register(bus);
+        KeyboardRenderer.register();
         WorldEvents.onLevelChanged(this::clear);
-        NeoForge.EVENT_BUS.addListener(this::tick);
-        NeoForge.EVENT_BUS.addListener(this::scrollKnob);
+        MsClientEvents.onClientTickPost(this::tick);
+        MsClientEvents.onMouseScroll(this::scrollKnob);
     }
 
     @Override
@@ -261,20 +258,20 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
         }
     }
 
-    private void scrollKnob(InputEvent.MouseScrollingEvent event) {
+    private boolean scrollKnob(double deltaY) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.screen != null || !(mc.hitResult instanceof BlockHitResult hit)
-                || hit.getType() != HitResult.Type.BLOCK || event.getScrollDeltaY() == 0) return;
+                || hit.getType() != HitResult.Type.BLOCK || deltaY == 0) return false;
         var state = mc.level.getBlockState(hit.getBlockPos());
-        if (!state.is(PxS1100Feature.BLOCK.get())) return;
+        if (!state.is(PxS1100Feature.BLOCK.get())) return false;
         var target = Target.placed(KeyboardBlock.root(hit.getBlockPos(), state));
-        if (!KeyboardBlock.onKnob(mc.level, hit, target)) return;
-        int direction = event.getScrollDeltaY() > 0 ? 1 : -1;
+        if (!KeyboardBlock.onKnob(mc.level, hit, target)) return false;
+        int direction = deltaY > 0 ? 1 : -1;
         MsNetwork.sendToServer(new KeyboardPackets.Command(target, 0, Action.WHEEL.ordinal(), direction, 0, ""));
-        event.setCanceled(true);
+        return true;
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         PxS1100Ponder.tick(mc);
         if (mc.level == null) return;

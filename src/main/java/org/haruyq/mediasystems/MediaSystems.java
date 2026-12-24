@@ -3,11 +3,11 @@ package org.haruyq.mediasystems;
 import java.util.List;
 
 import org.haruyq.mediasystems.platform.MsBlockRegistry;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsItemRegistry;
 import org.haruyq.mediasystems.platform.MsNetwork;
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.platform.MsRegistry;
-import org.haruyq.mediasystems.platform.neoforge.NeoForgeNetwork;
-import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.advancements.CriterionTrigger;
@@ -19,11 +19,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class MediaSystems {
     public static final String MOD_ID = "media_systems";
@@ -54,15 +49,13 @@ public final class MediaSystems {
     private MediaSystems() {
     }
 
-    public static void register(IEventBus modBus, ModContainer container, List<? extends Feature> features) {
-        NeoForgePlatformServices.bind(modBus, container);
-        features.forEach(feature -> feature.register(modBus));
+    public static void register(List<? extends Feature> features) {
+        features.forEach(Feature::register);
         ServerConfig.register();
         // Worlds from create_media_systems (1.x) and disksb (0.x) keep all blocks, items, entities, components, and data.
-        NeoForgePlatformServices.registerAll(modBus, LEGACY_IDS);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WorldMigration::onServerAboutToStart);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
-            MsNetwork.Registrar registrar = NeoForgeNetwork.wrap(event.registrar(PROTOCOL));
+        MsPlatform.finishRegistration(LEGACY_IDS);
+        MsEvents.onServerAboutToStart(MsEvents.Priority.HIGHEST, WorldMigration::onServerAboutToStart);
+        MsNetwork.registerPayloads(PROTOCOL, registrar -> {
             ServerConfig.registerPayloads(registrar);
             features.forEach(feature -> feature.registerPayloads(registrar));
         });

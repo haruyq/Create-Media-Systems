@@ -19,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -55,7 +54,7 @@ public final class LightingFeature implements Feature {
             () -> new LightingLinkItem(new Item.Properties().stacksTo(1)));
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         AnalysisCoordinator.register();
     }
 

@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
@@ -85,7 +84,7 @@ public final class AmpFeature implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         // Registries are populated via static initializers above.
     }
 

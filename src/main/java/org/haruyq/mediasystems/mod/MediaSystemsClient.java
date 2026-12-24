@@ -22,6 +22,7 @@ import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.TabSections;
 import org.haruyq.mediasystems.client.WorldEvents;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 import org.haruyq.mediasystems.disc.DiscClient;
@@ -65,7 +66,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod(value = MediaSystems.MOD_ID, dist = Dist.CLIENT)
 public final class MediaSystemsClient {
@@ -76,7 +76,7 @@ public final class MediaSystemsClient {
             EmitterAudioManager::register, ClientStreams::register,
             // Before AudioClient: the 301V's own scene is shown before the speakers' scene,
             // and pedalboard/shield interactions win over line-mixer fader drags.
-            ClientFeature.withPonder(modBus -> { }, Speaker301vPonder::register),
+            ClientFeature.withPonder(() -> { }, Speaker301vPonder::register),
             ClientFeature.withPonder(PedalboardClient::register, PedalboardPonder::register),
             ClientFeature.withPonder(AmpClient::register, AmpPonder::register),
             new AudioClient(),
@@ -95,16 +95,16 @@ public final class MediaSystemsClient {
     public MediaSystemsClient(IEventBus modBus, ModContainer container) {
         NeoForgePlatformServices.bind(modBus, container);
         WorldMigration.migrateClientDirectories(MsPlatform.gameDir(), MsPlatform.configDir());
-        FEATURES.forEach(feature -> feature.register(modBus));
+        FEATURES.forEach(ClientFeature::register);
         ClientConfig.register();
         ScreenLight.register();
         TabSections.register();
         WorldEvents.register();
-        BlockMeshCache.register(modBus);
-        SpatialAudioClient.register(modBus);
-        PointLights.register(modBus);
-        DeviceHud.register(modBus);
-        modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new PonderPlugin() {
+        BlockMeshCache.register();
+        SpatialAudioClient.register();
+        PointLights.register();
+        DeviceHud.register();
+        MsClientEvents.onClientSetup(() -> PonderIndex.addPlugin(new PonderPlugin() {
             @Override
             public String getModId() {
                 return MediaSystems.MOD_ID;

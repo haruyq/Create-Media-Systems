@@ -38,12 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Create-style hovering device diagnostics HUD, shown only while holding the Tuning Wrench
@@ -61,9 +56,8 @@ public final class DeviceHud {
     private DeviceHud() {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAbove(VanillaGuiLayers.CROSSHAIR, LAYER, DeviceHud::render));
+    public static void register() {
+        MsClientEvents.onRegisterGuiLayers(reg -> reg.registerAboveCrosshair(LAYER, DeviceHud::render));
     }
 
     private static boolean holdingWrench(Minecraft mc) {
@@ -83,7 +77,7 @@ public final class DeviceHud {
         return pos;
     }
 
-    private static void render(GuiGraphics graphics, DeltaTracker delta) {
+    private static void render(GuiGraphics graphics, MsClientEvents.Delta delta) {
         Minecraft mc = Minecraft.getInstance();
         if (!holdingWrench(mc) || mc.hitResult == null) {
             hoverTicks = 0;
@@ -141,7 +135,7 @@ public final class DeviceHud {
         int posX = Math.min(width / 2 + OVERLAY_OFFSET_X, width - tooltipTextWidth - 20);
         int posY = Math.min(height / 2 + OVERLAY_OFFSET_Y, height - tooltipHeight - 20);
 
-        float fade = Mth.clamp((hoverTicks + delta.getGameTimeDeltaPartialTick(false)) / 24f, 0, 1);
+        float fade = Mth.clamp((hoverTicks + delta.partialTick(false)) / 24f, 0, 1);
         Color colorBackground = BoxElement.COLOR_VANILLA_BACKGROUND.scaleAlpha(0.75f);
         Color colorBorderTop = BoxElement.COLOR_VANILLA_BORDER.getFirst().copy();
         Color colorBorderBot = BoxElement.COLOR_VANILLA_BORDER.getSecond().copy();
@@ -172,20 +166,20 @@ public final class DeviceHud {
         }
 
         ItemStack stack = ItemStack.EMPTY;
-        List<ClientTooltipComponent> list = ClientHooks.gatherTooltipComponents(
-                stack, textLines, stack.getTooltipImage(), mouseX, screenWidth, screenHeight, font);
-        RenderTooltipEvent.Pre event = new RenderTooltipEvent.Pre(
-                stack, graphics, mouseX, mouseY, screenWidth, screenHeight, font, list, null);
-        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
+        List<ClientTooltipComponent> list = MsClientEvents.gatherTooltipComponents(
+                stack, textLines, mouseX, screenWidth, screenHeight, font);
+        MsClientEvents.TooltipPreResult pre = MsClientEvents.postTooltipPre(
+                stack, graphics, mouseX, mouseY, screenWidth, screenHeight, font, list);
+        if (pre == null) {
             return;
         }
 
         PoseStack pStack = graphics.pose();
-        mouseX = event.getX();
-        mouseY = event.getY();
-        screenWidth = event.getScreenWidth();
-        screenHeight = event.getScreenHeight();
-        font = event.getFont();
+        mouseX = pre.x();
+        mouseY = pre.y();
+        screenWidth = pre.screenWidth();
+        screenHeight = pre.screenHeight();
+        font = pre.font();
 
         RenderSystem.disableDepthTest();
         int tooltipTextWidth = 0;
@@ -254,12 +248,11 @@ public final class DeviceHud {
         }
 
         final int zLevel = 400;
-        RenderTooltipEvent.Color colorEvent = new RenderTooltipEvent.Color(
+        MsClientEvents.TooltipColorResult colorEvent = MsClientEvents.postTooltipColor(
                 stack, graphics, tooltipX, tooltipY, font, backgroundColor, borderColorStart, borderColorEnd, list);
-        NeoForge.EVENT_BUS.post(colorEvent);
-        backgroundColor = colorEvent.getBackgroundStart();
-        borderColorStart = colorEvent.getBorderStart();
-        borderColorEnd = colorEvent.getBorderEnd();
+        backgroundColor = colorEvent.backgroundStart();
+        borderColorStart = colorEvent.borderStart();
+        borderColorEnd = colorEvent.borderEnd();
 
         pStack.pushPose();
         Matrix4f mat = pStack.last().pose();

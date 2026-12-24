@@ -39,6 +39,7 @@ import org.haruyq.mediasystems.items.power.PowerFeature;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.PxS1100Feature;
 import org.haruyq.mediasystems.stream.StreamFeature;
 import org.haruyq.mediasystems.blocks.video.VideoFeature;
+import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -75,7 +76,8 @@ public final class MediaSystemsMod {
             .build());
 
     public MediaSystemsMod(IEventBus modBus, ModContainer container) {
-        MediaSystems.register(modBus, container, FEATURES);
+        NeoForgePlatformServices.bind(modBus, container);
+        MediaSystems.register(FEATURES);
     }
 
     /**

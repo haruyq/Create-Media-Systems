@@ -25,10 +25,8 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Server side of the lighting analysis: a session per source a console follows, whose owner (one of its listeners,
@@ -46,8 +44,8 @@ public final class AnalysisCoordinator {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> LEVELS.clear());
+        MsEvents.onServerTickPost(server -> tick());
+        MsEvents.onServerStopped(server -> LEVELS.clear());
     }
 
     private static final class Audience {

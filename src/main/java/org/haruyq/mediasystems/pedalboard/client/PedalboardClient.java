@@ -6,14 +6,8 @@ import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.WorldEvents;
@@ -28,21 +22,21 @@ public final class PedalboardClient {
     private PedalboardClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         PedalboardPackets.client(PedalClientState::update);
 
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(PedalboardFeature.PEDAL_ENTITY.get(), ctx -> new PedalboardRenderers.FloorPedalRenderer());
-            event.registerBlockEntityRenderer(PedalboardFeature.PEDALBOARD_ENTITY.get(), ctx -> new PedalboardRenderers.BoardRenderer());
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(PedalboardFeature.PEDAL_ENTITY.get(), ctx -> new PedalboardRenderers.FloorPedalRenderer());
+            reg.registerBlockEntity(PedalboardFeature.PEDALBOARD_ENTITY.get(), ctx -> new PedalboardRenderers.BoardRenderer());
         });
 
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> {
-            PedalMeshRenderer.MT2_PARTS.forEach(event::register);
-            PedalMeshRenderer.COMPACT_PARTS.forEach(event::register);
-            PedalMeshRenderer.PSU_PARTS.forEach(event::register);
+        MsClientEvents.onRegisterAdditionalModels(reg -> {
+            PedalMeshRenderer.MT2_PARTS.forEach(reg);
+            PedalMeshRenderer.COMPACT_PARTS.forEach(reg);
+            PedalMeshRenderer.PSU_PARTS.forEach(reg);
         });
 
-        modBus.addListener((RegisterClientExtensionsEvent event) -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> {
             List<Item> customItems = new ArrayList<>();
             for (var item : PedalboardFeature.PEDAL_ITEMS) {
                 // Keep standalone baked OBJ inventory models for MT-2, all 5 BOSS-compact pedals, and all 3 Power Supplies!
@@ -58,18 +52,18 @@ public final class PedalboardClient {
             for (var item : PedalboardFeature.BOARD_ITEMS) {
                 customItems.add(item.get());
             }
-            ItemRenderers.register(event, PedalboardRenderers.ItemRenderer::new, customItems.toArray(Item[]::new));
+            ItemRenderers.register(reg, PedalboardRenderers.ItemRenderer::new, customItems.toArray(Item[]::new));
         });
 
-        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+        MsClientEvents.onClientSetup(() -> {
             ResourceLocation tweedPredicate = MediaSystems.id("tweed");
             ClampedItemPropertyFunction isTweed = (stack, level, entity, seed) ->
                     PedalCableItem.colorOf(stack) == CableColor.TWEED ? 1.0f : 0.0f;
             ItemProperties.register(PedalboardFeature.SHIELD_CABLE.get(), tweedPredicate, isTweed);
             ItemProperties.register(PedalboardFeature.PATCH_CABLE.get(), tweedPredicate, isTweed);
-        }));
+        });
 
-        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(
+        MsClientEvents.onRegisterItemColors(reg -> reg.register(
                 (stack, tintIndex) -> {
                     if (tintIndex != 0) return 0xFFFFFFFF;
                     CableColor color = PedalCableItem.colorOf(stack);
@@ -79,7 +73,8 @@ public final class PedalboardClient {
 
         PedalboardInteraction.register();
         // Run at LOW priority so InstrumentClient's first-person Stratocaster draw captures its exact jack matrix first!
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, PedalboardRenderers::renderWorldCables);
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOW, MsClientEvents.RenderStage.AFTER_ENTITIES,
+                PedalboardRenderers::renderWorldCables);
         WorldEvents.onLevelChanged(() -> {
             PedalClientState.clear();
             PedalboardInteraction.clear();

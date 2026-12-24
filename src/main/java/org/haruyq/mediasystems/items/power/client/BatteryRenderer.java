@@ -13,8 +13,7 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * A shrink-wrapped Ni-MH pack: five upright cells side by side under black film, a white label on the front (-z), and
@@ -38,9 +37,8 @@ public final class BatteryRenderer extends BlockEntityWithoutLevelRenderer {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
 
-    public static final ClientFeature CLIENT = (IEventBus modBus) -> modBus.addListener(
-            (RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, BatteryRenderer::new,
-                    PowerFeature.BATTERY.get()));
+    public static final ClientFeature CLIENT = () -> MsClientEvents.onRegisterItemRenderers(
+            reg -> ItemRenderers.register(reg, BatteryRenderer::new, PowerFeature.BATTERY.get()));
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack p, MultiBufferSource buffers, int light, int overlay) {

@@ -22,8 +22,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Client side of the lighting analysis (see AnalysisCoordinator): follows each source's session, and while this
@@ -147,7 +146,7 @@ public final class AnalysisPlayback {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(AnalysisPlayback::tick);
         WorldEvents.onLevelChanged(AnalysisPlayback::clear);
     }
 

@@ -63,14 +63,9 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /**
  * Draws the whole turntable, as a block and as an item: its deck, and on it the record turning, the arm swung and
@@ -233,43 +228,39 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     /** A vertex colour that tells the shader how thick (sixteenths) the sheet behind a face is; white is not at all. */
     private static final int PLINTH_THICK = thick(PLINTH_TOP - PLINTH_BOTTOM), PLATTER_THICK = thick(PLATTER_TOP - PLATTER_BOTTOM);
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("acrylic"),
-                        DefaultVertexFormat.NEW_ENTITY), loaded -> acrylicShader = loaded);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        });
+    static void register() {
+        MsClientEvents.onRegisterShaders(shaders ->
+                shaders.register(MediaSystems.id("acrylic"), DefaultVertexFormat.NEW_ENTITY,
+                        loaded -> acrylicShader = loaded));
         // The last to draw at this stage, as the vanilla sheet is: after displays' pictures and stage lights' beams
         // (LightingRenderer listens at the lowest priority too, and LightingClient registers before TurntableClient).
         // With Iris, over the finished frame, as displays' pictures and those beams are under a shader pack
         // (ScreenLight), the world's depth being still there: a pack draws the world with its own shaders alone, and
         // even with none Iris holds back what block entities draw until translucent terrain, which the clear parts'
         // depth would then hide (see DisplayRenderer.PICTURES).
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (clearPending && event.getStage() == (IrisCompat.loaded()
-                    ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)) {
+        MsClientEvents.RenderStage clearStage = IrisCompat.loaded()
+                ? MsClientEvents.RenderStage.AFTER_LEVEL : MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES;
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, clearStage, event -> {
+            if (clearPending) {
                 clearPending = false;
                 // After the level, the level's matrices are no longer the ones set.
                 RenderSystem.backupProjectionMatrix();
-                RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+                RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
                 Matrix4fStack view = RenderSystem.getModelViewStack();
                 view.pushMatrix();
-                view.set(event.getModelViewMatrix());
+                view.set(event.modelViewMatrix());
                 RenderSystem.applyModelViewMatrix();
                 Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
                 // What other block entities drew last waits in the game's buffers still: a sign's text, a head.
                 Minecraft.getInstance().renderBuffers().bufferSource().endLastBatch();
                 ClientLevel level = Minecraft.getInstance().level;
-                survey(level, event.getCamera().getBlockPosition());
+                survey(level, event.camera().getBlockPosition());
                 RenderSystem.setShaderTexture(5, around.getId());
-                Vec3 eye = event.getCamera().getPosition();
+                Vec3 eye = event.camera().getPosition();
                 acrylicShader.safeGetUniform("Eye").set((float) Mth.positiveModulo(eye.x, SIDE),
                         (float) Mth.positiveModulo(eye.y, SIDE), (float) Mth.positiveModulo(eye.z, SIDE));
                 // As LevelRenderer.renderSky turns the sun: overhead at noon, in the east (x) in the morning.
-                float turn = level.getSunAngle(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+                float turn = level.getSunAngle(event.partialTick(false));
                 acrylicShader.safeGetUniform("Sun").set(-Mth.sin(turn), Mth.cos(turn), 0f,
                         level.effects().skyType() != DimensionSpecialEffects.SkyType.NORMAL ? 0
                                 : 1 - level.getRainLevel(1));
@@ -300,9 +291,9 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                 RenderSystem.restoreProjectionMatrix();
             }
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 TurntableFeature.ENTITY.get(), context -> new TurntableRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, Item::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, Item::new,
                 TurntableFeature.ITEM.get()));
     }
 
@@ -487,7 +478,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
             if (BlockGetter.traverseBlocks(eye, to, turntable.getLevel(), (level, at) -> {
                 BlockState state = level.getBlockState(at);
                 return !state.getFluidState().isEmpty()
-                        || ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent()) ? true : null;
+                        || MsModels.isTranslucent(state) ? true : null;
             }, level -> null) != null) {
                 return true;
             }
@@ -928,7 +919,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     /** The record, both its sides: the vinyl round its label, and the label in its disc's colours. */
     private static void record(PoseStack.Pose pose, VertexConsumer out, ItemStack disc, int light, int overlay) {
         Minecraft mc = Minecraft.getInstance();
-        TextureAtlasSprite picture = mc.getItemRenderer().getModel(disc, mc.level, null, 0).getParticleIcon(ModelData.EMPTY);
+        TextureAtlasSprite picture = MsModels.getParticleIcon(mc.getItemRenderer().getModel(disc, mc.level, null, 0));
         int[] label = LABELS.computeIfAbsent(picture.contents().name(), name -> labelColours(picture));
         TextureAtlasSprite vinyl = sprite(VINYL), paper = sprite(LABEL);
         float r = (float) RECORD_RADIUS, l = LABEL_RADIUS;

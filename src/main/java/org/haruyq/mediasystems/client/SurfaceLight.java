@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /** Light drawn over the world's block faces, a display's or a stage light's: how it is drawn, and read off a model. */
 public final class SurfaceLight {
@@ -70,7 +70,7 @@ public final class SurfaceLight {
                 continue;
             }
             random.setSeed(42);
-            for (BakedQuad quad : model.getQuads(state, side, random, ModelData.EMPTY, null)) {
+            for (BakedQuad quad : MsModels.getQuads(model, state, side, random)) {
                 quads.accept(quad);
             }
         }

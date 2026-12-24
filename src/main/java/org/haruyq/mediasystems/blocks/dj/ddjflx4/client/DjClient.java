@@ -72,12 +72,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The DDJ-FLX4 on a client. For everyone: the tracks its decks have loaded, asked of the server as they are seen, and
@@ -120,22 +115,22 @@ public final class DjClient implements ClientFeature {
     private static Host hosting;
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+    public void register() {
+        MsClientEvents.onClientTickPost(() -> {
             if (hosting != null) {
                 hosting.tick();
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientLoggingOut(() -> {
             if (hosting != null) {
                 hosting.close();
             }
             TRACKS.clear();
             ARRIVING.clear();
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 DjFeature.ENTITY.get(), context -> new DjRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, DjRenderer.Item::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, DjRenderer.Item::new,
                 DjFeature.ITEM.get()));
     }
 

@@ -41,9 +41,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * A line mixer on a client: its body and panel drawn (both blocks, from the left one), its faders held and dragged,
@@ -68,10 +66,10 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
     private static final Map<LineMixerBlock.Entity, Meters> METERS = new WeakHashMap<>();
     private static final Meters STILL = new Meters();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 AudioFeature.LINE_MIXER_ENTITY.get(), context -> new LineMixerClient()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             Minecraft mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override

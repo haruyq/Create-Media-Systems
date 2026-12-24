@@ -23,10 +23,7 @@ import dev.onvoid.webrtc.media.video.VideoTrackSink;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /** This client's side of screen sharing: its own share (see ScreenShare) and how it plays the others'. Game thread. */
 public final class ScreenClient {
@@ -38,11 +35,11 @@ public final class ScreenClient {
     private ScreenClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         ScreenPlayer.opens(ScreenClient::open);
-        ScreenMonitor.register(modBus);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        ScreenMonitor.register();
+        MsClientEvents.onClientTickPost(ScreenClient::tick);
+        MsClientEvents.onClientLoggingOut(() -> {
             ScreenShare.stopCurrent();
             server = null;
         });

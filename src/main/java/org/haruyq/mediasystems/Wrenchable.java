@@ -12,9 +12,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Blocks that can be rotated, toggled, or dismantled with the Tuning Wrench.
@@ -41,9 +40,7 @@ public interface Wrenchable {
         if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
-        BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, player);
-        NeoForge.EVENT_BUS.post(event);
-        if (event.isCanceled()) {
+        if (MsEvents.fireBlockBreak(server, pos, state, player)) {
             return InteractionResult.SUCCESS;
         }
         if (player != null && !player.isCreative()) {

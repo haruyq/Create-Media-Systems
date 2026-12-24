@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.amp.AmpRegistry;
 import org.haruyq.mediasystems.amp.AmpSpec;
@@ -211,7 +211,6 @@ public final class AmpMeshRenderer {
                                    int light, int overlay) {
         var mc = Minecraft.getInstance();
         var model = mc.getModelManager().getModel(loc);
-        mc.getBlockRenderer().getModelRenderer().renderModel(
-                pose.last(), out, null, model, 1f, 1f, 1f, light, overlay, ModelData.EMPTY, null);
+        MsModels.renderModel(pose.last(), out, null, model, 1f, 1f, 1f, light, overlay);
     }
 }

@@ -13,10 +13,9 @@ import java.util.Map;
 import java.util.UUID;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import org.haruyq.mediasystems.platform.MsEvents;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.haruyq.mediasystems.MediaSystems;
 
 /** The server meters automatic fire; input packets cannot increase fire rate or invent ammunition. */
@@ -40,14 +39,18 @@ public final class DiscLauncherTrigger {
         HELD.put(p.getUUID(),new Held(p.getMainHandItem(),p.level().getGameTime(),input.yaw,input.pitch));
         DiscLauncherItem.fire(p,input.yaw,input.pitch);
     }
-    @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
-        if(!(event.getEntity() instanceof ServerPlayer p))return;
+    static void registerEvents() {
+        MsEvents.onPlayerTickPost(DiscLauncherTrigger::tick);
+        MsEvents.onPlayerLoggedOut(DiscLauncherTrigger::logout);
+    }
+    public static void tick(Player player) {
+        if(!(player instanceof ServerPlayer p))return;
         var held=HELD.get(p.getUUID());if(held==null)return;
         if(p.level().getGameTime()-held.updated>6 || !p.isAlive() || p.isSpectator() || p.getMainHandItem()!=held.weapon) {
             HELD.remove(p.getUUID());return;
         }
         DiscLauncherItem.fire(p,held.yaw,held.pitch);
     }
-    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){HELD.remove(event.getEntity().getUUID());}
+    public static void logout(Player player){HELD.remove(player.getUUID());}
     public static void register(MsNetwork.Registrar r){r.playToServer(Input.TYPE,Input.CODEC,(p,c)->input((ServerPlayer)c.player(),p));}
 }

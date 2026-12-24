@@ -16,8 +16,8 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.ContainerScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 /**
  * Splits the mod's creative tab into titled sections: each starts on a row of its own, under an empty row that its
@@ -36,7 +36,7 @@ public final class TabSections {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(TabSections::render);
+        MsClientEvents.onRenderContainerForeground(TabSections::render);
     }
 
     /**
@@ -81,11 +81,10 @@ public final class TabSections {
         return CreativeModeInventoryScreenAccessor.cms$selectedTab() == MediaSystemsMod.TAB.get();
     }
 
-    private static void render(ContainerScreenEvent.Render.Foreground event) {
-        if (!(event.getContainerScreen() instanceof CreativeModeInventoryScreen) || !shown()) {
+    private static void render(AbstractContainerScreen<?> screen, GuiGraphics graphics) {
+        if (!(screen instanceof CreativeModeInventoryScreen) || !shown()) {
             return;
         }
-        GuiGraphics graphics = event.getGuiGraphics();
         banners.forEach((row, section) -> {
             if (row >= topRow && row < topRow + ROWS) {
                 // Inside the border of the row's slots, so that the banner is sunk into the panel as they are.

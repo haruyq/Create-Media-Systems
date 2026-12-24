@@ -61,8 +61,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.platform.MsTags;
 
 /**
@@ -602,7 +602,7 @@ public final class DisplayLight {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(DisplayLight::stage);
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_TRANSLUCENT_BLOCKS, DisplayLight::stage);
         WorldEvents.onBlocksChanged(DisplayLight::blocksChanged);
         WorldEvents.onChunkLoaded(DisplayLight::chunkChanged);
         WorldEvents.onChunkUnloaded(DisplayLight::chunkChanged);
@@ -871,11 +871,9 @@ public final class DisplayLight {
      * Water is drawn after block entities, see-through over what's beneath it: a reflection on it drawn with them
      * would be mostly covered. (With Fabulous graphics, water still covers it some.)
      */
-    private static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            WATER.forEach(Runnable::run);
-            WATER.clear();
-        }
+    private static void stage(MsClientEvents.LevelRenderContext event) {
+        WATER.forEach(Runnable::run);
+        WATER.clear();
     }
 
     private static void frameEnded() {
@@ -1169,7 +1167,7 @@ public final class DisplayLight {
         long[] bits = new long[1];
         if (!(state.getBlock() instanceof DisplayBlock) && state.getRenderShape() != RenderShape.INVISIBLE
                 && !state.is(MsTags.Blocks.GLASS_BLOCKS) && !state.is(MsTags.Blocks.GLASS_PANES)
-                && !ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent())) {
+                && !MsModels.isTranslucent(state)) {
             state.getCollisionShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) ->
                     bits[0] |= DisplayShadows.cells(x0, y0, z0, x1, y1, z1));
         }

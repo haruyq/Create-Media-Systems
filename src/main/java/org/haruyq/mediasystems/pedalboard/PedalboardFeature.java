@@ -14,12 +14,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Feature;
@@ -207,30 +204,30 @@ public final class PedalboardFeature implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         MediaSystems.BLOCK_ENTITIES.addAlias(MediaSystems.id("boss_mt_2"), MediaSystems.id("pedal"));
         for (String legacyNs : MediaSystems.LEGACY_IDS) {
             MediaSystems.BLOCK_ENTITIES.addAlias(
                     ResourceLocation.fromNamespaceAndPath(legacyNs, "boss_mt_2"), MediaSystems.id("pedal"));
         }
 
-        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
-            if (event.getLevel() instanceof ServerLevel serverLevel) {
+        MsEvents.onLevelTickPost(level -> {
+            if (level instanceof ServerLevel serverLevel) {
                 PedalNetworkData.get(serverLevel).serverTick(serverLevel);
             }
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
+        MsEvents.onPlayerLoggedIn(entity -> {
+            if (entity instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
                 PedalNetworkData.get(level).syncTo(player);
             }
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
+        MsEvents.onPlayerChangedDimension(entity -> {
+            if (entity instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
                 PedalNetworkData.get(level).syncTo(player);
             }
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
+        MsEvents.onPlayerLoggedOut(entity -> {
+            if (entity instanceof ServerPlayer player && player.level() instanceof ServerLevel level) {
                 PedalNetworkData.get(level).onPlayerLoggedOut(level, player);
             }
         });

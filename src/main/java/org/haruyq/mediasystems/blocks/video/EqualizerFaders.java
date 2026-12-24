@@ -28,10 +28,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /** An equalizer's three faders, side by side on its top and running from its front (lowest gain) to its back. */
 public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock.Entity> {
@@ -45,10 +43,10 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
     EqualizerFaders(BlockEntityRendererProvider.Context context) {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(VideoFeature.EQUALIZER_ENTITY.get(), EqualizerFaders::new));
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> event.register(KNOB));
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(VideoFeature.EQUALIZER_ENTITY.get(), EqualizerFaders::new));
+        MsClientEvents.onRegisterAdditionalModels(reg -> reg.accept(KNOB));
         ControlDrag.onUse(EqualizerFaders::grab);
     }
 
@@ -85,9 +83,8 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
                     p.mulPose(Axis.YP.rotationDegrees(90));
                     p.translate(-0.5, 0, -0.5);
                 }
-                Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(p.last(), consumer, null,
-                        knob, (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above,
-                        overlay, ModelData.EMPTY, null);
+                MsModels.renderModel(p.last(), consumer, null, knob,
+                        (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above, overlay);
                 p.popPose();
             }
         });

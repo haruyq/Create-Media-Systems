@@ -23,9 +23,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
 import org.haruyq.mediasystems.platform.MsConfig;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 
@@ -81,8 +80,8 @@ public final class RadioFeature implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(RadioStations::tick);
+    public void register() {
+        MsEvents.onLevelTickPre(RadioStations::tick);
     }
 
     @Override

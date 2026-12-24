@@ -4,9 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 
 /**
  * Light added over the world without writing depth: stage lights' beams and the light they and displays cast on
@@ -22,8 +21,8 @@ public final class ScreenLight {
 
     /** Adds its listener, once, from the client's setup. */
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && !AFTER_PACK.isEmpty()) {
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOW, MsClientEvents.RenderStage.AFTER_LEVEL, event -> {
+            if (!AFTER_PACK.isEmpty()) {
                 Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
                 try {
                     AFTER_PACK.forEach(Runnable::run);

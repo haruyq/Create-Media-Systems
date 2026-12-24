@@ -57,12 +57,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 
 public final class LightingRenderer implements BlockEntityRenderer<StageLightBlock.Entity> {
     static final RenderType CONSOLE_FRAME = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_frame.png"));
@@ -88,51 +84,38 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     private static final int SIDES = 16;
     private static final int RAYS = 9;
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         WorldEvents.onLevelChanged(LightingBeams::close);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-                effects(event);
-            }
-        });
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES,
+                LightingRenderer::effects);
         // Beams given after block entities. Under a shader pack this only queues them, to be added after displays
         // draw their pictures again (see effects).
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                effects(event);
-            }
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.HIGHEST, MsClientEvents.RenderStage.AFTER_LEVEL,
+                LightingRenderer::effects);
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(LightingFeature.STAGE_LIGHT_ENTITY.get(), LightingRenderer::new);
+            reg.registerBlockEntity(LightingFeature.LIGHTING_CONSOLE_ENTITY.get(), Console::new);
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(LightingFeature.STAGE_LIGHT_ENTITY.get(), LightingRenderer::new);
-            event.registerBlockEntityRenderer(LightingFeature.LIGHTING_CONSOLE_ENTITY.get(), Console::new);
-        });
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_light"),
-                        SurfaceLight.FORMAT), LightingIllumination::setShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_shadow"),
-                        DefaultVertexFormat.POSITION), SpotShadowAtlas::setShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_composite"),
-                        DefaultVertexFormat.POSITION), LightingIllumination::setCompositeShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("stage_beam"),
-                        LightingBeams.FORMAT), LightingBeams::setShader);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+        MsClientEvents.onRegisterShaders(shaders -> {
+            shaders.register(MediaSystems.id("spot_light"), SurfaceLight.FORMAT, LightingIllumination::setShader);
+            shaders.register(MediaSystems.id("spot_shadow"), DefaultVertexFormat.POSITION, SpotShadowAtlas::setShader);
+            shaders.register(MediaSystems.id("spot_composite"), DefaultVertexFormat.POSITION,
+                    LightingIllumination::setCompositeShader);
+            shaders.register(MediaSystems.id("stage_beam"), LightingBeams.FORMAT, LightingBeams::setShader);
         });
     }
 
-    private static void effects(RenderLevelStageEvent event) {
-        boolean entities = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
+    private static void effects(MsClientEvents.LevelRenderContext event) {
+        boolean entities = event.stage() == MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES;
         if (!effectsPending && !LightingIllumination.pending() && !LightingBeams.pending()
-                || !entities && event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || IrisCompat.shadowPass()) {
+                || !entities && event.stage() != MsClientEvents.RenderStage.AFTER_LEVEL || IrisCompat.shadowPass()) {
             return;
         }
         // Under a shader pack, beams are added once it has finished the frame and displays have their pictures back,
         // as the light they cast on surfaces is: the same light over all of it, a display's picture included. Through
         // the pack they would be graded as nothing drawn after it is, so brighter over a display than beside it.
-        Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
-        Matrix4f modelView = new Matrix4f(event.getModelViewMatrix());
+        Matrix4f projection = new Matrix4f(event.projectionMatrix());
+        Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
         if (ScreenLight.afterPack(() -> drawEffects(projection, modelView))) {
             return;
         }

@@ -27,11 +27,8 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * Direct P2P signaling over NeoForge's own network channel (always enabled, no external API). A player asks this
@@ -150,13 +147,13 @@ public final class P2p {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
-            UUID id = event.getEntity().getUUID();
+        MsEvents.onPlayerLoggedOut(player -> {
+            UUID id = player.getUUID();
             logout(id);
             LAST_REQUEST.keySet().removeIf(seat -> seat.player().equals(id) || seat.host().equals(id));
         });
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> start());
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> stop());
+        MsEvents.onServerAboutToStart(server -> start());
+        MsEvents.onServerStopping(server -> stop());
     }
 
     public static void registerPayloads(MsNetwork.Registrar registrar) {

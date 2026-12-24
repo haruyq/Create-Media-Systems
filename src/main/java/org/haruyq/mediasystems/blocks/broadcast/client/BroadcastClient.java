@@ -10,9 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastProfile;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
@@ -22,11 +20,11 @@ import org.haruyq.mediasystems.client.ItemRenderers;
 public final class BroadcastClient {
     private BroadcastClient() {}
 
-    public static void register(IEventBus bus) {
+    public static void register() {
         MovingBroadcastAudio.register();
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(BroadcastFeature.TOWER_ENTITY.get(), context -> new TowerRenderer()));
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(BroadcastFeature.TOWER_ENTITY.get(), context -> new TowerRenderer()));
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             var mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override

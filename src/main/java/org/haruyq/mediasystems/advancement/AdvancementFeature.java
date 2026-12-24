@@ -9,12 +9,15 @@ import org.haruyq.mediasystems.blocks.audio.SpeakerShapeBlock;
 import org.haruyq.mediasystems.blocks.soundproof.AcousticPanelBlock;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock;
 
+import org.haruyq.mediasystems.platform.MsEvents;
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Registers custom advancement triggers and lightweight block-placement advancement listeners. */
 public final class AdvancementFeature implements Feature {
@@ -22,16 +25,15 @@ public final class AdvancementFeature implements Feature {
             CmsEventTrigger::new);
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(AdvancementFeature::onBlockPlaced);
+    public void register() {
+        MsEvents.onBlockPlaced(AdvancementFeature::onBlockPlaced);
     }
 
-    private static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
-        Entity entity = event.getEntity();
-        if (!(entity instanceof Player player) || event.getLevel().isClientSide()) {
+    private static void onBlockPlaced(LevelAccessor level, BlockPos pos, BlockState placedBlock, @Nullable Entity entity) {
+        if (!(entity instanceof Player player) || level.isClientSide()) {
             return;
         }
-        Block block = event.getPlacedBlock().getBlock();
+        Block block = placedBlock.getBlock();
         if (block instanceof SpeakerShapeBlock || block instanceof SpeakerCabinetBlock) {
             CmsAdvancements.award(player, CmsEvent.SPEAKER_SHAPES);
         } else if (block instanceof AcousticPanelBlock) {

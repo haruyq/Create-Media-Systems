@@ -27,10 +27,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * A coloured point-light pass over the finished world: it shades the scene's surfaces by their depth and never edits
@@ -64,14 +61,11 @@ public final class PointLights {
     private PointLights() {}
 
     /** Adds the pass's shader and listeners, once, from the client's setup. */
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("cell_light"),
-                        DefaultVertexFormat.POSITION), loaded -> shader = loaded);
-            } catch (IOException e) { throw new UncheckedIOException(e); }
-        });
-        NeoForge.EVENT_BUS.addListener(PointLights::render);
+    public static void register() {
+        MsClientEvents.onRegisterShaders(shaders ->
+                shaders.register(MediaSystems.id("cell_light"), DefaultVertexFormat.POSITION,
+                        loaded -> shader = loaded));
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_LEVEL, PointLights::render);
         WorldEvents.onLevelChanged(() -> {
             if (scene != null) { scene.destroyBuffers(); scene = null; }
         });
@@ -81,17 +75,17 @@ public final class PointLights {
         SOURCES.add(source);
     }
 
-    private static List<Light> lights(RenderLevelStageEvent event) {
+    private static List<Light> lights(MsClientEvents.LevelRenderContext event) {
         var mc = Minecraft.getInstance();
-        Vec3 camera = event.getCamera().getPosition();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Vec3 camera = event.camera().getPosition();
+        float partial = event.partialTick(true);
         List<Entity> nearby = new ArrayList<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.distanceToSqr(camera) <= REACH * REACH) nearby.add(entity);
         }
         View view = new View() {
             @Override public ClientLevel level() { return mc.level; }
-            @Override public Camera camera() { return event.getCamera(); }
+            @Override public Camera camera() { return event.camera(); }
             @Override public float partial() { return partial; }
             @Override public List<Entity> entities() { return nearby; }
         };
@@ -104,14 +98,14 @@ public final class PointLights {
         return lights.size() <= MAX_LIGHTS ? lights : lights.subList(0, MAX_LIGHTS);
     }
 
-    private static void render(RenderLevelStageEvent event) {
+    private static void render(MsClientEvents.LevelRenderContext event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || mc.level == null || shader == null || IrisCompat.shadowPass()) return;
+        if (mc.level == null || shader == null || IrisCompat.shadowPass()) return;
         var lights = lights(event);
         if (lights.isEmpty()) return;
-        Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
-        Matrix4f modelView = new Matrix4f(event.getModelViewMatrix());
-        Vec3 camera = event.getCamera().getPosition();
+        Matrix4f projection = new Matrix4f(event.projectionMatrix());
+        Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
+        Vec3 camera = event.camera().getPosition();
         if (ScreenLight.afterPack(() -> draw(lights, projection, modelView, camera))) return;
         draw(lights, projection, modelView, camera);
     }

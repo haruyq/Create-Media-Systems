@@ -28,8 +28,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * A dimension's radio stations, by their transmitter, and who hears each now. Every relay tick each player carrying a
@@ -86,8 +86,8 @@ public final class RadioStations extends SavedData {
         return get(level).audiences.getOrDefault(transmitter, Map.of());
     }
 
-    static void tick(LevelTickEvent.Pre event) {
-        if (event.getLevel() instanceof ServerLevel level && Streams.relayDue(level)) {
+    static void tick(Level rawLevel) {
+        if (rawLevel instanceof ServerLevel level && Streams.relayDue(level)) {
             get(level).assign(level);
         }
     }

@@ -12,8 +12,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.ItemEntry;
 import org.haruyq.mediasystems.Feature;
@@ -47,8 +46,8 @@ public final class BroadcastFeature implements Feature {
 
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(BroadcastCoverage::tick);
+    public void register() {
+        MsEvents.onLevelTickPre(BroadcastCoverage::tick);
     }
 
     @Override

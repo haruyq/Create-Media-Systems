@@ -22,8 +22,6 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
 import org.haruyq.mediasystems.platform.BlockEntry;
 import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.platform.PacketCodecs;
@@ -80,9 +78,9 @@ public final class LauncherFeature implements Feature {
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":disc_projectile"));
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.register(DiscLauncherTrigger.class);
-        NeoForge.EVENT_BUS.register(DiscProjectileLifecycle.class);
+    public void register() {
+        DiscLauncherTrigger.registerEvents();
+        DiscProjectileLifecycle.registerEvents();
     }
 
     @Override

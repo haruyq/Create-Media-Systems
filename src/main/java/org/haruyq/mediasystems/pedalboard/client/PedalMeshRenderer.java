@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.pedalboard.BoardGeometry;
@@ -222,8 +222,8 @@ public final class PedalMeshRenderer {
 
     private static void renderObjPart(ModelResourceLocation id, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         var mc = Minecraft.getInstance();
-        mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()),
-                null, mc.getModelManager().getModel(id), 1, 1, 1, light, overlay, ModelData.EMPTY, null);
+        MsModels.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()),
+                null, mc.getModelManager().getModel(id), 1, 1, 1, light, overlay);
     }
 
     private static void drawBossCompact(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,

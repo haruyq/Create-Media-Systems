@@ -36,10 +36,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 
 public final class DiscClient {
     /** The disc this player shares, and its link; null without one. */
@@ -56,12 +55,12 @@ public final class DiscClient {
     private DiscClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         DriveClient.register();
         MediaSources.opens(MediaKind.DISC, DiscClient::open);
         P2pOverlay.add(DiscClient::overlay);
-        NeoForge.EVENT_BUS.addListener(DiscClient::commands);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onRegisterClientCommands(DiscClient::commands);
+        MsClientEvents.onClientLoggingOut(() -> {
             clear();
             STREAMS.keySet().forEach(owner -> stream(owner, null));
         });
@@ -106,9 +105,9 @@ public final class DiscClient {
     }
 
     /** {@code /cms disc}; the server's {@code /cms config} and {@code /cms p2p} (see P2pClient) share the root. */
-    private static void commands(RegisterClientCommandsEvent event) {
+    private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
         for (String root : List.of(MediaSystems.COMMAND, MediaSystems.LEGACY_COMMAND)) {
-            event.getDispatcher().register(Commands.literal(root).then(Commands.literal("disc")
+            dispatcher.register(Commands.literal(root).then(Commands.literal("disc")
                     .then(Commands.literal("load").then(Commands.argument("path", StringArgumentType.string())
                             .executes(c -> load(StringArgumentType.getString(c, "path"), -1))
                             .then(Commands.argument("title", IntegerArgumentType.integer(0, 99999))

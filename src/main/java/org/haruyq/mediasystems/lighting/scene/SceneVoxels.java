@@ -36,6 +36,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.MapColor;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.platform.MsTags;
 
 /**
@@ -192,7 +193,7 @@ final class SceneVoxels {
         long[] bits = new long[1];
         if (!(state.getBlock() instanceof DisplayBlock) && state.getRenderShape() != RenderShape.INVISIBLE
                 && !state.is(MsTags.Blocks.GLASS_BLOCKS) && !state.is(MsTags.Blocks.GLASS_PANES)
-                && !ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent())) {
+                && !MsModels.isTranslucent(state)) {
             state.getCollisionShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) ->
                     bits[0] |= quarterCells(x0, y0, z0, x1, y1, z1));
         }

@@ -24,8 +24,7 @@ import org.haruyq.mediasystems.stream.MediaKind;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Plays a server's audio clips ({@link MediaKind#CLIP}): each is fetched from the server once, checked against its
@@ -45,7 +44,7 @@ final class AudioClipClient {
     static void register() {
         MediaSources.opens(MediaKind.CLIP, AudioClipClient::open);
         AudioClips.client(AudioClipClient::part);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> clear());
+        MsClientEvents.onClientLoggingOut(AudioClipClient::clear);
     }
 
     private static MediaSources.Opened open(URI link, double startSeconds) throws IOException {

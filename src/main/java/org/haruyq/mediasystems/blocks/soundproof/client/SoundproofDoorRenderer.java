@@ -28,10 +28,8 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /**
  * Draws a soundproof door's leaf and handle, moving as it opens and closes. The models are of a door facing east
@@ -76,12 +74,12 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
         return sides;
     }
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 SoundproofFeature.DOOR_ENTITY.get(), context -> new SoundproofDoorRenderer()));
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> {
-            LEAVES.values().forEach(sides -> sides.values().forEach(event::register));
-            List.of(LEVER, BAR).forEach(sides -> sides.values().forEach(event::register));
+        MsClientEvents.onRegisterAdditionalModels(reg -> {
+            LEAVES.values().forEach(sides -> sides.values().forEach(reg));
+            List.of(LEVER, BAR).forEach(sides -> sides.values().forEach(reg));
         });
     }
 
@@ -185,8 +183,8 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
         VertexConsumer solid = drawSolid ? buffers.getBuffer(Sheets.cutoutBlockSheet()) : null;
         VertexConsumer glass = drawGlass ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
         QUAD_RANDOM.setSeed(42L);
-        for (BakedQuad quad : Minecraft.getInstance().getModelManager().getModel(model)
-                .getQuads(null, null, QUAD_RANDOM, ModelData.EMPTY, null)) {
+        for (BakedQuad quad : MsModels.getQuads(Minecraft.getInstance().getModelManager().getModel(model),
+                null, null, QUAD_RANDOM)) {
             VertexConsumer target = quad.isTinted() ? glass : solid;
             if (target != null) {
                 target.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);

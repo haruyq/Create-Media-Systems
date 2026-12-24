@@ -5,11 +5,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.haruyq.mediasystems.platform.MsEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 /** Attachment and expiry keep working when a loaded CD stops receiving movement ticks. */
 public final class DiscProjectileLifecycle {
@@ -17,29 +16,33 @@ public final class DiscProjectileLifecycle {
 
     private DiscProjectileLifecycle() {}
 
-    @SubscribeEvent
-    public static void joined(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide || !(event.getEntity() instanceof DiscProjectile disc)) return;
-        if (disc.attachmentExpired()) event.setCanceled(true);
-        else LOADED.add(disc);
+    static void registerEvents() {
+        MsEvents.onEntityJoinLevel(DiscProjectileLifecycle::joined);
+        MsEvents.onEntityLeaveLevel(DiscProjectileLifecycle::left);
+        MsEvents.onServerTickPost(DiscProjectileLifecycle::tick);
+        MsEvents.onServerStopped(DiscProjectileLifecycle::stopped);
     }
 
-    @SubscribeEvent
-    public static void left(EntityLeaveLevelEvent event) {
-        if (!event.getLevel().isClientSide && event.getEntity() instanceof DiscProjectile disc) LOADED.remove(disc);
+    public static boolean joined(Entity entity, Level level) {
+        if (level.isClientSide || !(entity instanceof DiscProjectile disc)) return false;
+        if (disc.attachmentExpired()) return true;
+        LOADED.add(disc);
+        return false;
     }
 
-    @SubscribeEvent
-    public static void tick(ServerTickEvent.Post event) {
+    public static void left(Entity entity, Level level) {
+        if (!level.isClientSide && entity instanceof DiscProjectile disc) LOADED.remove(disc);
+    }
+
+    public static void tick(MinecraftServer server) {
         // Removing a recovered entity emits EntityLeaveLevelEvent, so iterate a snapshot.
-        boolean checkPlayback = event.getServer().getTickCount() % 20 == 0;
+        boolean checkPlayback = server.getTickCount() % 20 == 0;
         for (DiscProjectile disc : List.copyOf(LOADED)) {
             disc.tickLoaded(checkPlayback);
         }
     }
 
-    @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) {
+    public static void stopped(MinecraftServer server) {
         LOADED.clear();
     }
 }

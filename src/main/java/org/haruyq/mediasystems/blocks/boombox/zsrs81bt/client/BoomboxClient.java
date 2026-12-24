@@ -39,11 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The CD radio on a client: its keys are pressed by pointing at them and right-clicking, as a hi-fi stack's are, and
@@ -66,13 +62,13 @@ public final class BoomboxClient implements ClientFeature {
     private static long pressedTime;
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+    public void register() {
+        MsClientEvents.onClientTickPost(BoomboxClient::tick);
         ControlDrag.onUse(BoomboxClient::press);
         BoomboxBlock.Entity.clientTick = BoomboxClient::hiss;
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 BoomboxFeature.ENTITY.get(), context -> new BoomboxRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, BoomboxRenderer.Item::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, BoomboxRenderer.Item::new,
                 BoomboxFeature.ITEM.get()));
     }
 

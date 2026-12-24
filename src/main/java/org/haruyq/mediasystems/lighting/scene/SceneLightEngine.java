@@ -65,11 +65,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsTags;
 
 /**
@@ -274,39 +271,30 @@ public final class SceneLightEngine {
 
     private SceneLightEngine() {}
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         SceneVoxels.register();
         WorldEvents.onSectionChanged(SceneLightEngine::onSectionChanged);
         WorldEvents.onChunkLoaded(SceneLightEngine::onChunkLoaded);
         WorldEvents.onLevelChanged(SceneLightEngine::forgetAll);
         WorldEvents.onFrameEnded(WATER_PASS::clear);
 
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                        MediaSystems.id("scene_bake"), SurfaceLight.FORMAT), s -> bakeShader = s);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                        MediaSystems.id("scene_surface"), SurfaceLight.FORMAT), s -> surfaceShader = s);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                        MediaSystems.id("scene_glossy"), SurfaceLight.FORMAT), s -> glossyShader = s);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                        MediaSystems.id("scene_spot_shadow"), DefaultVertexFormat.POSITION),
-                        SceneSpotShadowAtlas::setShader);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+        MsClientEvents.onRegisterShaders(shaders -> {
+            shaders.register(MediaSystems.id("scene_bake"), SurfaceLight.FORMAT, s -> bakeShader = s);
+            shaders.register(MediaSystems.id("scene_surface"), SurfaceLight.FORMAT, s -> surfaceShader = s);
+            shaders.register(MediaSystems.id("scene_glossy"), SurfaceLight.FORMAT, s -> glossyShader = s);
+            shaders.register(MediaSystems.id("scene_spot_shadow"), DefaultVertexFormat.POSITION,
+                    SceneSpotShadowAtlas::setShader);
         });
 
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-                renderOpaqueStage(event);
-            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-                if (!WATER_PASS.isEmpty()) {
-                    WATER_PASS.forEach(Runnable::run);
-                    WATER_PASS.clear();
-                }
-            }
-        });
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES,
+                SceneLightEngine::renderOpaqueStage);
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, MsClientEvents.RenderStage.AFTER_TRANSLUCENT_BLOCKS,
+                event -> {
+                    if (!WATER_PASS.isEmpty()) {
+                        WATER_PASS.forEach(Runnable::run);
+                        WATER_PASS.clear();
+                    }
+                });
     }
 
     public static SceneLights.Handle add(Level level, SceneLights.Spec spec) {
@@ -518,7 +506,7 @@ public final class SceneLightEngine {
 
     // ==================== RENDER STAGE & BAKING ====================
 
-    private static void renderOpaqueStage(RenderLevelStageEvent event) {
+    private static void renderOpaqueStage(MsClientEvents.LevelRenderContext event) {
         if (LIGHTS.isEmpty() || IrisCompat.shadowPass()) {
             return;
         }
@@ -540,12 +528,12 @@ public final class SceneLightEngine {
             }
         }
 
-        pollAndStartMeshBuilds(level, event.getCamera().getPosition());
-        bakeDirtySections(event.getCamera().getPosition());
+        pollAndStartMeshBuilds(level, event.camera().getPosition());
+        bakeDirtySections(event.camera().getPosition());
 
-        Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
-        Matrix4f modelView = new Matrix4f(event.getModelViewMatrix());
-        Vec3 cam = event.getCamera().getPosition();
+        Matrix4f projection = new Matrix4f(event.projectionMatrix());
+        Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
+        Vec3 cam = event.camera().getPosition();
         Frustum frustum = mc.levelRenderer.getFrustum();
 
         if (ScreenLight.afterPack(() -> drawAllSections(projection, modelView, cam, frustum, true))) {

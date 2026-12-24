@@ -24,11 +24,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.CompositeModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
@@ -54,10 +51,10 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
     private BakedModel staticKeys;
     private List<List<BakedQuad>> restingQuads = List.of();
 
-    static void register(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(PxS1100Feature.ENTITY.get(), context -> new KeyboardRenderer()));
-        bus.addListener((ModelEvent.RegisterAdditional event) -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(PxS1100Feature.ENTITY.get(), context -> new KeyboardRenderer()));
+        MsClientEvents.onRegisterAdditionalModels(reg -> {
             var names = new HashSet<>(List.of("stand", "body", "body_tabletop", "full", "full_tabletop",
                     "keys_static", "volume_knob", "power_button", "music_stand", "pedal"));
             MODEL.keys.forEach(key -> names.add(key.model()));
@@ -65,7 +62,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             for (String name : names) {
                 var model = MODELS.computeIfAbsent(name,
                         part -> ModelResourceLocation.standalone(MediaSystems.id("block/piano/pxs1100we/" + part)));
-                event.register(model);
+                reg.accept(model);
             }
         });
     }
@@ -249,9 +246,8 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         if (model == staticKeys) return;
         staticKeys = model;
         restingQuads = List.of();
-        if (!(model instanceof CompositeModel.Baked parts)) return;
-        var white = parts.getPart("solid");
-        var black = parts.getPart("black_keys");
+        var white = MsModels.getCompositePart(model, "solid");
+        var black = MsModels.getCompositePart(model, "black_keys");
         if (white == null || black == null) return;
         var slices = new ArrayList<List<BakedQuad>>(MODEL.keys.size());
         var whites = MODEL.keys.stream().filter(key -> !key.black()).toList();
@@ -261,7 +257,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         indexKeys(black, blacks, byNote);
         for (var key : MODEL.keys) {
             var quads = byNote.get(key.note());
-            int expected = model(key.model()).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null).size();
+            int expected = MsModels.getQuads(model(key.model()), null, null, RandomSource.create(42)).size();
             if (quads.size() != expected) return;
             slices.add(List.copyOf(quads));
         }
@@ -270,7 +266,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
 
     private static void indexKeys(BakedModel part, List<KeyboardLayout.Key> keys, Map<Integer, List<BakedQuad>> byNote) {
         keys.forEach(key -> byNote.put(key.note(), new ArrayList<>()));
-        var quads = part.getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null);
+        var quads = MsModels.getQuads(part, null, null, RandomSource.create(42));
         int stride = DefaultVertexFormat.BLOCK.getVertexSize() / Integer.BYTES;
         for (var quad : quads) {
             var vertices = quad.getVertices();

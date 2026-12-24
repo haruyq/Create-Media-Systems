@@ -41,9 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The keyboards on a client: what they sound like (see {@link KeyboardAudio}), and this client's player at one of
@@ -88,9 +86,9 @@ public final class KeyboardClient implements ClientFeature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        KeyboardRenderer.register(modBus);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+    public void register() {
+        KeyboardRenderer.register();
+        MsClientEvents.onClientTickPost(KeyboardClient::tick);
         ControlDrag.onUse(KeyboardClient::use);
         WorldEvents.onLevelChanged(KeyboardAudio::clear);
     }

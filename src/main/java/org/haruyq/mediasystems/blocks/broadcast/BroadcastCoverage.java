@@ -12,8 +12,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.stream.EmitterRange;
@@ -44,8 +44,8 @@ final class BroadcastCoverage extends SavedData {
         if (coverage.stations.remove(tower) != null) coverage.setDirty();
     }
 
-    static void tick(LevelTickEvent.Pre event) {
-        if (event.getLevel() instanceof ServerLevel level && level.getGameTime() % RENEW_EVERY == 0
+    static void tick(Level rawLevel) {
+        if (rawLevel instanceof ServerLevel level && level.getGameTime() % RENEW_EVERY == 0
                 && !level.players().isEmpty()) {
             get(level).renew(level);
         }

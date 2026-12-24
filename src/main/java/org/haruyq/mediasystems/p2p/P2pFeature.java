@@ -8,8 +8,6 @@ import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.ServerConfig;
 import org.haruyq.mediasystems.platform.MsConfig;
 
-import net.neoforged.bus.api.IEventBus;
-
 public final class P2pFeature implements Feature {
     /** STUN servers players use to find their public address for direct P2P (default: Cloudflare). Never TURN. */
     public static final MsConfig.Value<List<? extends String>> STUN_URLS = ServerConfig.stunUrls(
@@ -34,7 +32,7 @@ public final class P2pFeature implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         P2p.register();
     }
 

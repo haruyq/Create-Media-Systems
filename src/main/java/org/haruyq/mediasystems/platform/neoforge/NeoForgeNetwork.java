@@ -1,6 +1,7 @@
 package org.haruyq.mediasystems.platform.neoforge;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 import org.haruyq.mediasystems.platform.MsNetwork;
 import org.haruyq.mediasystems.platform.MsPacket;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.HandlerThread;
@@ -105,6 +107,12 @@ public final class NeoForgeNetwork implements MsNetwork.Backend {
                             (payload, ctx) -> clientHandler.accept(payload, clientCtx(ctx)),
                             (payload, ctx) -> serverHandler.accept(payload, serverCtx(ctx))));
         }
+    }
+
+    @Override
+    public void registerPayloads(String protocolVersion, Consumer<MsNetwork.Registrar> callback) {
+        NeoForgePlatformServices.modBus().addListener((RegisterPayloadHandlersEvent event) ->
+                callback.accept(wrap(event.registrar(protocolVersion))));
     }
 
     @Override

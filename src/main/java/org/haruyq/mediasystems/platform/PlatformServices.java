@@ -1,13 +1,20 @@
 package org.haruyq.mediasystems.platform;
 
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -52,4 +59,14 @@ public interface PlatformServices {
     MsItemData.Backend itemData();
 
     MsNetwork.Backend network();
+
+    MsEvents.Backend events();
+
+    void finishRegistration(List<String> legacyIds);
+
+    void registerItemEnergy(Predicate<Item> filter, Function<ItemStack, MsEnergyStorage> factory);
+
+    int getDynamicBlockLight(BlockGetter level, BlockPos pos);
+
+    void setDynamicBlockLight(Level level, BlockPos pos, int light);
 }

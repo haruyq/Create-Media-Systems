@@ -23,9 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.amp.AmpBlock;
 import org.haruyq.mediasystems.amp.AmpBlockEntity;
@@ -123,8 +121,8 @@ public final class PedalboardInteraction {
 
     public static void register() {
         ControlDrag.onUse(PedalboardInteraction::onRightClick);
-        NeoForge.EVENT_BUS.addListener(PedalboardInteraction::onScroll);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        MsClientEvents.onMouseScroll(PedalboardInteraction::onScroll);
+        MsClientEvents.onClientTickPost(PedalboardInteraction::tick);
     }
 
     public static void clear() {
@@ -160,15 +158,14 @@ public final class PedalboardInteraction {
         return visibleJacks;
     }
 
-    private static void onScroll(InputEvent.MouseScrollingEvent event) {
+    private static boolean onScroll(double delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || activePreview == null) return;
-        if (!mc.player.isShiftKeyDown()) return;
-        double delta = event.getScrollDeltaY();
-        if (delta == 0) return;
+        if (mc.player == null || mc.screen != null || activePreview == null) return false;
+        if (!mc.player.isShiftKeyDown()) return false;
+        if (delta == 0) return false;
         float step = Screen.hasControlDown() ? 5f : 15f;
         previewYaw = BoardGeometry.normalizeYaw(previewYaw + (delta > 0 ? step : -step));
-        event.setCanceled(true);
+        return true;
     }
 
     private static void tick() {

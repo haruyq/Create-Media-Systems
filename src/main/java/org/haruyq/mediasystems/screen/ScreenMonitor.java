@@ -28,11 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The share on a server's monitor, drawn by the server (see ScreenMonitorBlock): its host sees what it captures, the
@@ -51,14 +47,14 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
     /** The share each monitor in sight shows, by its server. */
     private static final Map<BlockPos, Watch> WATCHING = new HashMap<>();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(ScreenFeature.SERVER_ENTITY.get(), context -> new ScreenMonitor()));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(ScreenFeature.SERVER_ENTITY.get(), context -> new ScreenMonitor()));
+        MsClientEvents.onClientTickPost(() -> {
             long now = System.nanoTime();
             WATCHING.values().removeIf(watch -> now - watch.seen > LET_GO_NANOS && watch.close());
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientLoggingOut(() -> {
             WATCHING.values().forEach(Watch::close);
             WATCHING.clear();
         });

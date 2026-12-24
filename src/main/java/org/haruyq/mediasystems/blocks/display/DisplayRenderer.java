@@ -46,13 +46,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
+import org.haruyq.mediasystems.platform.MsPlatform;
 
 /**
  * A display's picture: black, with its Blu-ray player's video as it plays here on top, as large as fits uncropped;
@@ -92,43 +88,30 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
     private record Overdraw(ResourceLocation texture, Vector3f[] corners) {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(DisplayFeature.DISPLAY_ENTITY.get(), DisplayRenderer::new));
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(DisplayFeature.IMAGE_VIEWER_ENTITY.get(), ImageViewerRenderer::new));
-        modBus.addListener(DisplayRenderer::registerShaders);
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(DisplayFeature.DISPLAY_ENTITY.get(), DisplayRenderer::new);
+            reg.registerBlockEntity(DisplayFeature.IMAGE_VIEWER_ENTITY.get(), ImageViewerRenderer::new);
+        });
+        MsClientEvents.onRegisterShaders(DisplayRenderer::registerShaders);
         // Before stage lights add their beams (LightingRenderer.effects, at the lowest priority).
-        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-                flush(event);
-            }
-        });
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES, DisplayRenderer::flush);
         // Should any be drawn later still: before both those beams and overdraw.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                flush(event);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(DisplayRenderer::overdraw);
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.HIGHEST, MsClientEvents.RenderStage.AFTER_LEVEL,
+                DisplayRenderer::flush);
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_LEVEL, DisplayRenderer::overdraw);
         DisplayLight.register();
         DisplayWrenchHandler.register();
         Images.register();
     }
 
-    private static void registerShaders(RegisterShadersEvent event) {
-        try {
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("display_glow"),
-                    DefaultVertexFormat.POSITION_TEX_COLOR), shader -> glowShader = shader);
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("display_light"),
-                    SurfaceLight.FORMAT), DisplayLight::setShader);
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("display_shadow"),
-                    SurfaceLight.FORMAT), DisplayShadows::setShader);
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("display_overdraw"),
-                    DefaultVertexFormat.POSITION_TEX), shader -> overdrawShader = shader);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private static void registerShaders(MsClientEvents.ShaderRegistrar shaders) {
+        shaders.register(MediaSystems.id("display_glow"), DefaultVertexFormat.POSITION_TEX_COLOR,
+                shader -> glowShader = shader);
+        shaders.register(MediaSystems.id("display_light"), SurfaceLight.FORMAT, DisplayLight::setShader);
+        shaders.register(MediaSystems.id("display_shadow"), SurfaceLight.FORMAT, DisplayShadows::setShader);
+        shaders.register(MediaSystems.id("display_overdraw"), DefaultVertexFormat.POSITION_TEX,
+                shader -> overdrawShader = shader);
     }
 
     DisplayRenderer(BlockEntityRendererProvider.Context context) {
@@ -196,18 +179,18 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
         return PICTURES;
     }
 
-    private static void flush(RenderLevelStageEvent event) {
+    private static void flush(MsClientEvents.LevelRenderContext event) {
         if (!picturesPending) {
             return;
         }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+        if (event.stage() == MsClientEvents.RenderStage.AFTER_LEVEL) {
             Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
         }
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+        RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
         Matrix4fStack view = RenderSystem.getModelViewStack();
         view.pushMatrix();
-        view.set(event.getModelViewMatrix());
+        view.set(event.modelViewMatrix());
         RenderSystem.applyModelViewMatrix();
         PICTURES.endBatch();
         picturesPending = false;
@@ -273,18 +256,15 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
      * LevelRenderer.renderLevel; AFTER_LEVEL comes after it), unlit and ungraded: the colours they have without a pack.
      * Tested against the world's depth, which is still there, so what stands in front of a display stays in front.
      */
-    private static void overdraw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    private static void overdraw(MsClientEvents.LevelRenderContext event) {
         if (OVERDRAW.isEmpty()) {
             return;
         }
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+        RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
         Matrix4fStack view = RenderSystem.getModelViewStack();
         view.pushMatrix();
-        view.set(event.getModelViewMatrix());
+        view.set(event.modelViewMatrix());
         RenderSystem.applyModelViewMatrix();
         // Light passing in front of the pictures, such as stage lights' beams, is added after this (ScreenLight).
         RenderSystem.setShader(() -> overdrawShader);
@@ -354,10 +334,7 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlock.E
         if (!WorldEvents.isClientWorld(level) || level.getGameTime() % 4 != 0) {
             return;
         }
-        AuxiliaryLightManager lights = level.getAuxLightManager(display.getBlockPos());
-        if (lights != null) {
-            lights.setLightAt(display.getBlockPos(), Math.round(6 * brightness));
-        }
+        MsPlatform.setDynamicBlockLight(level, display.getBlockPos(), Math.round(6 * brightness));
     }
 
     /**

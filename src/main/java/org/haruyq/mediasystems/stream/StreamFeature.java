@@ -11,12 +11,8 @@ import org.haruyq.mediasystems.platform.HolderEntry;
 import org.haruyq.mediasystems.platform.MsAttachments;
 
 import net.minecraft.core.UUIDUtil;
+import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 public final class StreamFeature implements Feature {
     /** Placeholder event: every stream plays through it, the audio itself comes from {@code getStream}. */
@@ -26,11 +22,10 @@ public final class StreamFeature implements Feature {
             "source_id", UUID::randomUUID, UUIDUtil.CODEC);
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> TitleCache.serverStarting(event.getServer()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) ->
-                TitleCache.playerLoggedOut(event.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+    public void register() {
+        MsEvents.onServerAboutToStart(TitleCache::serverStarting);
+        MsEvents.onPlayerLoggedOut(player -> TitleCache.playerLoggedOut(player.getUUID()));
+        MsEvents.onServerStopped(server -> {
             Streams.serverStopped();
             AudioClips.serverStopped();
             TitleCache.serverStopped();

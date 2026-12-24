@@ -116,12 +116,12 @@ public final class LauncherGunGameTests {
         h.assertTrue(LauncherMagazine.count(gun)==23,"Repeated trigger updates cannot double-fire a tick");
         h.runAfterDelay(4,()->{
             for(int i=0;i<4;i++)p.getCooldowns().tick();
-            DiscLauncherTrigger.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            DiscLauncherTrigger.tick(p);
             h.assertTrue(LauncherMagazine.count(gun)==22,"Server fires the next round on the four-tick interval");
             DiscLauncherTrigger.input(p,new DiscLauncherTrigger.Input(false,0,0));
             h.runAfterDelay(4,()->{
                 for(int i=0;i<4;i++)p.getCooldowns().tick();
-                DiscLauncherTrigger.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+                DiscLauncherTrigger.tick(p);
                 h.assertTrue(LauncherMagazine.count(gun)==22,"Trigger release stops the server even after cooldown expires");
                 h.getLevel().getEntitiesOfClass(DiscProjectile.class,p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
                 h.succeed();

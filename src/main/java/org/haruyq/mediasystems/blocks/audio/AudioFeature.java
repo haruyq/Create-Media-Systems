@@ -103,7 +103,7 @@ public final class AudioFeature implements Feature {
             "line_mixer", () -> BlockEntityType.Builder.of(LineMixerBlock.Entity::new, LINE_MIXER.get()).build(null));
 
     @Override
-    public void register(net.neoforged.bus.api.IEventBus modBus) {
+    public void register() {
         org.haruyq.mediasystems.stream.TitleCache.onStored(CustomDiscItem::onTitleCached);
     }
 

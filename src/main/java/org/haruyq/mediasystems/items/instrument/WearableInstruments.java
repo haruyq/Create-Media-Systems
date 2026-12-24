@@ -20,10 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.haruyq.mediasystems.platform.MsEvents;
 
 public final class WearableInstruments implements Feature {
     public static final ItemEntry<InstrumentItem> KEYTAR = MediaSystems.ITEMS.register("keytar", InstrumentItem.Keytar::new);
@@ -128,12 +125,12 @@ public final class WearableInstruments implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) tick(player);
+    public void register() {
+        MsEvents.onPlayerTickPost(p -> {
+            if (p instanceof ServerPlayer player) tick(player);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking event) -> {
-            if (event.getEntity() instanceof ServerPlayer listener && event.getTarget() instanceof ServerPlayer player) {
+        MsEvents.onPlayerStartTracking((watcher, target) -> {
+            if (watcher instanceof ServerPlayer listener && target instanceof ServerPlayer player) {
                 Outfit outfit = MsAttachments.get(player, OUTFIT);
                 var visible = appearance(player, outfit.session);
                 if (visible.flags() != 0) {
@@ -141,8 +138,8 @@ public final class WearableInstruments implements Feature {
                 }
             }
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) finish(player, MsAttachments.get(player, OUTFIT));
+        MsEvents.onPlayerChangedDimension(p -> {
+            if (p instanceof ServerPlayer player) finish(player, MsAttachments.get(player, OUTFIT));
         });
     }
 

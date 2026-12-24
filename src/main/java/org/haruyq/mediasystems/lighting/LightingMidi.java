@@ -27,9 +27,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsConfig;
-import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * A real MIDI controller plugged into this computer, working the lighting console its player is at: the one they last
@@ -231,7 +230,7 @@ public final class LightingMidi {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(LightingMidi::tick);
     }
 
     /** On the device's thread. */

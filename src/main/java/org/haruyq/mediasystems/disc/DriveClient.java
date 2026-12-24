@@ -34,9 +34,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * This computer's real disc drive, in the drive emulator its player uses (see DriveEmulatorBlock). A disc in the real
@@ -93,8 +91,8 @@ public final class DriveClient {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientTickPost(DriveClient::tick);
+        MsClientEvents.onClientLoggingOut(() -> {
             block = null;
             loaded = null;
             ready = false;

@@ -15,8 +15,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * {@code /cms p2p debug}: text in the top-left corner on each of this client's P2P sessions, mostly its connection to the host:
@@ -56,9 +55,9 @@ public final class P2pOverlay {
         SECTIONS.add(section);
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAboveAll(MediaSystems.id("p2p_debug"), P2pOverlay::render));
+    public static void register() {
+        MsClientEvents.onRegisterGuiLayers(reg ->
+                reg.registerAboveAll(MediaSystems.id("p2p_debug"), P2pOverlay::render));
     }
 
     static boolean toggle() {
@@ -68,7 +67,7 @@ public final class P2pOverlay {
         return shown;
     }
 
-    private static void render(GuiGraphics graphics, DeltaTracker delta) {
+    private static void render(GuiGraphics graphics, MsClientEvents.Delta delta) {
         Minecraft mc = Minecraft.getInstance();
         if (!shown || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) {
             return;

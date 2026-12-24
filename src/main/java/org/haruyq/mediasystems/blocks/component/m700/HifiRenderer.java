@@ -43,9 +43,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.Entity> {
     static final RenderType METAL = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/component/m700/hifi_metal.png"));
@@ -72,12 +70,12 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
 
     private static final Map<HifiStackBlock.Entity, Meters> METERS = new WeakHashMap<>();
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(HifiFeature.HIFI_STACK_ENTITY.get(), context -> new HifiRenderer());
-            event.registerBlockEntityRenderer(HifiFeature.HIFI_SPEAKER_ENTITY.get(), context -> new SpeakerCable());
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(HifiFeature.HIFI_STACK_ENTITY.get(), context -> new HifiRenderer());
+            reg.registerBlockEntity(HifiFeature.HIFI_SPEAKER_ENTITY.get(), context -> new SpeakerCable());
         });
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, UnitItems::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, UnitItems::new,
                 Arrays.stream(Unit.values()).map(HifiFeature::hifiUnit).toArray(Item[]::new)));
     }
 

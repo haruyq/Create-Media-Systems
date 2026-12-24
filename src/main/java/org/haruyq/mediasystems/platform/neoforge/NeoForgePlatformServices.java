@@ -3,10 +3,14 @@ package org.haruyq.mediasystems.platform.neoforge;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.platform.MsBlockRegistry;
 import org.haruyq.mediasystems.platform.MsConfig;
+import org.haruyq.mediasystems.platform.MsEnergyStorage;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.platform.MsItemData;
 import org.haruyq.mediasystems.platform.MsItemRegistry;
 import org.haruyq.mediasystems.platform.MsNetwork;
@@ -14,11 +18,16 @@ import org.haruyq.mediasystems.platform.MsRegistry;
 import org.haruyq.mediasystems.platform.PlatformServices;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -26,8 +35,12 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.DataMapHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -40,6 +53,7 @@ public final class NeoForgePlatformServices implements PlatformServices {
     private final NeoForgeAttachments attachments = new NeoForgeAttachments();
     private final NeoForgeItemData itemData = new NeoForgeItemData();
     private final NeoForgeNetwork network = new NeoForgeNetwork();
+    private final NeoForgeEvents events = new NeoForgeEvents();
 
     public static void bind(IEventBus bus, ModContainer container) {
         modBus = bus;
@@ -174,5 +188,47 @@ public final class NeoForgePlatformServices implements PlatformServices {
     @Override
     public MsNetwork.Backend network() {
         return network;
+    }
+
+    @Override
+    public MsEvents.Backend events() {
+        return events;
+    }
+
+    @Override
+    public void finishRegistration(List<String> legacyIds) {
+        registerAll(modBus(), legacyIds);
+    }
+
+    @Override
+    public void registerItemEnergy(Predicate<Item> filter, Function<ItemStack, MsEnergyStorage> factory) {
+        modBus().addListener((RegisterCapabilitiesEvent event) -> {
+            Item[] items = BuiltInRegistries.ITEM.stream().filter(filter).toArray(Item[]::new);
+            event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> {
+                MsEnergyStorage storage = factory.apply(stack);
+                return new IEnergyStorage() {
+                    @Override public int receiveEnergy(int max, boolean simulate) { return storage.receiveEnergy(max, simulate); }
+                    @Override public int extractEnergy(int max, boolean simulate) { return storage.extractEnergy(max, simulate); }
+                    @Override public int getEnergyStored() { return storage.getEnergyStored(); }
+                    @Override public int getMaxEnergyStored() { return storage.getMaxEnergyStored(); }
+                    @Override public boolean canExtract() { return storage.canExtract(); }
+                    @Override public boolean canReceive() { return storage.canReceive(); }
+                };
+            }, items);
+        });
+    }
+
+    @Override
+    public int getDynamicBlockLight(BlockGetter level, BlockPos pos) {
+        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
+        return lights == null ? 0 : lights.getLightAt(pos);
+    }
+
+    @Override
+    public void setDynamicBlockLight(Level level, BlockPos pos, int light) {
+        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
+        if (lights != null) {
+            lights.setLightAt(pos, light);
+        }
     }
 }

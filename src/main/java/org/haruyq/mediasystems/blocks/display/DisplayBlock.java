@@ -42,7 +42,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+import org.haruyq.mediasystems.platform.MsPlatform;
 
 /**
  * A screen on a wall, like WaterFrames' frames: it shows its linked Blu-ray player's video over its size, from the block
@@ -294,8 +294,7 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
     /** As bright as its picture where it plays: set on each computer that shows it (see DisplayRenderer); 0 on servers. */
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
-        return lights == null ? 0 : lights.getLightAt(pos);
+        return MsPlatform.getDynamicBlockLight(level, pos);
     }
 
     @Override

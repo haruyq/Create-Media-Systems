@@ -20,11 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class LauncherHud {
     private static final ResourceLocation LAYER=MediaSystems.id("launcher_hud");
@@ -34,24 +30,24 @@ public final class LauncherHud {
     private static int spareBatteries,cachedTick=Integer.MIN_VALUE;
     private static Object cachedPlayer;
     private LauncherHud() {}
-    public static void register(IEventBus bus) {
-        bus.addListener((RegisterGuiLayersEvent event)->event.registerAbove(VanillaGuiLayers.CROSSHAIR,LAYER,LauncherHud::render));
-        NeoForge.EVENT_BUS.addListener(LauncherHud::hideVanillaCrosshair);
+    public static void register() {
+        MsClientEvents.onRegisterGuiLayers(reg -> reg.registerAboveCrosshair(LAYER, LauncherHud::render));
+        MsClientEvents.onHideCrosshair(() -> {
+            var mc = Minecraft.getInstance();
+            return visible(mc) && mc.options.getCameraType().isFirstPerson();
+        });
     }
     private static boolean visible(Minecraft mc) {
         return mc.player!=null && mc.level!=null && mc.screen==null && !mc.options.hideGui && !mc.player.isSpectator()
                 && mc.player.getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get());
     }
-    private static void hideVanillaCrosshair(RenderGuiLayerEvent.Pre e) {
-        var mc=Minecraft.getInstance();if(e.getName().equals(VanillaGuiLayers.CROSSHAIR) && visible(mc) && mc.options.getCameraType().isFirstPerson())e.setCanceled(true);
-    }
-    private static void render(GuiGraphics g,DeltaTracker delta) {
+    private static void render(GuiGraphics g, MsClientEvents.Delta delta) {
         var mc=Minecraft.getInstance();if(!visible(mc))return;
         var gun=mc.player.getMainHandItem();var r=LauncherReadout.of(mc.player,gun);
         boolean reload=LauncherMagazine.reloading(gun),eject=LauncherMagazine.ejecting(gun),low=r.shots()<=Math.max(3,LauncherMagazine.MAX_SHOTS/20);
         int accent=r.hasBattery()?0xFF000000|DiscLauncherItem.ENERGY_COLOR:MUTED;
         int status=reload?AMBER:!r.hasDisc()||r.shots()==0||low?RED:accent;
-        float partial=delta.getGameTimeDeltaPartialTick(true),aim=LauncherClient.aim(partial);
+        float partial=delta.partialTick(true),aim=LauncherClient.aim(partial);
         float age=reload?LauncherTimeline.reloadAge(gun,mc.level,partial):0;
         float progress=MsMath.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
         refreshReserves(mc);

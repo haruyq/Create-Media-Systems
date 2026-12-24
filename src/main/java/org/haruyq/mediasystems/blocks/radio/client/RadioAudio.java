@@ -22,8 +22,7 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * What this player's receiver plays: each track of the station the server says it gets, in their ears alone (at the
@@ -43,7 +42,7 @@ public final class RadioAudio implements RadioPackets.Client {
 
     static void register() {
         RadioPackets.client(INSTANCE);
-        NeoForge.EVENT_BUS.addListener(INSTANCE::tick);
+        MsClientEvents.onClientTickPost(INSTANCE::tick);
     }
 
     /** Whether a station is received here now, also one that plays nothing. */
@@ -98,7 +97,7 @@ public final class RadioAudio implements RadioPackets.Client {
         }
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         Minecraft mc = Minecraft.getInstance();
         float volume = mc.player == null || LoudmanItem.tuned(mc.player) == 0 ? 0 : LoudmanItem.volume(mc.player);
         hiss = HISS * volume * (1 - signal);

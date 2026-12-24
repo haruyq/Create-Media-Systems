@@ -4,8 +4,8 @@ import org.haruyq.mediasystems.platform.MsItemData;
 
 import org.haruyq.mediasystems.platform.MsMath;
 
+import org.haruyq.mediasystems.platform.MsEnergyStorage;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * An item that keeps FE in its {@link PowerFeature#ENERGY} component, up to its capacity. External FE chargers only
@@ -36,8 +36,8 @@ public interface ChargeableItem {
     }
 
     /** {@code stack} as receive-only FE storage: simulating changes nothing, and nothing can be drawn out. */
-    static IEnergyStorage storage(ItemStack stack) {
-        return new IEnergyStorage() {
+    static MsEnergyStorage storage(ItemStack stack) {
+        return new MsEnergyStorage() {
             @Override public int receiveEnergy(int max, boolean simulate) {
                 int accepted = Math.min(Math.max(0, max), getMaxEnergyStored() - getEnergyStored());
                 if (!simulate && accepted > 0) setEnergy(stack, getEnergyStored() + accepted);

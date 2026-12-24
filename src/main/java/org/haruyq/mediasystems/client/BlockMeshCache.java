@@ -25,8 +25,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Per-{@link BlockEntity} GPU VBO mesh cache for complex procedural BlockEntityRenderers (grand piano, MIDI
@@ -119,8 +118,8 @@ public final class BlockMeshCache {
     private BlockMeshCache() {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
+    public static void register() {
+        MsClientEvents.onRegisterShaders(shaders -> {
             generation++;
             clearAll();
         });

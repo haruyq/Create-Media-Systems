@@ -17,8 +17,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /**
  * Automatic migration from legacy mod IDs ({@code create_media_systems} and {@code disksb}) to {@code media_systems}:
@@ -36,8 +36,8 @@ public final class WorldMigration {
     private WorldMigration() {
     }
 
-    static void onServerAboutToStart(ServerAboutToStartEvent event) {
-        migrateWorld(event.getServer().getWorldPath(LevelResource.ROOT));
+    static void onServerAboutToStart(MinecraftServer server) {
+        migrateWorld(server.getWorldPath(LevelResource.ROOT));
     }
 
     /** Migrates all world-scoped files (SavedData, TitleCache DB, and player advancements) in-place and idempotently. */

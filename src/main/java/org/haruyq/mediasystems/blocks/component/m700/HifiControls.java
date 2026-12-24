@@ -16,8 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class HifiControls {
     /** How far across the stack (sixteenths) the crosshair goes to turn a knob all the way. */
@@ -38,7 +37,7 @@ public final class HifiControls {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(HifiControls::tick);
         ControlDrag.onUse(HifiControls::press);
     }
 

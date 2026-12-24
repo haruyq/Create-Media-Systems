@@ -18,12 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 import org.haruyq.mediasystems.client.ArmPoses;
 import org.haruyq.mediasystems.client.IrisCompat;
@@ -46,17 +41,17 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
         super(renderer);
     }
 
-    static void register(IEventBus bus) {
+    static void register() {
         ArmPoses.add(WearableRenderer::arms);
-        bus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) KeytarMesh::reload));
-        bus.addListener((EntityRenderersEvent.AddLayers event) -> {
-            for (var skin : event.getSkins()) {
-                if (event.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new WearableRenderer(renderer));
+        MsClientEvents.onRegisterClientReloadListeners(reg ->
+                reg.accept((ResourceManagerReloadListener) KeytarMesh::reload));
+        MsClientEvents.onAddPlayerLayers(layers -> {
+            for (var skin : layers.skins()) {
+                if (layers.skin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new WearableRenderer(renderer));
             }
         });
-        NeoForge.EVENT_BUS.addListener(WearableRenderer::firstPerson);
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, ItemRenderer::new,
+        MsClientEvents.onRenderHand(WearableRenderer::firstPerson);
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, ItemRenderer::new,
                 WearableInstruments.KEYTAR.get(), WearableInstruments.MELODICA.get()));
     }
 
@@ -113,24 +108,24 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
         PedalClientState.recordInstrumentJack(player.getUUID(), worldPos, worldDir);
     }
 
-    private static void firstPerson(RenderHandEvent event) {
+    private static void firstPerson(MsClientEvents.RenderHandContext event) {
         var player = Minecraft.getInstance().player;
         if (player == null || player.isSpectator() || !player.isAlive()) return;
         boolean keyboard = WearableInstruments.ready(player);
         boolean melodica = WearableInstruments.carriesMelodica(player);
         if (melodica) {
-            if (event.getItemStack().isEmpty() || event.getItemStack().is(WearableInstruments.MELODICA.get())
-                    || event.getItemStack().is(WearableInstruments.KEYTAR.get())) event.setCanceled(true);
+            if (event.itemStack().isEmpty() || event.itemStack().is(WearableInstruments.MELODICA.get())
+                    || event.itemStack().is(WearableInstruments.KEYTAR.get())) event.cancel();
             return;
         }
         if (!keyboard) {
-            if (event.getItemStack().is(WearableInstruments.KEYTAR.get())
-                    || event.getItemStack().is(WearableInstruments.MELODICA.get())) event.setCanceled(true);
+            if (event.itemStack().is(WearableInstruments.KEYTAR.get())
+                    || event.itemStack().is(WearableInstruments.MELODICA.get())) event.cancel();
             return;
         }
-        event.setCanceled(true);
-        if (event.getHand() != InteractionHand.MAIN_HAND) return;
-        var pose = event.getPoseStack();
+        event.cancel();
+        if (event.hand() != InteractionHand.MAIN_HAND) return;
+        var pose = event.poseStack();
         var view = WearableClient.view(player);
         long now = System.nanoTime();
         view.animate(player, now);
@@ -141,7 +136,7 @@ final class WearableRenderer extends RenderLayer<AbstractClientPlayer, PlayerMod
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(ready, 57, 106)));
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.scale(.59f, .59f, .59f);
-        draw(pose, event.getMultiBufferSource(), event.getPackedLight(), player, view, Kind.KEYTAR, now);
+        draw(pose, event.buffers(), event.packedLight(), player, view, Kind.KEYTAR, now);
         pose.popPose();
     }
 

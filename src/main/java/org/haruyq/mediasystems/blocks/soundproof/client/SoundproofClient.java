@@ -24,9 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Soundproofing as this client hears it: every sound of the mod that plays from somewhere in the world is as loud as
@@ -49,9 +47,9 @@ public final class SoundproofClient implements ClientFeature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(SoundproofClient::outlineSheets);
-        SoundproofDoorRenderer.register(modBus);
+    public void register() {
+        MsClientEvents.onClientTickPost(SoundproofClient::outlineSheets);
+        SoundproofDoorRenderer.register();
     }
 
     @Override
@@ -84,7 +82,7 @@ public final class SoundproofClient implements ClientFeature {
         return heard.now;
     }
 
-    private static void outlineSheets(ClientTickEvent.Post event) {
+    private static void outlineSheets() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !mc.player.isHolding(SoundproofFeature.SHEET.get())) return;
         BlockPos at = mc.player.blockPosition();

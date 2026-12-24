@@ -13,9 +13,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoBlockEntity;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoFeature;
@@ -30,10 +28,10 @@ final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
     private final Map<PianoBlockEntity, Lids> lids = new WeakHashMap<>();
     private final PianoAction combined = new PianoAction();
 
-    static void register(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(PianoFeature.PIANO_ENTITY.get(), context -> new PianoRenderer()));
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(PianoFeature.PIANO_ENTITY.get(), context -> new PianoRenderer()));
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             var mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override

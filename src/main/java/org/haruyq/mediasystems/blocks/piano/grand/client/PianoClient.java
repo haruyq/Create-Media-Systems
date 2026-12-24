@@ -17,10 +17,7 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.api.audio.client.SpatialAudio;
 import org.haruyq.mediasystems.api.media.Speakers;
@@ -84,10 +81,10 @@ public final class PianoClient implements PianoPackets.Client {
 
     private PianoClient() {}
 
-    public static void register(IEventBus bus) {
+    public static void register() {
         PianoPackets.client(INSTANCE);
-        PianoRenderer.register(bus);
-        bus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(
+        PianoRenderer.register();
+        MsClientEvents.onRegisterClientReloadListeners(reg -> reg.accept(
                 new SimplePreparableReloadListener<PianoSamples>() {
                     @Override protected PianoSamples prepare(ResourceManager resources, ProfilerFiller profiler) {
                         try {
@@ -102,7 +99,7 @@ public final class PianoClient implements PianoPackets.Client {
                         PianoAudio.INSTANCE.samples(bank);
                     }
                 }));
-        NeoForge.EVENT_BUS.addListener(INSTANCE::tick);
+        MsClientEvents.onClientTickPost(INSTANCE::tick);
         WorldEvents.onLevelChanged(INSTANCE::clear);
     }
 
@@ -198,7 +195,7 @@ public final class PianoClient implements PianoPackets.Client {
         }
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();

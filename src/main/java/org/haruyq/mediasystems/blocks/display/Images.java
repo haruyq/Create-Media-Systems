@@ -33,8 +33,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Image viewers' pictures, like WaterMedia's images: each link fetched once on this computer, off the render thread,
@@ -69,7 +68,7 @@ final class Images {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> sweep());
+        MsClientEvents.onClientTickPost(Images::sweep);
     }
 
     /** {@code url}'s picture, fetching it first if new; null while it loads, or if it can't be shown. Render thread. */

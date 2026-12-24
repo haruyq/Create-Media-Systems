@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import org.haruyq.mediasystems.platform.MsEvents;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What keeps the mod's sounds in a room (see Soundproofing): four doors (see SoundproofDoorBlock.Kind), an acoustic
@@ -75,8 +75,8 @@ public final class SoundproofFeature implements Feature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(SoundproofFeature::changed);
+    public void register() {
+        MsEvents.onNeighborNotify(SoundproofFeature::changed);
     }
 
     /**
@@ -84,11 +84,11 @@ public final class SoundproofFeature implements Feature {
      * block taken without its neighbours being told (as a contraption assembling may) leaves its sheet behind
      * unheard, in the next full block put there.
      */
-    private static void changed(BlockEvent.NeighborNotifyEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && Soundproofing.sheeted(level, event.getPos())
-                && !event.getState().isCollisionShapeFullBlock(level, event.getPos())) {
-            Soundproofing.set(level, event.getPos(), false);
-            Block.popResource(level, event.getPos(), new ItemStack(SHEET.get()));
+    private static void changed(LevelAccessor rawLevel, BlockPos pos, BlockState state) {
+        if (rawLevel instanceof ServerLevel level && Soundproofing.sheeted(level, pos)
+                && !state.isCollisionShapeFullBlock(level, pos)) {
+            Soundproofing.set(level, pos, false);
+            Block.popResource(level, pos, new ItemStack(SHEET.get()));
         }
     }
 

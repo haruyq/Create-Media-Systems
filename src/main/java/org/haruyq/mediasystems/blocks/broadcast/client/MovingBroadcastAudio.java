@@ -12,8 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastOcclusion;
 import org.haruyq.mediasystems.blocks.broadcast.MovingBroadcastPackets;
@@ -34,7 +33,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
     static void register() {
         var audio = new MovingBroadcastAudio();
         MovingBroadcastPackets.client(audio);
-        NeoForge.EVENT_BUS.addListener(audio::tick);
+        MsClientEvents.onClientTickPost(audio::tick);
     }
 
     @Override
@@ -75,7 +74,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
         if (playing != null) playing.slot.stop();
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         stations.values().removeIf(playing -> {
             if (mc.level != playing.level) {

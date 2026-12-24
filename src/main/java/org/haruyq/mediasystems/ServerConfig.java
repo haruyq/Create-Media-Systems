@@ -29,9 +29,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import org.haruyq.mediasystems.platform.MsEvents;
+import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * The server config, synced to clients, and {@code /cms config ...}, with which operators read, change and reload it
@@ -75,7 +75,7 @@ public final class ServerConfig {
     static void register() {
         spec = BUILDER.build();
         spec.register(MsConfig.Side.SERVER, FILE, ServerConfig::onReload);
-        NeoForge.EVENT_BUS.addListener(ServerConfig::registerCommand);
+        MsEvents.onRegisterCommands(ServerConfig::registerCommand);
     }
 
     static void registerPayloads(MsNetwork.Registrar registrar) {
@@ -87,7 +87,7 @@ public final class ServerConfig {
         });
     }
 
-    private static void registerCommand(RegisterCommandsEvent event) {
+    private static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> config = Commands.literal("config")
                 .then(Commands.literal("reload").executes(c -> reload(c.getSource())))
                 .then(Commands.literal("allowedHosts")
@@ -123,9 +123,9 @@ public final class ServerConfig {
                             .executes(c -> set(c, setting.value(), setting.key(),
                                     IntegerArgumentType.getInteger(c, setting.argument())))));
         }
-        var root = event.getDispatcher().register(Commands.literal(MediaSystems.COMMAND)
+        var root = dispatcher.register(Commands.literal(MediaSystems.COMMAND)
                 .requires(source -> source.hasPermission(2)).then(config));
-        event.getDispatcher().register(Commands.literal(MediaSystems.LEGACY_COMMAND)
+        dispatcher.register(Commands.literal(MediaSystems.LEGACY_COMMAND)
                 .requires(source -> source.hasPermission(2)).redirect(root));
     }
 

@@ -24,8 +24,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import org.haruyq.mediasystems.platform.MsEvents;
 
 /**
  * A speaker that fills part of its block, to build a speaker of any outline from: layers, half layers and slopes.
@@ -115,12 +114,10 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
-        if (!(level instanceof ServerLevel)) {
+        if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
-        BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, player);
-        NeoForge.EVENT_BUS.post(event);
-        if (event.isCanceled()) {
+        if (MsEvents.fireBlockBreak(server, pos, state, player)) {
             return InteractionResult.SUCCESS;
         }
         if (player != null && !player.isCreative()) {
