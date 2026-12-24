@@ -125,6 +125,6 @@ public final class DisplayClient implements ClientFeature {
                 new AABB(1, 1, 2.9, 4, 2 + 11 / 16.0, 3), 120);
         say(scene, 120, picture, PonderPalette.GREEN, "Shift+right-click it with the wrench to take its frame away: only the picture is left, and the wall shows through where the image is transparent. Shift+right-click again to put the frame back.");
 
-        say(scene, 90, picture, "Through Engineer's Goggles it shows its link and size.");
+        say(scene, 90, picture, "Hold the Tuning Wrench while looking at it to see its link and size.");
     }
 }

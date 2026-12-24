@@ -66,7 +66,7 @@ public final class ScreenPonder {
 
         say(scene, 110, top, "Until you stop sharing or leave, the server is yours. Screen sharing works on Windows.");
 
-        scene.overlay().showControls(top, Pointing.DOWN, 50).whileSneaking();
-        say(scene, 110, top, "Through Engineer's Goggles the server shows whether it shares, and how each viewer's connection holds up.");
+        scene.overlay().showControls(top, Pointing.DOWN, 50).withItem(PonderScenes.tuningWrench());
+        say(scene, 110, top, "Hold the Tuning Wrench while looking at the server to see whether it shares, and how each viewer's connection holds up.");
     }
 }

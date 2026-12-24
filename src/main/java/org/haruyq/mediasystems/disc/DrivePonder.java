@@ -65,7 +65,7 @@ public final class DrivePonder {
         scene.idle(15);
         say(scene, 100, util.vector().topOf(reader), "An audio CD plays with a Disc Reader beside the emulator instead.");
 
-        scene.overlay().showControls(top, Pointing.DOWN, 50).whileSneaking();
-        say(scene, 110, top, "Through Engineer's Goggles the emulator shows its state, and while it shares a disc, how each viewer's connection holds up.");
+        scene.overlay().showControls(top, Pointing.DOWN, 50).withItem(PonderScenes.tuningWrench());
+        say(scene, 110, top, "Hold the Tuning Wrench while looking at the emulator to see its state, and while it shares a disc, how each viewer's connection holds up.");
     }
 }

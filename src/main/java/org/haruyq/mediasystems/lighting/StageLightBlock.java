@@ -242,10 +242,10 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
         @Override
         public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             LightingConsoleBlock.Entity owner = controller();
-            tooltip.add(fixtureName().copy().withColor(LightingText.TEXT));
-            tooltip.add(console.pos() == null ? LightingText.message(LightingText.OFF, "unlinked")
-                    : LightingText.group(owner == null ? null : owner.settings, group()));
-            tooltip.add(LightingText.message("fixture", LightingText.number(order() + 1), LightingText.number(individualColor + 1)));
+            tooltip.add(Component.literal("    ").append(fixtureName().copy().withColor(LightingText.TEXT)));
+            tooltip.add(Component.literal("     ").append(console.pos() == null ? LightingText.message(LightingText.OFF, "unlinked")
+                    : LightingText.group(owner == null ? null : owner.settings, group())));
+            tooltip.add(Component.literal("     ").append(LightingText.message("fixture", LightingText.number(order() + 1), LightingText.number(individualColor + 1))));
             return true;
         }
 

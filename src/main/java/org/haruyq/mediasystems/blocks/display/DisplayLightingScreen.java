@@ -1,6 +1,10 @@
 package org.haruyq.mediasystems.blocks.display;
 
 import org.haruyq.mediasystems.client.PanelWidgets;
+import org.haruyq.mediasystems.client.PanelWidgets.Icon;
+import org.haruyq.mediasystems.client.PanelWidgets.IconButton;
+import org.haruyq.mediasystems.client.PanelWidgets.Label;
+import org.haruyq.mediasystems.client.PanelWidgets.ScrollInput;
 import org.haruyq.mediasystems.lighting.LightingFeature;
 
 import org.lwjgl.glfw.GLFW;
@@ -14,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * A display's lighting panel, opened by Ctrl+right-clicking it with the Tuning Wrench: how brightly it glows on the
- * wall around it (cinematic) and lights the room in front of it (ambient). Each change is sent as it is made, so the
- * room shows it; the discard button puts back what it was.
+ * A display's lighting panel, opened by Ctrl+right-clicking it with the Tuning Wrench, on the panel the range quill
+ * uses: how brightly it glows on the wall around it (cinematic) and lights the room in front of it (ambient). Each
+ * change is sent as it is made, so the room shows it; the bin puts back what it was.
  */
 final class DisplayLightingScreen extends AbstractSimiScreen {
     private final BlockPos display;
@@ -25,8 +29,8 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
     /** As set now, which init (run again when the window is resized) starts the inputs at. */
     private int cinematicNow;
     private int ambientNow;
-    private PanelWidgets.ScrollField cinematic;
-    private PanelWidgets.ScrollField ambient;
+    private ScrollInput cinematic;
+    private ScrollInput ambient;
 
     DisplayLightingScreen(DisplayBlock.Entity display) {
         super(Component.translatable("media_systems.display.lighting"));
@@ -42,37 +46,57 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
         setWindowSize(PanelWidgets.WIDTH, PanelWidgets.HEIGHT);
         super.init();
         int x = guiLeft;
-        int y = guiTop;
+        int y = guiTop + 2;
 
-        cinematic = percent(x + 48, y + 25, 70, "cinematic", cinematicNow);
-        ambient = percent(x + 122, y + 25, 74, "ambient", ambientNow);
+        Label cinematicLabel = new Label(x + 49, y + 26, Component.empty()).withShadow();
+        cinematic = percent(x + 45, y + 21, 65, "cinematic", cinematicLabel, cinematicNow);
+        Label ambientLabel = new Label(x + 119, y + 26, Component.empty()).withShadow();
+        // Wider: "Ambient 100%" is the longer label.
+        ambient = percent(x + 115, y + 21, 69, "ambient", ambientLabel, ambientNow);
+        addRenderableWidget(cinematicLabel);
+        addRenderableWidget(ambientLabel);
 
-        addRenderableWidget(new PanelWidgets.ActionButton(x + 8, y + 54, "×", 0xFFE86868,
-                Component.translatable("media_systems.display.lighting_revert"), () -> {
+        IconButton revert = new IconButton(x + 7, y + 53, Icon.TRASH);
+        revert.withCallback(() -> {
             send(initialCinematic, initialAmbient);
             onClose();
-        }));
-        addRenderableWidget(new PanelWidgets.ActionButton(x + 162, y + 54, "↺", 0xFFF0C040,
-                Component.translatable("media_systems.display.lighting_reset"), () -> {
-            cinematic.setStateAndNotify(100);
-            ambient.setStateAndNotify(100);
-        }));
-        addRenderableWidget(new PanelWidgets.ActionButton(x + 184, y + 54, "✓", 0xFF5CC8B0,
-                Component.translatable("media_systems.range.confirm"), this::onClose));
+        });
+        revert.setToolTip(Component.translatable("media_systems.display.lighting_revert"));
+        addRenderableWidget(revert);
 
+        IconButton reset = new IconButton(x + 158, y + 53, Icon.REFRESH);
+        reset.withCallback(() -> {
+            cinematic.setState(100);
+            cinematic.onChanged();
+            ambient.setState(100);
+            ambient.onChanged();
+        });
+        reset.setToolTip(Component.translatable("media_systems.display.lighting_reset"));
+        addRenderableWidget(reset);
+
+        IconButton confirm = new IconButton(x + 180, y + 53, Icon.CONFIRM);
+        confirm.withCallback(this::onClose);
+        confirm.setToolTip(Component.translatable("media_systems.range.confirm"));
+        addRenderableWidget(confirm);
+
+        // Widgets draw their tooltip right after themselves: the scroll inputs go last, above the labels and buttons.
         addRenderableWidget(cinematic);
         addRenderableWidget(ambient);
     }
 
-    private PanelWidgets.ScrollField percent(int x, int y, int width, String key, int initial) {
-        PanelWidgets.ScrollField input = new PanelWidgets.ScrollField(x, y, width, 18, 0, 101)
-                .shiftStep(10)
+    private ScrollInput percent(int x, int y, int width, String key, Label label, int initial) {
+        ScrollInput input = new ScrollInput(x, y, width, 18)
+                .withRange(0, 101)
+                .withShiftStep(10)
                 .titled(Component.translatable("media_systems.display." + key))
-                .format(v -> Component.translatable("media_systems.display." + key + "_value", v));
+                .format(v -> Component.translatable("media_systems.display." + key + "_value", v))
+                .writingTo(label);
         input.setState(initial);
+        input.onChanged();
+        // After the first onChanged, which only fills the label in.
         input.calling(v -> {
-            cinematicNow = cinematic.state();
-            ambientNow = ambient.state();
+            cinematicNow = cinematic.getState();
+            ambientNow = ambient.getState();
             send(cinematicNow, ambientNow);
         });
         return input;
@@ -86,8 +110,9 @@ final class DisplayLightingScreen extends AbstractSimiScreen {
     protected void renderWindow(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         int x = guiLeft;
         int y = guiTop;
-        PanelWidgets.drawFrame(graphics, font, x, y, PanelWidgets.WIDTH, PanelWidgets.HEIGHT, title);
-        GuiGameElement.of(new ItemStack(DisplayFeature.DISPLAY_ITEM.get())).at(x + 18, y + 26, 0).render(graphics);
+        PanelWidgets.renderBackground(graphics, x, y);
+        graphics.drawString(font, title, x + (PanelWidgets.WIDTH - 8 - font.width(title)) / 2, y + 4, 0x505050, false);
+        GuiGameElement.of(new ItemStack(DisplayFeature.DISPLAY_ITEM.get())).at(x + 22, y + 24, 0).render(graphics);
         GuiGameElement.of(new ItemStack(LightingFeature.LIGHTING_LINK.get()))
                 .scale(3)
                 .at(x + PanelWidgets.WIDTH + 6, y + PanelWidgets.HEIGHT - 38, -200)
