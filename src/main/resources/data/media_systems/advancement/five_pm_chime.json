@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:broadcast_horn"
+    },
+    "title": {
+      "translate": "advancements.media_systems.five_pm_chime.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.five_pm_chime.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "broadcast": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "five_pm_chime"
+      }
+    }
+  }
+}

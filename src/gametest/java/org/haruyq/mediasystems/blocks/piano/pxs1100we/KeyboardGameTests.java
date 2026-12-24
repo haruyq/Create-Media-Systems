@@ -1,0 +1,180 @@
+package org.haruyq.mediasystems.blocks.piano.pxs1100we;
+
+import java.util.List;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.haruyq.mediasystems.MediaSystems;
+import org.haruyq.mediasystems.blocks.audio.AudioFeature;
+import org.haruyq.mediasystems.blocks.audio.SpeakerBlock;
+import org.haruyq.mediasystems.blocks.keyboard.a88mkii.Layout;
+import org.haruyq.mediasystems.blocks.piano.PianoTestPlayers;
+import org.haruyq.mediasystems.stream.EmitterRange;
+import org.haruyq.mediasystems.stream.Streams;
+
+@GameTestHolder(MediaSystems.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class KeyboardGameTests {
+    @GameTest(template = "empty")
+    public static void hayacioKeepsSeparatePerformerSessions(GameTestHelper test) {
+        var level = test.getLevel();
+        var root = test.absolutePos(new BlockPos(3, 2, 3));
+        test.assertTrue(KeyboardBlock.place(level, root, PxS1100Feature.BLOCK.get().defaultBlockState()), "Could not place the keyboard");
+        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
+        var runtime = keyboard.runtime();
+        var first = PianoTestPlayers.near(test, keyboard.frame().centre());
+        var second = PianoTestPlayers.near(test, keyboard.frame().centre());
+        var a = runtime.open(first, false);
+        var b = runtime.open(second, false);
+        test.assertTrue(a != 0 && b != 0 && a != b, "Each player should get a session");
+        runtime.play(first, a, List.of(KeyboardMidi.note(60, 90)));
+        runtime.play(second, b, List.of(KeyboardMidi.note(60, 70)));
+        runtime.command(first, a, KeyboardPackets.Action.CLOSE, 0, 0, "");
+        test.assertTrue(runtime.view().getBoolean("Live") && runtime.open(second, false) == b,
+                "The second performer lost their session when the first left");
+        runtime.command(second, b, KeyboardPackets.Action.CLOSE, 0, 0, "");
+        test.assertTrue(!runtime.view().getBoolean("Live"), "The last performer could not leave");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void keyboardCraftsPlacesAndDropsAsOneItem(GameTestHelper test) {
+        var level = test.getLevel();
+        var recipe = CraftingInput.of(3, 3, List.of(
+                new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ),
+                new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.NOTE_BLOCK), new ItemStack(Items.GOLD_INGOT),
+                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(Items.CLOCK), new ItemStack(Items.POLISHED_ANDESITE)));
+        var item = PxS1100Feature.ITEM.get();
+        test.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, recipe, level)
+                .filter(match -> match.id().equals(MediaSystems.id("px_s1100"))
+                        && match.value().assemble(recipe, level.registryAccess()).is(item)).isPresent(), "Wrong keyboard recipe");
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var root = test.absolutePos(new BlockPos(2, 2, 2));
+        player.setYRot(90);
+        player.setPos(root.getX() + 2.5, root.getY(), root.getZ() + .5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        var facing = player.getDirection().getOpposite();
+        var placed = PxS1100Feature.BLOCK.get().defaultBlockState().setValue(KeyboardBlock.FACING, facing)
+                .setValue(KeyboardBlock.FULL_SIZE, true);
+        for (var part : KeyboardBlock.parts(placed)) {
+            if (part.y == 0) level.setBlockAndUpdate(part.at(root, placed).below(), Blocks.STONE.defaultBlockState());
+        }
+        var treble = KeyboardBlock.Part.TOP_TREBLE.at(root, placed);
+        var hit = new BlockHitResult(root.below().getCenter().add(0, .5, 0), Direction.UP, root.below(), false);
+        var context = new BlockPlaceContext(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        level.setBlockAndUpdate(treble, Blocks.STONE.defaultBlockState());
+        test.assertFalse(item.place(context).consumesAction() || !level.getBlockState(root).isAir(),
+                "An obstruction allowed partial placement");
+        level.removeBlock(treble, false);
+        test.assertTrue(item.place(context).consumesAction() && player.getMainHandItem().isEmpty(),
+                "The recipe output did not place the instrument");
+        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
+        test.assertTrue(keyboard != null && KeyboardBlock.part(level.getBlockState(treble), KeyboardBlock.Part.TOP_TREBLE, placed)
+                && level.getBlockEntity(treble) == null, "The upper treble part did not share the root block entity");
+        var model = KeyboardLayout.PX;
+        var low = model.keys.getFirst().hits().getFirst();
+        var high = model.keys.getLast().hits().getFirst();
+        var a = KeyboardBlock.point(root, placed, new Vec3(low.maxX(), low.y(), low.minZ()));
+        var b = KeyboardBlock.point(root, placed, new Vec3(high.minX(), low.y(), low.minZ()));
+        test.assertTrue(Math.abs(a.distanceTo(b) - (Layout.KEYS_RIGHT - Layout.KEYS_LEFT) / 16) < .00001
+                && KeyboardBlock.local(root, placed, a).distanceTo(new Vec3(low.maxX(), low.y(), low.minZ())) < .00001,
+                "The installed keybed must match Koland and preserve hit coordinates");
+        test.assertTrue(keyboard.runtime().powered(), "Keyboard should be playable immediately without FE");
+        var data = keyboard.saveWithoutMetadata(level.registryAccess());
+        data.getCompound(KeyboardBlockEntity.DATA).putBoolean("Switch", false);
+        keyboard.loadWithComponents(data, level.registryAccess());
+        test.assertFalse(keyboard.runtime().powered(), "Power switch state was lost after reload");
+        data.getCompound(KeyboardBlockEntity.DATA).putBoolean("Switch", true);
+        keyboard.loadWithComponents(data, level.registryAccess());
+        test.assertTrue(keyboard.runtime().powered(), "Power switch did not turn back on after reload");
+        keyboard.decorations(false, false);
+        var bass = KeyboardBlock.Part.BASS.at(root, placed);
+        var topBass = KeyboardBlock.Part.TOP_BASS.at(root, placed);
+        test.assertFalse(keyboard.state().getValue(KeyboardBlock.STAND) || level.getBlockState(bass).getValue(KeyboardBlock.RACK)
+                || !level.getBlockState(topBass).isAir() || !level.getBlockState(treble).isAir(), "Tabletop mode left stand parts");
+        var rotated = keyboard.state().setValue(KeyboardBlock.FACING, Rotation.CLOCKWISE_90.rotate(facing));
+        for (var part : KeyboardBlock.parts(rotated)) {
+            level.setBlockAndUpdate(part.at(root, rotated).below(), Blocks.STONE.defaultBlockState());
+        }
+        var wrenchHit = new BlockHitResult(root.getCenter(), Direction.UP, root, false);
+        test.assertTrue(PxS1100Feature.BLOCK.get().onWrenched(keyboard.state(),
+                new UseOnContext(player, InteractionHand.MAIN_HAND, wrenchHit)).consumesAction()
+                && level.getBlockState(bass).isAir() && level.getBlockEntity(root) == keyboard
+                && keyboard.runtime().powered(), "Wrench rotation misplaced a half or reset the keyboard");
+        bass = KeyboardBlock.Part.BASS.at(root, rotated);
+        level.destroyBlock(bass, true, player);
+        for (var part : KeyboardBlock.parts(rotated)) {
+            test.assertTrue(level.getBlockState(part.at(root, rotated)).isAir(), "Breaking the bass part left " + part);
+        }
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(3), drop -> drop.getItem().is(item));
+        test.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Expected exactly one keyboard drop");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void compactKeyboardExpandsWhenItsNewFootprintIsClear(GameTestHelper test) {
+        var level = test.getLevel();
+        var root = test.absolutePos(new BlockPos(3, 2, 3));
+        var compact = PxS1100Feature.BLOCK.get().defaultBlockState();
+        var full = compact.setValue(KeyboardBlock.FULL_SIZE, true);
+        for (var part : KeyboardBlock.parts(full)) {
+            if (part.y == 0) level.setBlockAndUpdate(part.at(root, full).below(), Blocks.STONE.defaultBlockState());
+        }
+        test.assertTrue(KeyboardBlock.place(level, root, compact), "Compact keyboard fixture did not fit");
+        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
+        var blocked = KeyboardBlock.Part.TOP_TREBLE.at(root, full);
+        level.setBlockAndUpdate(blocked, Blocks.STONE.defaultBlockState());
+        test.runAfterDelay(25, () -> {
+            test.assertFalse(keyboard.state().getValue(KeyboardBlock.FULL_SIZE), "Upgrade overwrote an occupied block");
+            level.removeBlock(blocked, false);
+        });
+        test.runAfterDelay(50, () -> {
+            test.assertTrue(keyboard == level.getBlockEntity(root) && keyboard.state().getValue(KeyboardBlock.FULL_SIZE)
+                    && KeyboardBlock.part(level.getBlockState(blocked), KeyboardBlock.Part.TOP_TREBLE, full),
+                    "Upgrade did not expand the existing keyboard");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void keyboardUsesInternalSpeakersWhenLinkedOutputIsSilent(GameTestHelper test) {
+        var level = test.getLevel();
+        var root = test.absolutePos(new BlockPos(3, 2, 3));
+        var state = PxS1100Feature.BLOCK.get().defaultBlockState();
+        test.assertTrue(KeyboardBlock.place(level, root, state), "Keyboard fixture did not fit");
+        var keyboard = (KeyboardBlockEntity) level.getBlockEntity(root);
+        var ear = keyboard.frame().centre();
+        var speakerPos = root.north(2);
+        level.setBlockAndUpdate(speakerPos, AudioFeature.SPEAKER.get().defaultBlockState());
+        var speaker = (SpeakerBlock.Entity) level.getBlockEntity(speakerPos);
+        speaker.configure(level, root, .75f, Streams.Channel.MIX);
+        var routing = keyboard.runtime().routing(ear);
+        test.assertTrue(routing.external() && routing.outputs().size() == 1
+                && routing.outputs().getFirst().pos().equals(speakerPos), "An audible speaker must receive the instrument");
+        var origin = routing.outputs().getFirst().sound().origin();
+        test.assertTrue(keyboard.runtime().routing(origin.add(EmitterRange.DEFAULT_RANGE + 1, 0, 0))
+                .equals(KeyboardPackets.Routing.INTERNAL), "A speaker past its audible range took over the sound");
+        speaker.configure(level, root, 0, Streams.Channel.MIX);
+        test.assertTrue(keyboard.runtime().routing(ear).equals(KeyboardPackets.Routing.INTERNAL),
+                "A muted speaker silenced the internal speakers");
+        test.succeed();
+    }
+}

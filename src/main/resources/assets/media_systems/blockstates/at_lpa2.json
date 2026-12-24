@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,open=false": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=north,open=true": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=east,open=false": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=east,open=true": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=south,open=false": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=south,open=true": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=west,open=false": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    },
+    "facing=west,open=true": {
+      "model": "media_systems:block/turntable/at_lpa2/particle"
+    }
+  }
+}

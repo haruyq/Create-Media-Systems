@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "media_systems:models/block/amp/mesa_dual_rectifier/body.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "media_systems:block/amp/mesa_dual_rectifier/tolex"
+  }
+}

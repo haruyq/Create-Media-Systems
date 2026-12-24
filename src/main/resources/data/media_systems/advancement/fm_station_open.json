@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:radio_transmitter"
+    },
+    "title": {
+      "translate": "advancements.media_systems.fm_station_open.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.fm_station_open.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "opened": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "fm_station_open"
+      }
+    }
+  }
+}

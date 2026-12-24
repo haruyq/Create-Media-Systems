@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "SNS",
+    "A A"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "A": {
+      "item": "minecraft:polished_andesite"
+    }
+  },
+  "result": {
+    "id": "media_systems:steelpan_low_c",
+    "count": 1
+  }
+}

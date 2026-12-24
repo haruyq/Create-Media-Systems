@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/guitar_pedal/tremolo",
+  "textures": {
+    "lamp": "minecraft:block/gray_concrete"
+  }
+}

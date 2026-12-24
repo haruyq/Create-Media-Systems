@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:probably_dolby_atmos",
+  "display": {
+    "icon": {
+      "id": "media_systems:speaker_slope"
+    },
+    "title": {
+      "translate": "advancements.media_systems.speaker_shapes.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.speaker_shapes.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "placed": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "speaker_shapes"
+      }
+    }
+  }
+}

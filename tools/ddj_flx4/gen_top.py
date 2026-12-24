@@ -29,7 +29,7 @@ ORANGE, AMBER, DIM = (255, 138, 30), (255, 190, 110), (112, 64, 22)
 RUBBER, BLACK, FACE = (27, 27, 29), (12, 12, 13), (46, 46, 50)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main')
-CONTROLS = os.path.join(ROOT, 'java', 'org', 'haruyq', 'createmediasystems', 'blocks', 'dj', 'ddjflx4', 'Control.java')
+CONTROLS = os.path.join(ROOT, 'java', 'org', 'haruyq', 'mediasystems', 'blocks', 'dj', 'ddjflx4', 'Control.java')
 OUT = os.path.join(ROOT, 'resources', 'assets', 'create_media_systems', 'textures', 'dj')
 
 controls = {}

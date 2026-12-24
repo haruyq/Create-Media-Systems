@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:concert_hall",
+  "display": {
+    "icon": {
+      "id": "media_systems:grand_piano"
+    },
+    "title": {
+      "translate": "advancements.media_systems.watch_your_fingers.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.watch_your_fingers.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "caught": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "watch_your_fingers"
+      }
+    }
+  }
+}

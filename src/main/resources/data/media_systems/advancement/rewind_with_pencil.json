@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:parents_living_room",
+  "display": {
+    "icon": {
+      "id": "media_systems:cassette"
+    },
+    "title": {
+      "translate": "advancements.media_systems.rewind_with_pencil.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.rewind_with_pencil.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "rewound": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "rewind_with_pencil"
+      }
+    }
+  }
+}

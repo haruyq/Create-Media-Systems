@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:home_theater",
+  "display": {
+    "icon": {
+      "id": "media_systems:image_viewer"
+    },
+    "title": {
+      "translate": "advancements.media_systems.oshi_on_the_wall.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.oshi_on_the_wall.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "frameless": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "oshi_on_the_wall"
+      }
+    }
+  }
+}

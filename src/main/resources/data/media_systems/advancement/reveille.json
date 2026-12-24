@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:first_tone",
+  "display": {
+    "icon": {
+      "id": "media_systems:ytr_2330"
+    },
+    "title": {
+      "translate": "advancements.media_systems.reveille.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.reveille.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "play_trumpet"
+      }
+    }
+  }
+}

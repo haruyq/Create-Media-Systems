@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:partybox_stage_320"
+    },
+    "title": {
+      "translate": "advancements.media_systems.sigma_boy.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.sigma_boy.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "pulled": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "sigma_boy"
+      }
+    }
+  }
+}

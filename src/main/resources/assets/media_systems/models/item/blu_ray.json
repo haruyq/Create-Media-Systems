@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "media_systems:item/disc/blu_ray"
+  }
+}

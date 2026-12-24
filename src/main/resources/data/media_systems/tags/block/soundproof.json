@@ -1,0 +1,9 @@
+{
+  "values": [
+    "media_systems:soundproof_door",
+    "media_systems:soundproof_glass_door",
+    "media_systems:soundproof_sliding_door",
+    "media_systems:soundproof_double_door",
+    "media_systems:acoustic_panel"
+  ]
+}

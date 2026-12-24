@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "media_systems:block/video/blu_ray_player"
+    },
+    "facing=east": {
+      "model": "media_systems:block/video/blu_ray_player",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "media_systems:block/video/blu_ray_player",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "media_systems:block/video/blu_ray_player",
+      "y": 270
+    }
+  }
+}

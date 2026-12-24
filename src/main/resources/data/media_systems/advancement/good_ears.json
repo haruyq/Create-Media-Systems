@@ -1,0 +1,29 @@
+{
+  "parent": "media_systems:forced_listening",
+  "display": {
+    "icon": {
+      "id": "minecraft:sculk_sensor"
+    },
+    "title": {
+      "translate": "advancements.media_systems.good_ears.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.good_ears.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "warden": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "good_ears"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

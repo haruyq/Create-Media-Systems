@@ -1,0 +1,17 @@
+{
+    "vertex": "media_systems:scene_spot_shadow",
+    "fragment": "media_systems:scene_spot_shadow",
+    "samplers": [],
+    "uniforms": [
+        { "name": "OriginLocal", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Direction", "type": "float", "count": 3, "values": [ 0.0, -1.0, 0.0 ] },
+        { "name": "ShadowRight", "type": "float", "count": 3, "values": [ 1.0, 0.0, 0.0 ] },
+        { "name": "ShadowUp", "type": "float", "count": 3, "values": [ 0.0, 0.0, 1.0 ] },
+        { "name": "FrustumTan", "type": "float", "count": 1, "values": [ 0.5 ] },
+        { "name": "Range", "type": "float", "count": 1, "values": [ 24.0 ] },
+        { "name": "Voxels", "type": "int", "count": 1, "values": [ 3 ] },
+        { "name": "Shapes", "type": "int", "count": 1, "values": [ 4 ] },
+        { "name": "CoarseVoxels", "type": "int", "count": 1, "values": [ 5 ] },
+        { "name": "VoxelMin", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] }
+    ]
+}

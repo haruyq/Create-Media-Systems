@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:probably_dolby_atmos",
+  "display": {
+    "icon": {
+      "id": "media_systems:hifi_amplifier"
+    },
+    "title": {
+      "translate": "advancements.media_systems.parents_living_room.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.parents_living_room.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "parents_living_room"
+      }
+    }
+  }
+}

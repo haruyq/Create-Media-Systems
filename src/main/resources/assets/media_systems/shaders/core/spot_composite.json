@@ -1,0 +1,8 @@
+{
+    "vertex": "media_systems:spot_composite",
+    "fragment": "media_systems:spot_composite",
+    "samplers": [
+        { "name": "Sampler0" }
+    ],
+    "uniforms": []
+}

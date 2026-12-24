@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:electric_awakening",
+  "display": {
+    "icon": {
+      "id": "media_systems:shield_cable"
+    },
+    "title": {
+      "translate": "advancements.media_systems.oops_unplugged.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.oops_unplugged.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "pulled": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "oops_unplugged"
+      }
+    }
+  }
+}

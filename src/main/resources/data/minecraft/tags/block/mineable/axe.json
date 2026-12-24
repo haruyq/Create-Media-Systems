@@ -1,21 +1,19 @@
 {
   "values": [
-    "create_media_systems:speaker",
-    "create_media_systems:speaker_cabinet",
-    "create_media_systems:speaker_layer",
-    "create_media_systems:speaker_half_layer",
-    "create_media_systems:speaker_slope",
-    "create_media_systems:disc_reader",
-    "create_media_systems:grand_piano",
-    "create_media_systems:stage_custom_birch_sbp2f5_dus",
-    "create_media_systems:stage_custom_birch_sbp2f5azm_dus",
-    "create_media_systems:roland_jc_120",
-    "create_media_systems:fender_twin_reverb",
-    "create_media_systems:marshall_jcm800",
-    "create_media_systems:marshall_1960a",
-    "create_media_systems:mesa_dual_rectifier",
-    "create_media_systems:mesa_rectifier_4x12",
-    "create_media_systems:evh_5150iii",
-    "create_media_systems:evh_5150iii_4x12"
+    "media_systems:speaker",
+    "media_systems:speaker_cabinet",
+    "media_systems:speaker_layer",
+    "media_systems:speaker_half_layer",
+    "media_systems:speaker_slope",
+    "media_systems:disc_reader",
+    "media_systems:grand_piano",
+    "media_systems:roland_jc_120",
+    "media_systems:fender_twin_reverb",
+    "media_systems:marshall_jcm800",
+    "media_systems:marshall_1960a",
+    "media_systems:mesa_dual_rectifier",
+    "media_systems:mesa_rectifier_4x12",
+    "media_systems:evh_5150iii",
+    "media_systems:evh_5150iii_4x12"
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "media_systems:block/audio/line_mixer"
+    }
+  }
+}

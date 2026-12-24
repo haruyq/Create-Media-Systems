@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "media_systems:models/block/power_supply/oj_5/body.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "media_systems:block/power_supply/oj_5/chassis"
+  }
+}

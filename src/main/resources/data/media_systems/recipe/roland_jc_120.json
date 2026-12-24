@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ICI",
+    "SRS",
+    "WKW"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    },
+    "S": {
+      "item": "media_systems:speaker"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "K": {
+      "item": "minecraft:smooth_stone"
+    }
+  },
+  "result": {
+    "id": "media_systems:roland_jc_120",
+    "count": 1
+  }
+}

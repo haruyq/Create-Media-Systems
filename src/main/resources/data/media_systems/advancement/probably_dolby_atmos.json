@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:root",
+  "display": {
+    "icon": {
+      "id": "media_systems:speaker"
+    },
+    "title": {
+      "translate": "advancements.media_systems.probably_dolby_atmos.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.probably_dolby_atmos.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stereo": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "probably_dolby_atmos"
+      }
+    }
+  }
+}

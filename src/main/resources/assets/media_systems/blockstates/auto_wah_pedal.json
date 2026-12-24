@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "media_systems:block/compact_pedal/aw_3/body",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "media_systems:block/compact_pedal/aw_3/body",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "media_systems:block/compact_pedal/aw_3/body",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "media_systems:block/compact_pedal/aw_3/body",
+      "y": 270
+    }
+  }
+}

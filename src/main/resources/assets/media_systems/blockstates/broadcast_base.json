@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=true": {
+      "model": "media_systems:block/broadcast/broadcast_base"
+    },
+    "powered=false": {
+      "model": "media_systems:block/broadcast/broadcast_base"
+    }
+  }
+}

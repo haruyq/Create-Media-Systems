@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "media_systems:block/launcher/reload_glow"
+    }
+  }
+}

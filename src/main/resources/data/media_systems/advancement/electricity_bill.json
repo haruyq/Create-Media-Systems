@@ -1,0 +1,29 @@
+{
+  "parent": "media_systems:lighting_designer",
+  "display": {
+    "icon": {
+      "id": "media_systems:laser_projector"
+    },
+    "title": {
+      "translate": "advancements.media_systems.electricity_bill.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.electricity_bill.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "maxed": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "electricity_bill"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

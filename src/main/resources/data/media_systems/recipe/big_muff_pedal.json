@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "cms_auto_effectors",
+  "ingredients": [
+    {
+      "item": "minecraft:cut_copper"
+    },
+    {
+      "item": "minecraft:lever"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:magma_cream"
+    }
+  ],
+  "result": {
+    "id": "media_systems:big_muff_pedal",
+    "count": 1
+  }
+}

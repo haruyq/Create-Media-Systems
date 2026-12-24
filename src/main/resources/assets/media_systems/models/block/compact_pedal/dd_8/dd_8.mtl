@@ -1,0 +1,63 @@
+newmtl black
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/black
+
+newmtl cap
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/cap
+
+newmtl cap_edge
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/cap_edge
+
+newmtl cast
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/cast
+
+newmtl controls
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/controls
+
+newmtl knob_top
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/knob_top
+
+newmtl lens_dark
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/lens_dark
+
+newmtl lens_dark_edge
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/lens_dark_edge
+
+newmtl lens_on
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/lens_on
+
+newmtl lens_on_edge
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/lens_on_edge
+
+newmtl pointer
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/pointer
+
+newmtl rubber
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/rubber
+
+newmtl seam
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/seam
+
+newmtl steel
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/steel
+
+newmtl tread
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/tread
+
+newmtl washer
+Kd 1.0 1.0 1.0
+map_Kd media_systems:block/compact_pedal/dd_8/washer

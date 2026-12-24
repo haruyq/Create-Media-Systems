@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "media_systems:models/block/amp/parts/knob_marshall_gold.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "media_systems:block/amp/parts/chrome_machined"
+  }
+}

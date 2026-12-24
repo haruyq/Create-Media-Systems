@@ -1,0 +1,32 @@
+{
+  "parent": "media_systems:home_theater",
+  "display": {
+    "icon": {
+      "id": "media_systems:display"
+    },
+    "title": {
+      "translate": "advancements.media_systems.probably_imax.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.probably_imax.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "large": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "display_large"
+      }
+    },
+    "lighting": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "display_cinematic_light"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "side": "media_systems:block/audio/disc_reader_side",
+    "top": "media_systems:block/audio/disc_reader_top"
+  }
+}

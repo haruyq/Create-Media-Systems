@@ -1,0 +1,29 @@
+{
+  "parent": "media_systems:forced_listening",
+  "display": {
+    "icon": {
+      "id": "media_systems:blu_ray"
+    },
+    "title": {
+      "translate": "advancements.media_systems.mind_blowing_music.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.mind_blowing_music.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "headshot_kill": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "mind_blowing_music"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 75
+  }
+}

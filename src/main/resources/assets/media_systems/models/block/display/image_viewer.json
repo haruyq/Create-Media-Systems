@@ -1,0 +1,6 @@
+{
+  "parent": "media_systems:block/display/display",
+  "textures": {
+    "front": "minecraft:block/item_frame"
+  }
+}

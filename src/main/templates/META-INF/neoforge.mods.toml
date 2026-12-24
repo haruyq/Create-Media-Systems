@@ -40,8 +40,8 @@ ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="create"
+modId="ponder"
 type="required"
-versionRange="[${create_mod_version},)"
-ordering="AFTER"
+versionRange="[${ponder_version},)"
+ordering="NONE"
 side="BOTH"

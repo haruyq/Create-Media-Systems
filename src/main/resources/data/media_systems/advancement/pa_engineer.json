@@ -1,0 +1,26 @@
+{
+  "parent": "media_systems:probably_dolby_atmos",
+  "display": {
+    "icon": {
+      "id": "media_systems:line_mixer"
+    },
+    "title": {
+      "translate": "advancements.media_systems.pa_engineer.title"
+    },
+    "description": {
+      "translate": "advancements.media_systems.pa_engineer.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "mixed": {
+      "trigger": "media_systems:cms_event",
+      "conditions": {
+        "event": "pa_engineer"
+      }
+    }
+  }
+}

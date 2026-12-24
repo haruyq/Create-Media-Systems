@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "media_systems:models/block/compact_pedal/ts_9/knob_small.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "media_systems:block/compact_pedal/ts_9/cast"
+  }
+}

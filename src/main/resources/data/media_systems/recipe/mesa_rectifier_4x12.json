@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "DSD",
+    "SKS",
+    "DSD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:black_wool"
+    },
+    "S": {
+      "item": "media_systems:speaker"
+    },
+    "K": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "id": "media_systems:mesa_rectifier_4x12",
+    "count": 1
+  }
+}
