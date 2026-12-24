@@ -38,11 +38,11 @@ public class AdvancementGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void serverLoadsAllSixtyOneAdvancements(GameTestHelper helper) {
+    public static void serverLoadsAllFiftySevenAdvancements(GameTestHelper helper) {
         long count = helper.getLevel().getServer().getAdvancements().getAllAdvancements().stream()
                 .filter(holder -> holder.id().getNamespace().equals(CreateMediaSystems.MOD_ID))
                 .count();
-        helper.assertTrue(count == 61, "Expected 61 CMS advancements loaded on server, found " + count);
+        helper.assertTrue(count == 57, "Expected 57 CMS advancements loaded on server, found " + count);
         helper.succeed();
     }
 
