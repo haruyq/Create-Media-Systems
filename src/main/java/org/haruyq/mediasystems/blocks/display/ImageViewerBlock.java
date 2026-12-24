@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsTags;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -65,7 +65,7 @@ public class ImageViewerBlock extends DisplayBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(Tags.Items.TOOLS_WRENCH)) {
+        if (!stack.is(MsTags.Items.TOOLS_WRENCH)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide && level.getBlockEntity(anchor(level, pos)) instanceof Entity viewer) {
@@ -163,7 +163,7 @@ public class ImageViewerBlock extends DisplayBlock {
     static void setImage(ServerPlayer player, SetImage payload) {
         BlockPos pos = payload.viewer();
         Entity viewer = ScreenEntity.near(player, pos, Reach.HAND, Entity.class);
-        if (!player.isHolding(stack -> stack.is(Tags.Items.TOOLS_WRENCH)) || viewer == null) {
+        if (!player.isHolding(stack -> stack.is(MsTags.Items.TOOLS_WRENCH)) || viewer == null) {
             return;
         }
         String url = payload.url().trim();

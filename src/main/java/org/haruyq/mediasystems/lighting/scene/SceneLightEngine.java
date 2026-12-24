@@ -70,7 +70,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsTags;
 
 /**
  * Chunk-section GPU Surface Cache lighting engine backing {@link SceneLights}.
@@ -1225,7 +1225,7 @@ public final class SceneLightEngine {
     private static float[] material(BlockState state) {
         return MATERIALS.computeIfAbsent(state.getBlock(), block -> {
             String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
-            if (state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) {
+            if (state.is(MsTags.Blocks.GLASS_BLOCKS) || state.is(MsTags.Blocks.GLASS_PANES)) {
                 return new float[] {0.02f, 0.04f};
             }
             if (block == Blocks.ICE || block == Blocks.BLUE_ICE) {
@@ -1235,8 +1235,8 @@ public final class SceneLightEngine {
                 return new float[] {0.15f, 0.02f};
             }
             boolean aged = name.contains("exposed") || name.contains("weathered") || name.contains("oxidized");
-            if (state.is(Tags.Blocks.STORAGE_BLOCKS_IRON) || state.is(Tags.Blocks.STORAGE_BLOCKS_GOLD)
-                    || state.is(Tags.Blocks.STORAGE_BLOCKS_NETHERITE)
+            if (state.is(MsTags.Blocks.STORAGE_BLOCKS_IRON) || state.is(MsTags.Blocks.STORAGE_BLOCKS_GOLD)
+                    || state.is(MsTags.Blocks.STORAGE_BLOCKS_NETHERITE)
                     || (name.contains("copper") && !aged && !name.contains("ore"))) {
                 return new float[] {0.3f, 1.0f};
             }

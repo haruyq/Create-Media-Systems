@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 /** Light drawn over the world's block faces, a display's or a stage light's: how it is drawn, and read off a model. */
@@ -77,16 +76,21 @@ public final class SurfaceLight {
         }
     }
 
+    /** Vanilla DefaultVertexFormat.BLOCK vertex layout in ints: 3 pos, 1 color, 2 uv0, 1 uv2, 1 normal. */
+    private static final int QUAD_STRIDE = 8;
+    private static final int QUAD_POSITION = 0;
+    private static final int QUAD_UV0 = 4;
+
     /** {@code quad}'s four corners, moved by {@code offset}, into {@code corners}, and their atlas u, v into {@code uv}. */
     public static void read(BakedQuad quad, Vec3 offset, Vec3[] corners, float[] uv) {
         int[] data = quad.getVertices();
         for (int k = 0; k < 4; k++) {
-            int base = k * IQuadTransformer.STRIDE;
-            corners[k] = offset.add(Float.intBitsToFloat(data[base + IQuadTransformer.POSITION]),
-                    Float.intBitsToFloat(data[base + IQuadTransformer.POSITION + 1]),
-                    Float.intBitsToFloat(data[base + IQuadTransformer.POSITION + 2]));
-            uv[2 * k] = Float.intBitsToFloat(data[base + IQuadTransformer.UV0]);
-            uv[2 * k + 1] = Float.intBitsToFloat(data[base + IQuadTransformer.UV0 + 1]);
+            int base = k * QUAD_STRIDE;
+            corners[k] = offset.add(Float.intBitsToFloat(data[base + QUAD_POSITION]),
+                    Float.intBitsToFloat(data[base + QUAD_POSITION + 1]),
+                    Float.intBitsToFloat(data[base + QUAD_POSITION + 2]));
+            uv[2 * k] = Float.intBitsToFloat(data[base + QUAD_UV0]);
+            uv[2 * k + 1] = Float.intBitsToFloat(data[base + QUAD_UV0 + 1]);
         }
     }
 }

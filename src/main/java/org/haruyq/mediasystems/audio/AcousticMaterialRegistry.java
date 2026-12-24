@@ -14,7 +14,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsTags;
 
 /**
  * Resolves 3-band acoustic absorption, transmission loss, and scattering for any {@link BlockState},
@@ -76,7 +76,7 @@ public final class AcousticMaterialRegistry {
                 || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.REPLACEABLE_BY_TREES)) {
             return Material.FOLIAGE;
         }
-        if (state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES) || state.is(BlockTags.ICE)) {
+        if (state.is(MsTags.Blocks.GLASS_BLOCKS) || state.is(MsTags.Blocks.GLASS_PANES) || state.is(BlockTags.ICE)) {
             return Material.GLASS;
         }
         if (state.is(BlockTags.PLANKS) || state.is(BlockTags.LOGS) || state.is(BlockTags.WOODEN_SLABS)
@@ -92,8 +92,8 @@ public final class AcousticMaterialRegistry {
                 || block == Blocks.MUD || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL) {
             return Material.SOIL;
         }
-        if (state.is(Tags.Blocks.STORAGE_BLOCKS_IRON) || state.is(Tags.Blocks.STORAGE_BLOCKS_GOLD)
-                || state.is(Tags.Blocks.STORAGE_BLOCKS_COPPER) || state.is(Tags.Blocks.STORAGE_BLOCKS_NETHERITE)
+        if (state.is(MsTags.Blocks.STORAGE_BLOCKS_IRON) || state.is(MsTags.Blocks.STORAGE_BLOCKS_GOLD)
+                || state.is(MsTags.Blocks.STORAGE_BLOCKS_COPPER) || state.is(MsTags.Blocks.STORAGE_BLOCKS_NETHERITE)
                 || state.is(BlockTags.IRON_ORES) || block == Blocks.IRON_BARS || block == Blocks.IRON_DOOR
                 || block == Blocks.IRON_TRAPDOOR || block == Blocks.ANVIL) {
             return Material.METAL;

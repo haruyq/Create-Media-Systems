@@ -4,19 +4,20 @@ package org.haruyq.mediasystems.blocks.audio;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.DataMapHooks;
 
 public final class NoteBlockSounds {
     private NoteBlockSounds() {}
 
+    @SuppressWarnings("deprecation")
     public static Holder<SoundEvent> sound(Holder<SoundEvent> original, BlockState below) {
         if (original != SoundEvents.NOTE_BLOCK_HARP) return original;
         Block block = below.getBlock();
-        Block unwaxed = DataMapHooks.getBlockUnwaxed(block);
+        Block unwaxed = HoneycombItem.WAX_OFF_BY_BLOCK.get().get(block);
         if (unwaxed != null) block = unwaxed;
         if (!(block instanceof WeatheringCopper copper)) return original;
         Block first = WeatheringCopper.getFirst(block);

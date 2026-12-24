@@ -28,7 +28,6 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.GlStateBackup;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -137,8 +136,10 @@ public final class PointLights {
                 GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(true);
 
-        GlStateBackup state = new GlStateBackup();
-        RenderSystem.backupGlState(state);
+        boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         ShaderInstance previous = RenderSystem.getShader();
         try {
             RenderSystem.disableDepthTest(); RenderSystem.depthMask(false);
@@ -168,7 +169,10 @@ public final class PointLights {
             BufferUploader.drawWithShader(quad.buildOrThrow());
         } finally {
             RenderSystem.setShader(() -> previous);
-            RenderSystem.restoreGlState(state);
+            if (prevDepthTest) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(prevDepthMask);
+            if (prevBlend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
+            if (prevCull) RenderSystem.enableCull(); else RenderSystem.disableCull();
         }
     }
 }

@@ -63,7 +63,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsTags;
 
 /**
  * A playing display lights the room in front of it as a cinema screen does: an area light the size of the screen, its
@@ -1168,7 +1168,7 @@ public final class DisplayLight {
         }
         long[] bits = new long[1];
         if (!(state.getBlock() instanceof DisplayBlock) && state.getRenderShape() != RenderShape.INVISIBLE
-                && !state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)
+                && !state.is(MsTags.Blocks.GLASS_BLOCKS) && !state.is(MsTags.Blocks.GLASS_PANES)
                 && !ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent())) {
             state.getCollisionShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) ->
                     bits[0] |= DisplayShadows.cells(x0, y0, z0, x1, y1, z1));
@@ -1249,7 +1249,7 @@ public final class DisplayLight {
     private static float[] material(BlockState state) {
         return MATERIALS.computeIfAbsent(state.getBlock(), block -> {
             String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
-            if (state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) {
+            if (state.is(MsTags.Blocks.GLASS_BLOCKS) || state.is(MsTags.Blocks.GLASS_PANES)) {
                 return new float[] {0.02f, 0.04f};
             }
             if (block == Blocks.ICE || block == Blocks.BLUE_ICE) {
@@ -1259,8 +1259,8 @@ public final class DisplayLight {
                 return new float[] {0.15f, 0.02f};
             }
             boolean aged = name.contains("exposed") || name.contains("weathered") || name.contains("oxidized");
-            if (state.is(Tags.Blocks.STORAGE_BLOCKS_IRON) || state.is(Tags.Blocks.STORAGE_BLOCKS_GOLD)
-                    || state.is(Tags.Blocks.STORAGE_BLOCKS_NETHERITE)
+            if (state.is(MsTags.Blocks.STORAGE_BLOCKS_IRON) || state.is(MsTags.Blocks.STORAGE_BLOCKS_GOLD)
+                    || state.is(MsTags.Blocks.STORAGE_BLOCKS_NETHERITE)
                     || (name.contains("copper") && !aged && !name.contains("ore"))) {
                 return new float[] {0.3f, 1};
             }

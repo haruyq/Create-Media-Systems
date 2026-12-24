@@ -36,7 +36,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsTags;
 
 /**
  * One camera-centered 128^3 3D voxel + 4x4x4 sub-block shape + MapColor grid shared across ALL SceneLights
@@ -191,7 +191,7 @@ final class SceneVoxels {
         if (known != null) return known;
         long[] bits = new long[1];
         if (!(state.getBlock() instanceof DisplayBlock) && state.getRenderShape() != RenderShape.INVISIBLE
-                && !state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)
+                && !state.is(MsTags.Blocks.GLASS_BLOCKS) && !state.is(MsTags.Blocks.GLASS_PANES)
                 && !ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent())) {
             state.getCollisionShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) ->
                     bits[0] |= quarterCells(x0, y0, z0, x1, y1, z1));
