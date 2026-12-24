@@ -74,14 +74,10 @@ public enum CmsEvent {
     REACH_800M,
     ROLLING_SIREN,
 
-    // Portable, Launcher & Misc
+    // Portable & Misc
     FULLY_CHARGED,
     SIGMA_BOY,
     EARDRUM_BREAKER,
-    FORCED_LISTENING,
-    AIM_ASSIST,
-    MIND_BLOWING_MUSIC,
-    GOOD_EARS,
     DO_NOT_RETUNE;
 
     private final String id = name().toLowerCase(Locale.ROOT);

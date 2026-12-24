@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * How what a player holds or does poses their arms, over vanilla's pose (mixin/HumanoidModelMixin). Poses are asked in
  * the order they were added, which is the order of the client's features: a later one's arm stands over an earlier
- * one's (a playing megaphone's raised arm over the disc launcher's supporting one).
+ * one's.
  */
 public final class ArmPoses {
     /** Sets the arms of {@code model} for {@code player}, if what it poses for is there. */

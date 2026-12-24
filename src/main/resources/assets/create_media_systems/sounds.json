@@ -52,48 +52,6 @@
       }
     ]
   },
-  "disc_fire": {
-    "subtitle": "subtitles.create_media_systems.disc_fire",
-    "sounds": [
-      {
-        "name": "create_media_systems:launcher/disc_fire"
-      }
-    ]
-  },
-  "disc_latch": {
-    "subtitle": "subtitles.create_media_systems.disc_latch",
-    "sounds": [
-      {
-        "name": "create_media_systems:launcher/disc_latch"
-      }
-    ]
-  },
-  "disc_insert": {
-    "subtitle": "subtitles.create_media_systems.disc_insert",
-    "sounds": [
-      {
-        "name": "create_media_systems:launcher/disc_insert"
-      }
-    ]
-  },
-  "disc_charge": {
-    "subtitle": "subtitles.create_media_systems.disc_charge",
-    "sounds": [
-      {
-        "name": "create_media_systems:launcher/disc_charge"
-      }
-    ]
-  },
-  "disc_hit": {
-    "sounds": [
-      "create_media_systems:launcher/disc_hit"
-    ]
-  },
-  "disc_headshot": {
-    "sounds": [
-      "create_media_systems:launcher/disc_headshot"
-    ]
-  },
   "radio_static": {
     "sounds": [
       "create_media_systems:radio/static"

@@ -39,7 +39,6 @@ import org.haruyq.createmediasystems.disc.DrivePonder;
 import org.haruyq.createmediasystems.screen.ScreenClient;
 import org.haruyq.createmediasystems.screen.ScreenPonder;
 import org.haruyq.createmediasystems.items.instrument.client.WearablePonder;
-import org.haruyq.createmediasystems.items.launcher.client.LauncherPonder;
 import org.haruyq.createmediasystems.items.megaphone.megaphone30.client.MegaphonePonder;
 import org.haruyq.createmediasystems.items.partybox.stage320.client.PartyBoxPonder;
 import org.haruyq.createmediasystems.blocks.soundproof.client.SoundproofClient;
@@ -71,7 +70,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 public final class CreateMediaSystemsClient {
     /** In the order their listeners are added, which is the order they hear an event in. */
     private static final List<ClientFeature> FEATURES = List.of(BatteryRenderer.CLIENT,
-            ClientFeature.withPonder(LauncherClient::register, LauncherPonder::register),
+            LauncherClient::register,
             ClientFeature.withPonder(PartyBoxClient::register, PartyBoxPonder::register),
             ClientFeature.withPonder(MegaphoneClient::register, MegaphonePonder::register),
             EmitterAudioManager::register, ClientStreams::register,

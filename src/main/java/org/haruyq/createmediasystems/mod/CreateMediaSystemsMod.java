@@ -107,7 +107,7 @@ public final class CreateMediaSystemsMod {
         cables.add(HifiFeature.HIFI_CABLE);
         List<Supplier<? extends Item>> portable = new ArrayList<>(List.of(
                 PartyBoxFeature.PARTYBOX, PowerFeature.BATTERY, MegaphoneFeature.MEGAPHONE_WHITE, MegaphoneFeature.MEGAPHONE_BLACK,
-                LauncherFeature.DISC_LAUNCHER, LauncherFeature.LAUNCHER_AIM_MODULE_ITEM, LauncherFeature.DISC_CELL_CHARGER_ITEM));
+                LauncherFeature.DISC_CELL_CHARGER_ITEM));
         portable.addAll(LoudmanFeature.all());
 
         Map<String, List<Supplier<? extends Item>>> sections = new LinkedHashMap<>();

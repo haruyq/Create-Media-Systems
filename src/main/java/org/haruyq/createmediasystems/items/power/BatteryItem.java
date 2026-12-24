@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import org.haruyq.createmediasystems.items.launcher.DiscCellCharger;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 
-/** The one replaceable battery pack that portable devices and the disc launcher run on. Crafting makes it empty; the charger fills it. */
+/** The one replaceable battery pack that portable devices run on. Crafting makes it empty; the charger fills it. */
 public final class BatteryItem extends Item implements ChargeableItem {
     /** 68 Wh, in FE. */
     public static final int CAPACITY = 244800;
