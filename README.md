@@ -5,7 +5,6 @@
 ## 対応環境
 
 - Minecraft 1.21.1 / NeoForge 21.1
-- Create 6.0.10^
 - Java 21
 
 ## ビルド
