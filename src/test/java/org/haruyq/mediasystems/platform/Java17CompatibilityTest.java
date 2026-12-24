@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
  */
 class Java17CompatibilityTest {
     private static final Path PROJECT = Path.of(System.getProperty("api.project", "."));
-    private static final Path MAIN_CLASSES = PROJECT.resolve("build/classes/java/main");
+    private static final Path MAIN_CLASSES = Path.of(System.getProperty("api.classes",
+            PROJECT.resolve("build/classes/java/main").toString()));
 
     @Test
     void msMathMatchesJdkSemantics() {

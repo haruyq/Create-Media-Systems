@@ -41,7 +41,8 @@ import org.objectweb.asm.Type;
 class ApiCompatibilityTest {
     /** The project's directory: NeoForge's unit tests run elsewhere. */
     private static final Path PROJECT = Path.of(System.getProperty("api.project", "."));
-    private static final Path CLASSES = PROJECT.resolve("build/classes/java/main");
+    private static final Path CLASSES = Path.of(System.getProperty("api.classes",
+            PROJECT.resolve("build/classes/java/main").toString()));
     private static final Path SURFACE = PROJECT.resolve("src/test/resources/api/api-surface.txt");
     private static final Path LEGACY = PROJECT.resolve("src/test/resources/api/legacy-links.txt");
     private static final String CMS = "org/haruyq/mediasystems/";

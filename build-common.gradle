@@ -1,0 +1,76 @@
+// Shared build logic across all Stonecutter targets (NeoForge, Forge, Fabric).
+
+def mcVer = property('minecraft_version').toString()
+def loader = property('loader').toString()
+def javaVer = Integer.parseInt(property('java_version').toString())
+
+version = "${mod_version}+mc${mcVer}-${loader}"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVer)
+}
+
+stonecutter {
+    constants.match(loader, 'neoforge', 'forge', 'fabric')
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://maven.parchmentmc.org' }
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+    maven { url = 'https://mvn.devos.one/releases/' }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://maven.ryanhcode.dev/releases'
+        content { includeGroup 'dev.ryanhcode.sable-companion' }
+    }
+}
+
+// Minecraft 26.1's note samples, verified against Mojang's asset index. Cached once in root build dir.
+def noteSounds = [
+    trumpet: 'f2c01a26fb57688fc86be1c3f3953d6bfbf3bdb8',
+    trumpet_exposed: '39a5792432cf0c1f858b118f8058194f099affbc',
+    trumpet_weathered: '77569a04f9b225f23dbbde4fc973bdff50798f25',
+    trumpet_oxidized: '3bbd246c8aeaabdbd50fa7d6ffbe08ec5f86fefb'
+]
+def noteResources = rootProject.layout.buildDirectory.dir('generated/note-sounds')
+def downloadNoteSounds = tasks.register('downloadNoteSounds') {
+    inputs.property 'sounds', noteSounds
+    outputs.dir noteResources
+    doLast {
+        def destination = noteResources.get().dir("assets/${mod_id}/sounds/note").asFile
+        destination.mkdirs()
+        noteSounds.each { name, hash ->
+            def output = new File(destination, "${name}.ogg")
+            if (output.exists() && output.bytes.digest('SHA-1') == hash) return
+            def url = "https://resources.download.minecraft.net/${hash.substring(0, 2)}/${hash}"
+            logger.lifecycle("Downloading ${url}")
+            def bytes = new URL(url).bytes
+            if (bytes.digest('SHA-1') != hash) {
+                throw new GradleException("The ${name} download does not match Mojang's SHA-1; run downloadNoteSounds again")
+            }
+            output.bytes = bytes
+        }
+    }
+}
+sourceSets.main.resources.srcDir(files(noteResources).builtBy(downloadNoteSounds))
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add '-Xlint:deprecation'
+}
+
+idea.module {
+    downloadSources = true
+    downloadJavadoc = true
+}

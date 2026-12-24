@@ -13,16 +13,15 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Enforces that all loader-specific {@code net.neoforged.*} references stay strictly inside
- * {@code org.haruyq.mediasystems.platform.neoforge} and the thin NeoForge mod entrypoints under
- * {@code org.haruyq.mediasystems.mod}.
+ * Enforces that common Java sources under {@code src/main/java} contain zero loader-specific
+ * ({@code net.neoforged.*}, {@code net.minecraftforge.*}, {@code net.fabricmc.*}) references.
  */
 class PlatformIsolationTest {
     private static final Path PROJECT = Path.of(System.getProperty("api.project", "."));
-    private static final Pattern NEOFORGE_REF = Pattern.compile("\\bnet\\.neoforged\\.");
+    private static final Pattern LOADER_REF = Pattern.compile("\\bnet\\.(neoforged|minecraftforge|fabricmc)\\.");
 
     @Test
-    void noNeoForgeReferencesLeakOutsidePlatformAndModEntrypoints() throws IOException {
+    void noLoaderReferencesLeakIntoCommonMainSources() throws IOException {
         Path root = PROJECT.resolve("src/main/java");
         assertTrue(Files.isDirectory(root), "Expected main Java source root at " + root.toAbsolutePath());
 
@@ -32,17 +31,13 @@ class PlatformIsolationTest {
             List<Path> files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
             for (Path file : files) {
                 String rel = root.relativize(file).toString().replace('\\', '/');
-                if (rel.startsWith("org/haruyq/mediasystems/platform/neoforge/")
-                        || rel.startsWith("org/haruyq/mediasystems/mod/")) {
-                    continue;
-                }
                 scanned++;
                 List<String> lines = Files.readAllLines(file);
                 boolean inBlockComment = false;
                 for (int i = 0; i < lines.size(); i++) {
                     String line = stripComments(lines.get(i), inBlockComment);
                     inBlockComment = nextBlockCommentState(lines.get(i), inBlockComment);
-                    if (NEOFORGE_REF.matcher(line).find()) {
+                    if (LOADER_REF.matcher(line).find()) {
                         violations.add(rel + ":" + (i + 1) + ": " + lines.get(i).trim());
                     }
                 }
@@ -50,7 +45,7 @@ class PlatformIsolationTest {
         }
         assertTrue(scanned >= 500, "Expected to scan >= 500 common Java files, scanned " + scanned);
         assertTrue(violations.isEmpty(),
-                "Found net.neoforged.* references outside platform/neoforge and mod:\n" + String.join("\n", violations));
+                "Found loader-specific references in src/main/java:\n" + String.join("\n", violations));
     }
 
     private static String stripComments(String line, boolean inBlockComment) {

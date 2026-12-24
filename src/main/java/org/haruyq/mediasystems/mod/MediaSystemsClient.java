@@ -24,7 +24,6 @@ import org.haruyq.mediasystems.client.TabSections;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.platform.MsPlatform;
-import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 import org.haruyq.mediasystems.disc.DiscClient;
 import org.haruyq.mediasystems.blocks.display.DisplayClient;
 import org.haruyq.mediasystems.blocks.component.m700.HifiClient;
@@ -62,12 +61,7 @@ import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
 
-@Mod(value = MediaSystems.MOD_ID, dist = Dist.CLIENT)
 public final class MediaSystemsClient {
     /** In the order their listeners are added, which is the order they hear an event in. */
     private static final List<ClientFeature> FEATURES = List.of(BatteryRenderer.CLIENT,
@@ -92,8 +86,10 @@ public final class MediaSystemsClient {
             ClientFeature.withPonder(RadioClient::register, RadioPonder::register), LoudmanClient::register,
             new BoomboxClient(), new DjClient(), new SoundproofClient(), new TurntableClient());
 
-    public MediaSystemsClient(IEventBus modBus, ModContainer container) {
-        NeoForgePlatformServices.bind(modBus, container);
+    private MediaSystemsClient() {
+    }
+
+    public static void init() {
         WorldMigration.migrateClientDirectories(MsPlatform.gameDir(), MsPlatform.configDir());
         FEATURES.forEach(ClientFeature::register);
         ClientConfig.register();

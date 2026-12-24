@@ -39,17 +39,12 @@ import org.haruyq.mediasystems.items.power.PowerFeature;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.PxS1100Feature;
 import org.haruyq.mediasystems.stream.StreamFeature;
 import org.haruyq.mediasystems.blocks.video.VideoFeature;
-import org.haruyq.mediasystems.platform.neoforge.NeoForgePlatformServices;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
 
-@Mod(MediaSystems.MOD_ID)
 public final class MediaSystemsMod {
     /** Making each loads its registry entries. */
     private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(),
@@ -75,8 +70,10 @@ public final class MediaSystemsMod {
             })
             .build());
 
-    public MediaSystemsMod(IEventBus modBus, ModContainer container) {
-        NeoForgePlatformServices.bind(modBus, container);
+    private MediaSystemsMod() {
+    }
+
+    public static void init() {
         MediaSystems.register(FEATURES);
     }
 
