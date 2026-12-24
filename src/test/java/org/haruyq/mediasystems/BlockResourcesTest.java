@@ -29,7 +29,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 /**
  * Every block's resources and tags against one table: what mines it and whether it drops itself. What else a block
  * needs follows from the registry: a blockstate whose models exist, and, with an item, an item model and its name in
- * both languages. The Sable silent-removal tag lists exactly the blocks that are a SableCompat.SilentAssemblyRemoval.
+ * every shipped language. The Sable silent-removal tag lists exactly the blocks that are a SableCompat.SilentAssemblyRemoval.
  * A new block fails here until it has a row and its files.
  */
 class BlockResourcesTest {
@@ -175,7 +175,9 @@ class BlockResourcesTest {
             assertTrue(Files.exists(RESOURCES.resolve("assets/" + NS + "/models/item/" + entry.getKey() + ".json")),
                     "no item model for " + entry.getKey());
         }
-        for (String language : List.of("en_us", "ja_jp")) {
+        Set<String> languages = names(RESOURCES.resolve("assets/" + NS + "/lang"));
+        assertTrue(languages.containsAll(List.of("en_us", "ja_jp")), "missing baseline languages: " + languages);
+        for (String language : languages) {
             Set<String> keys = json(RESOURCES.resolve("assets/" + NS + "/lang/" + language + ".json")).getAsJsonObject()
                     .keySet().stream().filter(key -> key.startsWith("block." + NS + "."))
                     .map(key -> key.substring(("block." + NS + ".").length())).collect(Collectors.toCollection(TreeSet::new));
@@ -188,7 +190,7 @@ class BlockResourcesTest {
     @Test
     void ponderTextsFormat() throws IOException {
         // Ponder shows its texts through I18n.get, which String.formats them: a lone % shows "Format error".
-        for (String language : List.of("en_us", "ja_jp")) {
+        for (String language : names(RESOURCES.resolve("assets/" + NS + "/lang"))) {
             for (var entry : json(RESOURCES.resolve("assets/" + NS + "/lang/" + language + ".json")).getAsJsonObject().entrySet()) {
                 if (entry.getKey().startsWith(NS + ".ponder.")) {
                     String text = entry.getValue().getAsString();
