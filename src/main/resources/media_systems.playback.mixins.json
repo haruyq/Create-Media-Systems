@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "org.haruyq.createmediasystems.playback.mixin",
+  "package": "org.haruyq.mediasystems.playback.mixin",
   "compatibilityLevel": "JAVA_21",
   "injectors": {
     "defaultRequire": 1

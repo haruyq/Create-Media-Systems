@@ -1,0 +1,93 @@
+package org.haruyq.mediasystems.items.launcher.client;
+
+import org.haruyq.mediasystems.client.PonderScenes;
+
+import static org.haruyq.mediasystems.client.PonderScenes.holder;
+import static org.haruyq.mediasystems.client.PonderScenes.notes;
+import static org.haruyq.mediasystems.client.PonderScenes.plate;
+import static org.haruyq.mediasystems.client.PonderScenes.say;
+
+
+import org.haruyq.mediasystems.items.launcher.DiscProjectile;
+import org.haruyq.mediasystems.items.launcher.LauncherFeature;
+
+
+import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.PonderPalette;
+import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Rotations;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** The Ponder scene of the Disc Launcher. */
+public final class LauncherPonder {
+    private LauncherPonder() {
+    }
+
+    public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        helper.forComponents(LauncherFeature.DISC_LAUNCHER.getId())
+                .addStoryBoard(PonderScenes.PLATE_5X5, LauncherPonder::launcher);
+    }
+
+    private static void launcher(SceneBuilder builder, SceneBuildingUtil util) {
+        SceneBuilder scene = plate(builder, "disc_launcher", "The Disc Launcher");
+        // As in the display's scene: the wall stands at the back, its face towards the camera at z = 3.
+        Selection wall = util.select().fromTo(0, 1, 3, 4, 3, 3);
+        scene.world().setBlocks(wall, Blocks.STONE_BRICKS.defaultBlockState(), false);
+        scene.world().showSection(wall, Direction.DOWN);
+        scene.idle(15);
+        Vec3 hit = util.vector().of(2.5, 2.5, 2.97);
+        ItemStack launcher = new ItemStack(LauncherFeature.DISC_LAUNCHER.get());
+        // A player stand-in near the camera, facing the wall with the launcher raised.
+        // Both arms forward as a player's are when holding it (LauncherClient.poseArms).
+        holder(scene, util.vector().of(2.5, 1, 0.6), 0, launcher,
+                new Rotations(-81, -7, 0), new Rotations(-80, 24, -6));
+        scene.idle(10);
+        Vec3 shooter = util.vector().of(2.5, 2.4, 0.9);
+
+        say(scene, 130, shooter, "The Disc Launcher runs on up to four Battery Packs. Carry Battery Packs and press R to load them into its empty slots; spent batteries are consumed when they run flat. Shift+R takes the remaining ones out.");
+
+        scene.overlay().showControls(shooter, Pointing.DOWN, 60).leftClick();
+        scene.idle(10);
+        stuckDisc(scene, hit);
+        notes(scene, hit, 80);
+        say(scene, 110, shooter, "Hold left-click to fire. It fires the disc in your off hand, or else the first music disc, Custom Disc, DVD or Blu-ray you carry, and never uses it up. When its loaded batteries run flat, it loads spare ones you carry by itself.");
+        say(scene, 130, hit, PonderPalette.GREEN, "A disc that hits a block sticks in it and plays its track from the start for everyone nearby. It stays until its track ends or a minute passes, and disappears if the block is removed.");
+        Vec3 zombieAt = util.vector().of(0.8, 1, 2.3);
+        scene.world().createEntity(level -> {
+            Zombie zombie = new Zombie(level);
+            zombie.setPos(zombieAt);
+            zombie.setYRot(180);
+            zombie.yRotO = 180;
+            zombie.setYBodyRot(180);
+            zombie.yBodyRotO = 180;
+            zombie.setYHeadRot(180);
+            zombie.yHeadRotO = 180;
+            return zombie;
+        });
+        scene.idle(10);
+        say(scene, 120, zombieAt.add(0, 1.7, 0), "A disc that hits a creature damages it, twice as much on a headshot, and plays stuck to it for up to ten seconds, or until its track ends or the creature dies. A shot that hits nothing disappears within five seconds.");
+    }
+
+    /** A launched disc stuck in the wall whose face is at {@code at}, that face toward the camera. */
+    private static void stuckDisc(SceneBuilder scene, Vec3 at) {
+        scene.world().createEntity(level -> {
+            DiscProjectile disc = new DiscProjectile(LauncherFeature.DISC_PROJECTILE.get(), level);
+            CompoundTag tag = new CompoundTag();
+            tag.putBoolean("CmsDiscEmbedded", true);
+            disc.readAdditionalSaveData(tag);
+            disc.setPos(at);
+            disc.setYRot(0);
+            disc.yRotO = 0;
+            return disc;
+        });
+    }
+}

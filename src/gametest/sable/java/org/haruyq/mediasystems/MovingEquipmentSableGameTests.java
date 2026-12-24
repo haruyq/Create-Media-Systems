@@ -1,0 +1,107 @@
+package org.haruyq.mediasystems;
+
+import java.util.List;
+import java.util.UUID;
+
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.haruyq.mediasystems.blocks.audio.AudioFeature;
+import org.haruyq.mediasystems.blocks.audio.DiscReaderBlock;
+import org.haruyq.mediasystems.blocks.broadcast.BroadcastBaseBlock;
+import org.haruyq.mediasystems.blocks.broadcast.BroadcastFeature;
+import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
+import org.haruyq.mediasystems.items.partybox.stage320.PartyBoxEntity;
+import org.haruyq.mediasystems.items.partybox.stage320.PartyBoxFeature;
+import org.haruyq.mediasystems.stream.DiscUrl;
+import org.haruyq.mediasystems.stream.Streams;
+
+@GameTestHolder(MediaSystems.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MovingEquipmentSableGameTests {
+    @GameTest(template = "empty")
+    public static void shipKeepsItsBroadcastLinkAndTrolleyPlacementWhenMoved(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos start = h.absolutePos(new BlockPos(2, 5, 2));
+        level.setBlockAndUpdate(start, BroadcastFeature.BASE.get().defaultBlockState());
+        level.setBlockAndUpdate(start.above(), BroadcastFeature.MAST.get().defaultBlockState());
+        level.setBlockAndUpdate(start.above(2), BroadcastFeature.ARRAY.get().defaultBlockState());
+        level.setBlockAndUpdate(start.east(), AudioFeature.DISC_READER.get().defaultBlockState());
+        var source = (DiscReaderBlock.Entity) level.getBlockEntity(start.east());
+        var tower = (BroadcastTowerBlock.Tower) level.getBlockEntity(start.above(2));
+        var disc = new ItemStack(AudioFeature.CUSTOM_DISC.get());
+        disc.set(AudioFeature.URL.get(), new DiscUrl(UUID.randomUUID(), UUID.randomUUID()).toString());
+        source.insert(disc, null);
+        tower.configure(level, start.east(), 1, Streams.Channel.MIX);
+        List<BlockPos> blocks = List.of(start, start.above(), start.above(2), start.east());
+        var ship = Ships.assemble(level, start, blocks, new BoundingBox3i(
+                start.getX(), start.getY(), start.getZ(), start.getX() + 1, start.getY() + 2, start.getZ()));
+        var plot = ship.getPlot().getCenterBlock();
+        var afloat = (BroadcastTowerBlock.Tower) level.getBlockEntity(plot.above(2));
+        ship.logicalPose().orientation().rotationY(Math.PI / 2);
+        ship.logicalPose().position().add(7, 0, 12);
+        afloat.relay(level);
+        h.assertTrue(afloat.source().orElseThrow().equals(plot.east()),
+                "The transformed tower keeps its linked source on the ship");
+
+        var mock = h.makeMockPlayer(GameType.SURVIVAL);
+        mock.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PartyBoxFeature.PARTYBOX.get()));
+        var localTop = plot.east().getCenter().add(0, .5, 0);
+        var worldTop = SableCompat.toWorld(level, plot.east(), localTop);
+        var hit = new BlockHitResult(localTop, Direction.UP, plot.east(), false);
+        PartyBoxFeature.PARTYBOX.get().useOn(new UseOnContext(mock, InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(level.getEntitiesOfClass(PartyBoxEntity.class, new AABB(worldTop, worldTop).inflate(.5)).size() == 1
+                && mock.getMainHandItem().isEmpty(), "The trolley places in world space on the turned deck");
+
+        BlockPos land = start.south(6);
+        var transform = new SubLevelAssemblyHelper.AssemblyTransform(plot, land, 1, Rotation.CLOCKWISE_90, level);
+        SubLevelAssemblyHelper.moveBlocks(level, transform, blocks.stream().map(pos -> plot.offset(pos.subtract(start))).toList());
+        remove(level, ship);
+        var restored = (BroadcastTowerBlock.Tower) level.getBlockEntity(transform.apply(plot.above(2)));
+        restored.followSource(level);
+        h.assertTrue(restored.source().orElseThrow().equals(transform.apply(plot.east())),
+                "Disassembly keeps the new source coordinates");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void powerBaseSuppliesTheTowerOnAShip(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos start = h.absolutePos(new BlockPos(4, 3, 4));
+        level.setBlockAndUpdate(start, BroadcastFeature.BASE.get().defaultBlockState());
+        level.setBlockAndUpdate(start.above(), BroadcastFeature.HORN.get().defaultBlockState());
+        var blocks = List.of(start, start.above());
+        var ship = Ships.assemble(level, start, blocks, new BoundingBox3i(
+                start.getX(), start.getY(), start.getZ(), start.getX(), start.getY() + 1, start.getZ()));
+        var plot = ship.getPlot().getCenterBlock();
+        var base = (BroadcastBaseBlock.Base) level.getBlockEntity(plot);
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(base.powered(), "The tower stays powered by its base on the ship");
+            remove(level, ship);
+            h.succeed();
+        });
+    }
+
+    private static void remove(ServerLevel level, ServerSubLevel ship) {
+        var container = SubLevelContainer.getContainer(level);
+        var plot = ship.getPlot().plotPos;
+        var grid = container.getOrigin();
+        container.removeSubLevel(plot.x - grid.x, plot.z - grid.y, SubLevelRemovalReason.REMOVED);
+    }
+}
