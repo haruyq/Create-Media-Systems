@@ -121,6 +121,21 @@ class P2pClientTest {
         assertEquals(List.of(request), leaves(), "failing after close sends no second leave");
     }
 
+    @Test
+    void earlierSessionStaysAliveWhenOverlappingSecondRequestIsRefused() throws Exception {
+        int first = host();
+        int second = host();
+        // Server accepts first, refuses second (e.g., cooldown).
+        P2pClient.session(hostSession(10, first));
+        await(() -> opening.size() == 1);
+        P2pClient.notice(net.minecraft.network.chat.Component.literal("cooldown"), second);
+        assertTrue(P2pClient.active(P2pTest.HOST), "seat must stay active for the accepted first session");
+        // Leaving now frees the first session (and does not leak it).
+        P2pClient.leave();
+        assertEquals(List.of(first), leaves());
+        fail(0);
+    }
+
     private int host() {
         P2pClient.request(P2p.Action.HOST, P2pTest.HOST, "");
         return ((P2p.Request) sent.getLast()).id();

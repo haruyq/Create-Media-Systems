@@ -25,8 +25,8 @@ public final class P2pFeature implements Feature {
             return List.of(Protocol.DEFAULT_STUN_URL);
         }
         return configured.stream()
-                .map(String::trim)
-                .filter(Protocol::isValidStunUrl)
+                .map(Protocol::normalizeStunUrl)
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .limit(Protocol.MAX_STUN_URLS)
                 .toList();

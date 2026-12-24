@@ -522,7 +522,8 @@ public final class ScreenShare implements ScreenPlayer.Feed {
             viewers = watching;
             capturedFps = captured.getAndSet(0);
             encodedFps = encoded.getAndSet(0);
-            kbps = (int) (sent.getAndSet(0) * 8 / 1000 / Math.max(1, watching));
+            long sentBytes = sent.getAndSet(0);
+            kbps = watching == 0 ? 0 : (int) (sentBytes * 8 / 1000);
         } catch (RuntimeException | LinkageError e) {
             LogUtils.getLogger().warn("Screen share failed", e);
         }

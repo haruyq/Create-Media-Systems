@@ -36,8 +36,10 @@ public class ServerConfigGameTests {
             helper.assertTrue(run(source, "config remoteRange 99") > 0, "the range is set");
             helper.assertTrue(VideoFeature.REMOTE_RANGE.get() == 99, "remoteRange set");
 
-            helper.assertTrue(run(source, "config p2pStunUrls add stun:stun.l.google.com:19302") > 0, "custom stun URL is added");
+            helper.assertTrue(run(source, "config p2pStunUrls add STUN:stun.l.google.com:19302") > 0, "custom stun URL is added and normalized");
             helper.assertTrue(run(source, "config p2pStunUrls add turn:relay.example.org:3478") == 0, "TURN URL is refused");
+            helper.assertTrue(run(source, "config p2pStunUrls add stun::3478") == 0, "malformed STUN URL without host is refused");
+            helper.assertTrue(run(source, "config p2pStunUrls add stun:example.org:99999") == 0, "out-of-range STUN port is refused");
             helper.assertTrue(P2pFeature.stunUrls().equals(List.of(Protocol.DEFAULT_STUN_URL, "stun:stun.l.google.com:19302")),
                     "STUN list updated: " + P2pFeature.stunUrls());
             helper.assertTrue(run(source, "config p2pStunUrls remove " + Protocol.DEFAULT_STUN_URL) > 0, "default STUN can be removed");

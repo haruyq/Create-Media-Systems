@@ -157,26 +157,29 @@ public final class ServerConfig {
     }
 
     private static int editStunUrls(CommandContext<CommandSourceStack> context, StunSetting setting, boolean add) {
-        String url = StringArgumentType.getString(context, "url").trim();
-        if (add && !Protocol.isValidStunUrl(url)) {
-            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun.invalid", url));
+        String raw = StringArgumentType.getString(context, "url").trim();
+        String url = Protocol.normalizeStunUrl(raw);
+        if (add && url == null) {
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun.invalid", raw));
             return 0;
         }
+        String target = url != null ? url : raw;
         List<String> urls = new ArrayList<>(setting.value().get());
-        if (add && urls.size() >= Protocol.MAX_STUN_URLS && !urls.contains(url)) {
+        if (add && urls.size() >= Protocol.MAX_STUN_URLS && !urls.contains(target)) {
             context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun.full",
                     Protocol.MAX_STUN_URLS));
             return 0;
         }
-        boolean changed = add ? !urls.contains(url) && urls.add(url) : urls.remove(url);
+        boolean changed = add ? !urls.contains(target) && urls.add(target)
+                : urls.remove(target) || (!target.equals(raw) && urls.remove(raw));
         String result = (add ? "added" : "removed") + (changed ? "" : ".unchanged");
         if (!changed) {
-            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun." + result, url));
+            context.getSource().sendFailure(Component.translatable("media_systems.command.config.stun." + result, target));
             return 0;
         }
         setting.value().set(urls);
         saved();
-        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.stun." + result, url), true);
+        context.getSource().sendSuccess(() -> Component.translatable("media_systems.command.config.stun." + result, target), true);
         return 1;
     }
 

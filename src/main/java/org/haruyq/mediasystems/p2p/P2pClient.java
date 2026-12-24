@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +45,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class P2pClient {
     /** This client's seat in one host's room. */
     private static final class Seat {
+        /** The request number that created this seat; older responses belong to a seat already left. */
+        final int first;
+        /** Unresolved host/join requests sent for this seat, so leaving cancels whichever the server accepted. */
+        final Set<Integer> inflight = ConcurrentHashMap.newKeySet();
         /** The latest host or join request number for it; 0 once left. */
         volatile int wanted;
         /** The request whose session opened {@link #transport} (or is opening it); 0 if none. */
@@ -51,6 +56,10 @@ public final class P2pClient {
         /** Server-assigned monotonic session id for {@link #transport}; 0 if none. */
         volatile long sessionId;
         volatile Transport transport;
+
+        Seat(int first) {
+            this.first = first;
+        }
     }
 
     /** By the room's host. Changed on the game thread; read from any. */
@@ -116,10 +125,16 @@ public final class P2pClient {
         changed = listener;
     }
 
+    /** Whether this client is in, connecting to, or awaiting a response for {@code host}'s room. */
+    public static boolean active(UUID host) {
+        Seat seat = SEATS.get(host);
+        return seat != null && ((seat.wanted != 0 && seat.wanted != seat.session)
+                || seat.transport == null || seat.transport.state() != Transport.State.CLOSED);
+    }
+
     /** Whether this client is in {@code owner}'s room, or has now asked to be (to host it, if it is its own). */
     public static boolean connect(UUID owner) {
-        Seat seat = SEATS.get(owner);
-        if (seat != null && (seat.transport == null || seat.transport.state() != Transport.State.CLOSED)) {
+        if (active(owner)) {
             // Open, opening or asked for.
             return true;
         }
@@ -127,12 +142,15 @@ public final class P2pClient {
         if (mc.player == null || mc.getConnection() == null) {
             return false;
         }
+        boolean host = owner.equals(mc.player.getUUID());
+        if (host) {
+            return request(P2p.Action.HOST, owner, "") != 0;
+        }
         PlayerInfo player = mc.getConnection().getPlayerInfo(owner);
         if (player == null) {
             return false;
         }
-        boolean host = owner.equals(mc.player.getUUID());
-        return request(host ? P2p.Action.HOST : P2p.Action.JOIN, owner, host ? "" : player.getProfile().getName()) != 0;
+        return request(P2p.Action.JOIN, owner, player.getProfile().getName()) != 0;
     }
 
     private static void registerCommands(RegisterClientCommandsEvent event) {
@@ -163,13 +181,30 @@ public final class P2pClient {
     }
 
     private static int join(String name) {
-        ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        PlayerInfo host = connection == null ? null : connection.getPlayerInfo(name);
-        if (host == null) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        PlayerInfo host = findPlayer(connection, name);
+        if (host == null || (mc.player != null && host.getProfile().getId().equals(mc.player.getUUID()))) {
             say(Component.translatable("media_systems.p2p.no_room", name), true);
             return 0;
         }
         return request(P2p.Action.JOIN, host.getProfile().getId(), host.getProfile().getName());
+    }
+
+    private static PlayerInfo findPlayer(ClientPacketListener connection, String name) {
+        if (connection == null) {
+            return null;
+        }
+        PlayerInfo exact = connection.getPlayerInfo(name);
+        if (exact != null) {
+            return exact;
+        }
+        for (PlayerInfo player : connection.getOnlinePlayers()) {
+            if (player.getProfile().getName().equalsIgnoreCase(name)) {
+                return player;
+            }
+        }
+        return null;
     }
 
     /**
@@ -181,9 +216,11 @@ public final class P2pClient {
             say(Component.translatable("media_systems.p2p.no_room", name), true);
             return 0;
         }
-        Seat seat = SEATS.computeIfAbsent(host, h -> new Seat());
-        seat.wanted = ++requests;
-        server.accept(new P2p.Request(action, seat.wanted, name));
+        int id = ++requests;
+        Seat seat = SEATS.computeIfAbsent(host, h -> new Seat(id));
+        seat.inflight.add(id);
+        seat.wanted = id;
+        server.accept(new P2p.Request(action, id, name));
         return 1;
     }
 
@@ -195,9 +232,12 @@ public final class P2pClient {
             if (open != 0) {
                 server.accept(new P2p.Request(P2p.Action.LEAVE, open, ""));
             }
-            if (seat.wanted != 0 && seat.wanted != open) {
-                server.accept(new P2p.Request(P2p.Action.LEAVE, seat.wanted, ""));
+            for (int pending : seat.inflight.stream().sorted().toList()) {
+                if (pending != open) {
+                    server.accept(new P2p.Request(P2p.Action.LEAVE, pending, ""));
+                }
             }
+            seat.inflight.clear();
             seat.wanted = 0;
         });
         SEATS.clear();
@@ -208,6 +248,7 @@ public final class P2pClient {
     static void logout() {
         SEATS.forEach((host, seat) -> {
             close(host, seat);
+            seat.inflight.clear();
             seat.wanted = 0;
         });
         SEATS.clear();
@@ -231,9 +272,10 @@ public final class P2pClient {
         Protocol.Session assigned = packet.session();
         UUID host = assigned.hostId();
         Seat seat = SEATS.get(host);
-        if (seat == null || request != seat.wanted) {
+        if (seat == null || request < seat.first || request > seat.wanted || request <= seat.session) {
             return;
         }
+        seat.inflight.removeIf(id -> id <= request);
         close(host, seat);
         seat.session = request;
         seat.sessionId = assigned.sessionId();
@@ -274,7 +316,9 @@ public final class P2pClient {
                         outgoing.kind(), outgoing.data(), outgoing.sdpMid(), outgoing.sdpMlineIndex()));
             }
         });
-        CompletableFuture.supplyAsync(() -> open.open(assigned, listener, signalSink)).whenComplete((opened, error) -> game.execute(() -> {
+        CompletableFuture.supplyAsync(() -> open.open(assigned, listener, signalSink),
+                task -> Thread.ofPlatform().daemon().name("CMS P2P open").start(task))
+                .whenComplete((opened, error) -> game.execute(() -> {
             if (seat.session != request || seat.sessionId != assigned.sessionId()) {
                 // Left, logged out or replaced while it opened.
                 if (opened != null) {
@@ -317,6 +361,9 @@ public final class P2pClient {
             seat.transport.closed(packet.reason());
         } else if (seat.session != 0) {
             // Closed while natives were still loading.
+            String reason = packet.reason();
+            say(Component.literal(named(reason == null || reason.isBlank()
+                    ? "The session closed." : "The session closed: " + reason)), false);
             ended(packet.hostId(), seat, seat.session);
         }
     }
@@ -339,9 +386,10 @@ public final class P2pClient {
     /** The server refused request {@code request}: its room keeps the session it had, or is asked for no longer. */
     static void notice(Component message, int request) {
         SEATS.forEach((host, seat) -> {
+            seat.inflight.remove(request);
             if (seat.wanted == request && seat.session != request) {
-                seat.wanted = seat.session;
-                if (seat.session == 0) {
+                seat.wanted = seat.inflight.stream().mapToInt(Integer::intValue).max().orElse(seat.session);
+                if (seat.wanted == 0 && seat.session == 0) {
                     SEATS.remove(host, seat);
                 }
             }

@@ -44,7 +44,7 @@ public final class P2p {
     static final int MAX_ROOMS = 64;
     static final int MAX_VIEWERS = 16;
     private static final int MAX_REASON = 256;
-    private static final long COOLDOWN_MS = 3000;
+    static final long COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(3);
     static final long RATE_WINDOW_NANOS = TimeUnit.SECONDS.toNanos(10);
     static final int RATE_MESSAGES = 64;
     static final int RATE_BYTES = 128 * 1024;
@@ -65,19 +65,31 @@ public final class P2p {
         private long windowStart = clock.getAsLong();
         private int messages;
         private int bytes;
+        /** Legitimate peers served in this window (capped at MAX_VIEWERS), so viewer churn does not shrink quota mid-window. */
+        private int windowPeers;
         private final Map<UUID, int[]> edges = new HashMap<>();
 
-        boolean allow(UUID target, int size, int scale) {
-            long now = clock.getAsLong();
+        void notePeer(int readyCount) {
+            resetIfExpired(clock.getAsLong(), readyCount);
+            windowPeers = Math.min(MAX_VIEWERS, Math.max(windowPeers + 1, readyCount));
+        }
+
+        private void resetIfExpired(long now, int scale) {
             if (now - windowStart > RATE_WINDOW_NANOS) {
                 windowStart = now;
                 messages = 0;
                 bytes = 0;
                 edges.clear();
+                windowPeers = Math.min(MAX_VIEWERS, Math.max(0, scale));
             }
+        }
+
+        boolean allow(UUID target, int size, int scale) {
+            long now = clock.getAsLong();
+            resetIfExpired(now, scale);
             messages++;
             bytes += size;
-            int multiplier = Math.max(1, scale);
+            int multiplier = Math.max(1, Math.min(MAX_VIEWERS, Math.max(scale, windowPeers)));
             if (messages > RATE_MESSAGES * multiplier || bytes > RATE_BYTES * multiplier) {
                 return false;
             }
@@ -136,8 +148,9 @@ public final class P2p {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
-            logout(event.getEntity().getUUID());
-            LAST_REQUEST.keySet().removeIf(seat -> seat.player().equals(event.getEntity().getUUID()));
+            UUID id = event.getEntity().getUUID();
+            logout(id);
+            LAST_REQUEST.keySet().removeIf(seat -> seat.player().equals(id) || seat.host().equals(id));
         });
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> start());
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> stop());
@@ -162,7 +175,7 @@ public final class P2p {
                 (payload, context) -> P2pClient.notice(payload.message(), payload.request()));
     }
 
-    private static void request(ServerPlayer player, Request request) {
+    static void request(ServerPlayer player, Request request) {
         UUID id = player.getUUID();
         if (request.action() == Action.LEAVE) {
             leave(id, request.id());
@@ -176,8 +189,9 @@ public final class P2p {
         }
         // Each seat by itself: a player near two discs asks for both rooms at once.
         Seat seat = new Seat(id, host == null ? id : host.getUUID());
-        long now = System.currentTimeMillis();
-        if (now - LAST_REQUEST.getOrDefault(seat, 0L) < COOLDOWN_MS) {
+        long now = clock.getAsLong();
+        Long last = LAST_REQUEST.get(seat);
+        if (last != null && now - last < COOLDOWN_NANOS) {
             notice(player, request, Component.translatable("media_systems.p2p.cooldown"));
             return;
         }
@@ -252,6 +266,7 @@ public final class P2p {
             Viewer viewer = room.viewers.get(playerId);
             if (viewer != null && !viewer.ready) {
                 viewer.ready = true;
+                room.hostRate.notePeer(room.readyViewers().size());
                 broadcastPeers(room);
             }
         }
@@ -389,8 +404,8 @@ public final class P2p {
             return List.of(Protocol.DEFAULT_STUN_URL);
         }
         return urls.stream()
-                .map(String::trim)
-                .filter(Protocol::isValidStunUrl)
+                .map(Protocol::normalizeStunUrl)
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .limit(Protocol.MAX_STUN_URLS)
                 .toList();

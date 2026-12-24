@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -88,6 +89,10 @@ public final class Transport implements AutoCloseable {
     static final int FRAME_COST = 256;
     private static final int MAX_PENDING = 64;
     private static final long CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(30);
+    /** Overridden in tests for fast timeout verification. */
+    static volatile long connectTimeoutNanos = CONNECT_TIMEOUT_NANOS;
+    private static final Set<Transport> LIVE = ConcurrentHashMap.newKeySet();
+    private static final AtomicBoolean SHUTDOWN_HOOK = new AtomicBoolean();
     private static final long TICK_MILLIS = 10;
     private static final byte DATA = 0, PING = 1, PONG = 2, CONTROL = 3, PROBE = 4, PROBE_REPORT = 5;
     /** How long the host sends a new viewer probe frames, and in what size, keeping at most this much in flight. */
@@ -134,6 +139,8 @@ public final class Transport implements AutoCloseable {
     private final Consumer<Signal> signal;
     private final Runnable onClose;
     private final ScheduledExecutorService thread;
+    private final long startedAt = System.nanoTime();
+    private final CountDownLatch finished = new CountDownLatch(1);
     final AtomicLong inbound = new AtomicLong();
     final Map<UUID, Link> links = new LinkedHashMap<>();
     /** Viewers the host has tried, so one whose connection failed isn't tried again until it rejoins. */
@@ -167,6 +174,10 @@ public final class Transport implements AutoCloseable {
         this.signal = signal;
         this.onClose = onClose;
         this.thread = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("CMS P2P").factory());
+        LIVE.add(this);
+        if (SHUTDOWN_HOOK.compareAndSet(false, true)) {
+            Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().name("CMS P2P shutdown").unstarted(Transport::shutDownAll));
+        }
         post(() -> {
             audio = new HeadlessAudioDeviceModule();
             factory = new PeerConnectionFactory(audio);
@@ -416,7 +427,7 @@ public final class Transport implements AutoCloseable {
 
     /** Hands every viewer 10 ms of the screen share's sound: 480 frames of 16-bit 48 kHz stereo (host). */
     public synchronized void sound(byte[] chunk) {
-        if (state != State.CLOSED && screenSound != null) {
+        if (state != State.CLOSED && screenSound != null && chunk != null && chunk.length >= 1920) {
             screenSound.pushAudio(chunk, 16, 48_000, 2, 480);
         }
     }
@@ -535,7 +546,8 @@ public final class Transport implements AutoCloseable {
             }
             case ANSWER -> {
                 Link link = links.get(message.peer());
-                if (!session.host() || link == null || link.remoteSet || !Protocol.isValidSdp(message.data())) {
+                if (!session.host() || link == null || link.remoteSet || link.remoteSetting
+                        || !Protocol.isValidSdp(message.data())) {
                     return;
                 }
                 link.describe(new RTCSessionDescription(RTCSdpType.ANSWER, message.data()), () -> { });
@@ -587,12 +599,21 @@ public final class Transport implements AutoCloseable {
 
     private void tick() {
         long now = System.nanoTime();
+        if (!session.host() && links.isEmpty()) {
+            if (now - startedAt > connectTimeoutNanos) {
+                shutDown("Could not connect directly to " + name(session.hostId()) + " in "
+                        + Math.max(1, TimeUnit.NANOSECONDS.toSeconds(connectTimeoutNanos))
+                        + " s. The host did not answer.");
+            }
+            return;
+        }
         long most = 0;
         long slowest = 0;
         for (Link link : List.copyOf(links.values())) {
             if (!link.open) {
-                if (now - link.createdAt > CONNECT_TIMEOUT_NANOS) {
-                    drop(link, "Could not connect directly to " + name(link.peer) + " in 30 s. Both of you may be "
+                if (now - link.createdAt > connectTimeoutNanos) {
+                    drop(link, "Could not connect directly to " + name(link.peer) + " in "
+                            + Math.max(1, TimeUnit.NANOSECONDS.toSeconds(connectTimeoutNanos)) + " s. Both of you may be "
                             + "behind strict NATs or firewalls: try the same LAN, allowing UDP or forwarding a port.");
                 }
                 continue;
@@ -711,7 +732,8 @@ public final class Transport implements AutoCloseable {
     private void probed(Link link, byte[] frame) {
         long now = System.nanoTime();
         if (frame.length > 2) {
-            if (link.probeFirst == 0) {
+            if (!link.probeStarted) {
+                link.probeStarted = true;
                 link.probeFirst = now;
             } else {
                 link.probeBytes += frame.length;
@@ -773,9 +795,35 @@ public final class Transport implements AutoCloseable {
             }
         } finally {
             thread.shutdown();
+            LIVE.remove(this);
+            finished.countDown();
             onClose.run();
         }
         listener.status(reason != null ? reason : "Left the P2P session.");
+    }
+
+    /** Waits up to {@code millis} for native WebRTC teardown in {@link #shutDown} to finish. */
+    boolean awaitClosed(long millis) throws InterruptedException {
+        return finished.await(millis, TimeUnit.MILLISECONDS);
+    }
+
+    /** Disposes every live native WebRTC factory before JVM exit so Windows DllMain never deadlocks on live threads. */
+    private static void shutDownAll() {
+        List<Transport> active = List.copyOf(LIVE);
+        active.forEach(Transport::close);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        for (Transport transport : active) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) {
+                break;
+            }
+            try {
+                transport.finished.await(remaining, TimeUnit.NANOSECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
     }
 
     private static void release(Runnable step) {
@@ -834,7 +882,7 @@ public final class Transport implements AutoCloseable {
         final List<Signal> held = new ArrayList<>();
         final ArrayDeque<byte[]> queue = new ArrayDeque<>();
         RTCDataChannel channel;
-        boolean remoteSet, signalled, open, closed;
+        boolean remoteSetting, remoteSet, signalled, open, closed;
         /** Set on WebRTC's thread once this peer sent too much: nothing more of it is taken. */
         volatile boolean rejected;
         int queued;
@@ -845,7 +893,7 @@ public final class Transport implements AutoCloseable {
         long openedAt, probedAt, probeFirst, probeLast, probeBytes;
         /** The last round trip measured, and the bytes waiting for it as of the last tick (see LinkInfo). */
         long rttNanos, backlog;
-        boolean probeEnded;
+        boolean probeStarted, probeEnded;
         String route = "direct";
         /** The screen share's senders to this viewer (host), and what puts its encoded video on one, once open. */
         RTCRtpTransceiver video;
@@ -1007,8 +1055,11 @@ public final class Transport implements AutoCloseable {
             init.streamIds = List.of("screen-video");
             video = pc.addTransceiver(MediaType.VIDEO, init);
             List<RTCRtpCodecCapability> h264 = factory.getRtpSenderCapabilities(MediaType.VIDEO).getCodecs().stream()
-                    .filter(c -> c.getMimeType().equalsIgnoreCase("video/H264") || c.getMimeType().endsWith("rtx")).toList();
-            video.setCodecPreferences(h264);
+                    .filter(c -> c.getMimeType().equalsIgnoreCase("video/H264")
+                            || c.getMimeType().toLowerCase(Locale.ROOT).endsWith("/rtx")).toList();
+            if (!h264.isEmpty()) {
+                video.setCodecPreferences(h264);
+            }
             RTCRtpTransceiverInit soundInit = new RTCRtpTransceiverInit();
             soundInit.direction = RTCRtpTransceiverDirection.SEND_ONLY;
             soundInit.streamIds = List.of("screen-sound");
@@ -1055,6 +1106,7 @@ public final class Transport implements AutoCloseable {
         }
 
         void describe(RTCSessionDescription description, Runnable then) {
+            remoteSetting = true;
             pc.setRemoteDescription(description, new SetSessionDescriptionObserver() {
                 @Override
                 public void onSuccess() {
@@ -1132,6 +1184,7 @@ public final class Transport implements AutoCloseable {
                 release(channel::unregisterObserver);
                 release(channel::close);
                 release(channel::dispose);
+                channel = null;
             }
             release(pc::close);
         }
