@@ -120,7 +120,7 @@ public final class PianoPackets {
     @Nullable
     private static PianoSession find(ServerPlayer player, Target target) {
         var level = player.serverLevel();
-        if (target.mounted()) return MountedPiano.session(level, target);
+        if (target.mounted()) return null;
         if (level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof PianoBlockEntity piano) {
             return piano.session();
         }

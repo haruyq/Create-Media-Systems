@@ -7,10 +7,21 @@
     " S "
   ],
   "key": {
-    "C": {"item": "minecraft:comparator"},
-    "L": {"item": "minecraft:lever"},
-    "R": {"item": "minecraft:redstone"},
-    "S": {"item": "create:copper_casing"}
+    "C": {
+      "item": "minecraft:comparator"
+    },
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "minecraft:cut_copper"
+    }
   },
-  "result": {"id": "create_media_systems:boss_mt_2", "count": 1}
+  "result": {
+    "id": "create_media_systems:boss_mt_2",
+    "count": 1
+  }
 }

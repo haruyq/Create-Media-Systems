@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -51,8 +53,6 @@ import org.haruyq.createmediasystems.screen.SoundShare;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.logging.LogUtils;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -611,11 +611,11 @@ public final class DjClient implements ClientFeature {
 
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(DjFeature.ITEM.getId()).addStoryBoard(Create.asResource("redstone_link"), DjClient::scene);
+        helper.forComponents(DjFeature.ITEM.getId()).addStoryBoard(PonderScenes.PLATE_5X5, DjClient::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "ddj_flx4", "The PIONEAR DJ DDJ-FLX4");
+        SceneBuilder scene = plate(builder, "ddj_flx4", "The PIONEAR DJ DDJ-FLX4");
         scene.scaleSceneView(1.25f);
         BlockPos pos = util.grid().at(2, 1, 2), behind = util.grid().at(2, 1, 3);
         Vec3 top = util.vector().topOf(pos).subtract(0, .8, 0);

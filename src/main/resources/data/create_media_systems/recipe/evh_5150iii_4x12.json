@@ -7,10 +7,18 @@
     "QSQ"
   ],
   "key": {
-    "W": { "item": "minecraft:black_wool" },
-    "S": { "item": "create_media_systems:speaker" },
-    "K": { "item": "create:andesite_casing" },
-    "Q": { "item": "minecraft:white_wool" }
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "S": {
+      "item": "create_media_systems:speaker"
+    },
+    "K": {
+      "item": "minecraft:smooth_stone"
+    },
+    "Q": {
+      "item": "minecraft:white_wool"
+    }
   },
   "result": {
     "id": "create_media_systems:evh_5150iii_4x12",

@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.items.partybox.stage320.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.hold;
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
@@ -12,9 +14,6 @@ import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.items.power.PowerFeature;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -38,9 +37,9 @@ public final class PartyBoxPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(PartyBoxFeature.PARTYBOX.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), PartyBoxPonder::partybox);
+                .addStoryBoard(PonderScenes.PLATE_5X5, PartyBoxPonder::partybox);
         helper.forComponents(PartyBoxFeature.PARTYBOX.getId(), PowerFeature.BATTERY.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), PartyBoxPonder::battery);
+                .addStoryBoard(PonderScenes.PLATE_5X5, PartyBoxPonder::battery);
     }
 
     /** An empty box standing at {@code at}, its speakers toward the camera. */
@@ -70,7 +69,7 @@ public final class PartyBoxPonder {
     }
 
     private static void partybox(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "partybox", "The Party Speaker");
+        SceneBuilder scene = plate(builder, "partybox", "The Party Speaker");
         Vec3 floor = util.vector().topOf(2, 0, 2);
         Vec3 body = floor.add(0, .4, 0);
         Vec3 speakers = floor.add(0, .4, -.25);
@@ -98,11 +97,11 @@ public final class PartyBoxPonder {
         notes(scene, speakers, 140);
         say(scene, 140, speakers, PonderPalette.GREEN, "Right-click it with a Battery Pack to power it. With a disc and a battery in, it plays until the last track ends or the battery runs flat and is consumed. Putting in another disc or battery hands back the old one.");
 
-        scene.overlay().showControls(body, Pointing.DOWN, 40).withItem(AllItems.GOGGLES.asStack());
+        scene.overlay().showControls(body, Pointing.DOWN, 40).whileSneaking();
         say(scene, 100, body, "Look at it while wearing Engineer's Goggles to see how much charge its battery has left.");
 
-        hold(scene, player, AllItems.WRENCH.asStack());
-        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().withItem(AllItems.WRENCH.asStack());
+        hold(scene, player, PonderScenes.tuningWrench());
+        scene.overlay().showControls(body, Pointing.DOWN, 40).rightClick().withItem(PonderScenes.tuningWrench());
         say(scene, 90, body, "Right-click it with a Wrench to take its battery out.");
 
         hold(scene, player, ItemStack.EMPTY);
@@ -117,7 +116,7 @@ public final class PartyBoxPonder {
     }
 
     private static void battery(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "battery", "The Battery Pack");
+        SceneBuilder scene = plate(builder, "battery", "The Battery Pack");
         Vec3 floor = util.vector().topOf(2, 0, 2);
         Vec3 body = floor.add(0, .4, 0);
         ElementLink<EntityElement> player = holder(scene, util.vector().of(0.9, 1, 2.5), -90, cell(BatteryItem.CAPACITY));

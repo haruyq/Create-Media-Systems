@@ -8,6 +8,7 @@ import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
+import org.haruyq.createmediasystems.blocks.display.DisplayWrench;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Band;
 import org.haruyq.createmediasystems.lighting.LightingSettings.ColorMode;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Group;
@@ -15,8 +16,6 @@ import org.haruyq.createmediasystems.lighting.LightingSettings.Mapping;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Motion;
 import org.haruyq.createmediasystems.lighting.LightingSettings.Pattern;
 import org.jetbrains.annotations.Nullable;
-
-import com.simibubi.create.AllItems;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -506,7 +505,7 @@ public final class LightingPackets {
 
     private static boolean hand(Player player, BlockPos pos) {
         return player.mayBuild() && SableCompat.mayInteract(player.level(), player, pos)
-                && (player.getMainHandItem().isEmpty() || player.getMainHandItem().is(AllItems.WRENCH.get()));
+                && (player.getMainHandItem().isEmpty() || player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()));
     }
 
     public static void register(PayloadRegistrar registrar) {
@@ -544,7 +543,10 @@ public final class LightingPackets {
             }
             light.changed();
         });
-        registrar.playToServer(Link.TYPE, Link.CODEC,
-                (link, context) -> LightingLinkItem.link(context.player(), link.target));
+        registrar.playToServer(Link.TYPE, Link.CODEC, (link, context) -> {
+            if (!LightingLinkItem.link(context.player(), link.target)) {
+                DisplayWrench.clearSelected(context.player());
+            }
+        });
     }
 }

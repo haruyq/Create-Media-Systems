@@ -2,10 +2,6 @@ package org.haruyq.createmediasystems.blocks.piano.pxs1100we;
 
 import java.util.List;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllItems;
-import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
-import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,7 +16,6 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -65,8 +60,8 @@ public final class KeyboardGameTests {
         var level = test.getLevel();
         var recipe = CraftingInput.of(3, 3, List.of(
                 new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ), new ItemStack(Items.SMOOTH_QUARTZ),
-                AllItems.BRASS_SHEET.asStack(), new ItemStack(Items.NOTE_BLOCK), AllItems.BRASS_SHEET.asStack(),
-                AllItems.ELECTRON_TUBE.asStack(), AllItems.PRECISION_MECHANISM.asStack(), AllItems.ANDESITE_ALLOY.asStack()));
+                new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.NOTE_BLOCK), new ItemStack(Items.GOLD_INGOT),
+                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(Items.CLOCK), new ItemStack(Items.POLISHED_ANDESITE)));
         var item = PxS1100Feature.ITEM.get();
         test.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, recipe, level)
                 .filter(match -> match.id().equals(CreateMediaSystems.id("px_s1100"))
@@ -131,49 +126,6 @@ public final class KeyboardGameTests {
         }
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(3), drop -> drop.getItem().is(item));
         test.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Expected exactly one keyboard drop");
-        test.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void keyboardCarriesStateAndAllPartsOnCreate(GameTestHelper test) {
-        var level = test.getLevel();
-        var root = test.absolutePos(new BlockPos(3, 4, 3));
-        var deck = root.below();
-        var bearingPos = deck.below();
-        var state = PxS1100Feature.BLOCK.get().defaultBlockState().setValue(KeyboardBlock.FULL_SIZE, true);
-        level.setBlockAndUpdate(bearingPos, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP));
-        level.setBlockAndUpdate(deck, Blocks.IRON_BLOCK.defaultBlockState());
-        test.assertTrue(KeyboardBlock.place(level, root, state), "Fixture placement failed");
-        var source = (KeyboardBlockEntity) level.getBlockEntity(root);
-        var data = source.saveWithoutMetadata(level.registryAccess());
-        data.getCompound(KeyboardBlockEntity.DATA).putIntArray("Tape", new int[] {
-                0, KeyboardMidi.note(60, 92).pack(), 12, KeyboardMidi.note(60, 0).pack()});
-        source.loadWithComponents(data, level.registryAccess());
-        source.decorations(true, false);
-        level.addFreshEntity(new SuperGlueEntity(level, new AABB(deck).deflate(.2).minmax(new AABB(root).deflate(.2))));
-        var bearing = (MechanicalBearingBlockEntity) level.getBlockEntity(bearingPos);
-        bearing.assemble();
-        var carrier = bearing.getMovedContraption();
-        test.assertTrue(carrier != null && carrier.getContraption().getBlocks().size() == KeyboardBlock.parts(state).size() + 1,
-                "Create did not pick up the keyboard");
-        for (var part : KeyboardBlock.parts(state)) {
-            test.assertTrue(level.getBlockState(part.at(root, state)).isAir(), "Create left behind " + part);
-        }
-        var local = root.subtract(deck);
-        var target = new KeyboardPackets.Target(carrier.getId(), local);
-        var runtime = MountedKeyboard.find(level, target);
-        test.assertTrue(runtime != null && runtime.powered(), "Captured keyboard lost its actor or state");
-        carrier.tickActors();
-        carrier.setAngle(90);
-        var landedPos = BlockPos.containing(carrier.toGlobalVector(Vec3.atCenterOf(local), 1));
-        bearing.disassemble();
-        var landed = (KeyboardBlockEntity) level.getBlockEntity(landedPos);
-        test.assertTrue(landed != null && landed.runtime().powered() && landed.runtime().view().getInt("Events") == 2
-                && !landed.state().getValue(KeyboardBlock.RACK), "Disassembly lost the tape or rack setting");
-        for (var part : KeyboardBlock.parts(state)) {
-            test.assertTrue(KeyboardBlock.part(level.getBlockState(part.at(landedPos, landed.state())), part, landed.state()),
-                    "Create did not restore " + part);
-        }
         test.succeed();
     }
 

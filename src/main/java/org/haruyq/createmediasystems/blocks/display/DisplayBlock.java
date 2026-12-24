@@ -13,7 +13,7 @@ import org.haruyq.createmediasystems.stream.VideoSource;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import org.haruyq.createmediasystems.ProxyDeviceInfo;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +50,7 @@ import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
  * no speaker plays that Blu-ray player. The Tuning Wrench links it, sets its size and its lighting (see DisplayWrench).
  */
 public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval,
-        IProxyHoveringInformation {
+        ProxyDeviceInfo {
     private static final MapCodec<DisplayBlock> CODEC = simpleCodec(DisplayBlock::new);
     /** Sizes are in sixteenths of a block, so a screen can keep a ratio exactly. */
     public static final int UNIT = 16;
@@ -417,8 +417,8 @@ public class DisplayBlock extends HorizontalDirectionalBlock implements EntityBl
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-            super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+            super.addToDeviceTooltip(tooltip, isPlayerSneaking);
             tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.display.lighting_value",
                     cinematic, ambient)).withStyle(ChatFormatting.GRAY));
             return true;

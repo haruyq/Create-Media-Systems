@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.contraption.transformable.TransformableBlock;
-import com.simibubi.create.content.contraptions.StructureTransform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,7 +39,7 @@ import org.haruyq.createmediasystems.blocks.piano.grand.PianoPackets.Action;
 import org.haruyq.createmediasystems.blocks.piano.PianoPlacement;
 import org.jetbrains.annotations.Nullable;
 
-public final class GrandPianoBlock extends BaseEntityBlock implements SableCompat.SilentAssemblyRemoval, TransformableBlock {
+public final class GrandPianoBlock extends BaseEntityBlock implements SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<GrandPianoBlock> CODEC = simpleCodec(GrandPianoBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     private static final DirectionProperty UP = DirectionProperty.create("up");
@@ -251,11 +249,6 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
 
     @Override protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(UP, rotation.rotate(up(state)));
-    }
-
-    @Override
-    public BlockState transform(BlockState state, StructureTransform transform) {
-        return state.setValue(FACING, transform.rotateFacing(state.getValue(FACING))).setValue(UP, transform.rotateFacing(up(state)));
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

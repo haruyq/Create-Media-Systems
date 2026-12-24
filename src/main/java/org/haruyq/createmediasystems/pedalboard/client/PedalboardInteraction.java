@@ -1,10 +1,10 @@
 package org.haruyq.createmediasystems.pedalboard.client;
 
-import com.simibubi.create.AllKeys;
 import java.util.ArrayList;
 import java.util.List;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -163,7 +163,7 @@ public final class PedalboardInteraction {
         if (!mc.player.isShiftKeyDown()) return;
         double delta = event.getScrollDeltaY();
         if (delta == 0) return;
-        float step = AllKeys.ctrlDown() ? 5f : 15f;
+        float step = Screen.hasControlDown() ? 5f : 15f;
         previewYaw = BoardGeometry.normalizeYaw(previewYaw + (delta > 0 ? step : -step));
         event.setCanceled(true);
     }
@@ -194,7 +194,7 @@ public final class PedalboardInteraction {
             }
         }
 
-        boolean ctrlDown = AllKeys.ctrlDown();
+        boolean ctrlDown = Screen.hasControlDown();
         boolean ctrlTapped = ctrlDown && !prevCtrlDown;
         prevCtrlDown = ctrlDown;
 

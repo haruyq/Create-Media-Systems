@@ -27,7 +27,7 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -71,7 +71,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * everyone near it, the radio station of its frequency that reaches it (see RadioStations); on CD, the disc under the
  * lid on its top.
  */
-public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable, SableCompat.SilentAssemblyRemoval {
+public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable, SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<BoomboxBlock> CODEC = simpleCodec(BoomboxBlock::new);
     /** Its body, without the handle, so that the lid under the handle can be pointed at. */
     private static final VoxelShape ALONG_X = Block.box(0, 0, BoomboxKey.BACK, 16, BoomboxKey.TOP, BoomboxKey.FRONT);

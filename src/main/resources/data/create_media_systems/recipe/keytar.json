@@ -10,10 +10,10 @@
       "item": "minecraft:quartz"
     },
     "E": {
-      "item": "create:electron_tube"
+      "item": "minecraft:amethyst_shard"
     },
     "S": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     },
     "N": {
       "item": "minecraft:note_block"

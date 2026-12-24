@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.steelpan.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -7,8 +9,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanBlock;
 import org.haruyq.createmediasystems.blocks.steelpan.SteelpanFeature;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -28,11 +28,11 @@ public final class SteelpanPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(SteelpanFeature.ITEM.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), SteelpanPonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, SteelpanPonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "steelpan", "The Steelpan");
+        SceneBuilder scene = plate(builder, "steelpan", "The Steelpan");
         BlockPos pan = util.grid().at(2, 1, 2);
         scene.world().setBlock(pan, SteelpanFeature.BLOCK.get().defaultBlockState()
                 .setValue(SteelpanBlock.FACING, Direction.NORTH), false);
@@ -55,11 +55,10 @@ public final class SteelpanPonder {
 
         melody(scene, pan, bowl);
         say(scene, 110, bowl, PonderPalette.GREEN, "Anyone within 8 blocks can play it, and everyone within 32 blocks hears it, more quietly the farther away they are.");
-        say(scene, 100, bowl, "It can also be built into a moving contraption, where it is played in the same ways.");
     }
 
     /** A rising C major arpeggio: the mallets strike and music notes rise from the bowl. */
-    private static void melody(CreateSceneBuilder scene, BlockPos pan, Vec3 bowl) {
+    private static void melody(SceneBuilder scene, BlockPos pan, Vec3 bowl) {
         notes(scene, bowl, 40);
         for (int midi : new int[] {60, 64, 67, 72}) {
             scene.world().modifyBlockEntity(pan, SteelpanBlock.Entity.class,

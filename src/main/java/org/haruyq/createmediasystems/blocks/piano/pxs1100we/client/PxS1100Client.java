@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -293,17 +292,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
     private static Frame frame(Minecraft mc, Instrument instrument) {
         var target = instrument.target;
         var pos = target.pos();
-        if (target.mounted()) {
-            if (mc.level.getEntity(target.carrier()) instanceof AbstractContraptionEntity carrier && carrier.getContraption() != null) {
-                var block = carrier.getContraption().getBlocks().get(pos);
-                if (block != null && block.state().is(PxS1100Feature.BLOCK.get())) {
-                    var left = carrier.toGlobalVector(KeyboardBlock.speaker(pos, block.state(), 0), 1);
-                    var right = carrier.toGlobalVector(KeyboardBlock.speaker(pos, block.state(), 1), 1);
-                    return new Frame(SableCompat.toRenderWorld(mc.level, carrier.blockPosition(), left),
-                            SableCompat.toRenderWorld(mc.level, carrier.blockPosition(), right));
-                }
-            }
-        } else {
+        if (!target.mounted()) {
             var state = mc.level.getBlockState(pos);
             if (state.is(PxS1100Feature.BLOCK.get())) {
                 return new Frame(SableCompat.toRenderWorld(mc.level, pos, KeyboardBlock.speaker(pos, state, 0)),

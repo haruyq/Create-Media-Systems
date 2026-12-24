@@ -7,10 +7,18 @@
     "D D"
   ],
   "key": {
-    "T": { "item": "create:electron_tube" },
-    "I": { "item": "create:iron_sheet" },
-    "K": { "item": "create:sturdy_sheet" },
-    "D": { "item": "minecraft:black_wool" }
+    "T": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:obsidian"
+    },
+    "D": {
+      "item": "minecraft:black_wool"
+    }
   },
   "result": {
     "id": "create_media_systems:mesa_dual_rectifier",

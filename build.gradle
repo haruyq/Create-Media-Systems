@@ -86,14 +86,14 @@ configurations {
 }
 
 dependencies {
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
-        transitive = false
+    // Ponder & Flywheel are standalone libraries (independent of Create) bundled via jarJar so Media Systems needs no extra mods.
+    jarJar(implementation("net.createmod.ponder:ponder-neoforge")) {
+        version { strictly "[${ponder_version}+mc${minecraft_version},)"; prefer "${ponder_version}+mc${minecraft_version}" }
     }
-    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
-    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    runtimeOnly("dev.engine-room.vanillin:vanillin-neoforge-${minecraft_version}:${vanillin_version}")
-    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+    jarJar(runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}")) {
+        version { strictly "[${flywheel_version},)"; prefer flywheel_version }
+    }
     // Puts blocks on Sable sub-levels (moving structures, e.g. Create: Aeronautics ships) where they really are;
     // does nothing without Sable. Bundled in the jar.
     jarJar(implementation("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}")) {
@@ -218,7 +218,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
         minecraft_version_range: minecraft_version_range,
         neo_version: neo_version,
         loader_version_range: loader_version_range,
-        create_mod_version: create_mod_version,
+        ponder_version: ponder_version,
         mod_id: mod_id,
         mod_name: mod_name,
         mod_license: mod_license,

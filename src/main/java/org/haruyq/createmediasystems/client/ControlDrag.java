@@ -9,8 +9,6 @@ import org.haruyq.createmediasystems.SableCompat;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.content.equipment.wrench.WrenchItem;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -99,7 +97,7 @@ public final class ControlDrag {
     /** Whether {@code player}'s right-click is for a device's controls: not while sneaking, nor with a tool for blocks. */
     public static boolean works(Player player) {
         ItemStack hand = player.getMainHandItem();
-        return !player.isShiftKeyDown() && !(hand.getItem() instanceof BlockItem) && !(hand.getItem() instanceof WrenchItem)
+        return !player.isShiftKeyDown() && !(hand.getItem() instanceof BlockItem)
                 && !hand.is(BLOCK_TOOLS);
     }
 

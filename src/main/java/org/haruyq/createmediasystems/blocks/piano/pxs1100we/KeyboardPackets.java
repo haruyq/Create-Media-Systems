@@ -142,7 +142,7 @@ public final class KeyboardPackets {
 
     @Nullable private static KeyboardRuntime find(ServerPlayer player, Target target) {
         var level = player.serverLevel();
-        if (target.mounted()) return MountedKeyboard.find(level, target);
+        if (target.mounted()) return null;
         if (level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof KeyboardBlockEntity keyboard) return keyboard.runtime();
         return null;
     }

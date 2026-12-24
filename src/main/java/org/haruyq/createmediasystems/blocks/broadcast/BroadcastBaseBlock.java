@@ -2,44 +2,55 @@ package org.haruyq.createmediasystems.blocks.broadcast;
 
 import java.util.List;
 
-import com.simibubi.create.content.kinetics.base.KineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.foundation.block.IBE;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import org.haruyq.createmediasystems.DeviceInfo;
+import org.haruyq.createmediasystems.Wrenchable;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class BroadcastBaseBlock extends KineticBlock implements IBE<BroadcastBaseBlock.Base> {
+public final class BroadcastBaseBlock extends Block implements EntityBlock, Wrenchable {
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+
     public BroadcastBaseBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(POWERED, true));
     }
 
     @Override
-    public Direction.Axis getRotationAxis(BlockState state) {
-        return Direction.Axis.Y;
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(POWERED);
     }
 
     @Override
-    public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return face == Direction.DOWN;
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide) {
+            boolean next = !state.getValue(POWERED);
+            level.setBlock(pos, state.setValue(POWERED, next), UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, next ? 0.6f : 0.5f);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
-    public Class<Base> getBlockEntityClass() {
-        return Base.class;
-    }
-
-    @Override
-    public BlockEntityType<? extends Base> getBlockEntityType() {
-        return BroadcastFeature.BASE_ENTITY.get();
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new Base(pos, state);
     }
 
     @Override
@@ -47,30 +58,20 @@ public final class BroadcastBaseBlock extends KineticBlock implements IBE<Broadc
         return box(2, 0, 2, 14, 16, 14);
     }
 
-    public static final class Base extends KineticBlockEntity {
-        public static final int MIN_RPM = 16;
-        private static final int STRESS = 8;
-
+    public static final class Base extends BlockEntity implements DeviceInfo {
         public Base(BlockPos pos, BlockState state) {
             super(BroadcastFeature.BASE_ENTITY.get(), pos, state);
         }
 
-        @Override
-        public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
-
         public boolean powered() {
-            return Math.abs(getSpeed()) >= MIN_RPM;
+            return getBlockState().getValue(POWERED);
         }
 
         @Override
-        public float calculateStressApplied() {
-            return lastStressApplied = STRESS;
-        }
-
-        @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-            super.addToGoggleTooltip(tooltip, sneaking);
-            tooltip.add(Component.translatable("broadcast.base.power", MIN_RPM));
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
+            tooltip.add(getBlockState().getBlock().getName());
+            tooltip.add(Component.translatable(powered() ? "broadcast.base.power_on" : "broadcast.base.power_off")
+                    .withStyle(powered() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
             return true;
         }
     }

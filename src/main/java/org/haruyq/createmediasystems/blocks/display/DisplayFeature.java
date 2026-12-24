@@ -9,19 +9,13 @@ import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.Feature;
 
-import com.simibubi.create.api.contraption.BlockMovementChecks;
-import com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult;
-
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -59,27 +53,6 @@ public final class DisplayFeature implements Feature {
                 ? new ImageViewerBlock.Entity(pos, state) : new DisplayBlock.Entity(pos, state);
         return (BlockEntityType<DisplayBlock.Entity>) (BlockEntityType<?>) BlockEntityType.Builder.of(create, DISPLAY.get())
                 .build(null);
-    }
-
-    /**
-     * Pistons leave screens be (see pushReaction), but contraptions move them, and take a screen's cells together:
-     * each holds on to the one beside, above or below it of the same kind facing the same way. Screens of a kind side
-     * by side on a wall move as one.
-     */
-    @Override
-    public void register(IEventBus modBus) {
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            BlockMovementChecks.registerMovementAllowedCheck((state, level, pos) ->
-                    state.getBlock() instanceof DisplayBlock ? CheckResult.SUCCESS : CheckResult.PASS);
-            BlockMovementChecks.registerAttachedCheck((state, level, pos, direction) -> {
-                if (!(state.getBlock() instanceof DisplayBlock) || direction.getAxis() == state.getValue(DisplayBlock.FACING).getAxis()) {
-                    return CheckResult.PASS;
-                }
-                BlockState other = level.getBlockState(pos.relative(direction));
-                return other.is(state.getBlock()) && other.getValue(DisplayBlock.FACING) == state.getValue(DisplayBlock.FACING)
-                        ? CheckResult.SUCCESS : CheckResult.PASS;
-            });
-        }));
     }
 
     @Override

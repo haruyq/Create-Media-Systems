@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.items.launcher.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
@@ -9,8 +11,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.items.launcher.DiscProjectile;
 import org.haruyq.createmediasystems.items.launcher.LauncherFeature;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -34,11 +34,11 @@ public final class LauncherPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(LauncherFeature.DISC_LAUNCHER.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), LauncherPonder::launcher);
+                .addStoryBoard(PonderScenes.PLATE_5X5, LauncherPonder::launcher);
     }
 
     private static void launcher(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "disc_launcher", "The Disc Launcher");
+        SceneBuilder scene = plate(builder, "disc_launcher", "The Disc Launcher");
         // As in the display's scene: the wall stands at the back, its face towards the camera at z = 3.
         Selection wall = util.select().fromTo(0, 1, 3, 4, 3, 3);
         scene.world().setBlocks(wall, Blocks.STONE_BRICKS.defaultBlockState(), false);
@@ -78,7 +78,7 @@ public final class LauncherPonder {
     }
 
     /** A launched disc stuck in the wall whose face is at {@code at}, that face toward the camera. */
-    private static void stuckDisc(CreateSceneBuilder scene, Vec3 at) {
+    private static void stuckDisc(SceneBuilder scene, Vec3 at) {
         scene.world().createEntity(level -> {
             DiscProjectile disc = new DiscProjectile(LauncherFeature.DISC_PROJECTILE.get(), level);
             CompoundTag tag = new CompoundTag();

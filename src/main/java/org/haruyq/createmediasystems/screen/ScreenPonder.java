@@ -1,14 +1,13 @@
 package org.haruyq.createmediasystems.screen;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
 import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -28,11 +27,11 @@ public final class ScreenPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(ScreenFeature.SERVER_ITEM.getId(), ScreenFeature.MONITOR_ITEM.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), ScreenPonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, ScreenPonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "screen_share_server", "Sharing Your Screen");
+        SceneBuilder scene = plate(builder, "screen_share_server", "Sharing Your Screen");
         BlockPos server = util.grid().at(2, 1, 2);
         BlockPos player = util.grid().at(3, 1, 2);
         // Its front: its top is under the monitor.
@@ -67,7 +66,7 @@ public final class ScreenPonder {
 
         say(scene, 110, top, "Until you stop sharing or leave, the server is yours. Screen sharing works on Windows.");
 
-        scene.overlay().showControls(top, Pointing.DOWN, 50).withItem(AllItems.GOGGLES.asStack());
+        scene.overlay().showControls(top, Pointing.DOWN, 50).whileSneaking();
         say(scene, 110, top, "Through Engineer's Goggles the server shows whether it shares, and how each viewer's connection holds up.");
     }
 }

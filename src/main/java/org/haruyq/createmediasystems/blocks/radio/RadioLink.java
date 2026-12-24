@@ -57,7 +57,7 @@ public final class RadioLink {
         }
         BlockState state = level.getBlockState(pos);
         if (state.is(RadioFeature.TRANSMITTER.get())) {
-            return new Action(Kind.PICK, pos, null);
+            return player.isShiftKeyDown() ? null : new Action(Kind.PICK, pos, null);
         }
         BlockPos picked = picked(wrench, level);
         if (picked == null) {

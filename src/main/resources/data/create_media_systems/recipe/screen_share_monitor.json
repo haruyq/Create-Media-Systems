@@ -10,10 +10,10 @@
       "item": "minecraft:glass_pane"
     },
     "T": {
-      "item": "create:electron_tube"
+      "item": "minecraft:amethyst_shard"
     },
     "I": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     }
   },
   "result": {

@@ -11,9 +11,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.haruyq.createmediasystems.ContraptionSurface;
 import org.haruyq.createmediasystems.SableCompat;
-import org.jetbrains.annotations.Nullable;
 
 /** A swept segment with the actual contact coordinate; vanilla's throwable helper loses that coordinate. */
 public final class DiscBallistics {
@@ -33,19 +31,12 @@ public final class DiscBallistics {
         return box.contains(start) ? Optional.of(start) : box.clip(start, end);
     }
 
-    public static HitResult trace(Entity disc,Vec3 start,Vec3 end,Predicate<Entity> canHit) {
-        return trace(disc, start, end, canHit, ContraptionSurface.nearest(disc, start, end));
-    }
-
-    static HitResult trace(Entity disc, Vec3 start, Vec3 end, Predicate<Entity> canHit, @Nullable ContraptionSurface.Hit moving) {
+    public static HitResult trace(Entity disc, Vec3 start, Vec3 end, Predicate<Entity> canHit) {
         HitResult closest=disc.level().clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,disc));
         if (closest instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
                 && SableCompat.containing(disc.level(), block.getBlockPos()) != null) {
             var at = SableCompat.hitInWorld(disc.level(), block);
             closest = new BlockHitResult(at, block.getDirection(), block.getBlockPos(), block.isInside());
-        }
-        if (moving != null && start.distanceToSqr(moving.location()) < start.distanceToSqr(closest.getLocation())) {
-            closest = new MovingHit(moving);
         }
         Vec3 limit=closest.getLocation();double distance=start.distanceToSqr(limit);
         for(Entity target:disc.level().getEntities(disc,disc.getBoundingBox().expandTowards(end.subtract(start)).inflate(1),canHit)) {
@@ -63,14 +54,5 @@ public final class DiscBallistics {
             }
         }
         return closest;
-    }
-
-    static final class MovingHit extends BlockHitResult {
-        final ContraptionSurface.Hit surface;
-
-        MovingHit(ContraptionSurface.Hit surface) {
-            super(surface.location(), surface.local().getDirection(), surface.local().getBlockPos(), surface.local().isInside());
-            this.surface = surface;
-        }
     }
 }

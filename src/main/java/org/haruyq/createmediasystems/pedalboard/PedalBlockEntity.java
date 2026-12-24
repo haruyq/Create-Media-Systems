@@ -1,6 +1,6 @@
 package org.haruyq.createmediasystems.pedalboard;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * Unified BlockEntity for any floor-placed 1.0x pedal or utility unit.
  * Keeps full knob state, stomp animation time, and LiveSource speaker relays.
  */
-public final class PedalBlockEntity extends BlockEntity implements LiveSource, IHaveGoggleInformation {
+public final class PedalBlockEntity extends BlockEntity implements LiveSource, DeviceInfo {
     static final int PRESS_EVENT = 1;
 
     private PedalState state;
@@ -117,7 +117,7 @@ public final class PedalBlockEntity extends BlockEntity implements LiveSource, I
     }
 
     @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+    public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         PedalSpec spec = spec();
         if (spec == null) return false;
         tooltip.add(Component.literal("    ").append(spec.displayName()));

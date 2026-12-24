@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * holds a panel on each of its sides ({@link #ON}), so that the panels of two walls meet in a corner. Their wedges run
  * one way or, {@link #CROSS}, the other: put up, they alternate as tiles do, and a wrench turns them.
  */
-public final class AcousticPanelBlock extends Block implements IWrenchable {
+public final class AcousticPanelBlock extends Block implements Wrenchable {
     public static final BooleanProperty CROSS = BooleanProperty.create("cross");
     /** Whether a panel lies against the side of the block in that direction. */
     public static final Map<Direction, BooleanProperty> ON = PipeBlock.PROPERTY_BY_DIRECTION;

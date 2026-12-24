@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "create:block/andesite_casing",
-    "case": "create:block/andesite_casing",
+    "particle": "minecraft:block/polished_andesite",
+    "case": "minecraft:block/polished_andesite",
     "steel": "minecraft:block/iron_block",
     "panel": "minecraft:block/black_concrete",
     "dial": "minecraft:block/light_blue_concrete",

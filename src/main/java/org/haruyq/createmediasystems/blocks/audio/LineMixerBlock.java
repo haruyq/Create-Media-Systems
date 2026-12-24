@@ -21,9 +21,9 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.DeviceInfo;
+import org.haruyq.createmediasystems.ProxyDeviceInfo;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -75,8 +75,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>Mixers set side by side, facing the same way, play as one: the rightmost has {@link #MAIN_CHANNELS} channels
  * and the master, each one to its left is an extension, with {@link #EXTENSION_CHANNELS} channels and no master.
  */
-public class LineMixerBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable,
-        IProxyHoveringInformation, SableCompat.SilentAssemblyRemoval {
+public class LineMixerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
+        ProxyDeviceInfo, SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<LineMixerBlock> CODEC = simpleCodec(LineMixerBlock::new);
     public static final int MAIN_CHANNELS = 5, EXTENSION_CHANNELS = 7;
     /** The master fader's number, after any channel's. */
@@ -283,7 +283,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 : (l, p, s, be) -> ((Entity) be).tick((ServerLevel) l);
     }
 
-    public static class Entity extends BlockEntity implements MixBus, IHaveGoggleInformation {
+    public static class Entity extends BlockEntity implements MixBus, DeviceInfo {
         /** The source plugged into each channel: an extension has them all, the one with the master the first few. */
         private final Link[] inputs = new Link[EXTENSION_CHANNELS];
         /** Where each fader is, 0 (its lowest, silent) to 1: the channels', then the master's. */
@@ -439,7 +439,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             boolean extension = extension();
             int first = firstChannel();
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));

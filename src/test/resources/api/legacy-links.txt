@@ -151,7 +151,6 @@ org/haruyq/createmediasystems/lighting/LightingText on (Z)Lnet/minecraft/network
 org/haruyq/createmediasystems/lighting/LightingText readable (I)I
 org/haruyq/createmediasystems/lighting/LightingText text (Ljava/lang/Object;I)Lnet/minecraft/network/chat/MutableComponent;
 org/haruyq/createmediasystems/lighting/StageLightBlock$Entity <init> (Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
-org/haruyq/createmediasystems/lighting/StageLightBlock$Entity addToGoggleTooltip (Ljava/util/List;Z)Z
 org/haruyq/createmediasystems/lighting/StageLightBlock$Entity loadAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 org/haruyq/createmediasystems/lighting/StageLightBlock$Entity saveAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 override org/haruyq/createmediasystems/disc/DiscReaders$Opener open (Ljava/nio/file/Path;ILjava/lang/Runnable;)Lorg/haruyq/createmediasystems/disc/DiscSource;
@@ -169,7 +168,6 @@ override org/haruyq/createmediasystems/lighting/LightingConsolePage$Control moni
 override org/haruyq/createmediasystems/lighting/LightingConsolePage$Control press (Z)V
 override org/haruyq/createmediasystems/lighting/LightingConsolePage$Control scroll (IZZ)V
 override org/haruyq/createmediasystems/lighting/LightingConsolePage$Control value ()Lnet/minecraft/network/chat/Component;
-override org/haruyq/createmediasystems/lighting/StageLightBlock$Entity addToGoggleTooltip (Ljava/util/List;Z)Z
 override org/haruyq/createmediasystems/lighting/StageLightBlock$Entity family ()Ljava/lang/String;
 override org/haruyq/createmediasystems/lighting/StageLightBlock$Entity fixtureName ()Lnet/minecraft/network/chat/Component;
 override org/haruyq/createmediasystems/lighting/StageLightBlock$Entity loadAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V

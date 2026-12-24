@@ -13,7 +13,7 @@ import org.haruyq.createmediasystems.stream.Tone;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -170,7 +170,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         }
     }
 
-    public static class Entity extends BlockEntity implements IHaveGoggleInformation {
+    public static class Entity extends BlockEntity implements DeviceInfo {
         /** How much each fader raises its band (dB; lowers if negative). */
         private final float[] gains = new float[FADERS];
 
@@ -202,7 +202,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             for (int fader = FADERS - 1; fader >= 0; fader--) {
                 Band band = band(fader);

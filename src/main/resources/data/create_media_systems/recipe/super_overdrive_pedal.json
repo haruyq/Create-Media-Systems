@@ -4,7 +4,7 @@
   "group": "cms_auto_effectors",
   "ingredients": [
     {
-      "item": "create:copper_casing"
+      "item": "minecraft:cut_copper"
     },
     {
       "item": "minecraft:lever"

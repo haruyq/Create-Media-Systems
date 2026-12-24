@@ -1,14 +1,33 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["GPG", "BCB", " SH"],
+  "pattern": [
+    "GPG",
+    "BCB",
+    " SH"
+  ],
   "key": {
-    "G": {"item":"create:large_cogwheel"},
-    "P": {"item":"create:precision_mechanism"},
-    "B": {"item":"create:brass_sheet"},
-    "C": {"item":"minecraft:crossbow"},
-    "S": {"item":"create:shaft"},
-    "H": {"item":"create:brass_casing"}
+    "G": {
+      "item": "minecraft:piston"
+    },
+    "P": {
+      "item": "minecraft:clock"
+    },
+    "B": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:crossbow"
+    },
+    "S": {
+      "item": "minecraft:lightning_rod"
+    },
+    "H": {
+      "item": "minecraft:gold_block"
+    }
   },
-  "result": {"id":"create_media_systems:disc_launcher", "count":1}
+  "result": {
+    "id": "create_media_systems:disc_launcher",
+    "count": 1
+  }
 }

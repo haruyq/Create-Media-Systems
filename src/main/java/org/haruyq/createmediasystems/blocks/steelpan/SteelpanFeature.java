@@ -2,10 +2,6 @@ package org.haruyq.createmediasystems.blocks.steelpan;
 
 import java.util.function.Supplier;
 
-import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
-import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
-import com.simibubi.create.api.contraption.BlockMovementChecks;
-import com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -13,8 +9,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -30,19 +24,6 @@ public final class SteelpanFeature implements Feature {
     public static final Supplier<BlockEntityType<SteelpanBlock.Entity>> ENTITY = CreateMediaSystems.BLOCK_ENTITIES.register(
             "steelpan_low_c", () -> BlockEntityType.Builder.of(SteelpanBlock.Entity::new, BLOCK.get()).build(null));
     public static final Supplier<SoundEvent> PLAYED = CreateMediaSystems.SOUNDS.register("steelpan", SoundEvent::createVariableRangeEvent);
-
-    @Override
-    public void register(IEventBus modBus) {
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            var pan = BLOCK.get();
-            MovementBehaviour.REGISTRY.register(pan, new MountedSteelpan());
-            MovingInteractionBehaviour.REGISTRY.register(pan, new MountedSteelpan.Interaction());
-            BlockMovementChecks.registerMovementNecessaryCheck((state, level, pos) ->
-                    state.is(pan) ? CheckResult.SUCCESS : CheckResult.PASS);
-            BlockMovementChecks.registerMovementAllowedCheck((state, level, pos) ->
-                    state.is(pan) ? CheckResult.SUCCESS : CheckResult.PASS);
-        }));
-    }
 
     @Override
     public void registerPayloads(PayloadRegistrar registrar) {

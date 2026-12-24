@@ -52,5 +52,6 @@ public final class VideoFeature implements Feature {
     public void registerPayloads(PayloadRegistrar registrar) {
         RemoteItem.registerPayloads(registrar);
         EqualizerBlock.registerPayloads(registrar);
+        VideoPlayerBlock.registerPayloads(registrar);
     }
 }

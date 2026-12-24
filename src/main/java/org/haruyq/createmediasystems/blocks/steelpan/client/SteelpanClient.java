@@ -2,7 +2,6 @@ package org.haruyq.createmediasystems.blocks.steelpan.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -100,12 +99,8 @@ public final class SteelpanClient implements SteelpanPackets.Client {
 
     @Nullable
     private static SteelpanBlock.Entity instrument(ClientLevel level, Target target) {
-        if (!target.mounted()) {
-            return level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan ? pan : null;
-        }
-        if (!(level.getEntity(target.carrier()) instanceof AbstractContraptionEntity carrier)
-                || carrier.getContraption() == null || carrier.getContraption().disassembled) return null;
-        return carrier.getContraption().getBlockEntityClientSide(target.pos()) instanceof SteelpanBlock.Entity pan ? pan : null;
+        if (target.mounted()) return null;
+        return level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan ? pan : null;
     }
 
     private static final class Renderer implements BlockEntityRenderer<SteelpanBlock.Entity> {

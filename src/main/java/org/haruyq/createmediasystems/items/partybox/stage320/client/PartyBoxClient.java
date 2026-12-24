@@ -13,19 +13,13 @@ import org.haruyq.createmediasystems.items.partybox.stage320.PartyBoxFeature;
 import org.haruyq.createmediasystems.playback.DopplerMath;
 import org.haruyq.createmediasystems.playback.EmitterAudioManager;
 import org.haruyq.createmediasystems.playback.MusicEmitter;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.extensions.common.*;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class PartyBoxClient {
     /** How loud its bass is now, as its lights pulse to it. */
@@ -69,26 +63,9 @@ public final class PartyBoxClient {
     }
     public static void register(IEventBus bus) {
         org.haruyq.createmediasystems.client.ArmPoses.add(PartyBoxClient::poseArms);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PartyBoxClient::placeOnContraption);
         bus.addListener((EntityRenderersEvent.RegisterRenderers event)->event.registerEntityRenderer(PartyBoxFeature.PARTYBOX_ENTITY.get(),PartyBoxRenderer::new));
-        bus.addListener((RegisterGuiLayersEvent event)->event.registerAboveAll(org.haruyq.createmediasystems.CreateMediaSystems.id("partybox_goggles"),PartyBoxGoggles::render));
         bus.addListener((RegisterClientExtensionsEvent event)->ItemRenderers.register(event, PartyBoxItemRenderer::new, PartyBoxFeature.PARTYBOX.get()));
         EmitterAudioManager.add(Speaker::near);
         org.haruyq.createmediasystems.client.PointLights.add(PartyBoxRenderer.LIGHTS);
-    }
-
-    private static void placeOnContraption(InputEvent.InteractionKeyMappingTriggered event) {
-        var mc = Minecraft.getInstance();
-        var player = mc.player;
-        if (!event.isUseItem() || player == null || player.isSpectator()
-                || !player.getItemInHand(event.getHand()).is(PartyBoxFeature.PARTYBOX.get())) return;
-        var hit = PartyBoxPlacement.pointedAt(player);
-        if (hit == null) return;
-        if (mc.hitResult instanceof EntityHitResult entity && entity.getEntity() != hit.carrier()) {
-            Vec3 eye = SableCompat.eye(player, 1);
-            if (eye.distanceToSqr(entity.getLocation()) <= eye.distanceToSqr(hit.location())) return;
-        }
-        PacketDistributor.sendToServer(new PartyBoxPlacement(hit.carrier().getId(), event.getHand() == InteractionHand.OFF_HAND));
-        event.setCanceled(true);
     }
 }

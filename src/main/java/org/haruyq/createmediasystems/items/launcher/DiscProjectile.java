@@ -1,10 +1,8 @@
 package org.haruyq.createmediasystems.items.launcher;
 
-import org.haruyq.createmediasystems.ContraptionSurface;
 import org.haruyq.createmediasystems.SableCompat;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
-import net.neoforged.neoforge.event.EventHooks;
 
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.stream.MediaItem;
@@ -254,15 +252,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
             baseTick();
             if(attached())followAttachment();else setDeltaMovement(Vec3.ZERO);
         } else {
-            if (!level().isClientSide) {
-                Vec3 start = position(), end = start.add(getDeltaMovement());
-                var moving = ContraptionSurface.nearest(this, start, end);
-                if (moving != null && DiscBallistics.trace(this, start, end, this::canHitEntity, moving)
-                        instanceof DiscBallistics.MovingHit hit && !EventHooks.onProjectileImpact(this, hit)) {
-                    hitTargetOrDeflectSelf(hit);
-                    if (embedded() || isRemoved()) return;
-                }
-            }
             super.tick();
         }
     }
@@ -362,14 +351,9 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
 
     @Override
     protected void onHit(HitResult hit) {
-        if (!level().isClientSide && !embedded() && !(hit instanceof DiscBallistics.MovingHit)) {
+        if (!level().isClientSide && !embedded()) {
             hit=DiscBallistics.trace(this,position(),position().add(getDeltaMovement()),this::canHitEntity);
             if(hit.getType()==HitResult.Type.MISS)return;
-        }
-        if (hit instanceof DiscBallistics.MovingHit moving) {
-            movingSurface = DiscSurfaceAnchor.onContraption(moving.surface);
-            embed(hit);
-            return;
         }
         super.onHit(hit);
         if (!level().isClientSide && hit.getType() == HitResult.Type.BLOCK && !embedded()) {

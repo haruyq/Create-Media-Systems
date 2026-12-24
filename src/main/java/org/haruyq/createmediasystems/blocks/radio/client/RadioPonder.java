@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.radio.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
@@ -11,8 +13,6 @@ import org.haruyq.createmediasystems.items.walkman.nws310.LoudmanFeature;
 import org.haruyq.createmediasystems.items.walkman.nws310.LoudmanItem;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -41,11 +41,11 @@ public final class RadioPonder {
         helper.forComponents(RadioFeature.TRANSMITTER_ITEM.getId(), RadioFeature.MAST_ITEM.getId(),
                         RadioFeature.ANTENNA_ITEM.getId(), LoudmanFeature.BLACK.getId(), LoudmanFeature.BLUE.getId(),
                         LoudmanFeature.PINK.getId(), LightingFeature.LIGHTING_LINK.getId())
-                .addStoryBoard(Create.asResource("steam_whistle"), RadioPonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X8, RadioPonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "radio_station", "Running a Radio Station");
+        SceneBuilder scene = plate(builder, "radio_station", "Running a Radio Station");
         BlockPos transmitter = util.grid().at(1, 1, 2);
         BlockPos reader = util.grid().at(1, 1, 3);
         BlockPos foot = util.grid().at(3, 1, 2);

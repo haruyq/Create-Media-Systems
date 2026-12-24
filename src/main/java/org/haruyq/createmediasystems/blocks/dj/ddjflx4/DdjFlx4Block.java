@@ -9,7 +9,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.DeviceInfo;
 import org.haruyq.createmediasystems.Reach;
+import org.haruyq.createmediasystems.SyncedBlockEntity;
+import org.haruyq.createmediasystems.Wrenchable;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.dj.ddjflx4.client.DjClient;
@@ -22,10 +25,6 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -66,7 +65,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * sound, which their client sends directly (see screen.SoundShare). Anyone near works its controls on its screen;
  * what they do goes to the host's rekordbox as the controller's own MIDI.
  */
-public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable {
+public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable {
     private static final MapCodec<DdjFlx4Block> CODEC = simpleCodec(DdjFlx4Block::new);
     /** Its body in sixteenths: as wide as its block, as deep as that makes it, lying in the middle. */
     public static final float SCALE = 16 / (Control.RIGHT - Control.LEFT), DEPTH = (Control.FRONT - Control.BACK) * SCALE,
@@ -303,7 +302,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         return Reach.blockEntity(player, pos, Reach.HAND, Entity.class);
     }
 
-    public static class Entity extends SmartBlockEntity implements IHaveGoggleInformation, MediaSource, DiscTransport.Deck {
+    public static class Entity extends SyncedBlockEntity implements DeviceInfo, MediaSource, DiscTransport.Deck {
         private static final DiscTransport.Keys KEYS = new DiscTransport.Keys("Index", "Playing", "Paused", "Ticks");
         /** Whose controller and rekordbox it follows, from when they make it theirs until they give it up or leave. */
         @Nullable
@@ -331,10 +330,6 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
 
         public Entity(BlockPos pos, BlockState state) {
             super(DjFeature.ENTITY.get(), pos, state);
-        }
-
-        @Override
-        public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         }
 
         @Nullable
@@ -484,7 +479,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             if (host == null) {
                 tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.ddj_flx4.free"))
@@ -509,7 +504,6 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
 
         @Override
         protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.write(tag, registries, clientPacket);
             if (host != null) {
                 tag.putUUID("Host", host);
             }
@@ -525,7 +519,6 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
 
         @Override
         protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.read(tag, registries, clientPacket);
             host = tag.hasUUID("Host") ? tag.getUUID("Host") : null;
             hostName = tag.getString("HostName");
             link = tag.getString("Link");

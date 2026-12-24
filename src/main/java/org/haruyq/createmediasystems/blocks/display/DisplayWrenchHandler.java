@@ -8,8 +8,6 @@ import org.haruyq.createmediasystems.playback.VideoFrame;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.AllKeys;
-
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -72,7 +70,7 @@ public final class DisplayWrenchHandler {
 
     /** On Ctrl+right-click at a display (or with one selected), opens its lighting panel; false if not that. */
     public static boolean openPanel() {
-        if (!isActive() || !AllKeys.ctrlDown()) {
+        if (!isActive() || !Screen.hasControlDown()) {
             return false;
         }
         ScreenEntity target = hovered != null ? screen(hovered) : selectedScreen();
@@ -100,7 +98,7 @@ public final class DisplayWrenchHandler {
         int step = direction * (Screen.hasShiftDown() ? 1 : DisplayBlock.UNIT);
         if (Screen.hasAltDown()) {
             resize(display, curWidth, curHeight + step, DisplayBlock.Ratio.FREE);
-        } else if (AllKeys.ctrlDown()) {
+        } else if (Screen.hasControlDown()) {
             DisplayBlock.Ratio ratio = curRatio.step(direction);
             resize(display, curWidth, heightFor(display, ratio, curWidth, curHeight), ratio);
         } else {

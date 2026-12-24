@@ -1,6 +1,6 @@
 package org.haruyq.createmediasystems.amp;
 
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * Physical 3D block for real-world Guitar Amplifiers (Combos & Heads) and 4x12 Speaker Cabinets.
  * Preserves all knob/channel/NAM/IR settings when picked up and cleans up attached shield/speaker cables on break.
  */
-public final class AmpBlock extends Block implements EntityBlock, IWrenchable {
+public final class AmpBlock extends Block implements EntityBlock, Wrenchable {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
     private final ResourceLocation ampId;

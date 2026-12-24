@@ -23,7 +23,7 @@ import org.haruyq.createmediasystems.stream.Link;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -182,7 +182,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         }
     }
 
-    public static class Entity extends BlockEntity implements IHaveGoggleInformation, ConsoleView {
+    public static class Entity extends BlockEntity implements DeviceInfo, ConsoleView {
         public final LightingSettings settings = new LightingSettings();
         /** Its fixtures, in their order: a fixture's order is its place among those of its group. */
         private final List<Fixture> fixtures = new ArrayList<>();
@@ -622,7 +622,7 @@ public class LightingConsoleBlock extends HorizontalDirectionalBlock implements 
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             Entity root = controller();
             tooltip.add(getBlockState().getBlock().getName().withColor(LightingText.TEXT));
             if (root == null) {

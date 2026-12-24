@@ -14,13 +14,13 @@
       "item": "minecraft:daylight_detector"
     },
     "C": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:clock"
     },
     "M": {
       "item": "create_media_systems:speaker"
     },
     "W": {
-      "item": "create:andesite_alloy"
+      "item": "minecraft:polished_andesite"
     },
     "B": {
       "item": "minecraft:copper_block"

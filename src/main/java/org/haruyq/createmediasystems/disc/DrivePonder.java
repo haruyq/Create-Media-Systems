@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.disc;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
@@ -7,9 +9,6 @@ import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -29,11 +28,11 @@ public final class DrivePonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(DiscFeature.DRIVE_EMULATOR_ITEM.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), DrivePonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, DrivePonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "disc_drive_emulator", "Playing Discs from Your Computer's Drive");
+        SceneBuilder scene = plate(builder, "disc_drive_emulator", "Playing Discs from Your Computer's Drive");
         BlockPos emulator = util.grid().at(2, 1, 2);
         BlockPos player = util.grid().at(3, 1, 2);
         BlockPos reader = util.grid().at(1, 1, 2);
@@ -66,7 +65,7 @@ public final class DrivePonder {
         scene.idle(15);
         say(scene, 100, util.vector().topOf(reader), "An audio CD plays with a Disc Reader beside the emulator instead.");
 
-        scene.overlay().showControls(top, Pointing.DOWN, 50).withItem(AllItems.GOGGLES.asStack());
+        scene.overlay().showControls(top, Pointing.DOWN, 50).whileSneaking();
         say(scene, 110, top, "Through Engineer's Goggles the emulator shows its state, and while it shares a disc, how each viewer's connection holds up.");
     }
 }

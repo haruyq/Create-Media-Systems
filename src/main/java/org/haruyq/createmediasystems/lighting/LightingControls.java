@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.lighting;
 
 import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.client.Quill;
 import org.haruyq.createmediasystems.client.WorldEvents;
 import org.haruyq.createmediasystems.lighting.ConsoleLayout.Button;
 import org.haruyq.createmediasystems.lighting.ConsoleLayout.Slot;
@@ -14,8 +15,6 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.simibubi.create.AllItems;
-import com.simibubi.create.foundation.utility.RaycastHelper;
 
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -138,7 +137,7 @@ public final class LightingControls {
     static boolean hand() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.level != null && mc.screen == null
-                && (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(AllItems.WRENCH.get()));
+                && (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()));
     }
 
     /** Whether {@code console} still stands, within this player's reach. */
@@ -150,8 +149,7 @@ public final class LightingControls {
     @Nullable
     private static BlockHitResult pointed(double range) {
         Minecraft mc = Minecraft.getInstance();
-        BlockHitResult hit = RaycastHelper.rayTraceRange(mc.level, mc.player, range);
-        return hit != null && hit.getType() == HitResult.Type.BLOCK ? hit : null;
+        return Quill.rayTraceRange(mc.level, mc.player, range);
     }
 
     private static boolean press() {

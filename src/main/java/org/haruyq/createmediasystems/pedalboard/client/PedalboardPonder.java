@@ -1,13 +1,12 @@
 package org.haruyq.createmediasystems.pedalboard.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import net.createmod.catnip.math.Pointing;
@@ -48,19 +47,19 @@ public final class PedalboardPonder {
         PedalboardFeature.PEDAL_ITEMS.forEach(i -> items.add(i.getId()));
         PedalboardFeature.CABLE_ITEMS.forEach(i -> items.add(i.getId()));
         helper.forComponents(items)
-                .addStoryBoard(Create.asResource("redstone_link"), PedalboardPonder::layout)
-                .addStoryBoard(Create.asResource("redstone_link"), PedalboardPonder::wiring);
+                .addStoryBoard(PonderScenes.PLATE_5X5, PedalboardPonder::layout)
+                .addStoryBoard(PonderScenes.PLATE_5X5, PedalboardPonder::wiring);
 
         // Also attach the wiring guide directly to electric guitars so holding W on a guitar explains the full rig!
         List<ResourceLocation> guitars = List.of(
                 InstrumentFeature.CORAL_RED.getId(), InstrumentFeature.POLAR_WHITE.getId(),
                 InstrumentFeature.SUNBURST.getId(), InstrumentFeature.BLACK.getId());
         helper.forComponents(guitars)
-                .addStoryBoard(Create.asResource("redstone_link"), PedalboardPonder::wiring);
+                .addStoryBoard(PonderScenes.PLATE_5X5, PedalboardPonder::wiring);
     }
 
     private static void layout(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "pedalboard_layout", "Building and Laying Out a Pedalboard", 4);
+        SceneBuilder scene = plate(builder, "pedalboard_layout", "Building and Laying Out a Pedalboard", 4);
         scene.scaleSceneView(1.85f);
         scene.setSceneOffsetY(-0.42f);
 
@@ -127,14 +126,14 @@ public final class PedalboardPonder {
         }
         say(scene, 130, mt2Knob, "With an empty hand, right-click any effector pedal to open a top-down close-up view: drag knobs up/down or scroll to dial them, right-click a knob to reset, and click the treadle to stomp bypass. Sneak-right-click a pedal to unmount it.");
 
-        ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
+        ItemStack wrench = PonderScenes.tuningWrench();
         scene.overlay().showControls(boardCenter, Pointing.DOWN, 55).rightClick().whileSneaking().withItem(wrench);
         say(scene, 115, boardCenter, PonderPalette.GREEN,
                 "Break the board or Sneak-right-click it with a Wrench to pick up the entire rig as one item, keeping every pedal, angle, knob setting, and internal cable intact.");
     }
 
     private static void wiring(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "pedalboard_wiring", "Wiring, DC Power and Guitar Hookup", 4);
+        SceneBuilder scene = plate(builder, "pedalboard_wiring", "Wiring, DC Power and Guitar Hookup", 4);
         scene.scaleSceneView(1.50f);
         scene.setSceneOffsetY(-0.32f);
 

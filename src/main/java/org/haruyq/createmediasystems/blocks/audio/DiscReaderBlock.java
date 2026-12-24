@@ -14,7 +14,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -87,7 +87,7 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
     }
 
     public static class Entity extends BlockEntity implements MediaSource.Captured, DiscDrive.Fed, ItemSlot.Holder,
-            IHaveGoggleInformation {
+            DeviceInfo {
         private final ItemSlot disc = new ItemSlot("Disc", stack -> MediaItem.fits(stack, DiscKind.Slot.JUKEBOX));
         private final PlaybackClock clock = new PlaybackClock();
         private boolean powered;
@@ -209,7 +209,7 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             String url = url();
             boolean playing = clock.running() && url != null;

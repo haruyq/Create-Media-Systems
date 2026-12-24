@@ -1,13 +1,13 @@
 package org.haruyq.createmediasystems.items.instrument.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.hold;
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import net.createmod.catnip.math.Pointing;
@@ -39,13 +39,13 @@ public final class InstrumentPonder {
         List<ResourceLocation> guitar = new ArrayList<>();
         for (var item : List.of(InstrumentFeature.CORAL_RED, InstrumentFeature.POLAR_WHITE, InstrumentFeature.SUNBURST,
                 InstrumentFeature.BLACK)) guitar.add(item.getId());
-        helper.forComponents(guitar).addStoryBoard(Create.asResource("redstone_link"), InstrumentPonder::guitar);
+        helper.forComponents(guitar).addStoryBoard(PonderScenes.PLATE_5X5, InstrumentPonder::guitar);
         helper.forComponents(InstrumentFeature.FLUTE.getId(), InstrumentFeature.TRUMPET.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), InstrumentPonder::wind);
+                .addStoryBoard(PonderScenes.PLATE_5X5, InstrumentPonder::wind);
     }
 
     private static void guitar(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "stratocaster", "The Electric Guitar and Shield Cables");
+        SceneBuilder scene = plate(builder, "stratocaster", "The Electric Guitar and Shield Cables");
         scene.scaleSceneView(1.25f);
         scene.setSceneOffsetY(-0.2f);
         ItemStack guitar = new ItemStack(InstrumentFeature.CORAL_RED.get());
@@ -88,12 +88,12 @@ public final class InstrumentPonder {
         say(scene, 130, knobs, "Right-click any pedal with an empty hand to open its top-down close-up view: drag or scroll knobs to dial them in, right-click a knob to reset, and click the treadle to toggle bypass.");
     }
 
-    private static void pedal(CreateSceneBuilder scene, BlockPos at, Block pedal) {
+    private static void pedal(SceneBuilder scene, BlockPos at, Block pedal) {
         scene.world().setBlock(at, pedal.defaultBlockState().setValue(PedalBlock.FACING, Direction.SOUTH), false);
     }
 
     private static void wind(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "wind_instruments", "The Flute and the Trumpet");
+        SceneBuilder scene = plate(builder, "wind_instruments", "The Flute and the Trumpet");
         ItemStack flute = new ItemStack(InstrumentFeature.FLUTE.get());
         ItemStack trumpet = new ItemStack(InstrumentFeature.TRUMPET.get());
         ElementLink<EntityElement> player = holder(scene, util.vector().of(2.5, 1, 2.5), 180, flute,

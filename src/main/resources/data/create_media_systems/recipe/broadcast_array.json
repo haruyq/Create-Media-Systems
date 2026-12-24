@@ -11,13 +11,13 @@
       "item": "create_media_systems:speaker"
     },
     "I": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:clock"
     },
     "B": {
-      "item": "create:brass_casing"
+      "item": "minecraft:gold_block"
     }
   },
   "result": {

@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.soundproof.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -8,9 +10,6 @@ import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.soundproof.AcousticPanelBlock;
 import org.haruyq.createmediasystems.blocks.soundproof.SoundproofFeature;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -38,15 +37,15 @@ public final class SoundproofPonder {
 
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(SoundproofFeature.SHEET.getId(), SoundproofFeature.PANEL_ITEM.getId())
-                .addStoryBoard(Create.asResource("steam_whistle"), SoundproofPonder::walls);
+                .addStoryBoard(PonderScenes.PLATE_5X8, SoundproofPonder::walls);
         helper.forComponents(SoundproofFeature.DOOR_ITEM.getId(), SoundproofFeature.GLASS_DOOR_ITEM.getId(),
                         SoundproofFeature.SLIDING_DOOR_ITEM.getId(), SoundproofFeature.DOUBLE_DOOR_ITEM.getId())
-                .addStoryBoard(Create.asResource("steam_whistle"), SoundproofPonder::doors);
+                .addStoryBoard(PonderScenes.PLATE_5X8, SoundproofPonder::doors);
     }
 
     /** A speaker west of a three-high stone wall (x 2), a listener east of it. */
     private static void walls(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "soundproofing", "Soundproofing a Wall");
+        SceneBuilder scene = plate(builder, "soundproofing", "Soundproofing a Wall");
         // The borrowed schematic's hidden whistle, tank and campfire go.
         scene.world().setBlocks(util.select().fromTo(0, 1, 0, 4, 7, 4), Blocks.AIR.defaultBlockState(), false);
         BlockPos speaker = util.grid().at(0, 1, 2);
@@ -85,7 +84,7 @@ public final class SoundproofPonder {
 
         BlockPos turned = util.grid().at(1, 2, 2);
         Vec3 front = util.vector().blockSurface(turned, Direction.WEST);
-        scene.overlay().showControls(front, Pointing.LEFT, 40).rightClick().withItem(AllItems.WRENCH.asStack());
+        scene.overlay().showControls(front, Pointing.LEFT, 40).rightClick().withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().modifyBlock(turned, state -> state.cycle(AcousticPanelBlock.CROSS), false);
         say(scene, 110, front, "Panels put side by side alternate their wedges. Right-click one with a Wrench to turn its wedges the other way.");
@@ -96,7 +95,7 @@ public final class SoundproofPonder {
 
     /** Doors in a white wall along z 2, seen from the north, their leaves on that side. */
     private static void doors(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "soundproof_doors", "Soundproof Doors");
+        SceneBuilder scene = plate(builder, "soundproof_doors", "Soundproof Doors");
         scene.world().setBlocks(util.select().fromTo(0, 1, 0, 4, 7, 4), Blocks.AIR.defaultBlockState(), false);
         scene.world().setBlocks(util.select().fromTo(0, 1, 2, 4, 3, 2), Blocks.WHITE_CONCRETE.defaultBlockState(), false);
         BlockPos normal = util.grid().at(1, 1, 2);
@@ -153,13 +152,13 @@ public final class SoundproofPonder {
         say(scene, 120, slidingFront, PonderPalette.GREEN, "A door keeps sound in only as well as its wall does: sound through the plain blocks beside it is not soundproofed. Put Sound Insulation Sheets into them.");
     }
 
-    private static void door(CreateSceneBuilder scene, BlockPos pos, Block block, DoorHingeSide hinge) {
+    private static void door(SceneBuilder scene, BlockPos pos, Block block, DoorHingeSide hinge) {
         BlockState state = block.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.HINGE, hinge);
         scene.world().setBlock(pos, state, false);
         scene.world().setBlock(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), false);
     }
 
-    private static void open(CreateSceneBuilder scene, BlockPos pos, boolean open) {
+    private static void open(SceneBuilder scene, BlockPos pos, boolean open) {
         scene.world().modifyBlock(pos, state -> state.setValue(DoorBlock.OPEN, open), false);
         scene.world().modifyBlock(pos.above(), state -> state.setValue(DoorBlock.OPEN, open), false);
         scene.idle(20);

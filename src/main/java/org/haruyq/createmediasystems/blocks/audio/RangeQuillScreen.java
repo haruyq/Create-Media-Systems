@@ -6,18 +6,12 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastTowerBlock;
+import org.haruyq.createmediasystems.client.PanelWidgets;
 import org.haruyq.createmediasystems.stream.EmitterRange;
 import org.haruyq.createmediasystems.stream.Streams;
 
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
-
-import com.simibubi.create.foundation.gui.AllGuiTextures;
-import com.simibubi.create.foundation.gui.AllIcons;
-import com.simibubi.create.foundation.gui.widget.IconButton;
-import com.simibubi.create.foundation.gui.widget.Label;
-import com.simibubi.create.foundation.gui.widget.ScrollInput;
-import com.simibubi.create.foundation.gui.widget.SelectionScrollInput;
 
 import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.gui.element.GuiGameElement;
@@ -30,14 +24,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The range quill's save panel, the same one Create's schematic and quill uses to name a schematic. */
+/** The range quill's save panel for jukebox ranges and speaker/tower linking. */
 final class RangeQuillScreen extends AbstractSimiScreen {
     /** Called with (volume 0..1, reset pressed, chosen option or 0). */
     interface Save {
         void apply(float volume, boolean reset, int option);
     }
 
-    private final AllGuiTextures background = AllGuiTextures.SCHEMATIC_PROMPT;
     private final ItemStack icon;
     private final int initialVolume;
     @Nullable
@@ -47,9 +40,9 @@ final class RangeQuillScreen extends AbstractSimiScreen {
     private final Component resetTooltip;
     private final Save save;
     private final Runnable discard;
-    private ScrollInput volume;
+    private PanelWidgets.ScrollField volume;
     @Nullable
-    private SelectionScrollInput option;
+    private PanelWidgets.ScrollField option;
 
     private RangeQuillScreen(Component title, ItemStack icon, float initialVolume, @Nullable List<Component> options,
                              int initialOption, Supplier<Component> status, Component resetTooltip, Save save,
@@ -93,53 +86,36 @@ final class RangeQuillScreen extends AbstractSimiScreen {
 
     @Override
     protected void init() {
-        setWindowSize(background.getWidth(), background.getHeight());
+        setWindowSize(PanelWidgets.WIDTH, PanelWidgets.HEIGHT);
         super.init();
         int x = guiLeft;
-        int y = guiTop + 2;
-        int volumeWidth = options == null ? 139 : 72;
+        int y = guiTop;
+        int volumeWidth = options == null ? 148 : 74;
 
-        Label label = new Label(x + 49, y + 26, Component.empty()).withShadow();
-        volume = new ScrollInput(x + 45, y + 21, volumeWidth, 18)
-                .withRange(0, 101)
+        volume = new PanelWidgets.ScrollField(x + 48, y + 25, volumeWidth, 18, 0, 101)
+                .shiftStep(10)
                 .titled(Component.translatable("create_media_systems.range.volume"))
-                .format(v -> Component.translatable("create_media_systems.range.volume_value", v))
-                .writingTo(label);
+                .format(v -> Component.translatable("create_media_systems.range.volume_value", v));
         volume.setState(initialVolume);
-        volume.onChanged();
-        addRenderableWidget(label);
 
         if (options != null) {
-            Label optionLabel = new Label(x + 45 + volumeWidth + 9, y + 26, Component.empty()).withShadow();
-            option = new SelectionScrollInput(x + 45 + volumeWidth + 5, y + 21, 139 - volumeWidth - 5, 18);
-            option.forOptions(options)
+            option = new PanelWidgets.ScrollField(x + 48 + volumeWidth + 6, y + 25, 148 - volumeWidth - 6, 18, 0, options.size())
+                    .shiftStep(1)
                     .titled(Component.translatable("create_media_systems.speaker.channel"))
-                    .writingTo(optionLabel);
+                    .format(options::get);
             option.setState(initialOption);
-            option.onChanged();
-            addRenderableWidget(optionLabel);
         }
 
-        IconButton abort = new IconButton(x + 7, y + 53, AllIcons.I_TRASH);
-        abort.withCallback(() -> {
+        addRenderableWidget(new PanelWidgets.ActionButton(x + 8, y + 54, "×", 0xFFE86868,
+                Component.translatable("create_media_systems.range.discard"), () -> {
             discard.run();
             onClose();
-        });
-        abort.setToolTip(Component.translatable("create_media_systems.range.discard"));
-        addRenderableWidget(abort);
+        }));
+        addRenderableWidget(new PanelWidgets.ActionButton(x + 162, y + 54, "↺", 0xFFF0C040,
+                resetTooltip, () -> save(true)));
+        addRenderableWidget(new PanelWidgets.ActionButton(x + 184, y + 54, "✓", 0xFF5CC8B0,
+                Component.translatable("create_media_systems.range.confirm"), () -> save(false)));
 
-        IconButton reset = new IconButton(x + 158, y + 53, AllIcons.I_REFRESH);
-        reset.withCallback(() -> save(true));
-        reset.setToolTip(resetTooltip);
-        addRenderableWidget(reset);
-
-        IconButton confirm = new IconButton(x + 180, y + 53, AllIcons.I_CONFIRM);
-        confirm.withCallback(() -> save(false));
-        confirm.setToolTip(Component.translatable("create_media_systems.range.confirm"));
-        addRenderableWidget(confirm);
-
-        // Widgets draw their tooltip right after themselves, so the scroll inputs (which draw nothing else) go
-        // last to keep their tooltips above the labels and buttons.
         addRenderableWidget(volume);
         if (option != null) {
             addRenderableWidget(option);
@@ -150,14 +126,13 @@ final class RangeQuillScreen extends AbstractSimiScreen {
     protected void renderWindow(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         int x = guiLeft;
         int y = guiTop;
-        background.render(graphics, x, y);
-        graphics.drawString(font, title, x + (background.getWidth() - 8 - font.width(title)) / 2, y + 4, 0x505050, false);
-        graphics.drawCenteredString(font, status.get(), x + background.getWidth() / 2, y + background.getHeight() + 4,
+        PanelWidgets.drawFrame(graphics, font, x, y, PanelWidgets.WIDTH, PanelWidgets.HEIGHT, title);
+        graphics.drawCenteredString(font, status.get(), x + PanelWidgets.WIDTH / 2, y + PanelWidgets.HEIGHT + 5,
                 0xFFFFFF);
-        GuiGameElement.of(icon).at(x + 22, y + 24, 0).render(graphics);
+        GuiGameElement.of(icon).at(x + 18, y + 26, 0).render(graphics);
         GuiGameElement.of(new ItemStack(AudioFeature.RANGE_QUILL.get()))
                 .scale(3)
-                .at(x + background.getWidth() + 6, y + background.getHeight() - 38, -200)
+                .at(x + PanelWidgets.WIDTH + 6, y + PanelWidgets.HEIGHT - 38, -200)
                 .render(graphics);
     }
 
@@ -190,7 +165,7 @@ final class RangeQuillScreen extends AbstractSimiScreen {
     }
 
     private void save(boolean reset) {
-        save.apply(volume.getState() / 100f, reset, option == null ? 0 : option.getState());
+        save.apply(volume.state() / 100f, reset, option == null ? 0 : option.state());
         onClose();
     }
 }

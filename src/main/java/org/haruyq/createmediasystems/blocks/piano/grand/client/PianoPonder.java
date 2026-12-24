@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.piano.grand.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -7,8 +9,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.createmediasystems.blocks.piano.grand.PianoFeature;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -29,11 +29,11 @@ public final class PianoPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(PianoFeature.PIANO_ITEM.getId())
-                .addStoryBoard(Create.asResource("rose_quartz_lamp"), PianoPonder::piano);
+                .addStoryBoard(PonderScenes.PLATE_7X7, PianoPonder::piano);
     }
 
     private static void piano(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "grand_piano", "The Concert Grand Piano", 7);
+        SceneBuilder scene = plate(builder, "grand_piano", "The Concert Grand Piano", 7);
         BlockState state = PianoFeature.PIANO.get().defaultBlockState().setValue(GrandPianoBlock.FULL_SIZE, true);
         BlockPos root = util.grid().at(3, 1, 1);
         AABB footprint = new AABB(root);

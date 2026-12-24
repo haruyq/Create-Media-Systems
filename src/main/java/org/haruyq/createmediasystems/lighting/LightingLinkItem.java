@@ -2,6 +2,7 @@ package org.haruyq.createmediasystems.lighting;
 
 
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.Wrenchable;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.blocks.display.DisplayFeature;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class LightingLinkItem extends Item {
     public LightingLinkItem(Properties properties) {
@@ -38,28 +40,67 @@ public class LightingLinkItem extends Item {
     }
 
     /** Does what {@code player}'s right-click on {@code pos} does (see LinkAction), on the server. */
-    public static void link(Player player, BlockPos pos) {
+    public static boolean link(Player player, BlockPos pos) {
         Level level = player.level();
         if (RadioLink.perform(player, pos) || DisplayWrench.perform(player, pos)) {
-            return;
+            return true;
         }
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof LightingConsoleBlock.Entity part && !part.formed) {
             part.updateStructure();
         }
         LinkAction action = LinkAction.resolve(player, pos);
         if (action.kind() == LinkAction.Kind.NOTHING) {
-            DisplayWrench.clearSelected(player);
-            return;
+            return false;
         }
         action.perform(player);
+        return true;
+    }
+
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || context.getHand() != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        if (RadioLink.targets(player, pos) || DisplayWrench.targets(player, pos)
+                || LinkAction.resolve(player, pos).kind() != LinkAction.Kind.NOTHING
+                || level.getBlockState(pos).getBlock() instanceof Wrenchable) {
+            return useOn(context);
+        }
+        return InteractionResult.PASS;
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        if (context.getPlayer() != null && !context.getLevel().isClientSide) {
-            link(context.getPlayer(), context.getClickedPos());
+        Player player = context.getPlayer();
+        if (player == null) {
+            return InteractionResult.PASS;
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        if (!level.isClientSide && link(player, pos)) {
+            return InteractionResult.CONSUME;
+        }
+        if (level.isClientSide && (RadioLink.targets(player, pos) || DisplayWrench.targets(player, pos)
+                || LinkAction.resolve(player, pos).kind() != LinkAction.Kind.NOTHING)) {
+            return InteractionResult.SUCCESS;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof Wrenchable wrenchable && player.mayBuild()
+                && SableCompat.mayInteract(level, player, pos)) {
+            InteractionResult result = player.isShiftKeyDown()
+                    ? wrenchable.onSneakWrenched(state, context)
+                    : wrenchable.onWrenched(state, context);
+            if (result.consumesAction()) {
+                return result;
+            }
+        }
+        if (!level.isClientSide) {
+            DisplayWrench.clearSelected(player);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

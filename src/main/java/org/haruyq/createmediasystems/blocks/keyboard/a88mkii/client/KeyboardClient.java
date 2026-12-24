@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import java.util.UUID;
 
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
@@ -21,8 +23,6 @@ import org.haruyq.createmediasystems.stream.Streams;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -97,12 +97,12 @@ public final class KeyboardClient implements ClientFeature {
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(KeyboardFeature.KEYBOARD.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), KeyboardClient::keyboard)
-                .addStoryBoard(Create.asResource("redstone_link"), PonderPerformance::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, KeyboardClient::keyboard)
+                .addStoryBoard(PonderScenes.PLATE_5X5, PonderPerformance::scene);
     }
 
     private static void keyboard(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "midi_keyboard", "The MIDI Keyboard");
+        SceneBuilder scene = plate(builder, "midi_keyboard", "The MIDI Keyboard");
         Vec3 keys = desk(scene, util);
         scene.overlay().showControls(keys, Pointing.DOWN, 50).rightClick();
         say(scene, 120, keys, "The keyboard is three blocks wide in one block: set it on a desk with room to either side. Right-click it to play, or join someone already playing.");
@@ -129,7 +129,7 @@ public final class KeyboardClient implements ClientFeature {
     }
 
     /** A desk in the middle of the plate with a keyboard on it, at {@link #KEYBOARD}, shown; where its keys are. */
-    static Vec3 desk(CreateSceneBuilder scene, SceneBuildingUtil util) {
+    static Vec3 desk(SceneBuilder scene, SceneBuildingUtil util) {
         for (int x = 1; x <= 3; x++) {
             scene.world().setBlock(util.grid().at(x, 1, 2), Blocks.SPRUCE_PLANKS.defaultBlockState(), false);
         }

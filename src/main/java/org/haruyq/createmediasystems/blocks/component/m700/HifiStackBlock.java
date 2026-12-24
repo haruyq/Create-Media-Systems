@@ -26,7 +26,7 @@ import org.haruyq.createmediasystems.stream.VideoSource;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -200,7 +200,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
      */
     static final int WARM_UP = 20;
 
-    public static class Entity extends BlockEntity implements VideoSource, Remotable, IHaveGoggleInformation, MediaSource.Captured {
+    public static class Entity extends BlockEntity implements VideoSource, Remotable, DeviceInfo, MediaSource.Captured {
         /** Bottom first. */
         private final List<Unit> units = new ArrayList<>();
         /** The cables plugged in (see Cable#bit). */
@@ -635,7 +635,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             for (int i = units.size() - 1; i >= 0; i--) {
                 Unit unit = units.get(i);

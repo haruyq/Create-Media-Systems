@@ -5,10 +5,6 @@ import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.lighting.LightingLinkItem;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
-import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -20,7 +16,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -89,33 +84,6 @@ public class DisplayGameTests {
                         && corner.getValue(DisplayBlock.CELL_HEIGHT) == 8, "a loaded 3 by 1.5 screen has its far corner part at " + at);
             }
         });
-    }
-
-    /** A bearing that turns a screen glued by its own block takes its parts along, and puts them all back. */
-    @GameTest(template = "empty")
-    public static void bearingCarriesTheWholeScreen(GameTestHelper test) {
-        var level = test.getLevel();
-        BlockPos anchor = test.absolutePos(new BlockPos(4, 3, 3));
-        BlockPos deck = anchor.below();
-        BlockPos bearingPos = deck.below();
-        level.setBlockAndUpdate(bearingPos, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP));
-        level.setBlockAndUpdate(deck, Blocks.IRON_BLOCK.defaultBlockState());
-        level.setBlockAndUpdate(anchor, DisplayFeature.DISPLAY.get().defaultBlockState().setValue(DisplayBlock.FACING, Direction.NORTH));
-        ((DisplayBlock.Entity) level.getBlockEntity(anchor)).resize(48, 32, DisplayBlock.Ratio.FREE);
-        level.addFreshEntity(new SuperGlueEntity(level, new AABB(deck).deflate(.2).minmax(new AABB(anchor).deflate(.2))));
-
-        var bearing = (MechanicalBearingBlockEntity) level.getBlockEntity(bearingPos);
-        bearing.assemble();
-        var carrier = bearing.getMovedContraption();
-        test.assertTrue(carrier != null && carrier.getContraption().getBlocks().size() == 7,
-                "the deck, the screen's block and its five parts go onto the bearing");
-        test.assertTrue(level.getBlockState(anchor.west(2).above()).isAir(), "no part is left behind");
-        bearing.disassemble();
-        test.assertTrue(isPart(test, anchor.west(2).above()) && level.getBlockEntity(anchor) instanceof DisplayBlock.Entity,
-                "the screen and its parts are back");
-        test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(5)).isEmpty(),
-                "moving the screen dropped nothing");
-        test.succeed();
     }
 
     /**

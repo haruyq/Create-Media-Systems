@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.boombox.zsrs81bt.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -16,8 +18,6 @@ import org.haruyq.createmediasystems.disc.DiscFeature;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -204,11 +204,11 @@ public final class BoomboxClient implements ClientFeature {
 
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(BoomboxFeature.ITEM.getId()).addStoryBoard(Create.asResource("redstone_link"), BoomboxClient::scene);
+        helper.forComponents(BoomboxFeature.ITEM.getId()).addStoryBoard(PonderScenes.PLATE_5X5, BoomboxClient::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "boombox", "The Sunny ZS-RS81BT CD Radio");
+        SceneBuilder scene = plate(builder, "boombox", "The Sunny ZS-RS81BT CD Radio");
         // Its keys are small: seen from nearer than a scene usually is.
         scene.scaleSceneView(1.25f);
         BlockPos pos = util.grid().at(2, 1, 2);

@@ -8,6 +8,7 @@ import org.haruyq.createmediasystems.blocks.display.DisplayBlock;
 import org.haruyq.createmediasystems.blocks.display.DisplayWrench;
 import org.haruyq.createmediasystems.blocks.display.DisplayWrenchHandler;
 import org.haruyq.createmediasystems.blocks.radio.RadioLink;
+import org.haruyq.createmediasystems.blocks.video.VideoClient;
 import org.haruyq.createmediasystems.client.Quill;
 
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +44,7 @@ final class LightingLinkHandler {
     }
 
     private static boolean onRightClick() {
-        if (DisplayWrenchHandler.openPanel()) {
+        if (DisplayWrenchHandler.openPanel() || VideoClient.openVolumePanel()) {
             return true;
         }
         if (!isActive() || hovered == null) {

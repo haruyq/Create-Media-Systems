@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.lighting;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
@@ -8,8 +10,6 @@ import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
 import org.haruyq.createmediasystems.lighting.scene.SceneLightEngine;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -43,17 +43,17 @@ public final class LightingClient implements ClientFeature {
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(LightingFeature.LIGHTING_CONSOLE.getId(), LightingFeature.LIGHTING_MONITOR.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), LightingClient::lightingConsole);
+                .addStoryBoard(PonderScenes.PLATE_5X5, LightingClient::lightingConsole);
         helper.forComponents(LightingFeature.STAGE_LIGHT.getId(), LightingFeature.STRIP_LIGHT.getId(),
                         LightingFeature.LASER_PROJECTOR.getId(), LightingFeature.LIGHTING_LINK.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), LightingClient::stageLights);
+                .addStoryBoard(PonderScenes.PLATE_5X5, LightingClient::stageLights);
     }
 
     /**
      * Places a lighting console facing the camera with its east front desk at {@code origin}, already formed when
      * {@code formed}; else desk by desk, then its monitors, forming as the last one goes on.
      */
-    private static void console(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos origin, boolean formed) {
+    private static void console(SceneBuilder scene, SceneBuildingUtil util, BlockPos origin, boolean formed) {
         Direction facing = Direction.NORTH;
         BlockState desk = LightingFeature.LIGHTING_CONSOLE.get().defaultBlockState();
         BlockState monitor = LightingFeature.LIGHTING_MONITOR.get().defaultBlockState();
@@ -95,7 +95,7 @@ public final class LightingClient implements ClientFeature {
     }
 
     private static void lightingConsole(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "lighting_console", "The Lighting Console");
+        SceneBuilder scene = plate(builder, "lighting_console", "The Lighting Console");
 
         BlockPos origin = util.grid().at(4, 1, 1);
         BlockPos back = ConsoleLayout.at(origin, Direction.NORTH, 2, 1, 1);
@@ -115,7 +115,7 @@ public final class LightingClient implements ClientFeature {
     }
 
     private static void stageLights(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "stage_lights", "Stage Lights and the Tuning Wrench");
+        SceneBuilder scene = plate(builder, "stage_lights", "Stage Lights and the Tuning Wrench");
 
         BlockPos origin = util.grid().at(4, 1, 3);
         BlockPos head = util.grid().at(3, 1, 1);

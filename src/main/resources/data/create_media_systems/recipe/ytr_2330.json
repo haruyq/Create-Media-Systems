@@ -8,13 +8,13 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "item": "minecraft:gold_ingot"
     },
     "N": {
-      "item": "create:brass_nugget"
+      "item": "minecraft:gold_nugget"
     },
     "V": {
-      "item": "create:brass_ingot"
+      "item": "minecraft:gold_ingot"
     },
     "S": {
       "item": "minecraft:note_block"

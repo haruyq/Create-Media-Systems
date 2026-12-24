@@ -3,23 +3,26 @@ package org.haruyq.createmediasystems.blocks.video;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
+import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.client.ClientFeature;
+import org.haruyq.createmediasystems.client.PonderScenes;
+import org.haruyq.createmediasystems.client.Quill;
 import org.haruyq.createmediasystems.disc.DiscFeature;
-
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import org.haruyq.createmediasystems.lighting.LightingFeature;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 
@@ -29,16 +32,31 @@ public final class VideoClient implements ClientFeature {
         EqualizerFaders.register(modBus);
     }
 
+    /** On Ctrl+right-click at a Blu-ray Player with the Tuning Wrench, opens its volume panel. */
+    public static boolean openVolumePanel() {
+        if (!Quill.held(LightingFeature.LIGHTING_LINK.get()) || !Screen.hasControlDown()) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        BlockHitResult trace = Quill.pointedAt(Reach.WRENCH);
+        if (trace == null || mc.level == null
+                || !(mc.level.getBlockEntity(trace.getBlockPos()) instanceof VideoPlayerBlock.Entity player)) {
+            return false;
+        }
+        mc.setScreen(new VideoVolumeScreen(player));
+        return true;
+    }
+
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(VideoFeature.VIDEO_PLAYER.getId(), DiscFeature.DVD.getId(), DiscFeature.BLU_RAY.getId(), VideoFeature.REMOTE.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), VideoClient::bluRayPlayer);
+                .addStoryBoard(PonderScenes.PLATE_5X5, VideoClient::bluRayPlayer);
         helper.forComponents(VideoFeature.EQUALIZER.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), VideoClient::equalizer);
+                .addStoryBoard(PonderScenes.PLATE_5X5, VideoClient::equalizer);
     }
 
     /** Moves an equalizer's fader by {@code steps} half-dB steps, one a tick. */
-    private static void slide(CreateSceneBuilder scene, BlockPos equalizer, int fader, int steps) {
+    private static void slide(SceneBuilder scene, BlockPos equalizer, int fader, int steps) {
         for (int step = 0; step < Math.abs(steps); step++) {
             scene.world().modifyBlockEntity(equalizer, EqualizerBlock.Entity.class,
                     entity -> entity.set(fader, entity.gain(fader) + Math.signum(steps) * 0.5f));
@@ -47,7 +65,7 @@ public final class VideoClient implements ClientFeature {
     }
 
     private static void bluRayPlayer(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "blu_ray_player", "DVDs, Blu-rays and the Blu-ray Player");
+        SceneBuilder scene = plate(builder, "blu_ray_player", "DVDs, Blu-rays and the Blu-ray Player");
 
         BlockPos player = util.grid().at(2, 1, 2);
         Vec3 inAir = util.vector().of(2.5, 3, 2.5);
@@ -65,8 +83,8 @@ public final class VideoClient implements ClientFeature {
         say(scene, 110, util.vector().topOf(player), PonderPalette.GREEN, "Right-click a Blu-ray Player with either disc to play its videos one after another; it stops after the last. Right-click with an empty hand to take the disc out.");
 
         scene.overlay().showControls(util.vector().topOf(player), Pointing.DOWN, 50).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
-        say(scene, 100, util.vector().topOf(player), "Its volume is set like any Create value: hold right-click on its top with a Wrench. It turns its displays and its speakers up or down alike. Its front sets how brightly its displays light their surroundings, the same for everyone; 0%% turns it off.");
+                .withItem(PonderScenes.tuningWrench());
+        say(scene, 100, util.vector().topOf(player), "Ctrl+right-click with a Tuning Wrench to set its volume. It turns its displays and its speakers up or down alike.");
 
         scene.overlay().showControls(util.vector().topOf(player), Pointing.DOWN, 50).rightClick().whileSneaking()
                 .withItem(new ItemStack(VideoFeature.REMOTE.get()));
@@ -81,7 +99,7 @@ public final class VideoClient implements ClientFeature {
     }
 
     private static void equalizer(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "equalizer", "Equalizers");
+        SceneBuilder scene = plate(builder, "equalizer", "Equalizers");
 
         BlockPos player = util.grid().at(3, 1, 2);
         scene.world().setBlock(player, VideoFeature.VIDEO_PLAYER.get().defaultBlockState()

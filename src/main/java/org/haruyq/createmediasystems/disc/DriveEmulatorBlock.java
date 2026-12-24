@@ -5,7 +5,10 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.DeviceInfo;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.SyncedBlockEntity;
+import org.haruyq.createmediasystems.Wrenchable;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.stream.DiscDrive;
@@ -17,10 +20,6 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -60,7 +59,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * is a Blu-ray player's disc, and the audio CD a disc reader's, while those hold no disc of their own. Their client
  * reads the disc and shares it directly (see DriveClient).
  */
-public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable,
+public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<DriveEmulatorBlock> CODEC = simpleCodec(DriveEmulatorBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -274,7 +273,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
         return player.level().isLoaded(pos) ? player.level().getBlockEntity(pos) : null;
     }
 
-    public static class Entity extends SmartBlockEntity implements IHaveGoggleInformation, DiscDrive {
+    public static class Entity extends SyncedBlockEntity implements DeviceInfo, DiscDrive {
         private Drive drive = Drive.OPEN;
         /** Whose real drive it is, from when they put a disc in until it comes out or they leave. */
         @Nullable
@@ -293,10 +292,6 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
 
         public Entity(BlockPos pos, BlockState state) {
             super(DiscFeature.DRIVE_EMULATOR_ENTITY.get(), pos, state);
-        }
-
-        @Override
-        public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         }
 
         public Drive drive() {
@@ -499,7 +494,7 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             if (drive != Drive.READY) {
                 tooltip.add(Component.literal("     ").append(status()));
@@ -511,7 +506,6 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
 
         @Override
         protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.write(tag, registries, clientPacket);
             tag.putInt("Drive", drive.ordinal());
             if (host != null) {
                 tag.putUUID("Host", host);
@@ -530,7 +524,6 @@ public class DriveEmulatorBlock extends HorizontalDirectionalBlock implements En
 
         @Override
         protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.read(tag, registries, clientPacket);
             drive = Drive.byId(tag.getInt("Drive"));
             host = tag.hasUUID("Host") ? tag.getUUID("Host") : null;
             hostName = tag.getString("HostName");

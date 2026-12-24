@@ -4,7 +4,10 @@ import java.util.List;
 import java.util.UUID;
 
 import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.DeviceInfo;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.SyncedBlockEntity;
+import org.haruyq.createmediasystems.Wrenchable;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.disc.DriveEmulatorBlock;
@@ -18,10 +21,6 @@ import org.haruyq.createmediasystems.stream.MediaKind;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -57,7 +56,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * a monitor through it (see ShareScreen), that monitor and the Blu-ray Player beside it play that live, the player as
  * it would a drive's disc. Their client captures and sends it directly (see ScreenShare).
  */
-public class ScreenServerBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable,
+public class ScreenServerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<ScreenServerBlock> CODEC = simpleCodec(ScreenServerBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -170,7 +169,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
         return player.level().isLoaded(pos) ? player.level().getBlockEntity(pos) : null;
     }
 
-    public static class Entity extends SmartBlockEntity implements IHaveGoggleInformation, DiscDrive {
+    public static class Entity extends SyncedBlockEntity implements DeviceInfo, DiscDrive {
         /** Whose screen it shares, from when they start until they stop or leave. */
         @Nullable
         private UUID host;
@@ -182,10 +181,6 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
 
         public Entity(BlockPos pos, BlockState state) {
             super(ScreenFeature.SERVER_ENTITY.get(), pos, state);
-        }
-
-        @Override
-        public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         }
 
         @Nullable
@@ -315,7 +310,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             tooltip.add(Component.literal("     ").append(status()));
             if (!live()) {
@@ -329,7 +324,6 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
 
         @Override
         protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.write(tag, registries, clientPacket);
             if (host != null) {
                 tag.putUUID("Host", host);
             }
@@ -343,7 +337,6 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
 
         @Override
         protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.read(tag, registries, clientPacket);
             host = tag.hasUUID("Host") ? tag.getUUID("Host") : null;
             hostName = tag.getString("HostName");
             link = tag.getString("Link");

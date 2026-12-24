@@ -17,7 +17,7 @@
       "item": "minecraft:glass_pane"
     },
     "C": {
-      "item": "create:copper_casing"
+      "item": "minecraft:cut_copper"
     }
   },
   "result": {

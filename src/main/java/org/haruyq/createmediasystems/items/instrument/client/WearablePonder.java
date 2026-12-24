@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.items.instrument.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.hold;
 import static org.haruyq.createmediasystems.client.PonderScenes.holder;
@@ -9,8 +11,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.items.instrument.KeytarFinish;
 import org.haruyq.createmediasystems.items.instrument.WearableInstruments;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -36,11 +36,11 @@ public final class WearablePonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(WearableInstruments.KEYTAR.getId(), WearableInstruments.MELODICA.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), WearablePonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, WearablePonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "wearable_instruments", "The Keytar and the Melodica");
+        SceneBuilder scene = plate(builder, "wearable_instruments", "The Keytar and the Melodica");
         ItemStack keytar = new ItemStack(WearableInstruments.KEYTAR.get());
         ItemStack melodica = new ItemStack(WearableInstruments.MELODICA.get());
         Vec3 stage = util.vector().of(2.3, 2.3, 1.2);

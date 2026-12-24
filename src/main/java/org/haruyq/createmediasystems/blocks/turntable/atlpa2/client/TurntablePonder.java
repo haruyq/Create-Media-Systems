@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.turntable.atlpa2.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -10,8 +12,6 @@ import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableBlock.Spee
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableFeature;
 import org.haruyq.createmediasystems.blocks.turntable.atlpa2.TurntableLayout;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -34,11 +34,11 @@ final class TurntablePonder {
     }
 
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(TurntableFeature.ITEM.getId()).addStoryBoard(Create.asResource("redstone_link"), TurntablePonder::scene);
+        helper.forComponents(TurntableFeature.ITEM.getId()).addStoryBoard(PonderScenes.PLATE_5X5, TurntablePonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "turntable", "The audio-techtech AT-LPA2 Turntable");
+        SceneBuilder scene = plate(builder, "turntable", "The audio-techtech AT-LPA2 Turntable");
         // Its parts are small: seen from nearer than a scene usually is.
         scene.scaleSceneView(1.4f);
         BlockPos pos = util.grid().at(2, 1, 2);
@@ -99,7 +99,7 @@ final class TurntablePonder {
         return Vec3.atLowerCornerOf(pos).add(HifiLayout.toBlock(Direction.NORTH, x, y, z));
     }
 
-    private static void arrange(CreateSceneBuilder scene, BlockPos pos, ItemStack record, boolean power, boolean motor,
+    private static void arrange(SceneBuilder scene, BlockPos pos, ItemStack record, boolean power, boolean motor,
                                 Speed speed, boolean onRest, boolean raised, double at) {
         scene.world().modifyBlockEntity(pos, TurntableBlock.Entity.class,
                 turntable -> turntable.arrange(record.copy(), power, motor, speed, onRest, raised, at, LENGTH));

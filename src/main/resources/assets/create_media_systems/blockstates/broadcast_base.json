@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "powered=true": {
+      "model": "create_media_systems:block/broadcast/broadcast_base"
+    },
+    "powered=false": {
       "model": "create_media_systems:block/broadcast/broadcast_base"
     }
   }

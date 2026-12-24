@@ -23,7 +23,7 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -109,7 +109,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
         super.onRemove(state, level, pos, next, moving);
     }
 
-    public static final class Transmitter extends SpeakerBlock.Entity implements IHaveGoggleInformation {
+    public static final class Transmitter extends SpeakerBlock.Entity implements DeviceInfo {
         private int frequency = RadioFeature.DEFAULT_FREQUENCY;
         /** A block of the tower it sends from (a mast or the antenna), as the wrench clicked it; null for none. */
         @Nullable
@@ -230,7 +230,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             goggles(tooltip, ChatFormatting.GRAY, "frequency", RadioFeature.mhz(frequency));
             if (antenna == null) {

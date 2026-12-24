@@ -1,10 +1,10 @@
 package org.haruyq.createmediasystems.items.partybox.stage320;
 
-import org.haruyq.createmediasystems.ContraptionSurface;
 import org.haruyq.createmediasystems.advancement.CmsAdvancements;
 import org.haruyq.createmediasystems.advancement.CmsEvent;
 import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
+import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.stream.PlaybackClock;
 import org.haruyq.createmediasystems.stream.Portable;
 import org.haruyq.createmediasystems.stream.PortablePlaylist;
@@ -12,8 +12,6 @@ import org.haruyq.createmediasystems.stream.Remotable;
 import java.util.Optional;
 import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
-
-import com.simibubi.create.AllItems;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -149,12 +147,13 @@ public final class PartyBoxEntity extends Entity implements Portable {
             if (!level().isClientSide) togglePull(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        int slot = held.is(AllItems.WRENCH.get()) ? 1
+        boolean wrench = held.is(LightingFeature.LIGHTING_LINK.get());
+        int slot = wrench ? 1
                 : BatteryItem.fits(held) && ChargeableItem.energy(held) > 0 ? 1
                 : PortablePlaylist.fits(held) || held.isEmpty() ? 0 : -1;
-        if (slot < 0 || (held.isEmpty() || held.is(AllItems.WRENCH.get())) && inventory.getItem(slot).isEmpty()) return InteractionResult.PASS;
+        if (slot < 0 || (held.isEmpty() || wrench) && inventory.getItem(slot).isEmpty()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (held.isEmpty() || held.is(AllItems.WRENCH.get())) {
+        if (held.isEmpty() || wrench) {
             ItemStack removed = inventory.removeItemNoUpdate(slot);
             if (slot == 0 || ChargeableItem.energy(removed) > 0) {
                 player.getInventory().placeItemBackInInventory(removed);
@@ -208,7 +207,7 @@ public final class PartyBoxEntity extends Entity implements Portable {
             Vec3 delta = target.subtract(position()).multiply(1, 0, 1);
             double distance = delta.length();
             Vec3 walking = previousPullerPosition == null ? Vec3.ZERO
-                    : player.position().subtract(previousPullerPosition).subtract(ContraptionSurface.sharedStep(this, player)).multiply(1, 0, 1);
+                    : player.position().subtract(previousPullerPosition).multiply(1, 0, 1);
             previousPullerPosition=player.position();
             if(walking.horizontalDistanceSqr()>.45*.45)walking=Vec3.ZERO;
             if (playing() && walking.horizontalDistanceSqr() > 0.0004) {

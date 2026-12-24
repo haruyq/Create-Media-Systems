@@ -8,10 +8,10 @@
   ],
   "key": {
     "G": {
-      "item": "create:brass_sheet"
+      "item": "minecraft:gold_ingot"
     },
     "I": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     },
     "B": {
       "item": "create_media_systems:battery"

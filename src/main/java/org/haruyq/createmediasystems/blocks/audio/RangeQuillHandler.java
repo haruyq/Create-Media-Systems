@@ -14,15 +14,11 @@ import org.haruyq.createmediasystems.stream.MediaSource;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.AllKeys;
-import com.simibubi.create.AllSpecialTextures;
-import com.simibubi.create.foundation.utility.RaycastHelper.PredicateTraceResult;
-import com.simibubi.create.foundation.utility.RaycastHelper;
-
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.AxisDirection;
@@ -114,7 +110,7 @@ public final class RangeQuillHandler {
     }
 
     private static boolean mouseScrolled(double delta) {
-        if (!isActive() || !AllKeys.ctrlDown()) {
+        if (!isActive() || !Screen.hasControlDown()) {
             return false;
         }
         if (secondPos == null) {
@@ -224,7 +220,7 @@ public final class RangeQuillHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         BlockHitResult trace = Quill.pointedAt();
         hoveredBlock = trace == null ? null : trace.getBlockPos();
-        if (AllKeys.ACTIVATE_TOOL.isPressed()) {
+        if (Screen.hasAltDown()) {
             float pt = AnimationTickHolder.getPartialTicks();
             selectedPos = BlockPos.containing(toSource(player.getEyePosition(pt).add(player.getLookAngle().scale(range))));
         } else if (hoveredBlock != null) {
@@ -245,16 +241,15 @@ public final class RangeQuillHandler {
                     .expandTowards(1, 1, 1).inflate(.45f);
             Vec3 projectedView = toSource(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
             boolean inside = bb.contains(projectedView);
-            PredicateTraceResult result = RaycastHelper.rayTraceUntil(player, Reach.QUILL,
+            Quill.FaceTrace result = Quill.rayTraceUntil(player, Reach.QUILL,
                     pos -> inside ^ bb.contains(toSource(VecHelper.getCenterOf(pos))));
-            selectedFace = result.missed() ? null : inside ? result.getFacing().getOpposite() : result.getFacing();
+            selectedFace = result.missed() ? null : inside ? result.facing().getOpposite() : result.facing();
         }
 
         AABB selection = currentSelectionBox();
         if (selection != null) {
             Outliner.getInstance().chaseAABB(SELECTION_OUTLINE, toWorld(selection))
                     .colored(Quill.SETTING)
-                    .withFaceTextures(AllSpecialTextures.CHECKERED, AllSpecialTextures.HIGHLIGHT_CHECKERED)
                     .lineWidth(Quill.LINE_WIDTH)
                     .highlightFace(selectedFace);
         }

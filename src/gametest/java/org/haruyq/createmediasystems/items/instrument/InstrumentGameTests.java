@@ -1,7 +1,5 @@
 package org.haruyq.createmediasystems.items.instrument;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,11 +40,11 @@ public final class InstrumentGameTests {
         var dyes = List.of(Items.RED_DYE, Items.WHITE_DYE, Items.BROWN_DYE, Items.BLACK_DYE);
         for (int i = 0; i < InstrumentFeature.ITEMS.size(); i++) {
             var item = InstrumentFeature.ITEMS.get(i);
-            Item air = Items.AIR, iron = AllItems.IRON_SHEET.get(), brass = AllItems.BRASS_SHEET.get();
+            Item air = Items.AIR, iron = Items.IRON_INGOT, brass = Items.GOLD_INGOT;
             List<Item> grid = switch (item.get().kind) {
                 case STRATOCASTER -> List.of(air, air, iron, air, Items.STRING, Items.OAK_PLANKS, dyes.get(i), Items.NOTE_BLOCK, Items.LEATHER);
                 case FLUTE -> List.of(air, air, Items.IRON_NUGGET, air, iron, Items.NOTE_BLOCK, Items.NOTE_BLOCK, iron, air);
-                case TRUMPET -> List.of(air, air, brass, AllItems.BRASS_NUGGET.get(), AllItems.BRASS_INGOT.get(), Items.NOTE_BLOCK, brass, brass, air);
+                case TRUMPET -> List.of(air, air, brass, Items.GOLD_NUGGET, Items.GOLD_INGOT, Items.NOTE_BLOCK, brass, brass, air);
                 default -> throw new AssertionError(item.getId());
             };
             var input = CraftingInput.of(3, 3, grid.stream().map(Item::getDefaultInstance).toList());
@@ -93,7 +91,7 @@ public final class InstrumentGameTests {
 
         // Verify Power Supply recipe uses BatteryItem
         var psuGrid = List.of(
-                AllItems.IRON_SHEET.get(), AllItems.IRON_SHEET.get(), AllItems.IRON_SHEET.get(),
+                Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT,
                 Items.COPPER_INGOT, PowerFeature.BATTERY.get(), Items.COPPER_INGOT,
                 Items.REDSTONE, Items.REDSTONE, Items.REDSTONE);
         var psuInput = CraftingInput.of(3, 3, psuGrid.stream().map(Item::getDefaultInstance).toList());
@@ -113,7 +111,7 @@ public final class InstrumentGameTests {
     public static void floorMetalZoneKnobsAndBypassWorkStandalone(GameTestHelper helper) {
         var level = helper.getLevel();
         var grid = List.of(Items.COMPARATOR, Items.COMPARATOR, Items.COMPARATOR, Items.LEVER, Items.REDSTONE,
-                Items.LEVER, Items.AIR, AllBlocks.COPPER_CASING.asItem(), Items.AIR);
+                Items.LEVER, Items.AIR, Items.CUT_COPPER, Items.AIR);
         var input = CraftingInput.of(3, 3, grid.stream().map(Item::getDefaultInstance).toList());
         var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
         helper.assertTrue(recipe.value().assemble(input, level.registryAccess()).is(PedalboardFeature.METAL_ZONE_ITEM.get()),

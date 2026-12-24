@@ -8,19 +8,19 @@
   ],
   "key": {
     "I": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     },
     "R": {
       "item": "minecraft:comparator"
     },
     "C": {
-      "item": "create:copper_sheet"
+      "item": "minecraft:copper_ingot"
     },
     "H": {
       "item": "create_media_systems:broadcast_horn"
     },
     "B": {
-      "item": "create:brass_casing"
+      "item": "minecraft:gold_block"
     }
   },
   "result": {

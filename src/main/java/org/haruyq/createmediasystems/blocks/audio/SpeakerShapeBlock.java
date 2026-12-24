@@ -8,9 +8,7 @@ import org.haruyq.createmediasystems.stream.Link;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.api.contraption.transformable.TransformableBlock;
-import com.simibubi.create.content.contraptions.StructureTransform;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +32,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * However much of a block is filled, it is one speaker: one link, one volume, heard once. Placed against a linked
  * speaker, or against the cabinet behind one, it plays what that one plays, as loud, so that a stack is linked once.
  */
-public abstract class SpeakerShapeBlock extends SpeakerBlock implements TransformableBlock {
+public abstract class SpeakerShapeBlock extends SpeakerBlock {
     protected SpeakerShapeBlock(Properties properties) {
         super(properties);
     }
@@ -71,12 +69,6 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock implements Transfor
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return turned(state, mirror::mirror);
-    }
-
-    /** Create's contraptions turn about any axis: without this only the facing would follow. */
-    @Override
-    public BlockState transform(BlockState state, StructureTransform transform) {
-        return turned(state, direction -> transform.rotateFacing(transform.mirrorFacing(direction)));
     }
 
     /** A wrench turns it about the side clicked. */
@@ -135,7 +127,7 @@ public abstract class SpeakerShapeBlock extends SpeakerBlock implements Transfor
             player.getInventory().placeItemBackInInventory(new ItemStack(this));
         }
         level.setBlockAndUpdate(pos, less);
-        IWrenchable.playRemoveSound(level, pos);
+        Wrenchable.playRemoveSound(level, pos);
         return InteractionResult.SUCCESS;
     }
 }

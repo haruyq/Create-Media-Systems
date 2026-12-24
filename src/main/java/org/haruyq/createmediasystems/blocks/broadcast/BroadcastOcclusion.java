@@ -5,8 +5,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.haruyq.createmediasystems.ContraptionSurface;
-import org.haruyq.createmediasystems.SableCompat;
 import org.jetbrains.annotations.Nullable;
 
 public final class BroadcastOcclusion {
@@ -29,11 +27,6 @@ public final class BroadcastOcclusion {
     private static BlockState firstObstacle(Entity listener, Vec3 from, Vec3 end) {
         var level = listener.level();
         var hit = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, listener));
-        boolean hasBlock = hit.getType() == HitResult.Type.BLOCK;
-        var moving = ContraptionSurface.nearest(listener, from, hasBlock ? SableCompat.hitInWorld(level, hit) : end);
-        if (moving != null) {
-            return moving.carrier().getContraption().getContraptionWorld().getBlockState(moving.local().getBlockPos());
-        }
-        return hasBlock ? level.getBlockState(hit.getBlockPos()) : null;
+        return hit.getType() == HitResult.Type.BLOCK ? level.getBlockState(hit.getBlockPos()) : null;
     }
 }

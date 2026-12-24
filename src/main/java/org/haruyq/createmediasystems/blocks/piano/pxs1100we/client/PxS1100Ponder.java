@@ -1,11 +1,11 @@
 package org.haruyq.createmediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.level.PonderLevel;
@@ -60,8 +60,8 @@ final class PxS1100Ponder {
 
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(PxS1100Feature.BLOCK.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), PxS1100Ponder::studio)
-                .addStoryBoard(Create.asResource("redstone_link"), PxS1100Ponder::performance);
+                .addStoryBoard(PonderScenes.PLATE_5X5, PxS1100Ponder::studio)
+                .addStoryBoard(PonderScenes.PLATE_5X5, PxS1100Ponder::performance);
     }
 
     @Nullable
@@ -70,7 +70,7 @@ final class PxS1100Ponder {
     }
 
     /** The keyboard on its stand in the middle of the plate, its front to the camera, shown; its root. */
-    private static BlockPos keyboard(CreateSceneBuilder scene, SceneBuildingUtil util) {
+    private static BlockPos keyboard(SceneBuilder scene, SceneBuildingUtil util) {
         BlockPos root = util.grid().at(2, 1, 2);
         for (KeyboardBlock.Part part : KeyboardBlock.parts(STATE)) {
             scene.world().setBlock(part.at(root, STATE), STATE.setValue(KeyboardBlock.PART, part), false);
@@ -84,7 +84,7 @@ final class PxS1100Ponder {
         Demo demo = new Demo();
         DEMOS.put(builder.getScene(), demo);
         builder.addInstruction(ponder -> demo.reset());
-        CreateSceneBuilder scene = plate(builder, "px_s1100", "The Digital Piano");
+        SceneBuilder scene = plate(builder, "px_s1100", "The Digital Piano");
         BlockPos root = keyboard(scene, util);
         Vec3 keys = KeyboardBlock.point(root, STATE, new Vec3(1, .72, .43));
         Vec3 power = KeyboardBlock.point(root, STATE, MODEL.power);
@@ -133,7 +133,7 @@ final class PxS1100Ponder {
         scene.addInstruction(ignored -> demo.view.putBoolean("Powered", false));
     }
 
-    private static void link(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos root, BlockPos speaker, Channel channel,
+    private static void link(SceneBuilder scene, SceneBuildingUtil util, BlockPos root, BlockPos speaker, Channel channel,
             ItemStack quill) {
         scene.overlay().showControls(util.vector().topOf(speaker), Pointing.DOWN, 30).rightClick().withItem(quill);
         scene.world().modifyBlockEntityNBT(util.select().position(speaker), SpeakerBlock.Entity.class, tag -> {
@@ -160,7 +160,7 @@ final class PxS1100Ponder {
             ponder.getTransform().xRotation.startWithValue(-36);
             ponder.getTransform().yRotation.startWithValue(180);
         });
-        CreateSceneBuilder scene = plate(builder, "px_s1100_performance", "Playing a Piece");
+        SceneBuilder scene = plate(builder, "px_s1100_performance", "Playing a Piece");
         BlockPos root = keyboard(scene, util);
         Vec3 keys = KeyboardBlock.point(root, STATE, new Vec3(1, .72, .43));
         scene.overlay().showText(100).attachKeyFrame().pointAt(keys).placeNearTarget()

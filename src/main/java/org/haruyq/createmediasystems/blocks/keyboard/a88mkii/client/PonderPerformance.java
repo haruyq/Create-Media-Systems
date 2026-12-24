@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -33,7 +35,6 @@ import org.haruyq.createmediasystems.playback.CmsStream;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.logging.LogUtils;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -131,7 +132,7 @@ final class PonderPerformance {
             ponder.getTransform().xRotation.startWithValue(-55);
             ponder.getTransform().yRotation.startWithValue(180);
         });
-        CreateSceneBuilder scene = plate(builder, "midi_keyboard_performance", "Playing a Piece");
+        SceneBuilder scene = plate(builder, "midi_keyboard_performance", "Playing a Piece");
         Vec3 keys = KeyboardClient.desk(scene, util);
         Show show = new Show();
         SHOWS.put(scene.getScene(), show);

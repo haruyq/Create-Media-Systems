@@ -1,14 +1,33 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["QQQ", "SNS", "BPA"],
+  "pattern": [
+    "QQQ",
+    "SNS",
+    "BPA"
+  ],
   "key": {
-    "Q": { "item": "minecraft:smooth_quartz" },
-    "S": { "item": "create:brass_sheet" },
-    "N": { "item": "minecraft:note_block" },
-    "A": { "item": "create:andesite_alloy" },
-    "B": { "item": "create:electron_tube" },
-    "P": { "item": "create:precision_mechanism" }
+    "Q": {
+      "item": "minecraft:smooth_quartz"
+    },
+    "S": {
+      "item": "minecraft:gold_ingot"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "A": {
+      "item": "minecraft:polished_andesite"
+    },
+    "B": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "P": {
+      "item": "minecraft:clock"
+    }
   },
-  "result": { "id": "create_media_systems:px_s1100", "count": 1 }
+  "result": {
+    "id": "create_media_systems:px_s1100",
+    "count": 1
+  }
 }

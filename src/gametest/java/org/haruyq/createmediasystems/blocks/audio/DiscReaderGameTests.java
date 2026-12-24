@@ -56,7 +56,7 @@ public final class DiscReaderGameTests {
 
     private static String goggles(DiscReaderBlock.Entity reader) {
         List<Component> tooltip = new ArrayList<>();
-        reader.addToGoggleTooltip(tooltip, false);
+        reader.addToDeviceTooltip(tooltip, false);
         return tooltip.toString();
     }
 }

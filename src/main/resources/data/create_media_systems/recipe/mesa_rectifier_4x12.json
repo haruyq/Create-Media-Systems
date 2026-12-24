@@ -7,9 +7,15 @@
     "DSD"
   ],
   "key": {
-    "D": { "item": "minecraft:black_wool" },
-    "S": { "item": "create_media_systems:speaker" },
-    "K": { "item": "create:sturdy_sheet" }
+    "D": {
+      "item": "minecraft:black_wool"
+    },
+    "S": {
+      "item": "create_media_systems:speaker"
+    },
+    "K": {
+      "item": "minecraft:obsidian"
+    }
   },
   "result": {
     "id": "create_media_systems:mesa_rectifier_4x12",

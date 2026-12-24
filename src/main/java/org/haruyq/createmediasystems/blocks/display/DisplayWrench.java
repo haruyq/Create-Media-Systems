@@ -165,7 +165,7 @@ public final class DisplayWrench {
             return new Action(anchor.equals(selected) ? Kind.DESELECT : Kind.SELECT, anchor, null);
         }
         boolean near = player.distanceToSqr(SableCompat.toWorld(level, pos.getCenter())) <= Reach.WRENCH_ALLOWED * Reach.WRENCH_ALLOWED;
-        return near && level.getBlockEntity(pos) instanceof VideoSource && LightingLinkItem.selected(player) == null
+        return !player.isShiftKeyDown() && near && level.getBlockEntity(pos) instanceof VideoSource && LightingLinkItem.selected(player) == null
                 ? new Action(Kind.PICK, pos, picked) : null;
     }
 

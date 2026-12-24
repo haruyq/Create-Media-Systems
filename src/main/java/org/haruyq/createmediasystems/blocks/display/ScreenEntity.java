@@ -7,7 +7,7 @@ import org.haruyq.createmediasystems.client.Occluders;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
  * A picture on a wall that the Tuning Wrench sizes: a display's video, an image viewer's image. Its size (in
  * sixteenths, from its block to the right and up as seen from the front) and ratio, its panel, and the light it stops.
  */
-public abstract class ScreenEntity extends BlockEntity implements IHaveGoggleInformation, Occluders.Occluder {
+public abstract class ScreenEntity extends BlockEntity implements DeviceInfo, Occluders.Occluder {
     private int width = DisplayBlock.UNIT;
     private int height = DisplayBlock.UNIT;
     private DisplayBlock.Ratio ratio = DisplayBlock.Ratio.WIDE;
@@ -135,7 +135,7 @@ public abstract class ScreenEntity extends BlockEntity implements IHaveGoggleInf
     protected abstract Component shows();
 
     @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+    public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         tooltip.add(Component.literal("     ").append(shows()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("     ").append(DisplayBlock.sizeText(width, height, ratio)).withStyle(ChatFormatting.GOLD));

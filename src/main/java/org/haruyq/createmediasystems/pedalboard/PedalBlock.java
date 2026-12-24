@@ -1,6 +1,6 @@
 package org.haruyq.createmediasystems.pedalboard;
 
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
  * Unified floor-placed 1.0x block for all pedals and board-mountable utilities.
  * Floor placement keeps full 1.0x visibility and standalone power; mounting on a pedalboard scales to ~0.48x.
  */
-public final class PedalBlock extends Block implements EntityBlock, IWrenchable {
+public final class PedalBlock extends Block implements EntityBlock, Wrenchable {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private final ResourceLocation pedalId;
 

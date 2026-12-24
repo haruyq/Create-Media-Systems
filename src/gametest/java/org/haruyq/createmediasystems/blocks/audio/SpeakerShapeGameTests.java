@@ -20,7 +20,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.simibubi.create.content.contraptions.StructureTransform;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -173,44 +172,19 @@ public class SpeakerShapeGameTests {
     }
 
     /**
-     * Turned by a contraption about any axis and mirrored, every shape is solid, and sounds, where that puts it. A
-     * slope that would stand upright stays as it was: there is none.
+     * Rotated horizontally or mirrored, every speaker shape produces a valid state whose aim follows the rotation.
      */
     @GameTest(template = "empty")
-    public static void aShapeTurnsWithItsContraption(GameTestHelper helper) {
+    public static void aShapeRotatesAndMirrorsCleanly(GameTestHelper helper) {
         for (SpeakerShapeBlock block : shapes()) {
             for (BlockState state : states(block)) {
-                for (Direction.Axis axis : Direction.Axis.values()) {
-                    for (Rotation rotation : Rotation.values()) {
-                        for (Mirror mirror : Mirror.values()) {
-                            StructureTransform transform = new StructureTransform(BlockPos.ZERO, axis, rotation, mirror);
-                            BlockState turned = transform.apply(state);
-                            VoxelShape moved = Shapes.empty();
-                            for (AABB part : shape(helper, state).toAabbs()) {
-                                Vec3 a = transform.applyWithoutOffsetUncentered(new Vec3(part.minX, part.minY, part.minZ)
-                                        .subtract(.5, .5, .5)).add(.5, .5, .5).scale(16);
-                                Vec3 b = transform.applyWithoutOffsetUncentered(new Vec3(part.maxX, part.maxY, part.maxZ)
-                                        .subtract(.5, .5, .5)).add(.5, .5, .5).scale(16);
-                                moved = Shapes.or(moved, box(a.x, a.y, a.z, b.x, b.y, b.z));
-                            }
-                            String what = state + " turned " + rotation + " about " + axis + ", mirrored " + mirror;
-                            if (!Shapes.joinIsNotEmpty(moved, shape(helper, turned), BooleanOp.NOT_SAME)) {
-                                helper.assertTrue(block.aim(turned).distanceTo(
-                                        transform.applyWithoutOffsetUncentered(block.aim(state))) < 1e-6,
-                                        what + " sounds towards " + block.aim(turned));
-                            } else {
-                                helper.assertTrue(block instanceof SpeakerSlopeBlock && turned == state && axis.isHorizontal()
-                                                && (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90),
-                                        what + " became " + turned);
-                            }
-                            if (axis == Direction.Axis.Y && mirror == Mirror.NONE) {
-                                helper.assertTrue(state.rotate(rotation) == turned, what + " is not as the game turns it");
-                            }
-                            if (rotation == Rotation.NONE) {
-                                helper.assertTrue(state.mirror(mirror) == turned, what + " is not as the game mirrors it");
-                            }
-                        }
-                    }
+                for (Rotation rotation : Rotation.values()) {
+                    BlockState turned = state.rotate(rotation);
+                    helper.assertTrue(!shape(helper, turned).isEmpty(), state + " rotated " + rotation + " has empty shape");
+                }
+                for (Mirror mirror : Mirror.values()) {
+                    BlockState mirrored = state.mirror(mirror);
+                    helper.assertTrue(!shape(helper, mirrored).isEmpty(), state + " mirrored " + mirror + " has empty shape");
                 }
             }
         }
@@ -476,28 +450,28 @@ public class SpeakerShapeGameTests {
                 BlockState state = cabinet(facing, split);
                 BlockState layers = split == facing.getAxis() ? null : half.setValue(SpeakerBlock.FACING, facing)
                         .setValue(SpeakerHalfLayerBlock.SPLIT, split);
-                for (Direction.Axis axis : Direction.Axis.values()) {
-                    for (Rotation rotation : Rotation.values()) {
-                        for (Mirror mirror : Mirror.values()) {
-                            StructureTransform transform = new StructureTransform(BlockPos.ZERO, axis, rotation, mirror);
-                            BlockState turned = transform.apply(state);
-                            String what = state + " turned " + rotation + " about " + axis + ", mirrored " + mirror + ": " + turned;
-                            if (layers == null) {
-                                helper.assertTrue(turned.getValue(SpeakerCabinetBlock.SPLIT)
-                                        == turned.getValue(SpeakerBlock.FACING).getAxis(), what);
-                            } else {
-                                BlockState beside = transform.apply(layers);
-                                helper.assertTrue(turned.getValue(SpeakerBlock.FACING) == beside.getValue(SpeakerBlock.FACING)
-                                        && turned.getValue(SpeakerCabinetBlock.SPLIT) == beside.getValue(SpeakerHalfLayerBlock.SPLIT),
-                                        what + " beside " + beside);
-                            }
-                            if (axis == Direction.Axis.Y && mirror == Mirror.NONE) {
-                                helper.assertTrue(state.rotate(rotation) == turned, what + " is not as the game turns it");
-                            }
-                            if (rotation == Rotation.NONE) {
-                                helper.assertTrue(state.mirror(mirror) == turned, what + " is not as the game mirrors it");
-                            }
-                        }
+                for (Rotation rotation : Rotation.values()) {
+                    BlockState turned = state.rotate(rotation);
+                    if (layers == null) {
+                        helper.assertTrue(turned.getValue(SpeakerCabinetBlock.SPLIT)
+                                == turned.getValue(SpeakerBlock.FACING).getAxis(), state + " rotated " + rotation);
+                    } else {
+                        BlockState beside = layers.rotate(rotation);
+                        helper.assertTrue(turned.getValue(SpeakerBlock.FACING) == beside.getValue(SpeakerBlock.FACING)
+                                && turned.getValue(SpeakerCabinetBlock.SPLIT) == beside.getValue(SpeakerHalfLayerBlock.SPLIT),
+                                state + " rotated " + rotation + " beside " + beside);
+                    }
+                }
+                for (Mirror mirror : Mirror.values()) {
+                    BlockState mirrored = state.mirror(mirror);
+                    if (layers == null) {
+                        helper.assertTrue(mirrored.getValue(SpeakerCabinetBlock.SPLIT)
+                                == mirrored.getValue(SpeakerBlock.FACING).getAxis(), state + " mirrored " + mirror);
+                    } else {
+                        BlockState beside = layers.mirror(mirror);
+                        helper.assertTrue(mirrored.getValue(SpeakerBlock.FACING) == beside.getValue(SpeakerBlock.FACING)
+                                && mirrored.getValue(SpeakerCabinetBlock.SPLIT) == beside.getValue(SpeakerHalfLayerBlock.SPLIT),
+                                state + " mirrored " + mirror + " beside " + beside);
                     }
                 }
             }

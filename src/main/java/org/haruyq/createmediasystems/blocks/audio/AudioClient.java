@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.audio;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -7,9 +9,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 import org.haruyq.createmediasystems.client.ClientFeature;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -31,26 +30,26 @@ public final class AudioClient implements ClientFeature {
     @Override
     public void register(IEventBus modBus) {
         RangeQuillHandler.register();
-        SpeakerSeams.register();
+        SpeakerSeams.register(modBus);
         LineMixerClient.register(modBus);
     }
 
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(AudioFeature.CUSTOM_DISC.getId(), AudioFeature.RANGE_QUILL.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AudioClient::jukebox);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AudioClient::jukebox);
         helper.forComponents(AudioFeature.SPEAKER.getId(), AudioFeature.DISC_READER.getId(),
                         Speaker301vFeature.BLOCK.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakers);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AudioClient::speakers);
         helper.forComponents(AudioFeature.SPEAKER_LAYER.getId(), AudioFeature.SPEAKER_HALF_LAYER.getId(),
                         AudioFeature.SPEAKER_SLOPE.getId(), AudioFeature.SPEAKER_CABINET.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AudioClient::speakerShapes);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AudioClient::speakerShapes);
         helper.forComponents(AudioFeature.LINE_MIXER.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AudioClient::lineMixer);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AudioClient::lineMixer);
     }
 
     private static void speakerShapes(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "speaker_shapes", "Shaping Speakers");
+        SceneBuilder scene = plate(builder, "speaker_shapes", "Shaping Speakers");
         ItemStack layerItem = new ItemStack(AudioFeature.SPEAKER_LAYER_ITEM.get());
         ItemStack halfItem = new ItemStack(AudioFeature.SPEAKER_HALF_LAYER_ITEM.get());
 
@@ -113,13 +112,13 @@ public final class AudioClient implements ClientFeature {
         say(scene, 100, util.vector().centerOf(slopePos), "A Speaker Slope sounds the way it slopes: up from a floor, or down from under a ceiling.");
 
         scene.overlay().showControls(util.vector().centerOf(layerPos), Pointing.RIGHT, 40).rightClick().whileSneaking()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, 5), false);
         say(scene, 80, util.vector().centerOf(layerPos), "Sneak and right-click with a Wrench to take a layer back.");
 
         scene.overlay().showControls(util.vector().topOf(layerPos), Pointing.DOWN, 40).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().setBlock(layerPos, layer.setValue(SpeakerLayerBlock.LAYERS, 5)
                 .setValue(SpeakerLayerBlock.GRILLE, CubeSpeakerBlock.Grille.PANEL), false);
@@ -132,7 +131,7 @@ public final class AudioClient implements ClientFeature {
     }
 
     private static void lineMixer(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "line_mixer", "Mixing Sources with the Line Mixer");
+        SceneBuilder scene = plate(builder, "line_mixer", "Mixing Sources with the Line Mixer");
         ItemStack quill = new ItemStack(AudioFeature.RANGE_QUILL.get());
 
         // Its front to the camera, so its right half is to the west.
@@ -203,7 +202,7 @@ public final class AudioClient implements ClientFeature {
     }
 
     private static void jukebox(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "jukebox", "Streaming Custom Discs");
+        SceneBuilder scene = plate(builder, "jukebox", "Streaming Custom Discs");
 
         BlockPos jukebox = util.grid().at(2, 1, 2);
         scene.world().setBlock(jukebox, Blocks.JUKEBOX.defaultBlockState(), false);
@@ -232,7 +231,7 @@ public final class AudioClient implements ClientFeature {
     }
 
     private static void speakers(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "speakers", "Speakers and the Disc Reader");
+        SceneBuilder scene = plate(builder, "speakers", "Speakers and the Disc Reader");
 
         BlockPos reader = util.grid().at(2, 1, 1);
         BlockPos left = util.grid().at(3, 1, 3);
@@ -271,13 +270,13 @@ public final class AudioClient implements ClientFeature {
         say(scene, 90, util.vector().centerOf(right), PonderPalette.GREEN, "Set one to Left and one to Right for stereo, or leave them on Mix.");
 
         scene.overlay().showControls(util.vector().topOf(right), Pointing.DOWN, 30).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().setBlock(right, facingCamera.setValue(SpeakerBlock.FACING, Direction.WEST), false);
         say(scene, 90, util.vector().centerOf(right), "Turn a speaker with a Wrench. It is loudest in front and quiet behind.");
 
         scene.overlay().showControls(util.vector().topOf(left), Pointing.DOWN, 70).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().setBlock(left, facingCamera.setValue(CubeSpeakerBlock.GRILLE, CubeSpeakerBlock.Grille.FRAMED), false);
         scene.idle(30);

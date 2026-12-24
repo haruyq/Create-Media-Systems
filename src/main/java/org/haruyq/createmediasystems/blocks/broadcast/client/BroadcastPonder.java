@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.broadcast.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.notes;
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
@@ -7,10 +9,6 @@ import static org.haruyq.createmediasystems.client.PonderScenes.say;
 import org.haruyq.createmediasystems.blocks.audio.AudioFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.BroadcastFeature;
 import org.haruyq.createmediasystems.blocks.broadcast.MovingBroadcastPackets;
-
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -23,13 +21,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The broadcast tower's Ponder scene: built bottom-up on a motor, linked to a Disc Reader, then each head in turn. It
- * borrows the 5x8x5 steam whistle schematic, since Ponder only places blocks inside the schematic's bounds.
+ * The broadcast tower's Ponder scene: built bottom-up on a Broadcast Power Base, linked to a Disc Reader, then each head in turn.
  */
 public final class BroadcastPonder {
     private BroadcastPonder() {
@@ -39,25 +35,19 @@ public final class BroadcastPonder {
         helper.forComponents(BroadcastFeature.BASE_ITEM.getId(), BroadcastFeature.MAST_ITEM.getId(),
                         BroadcastFeature.HORN_ITEM.getId(), BroadcastFeature.DIGITAL_HORN_ITEM.getId(),
                         BroadcastFeature.ARRAY_ITEM.getId())
-                .addStoryBoard(Create.asResource("steam_whistle"), BroadcastPonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X8, BroadcastPonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "broadcast_tower", "Building a Broadcast Tower");
-        BlockPos motor = util.grid().at(2, 1, 2);
-        BlockPos base = motor.above();
+        SceneBuilder scene = plate(builder, "broadcast_tower", "Building a Broadcast Tower");
+        BlockPos base = util.grid().at(2, 1, 2);
         BlockPos head = base.above(3);
         Vec3 mouth = MovingBroadcastPackets.Frame.mouth(head);
-        // The borrowed schematic's hidden whistle, tank and campfire go.
-        scene.world().setBlocks(util.select().fromTo(0, 1, 0, 4, 7, 4), Blocks.AIR.defaultBlockState(), false);
 
-        scene.world().setBlock(motor, AllBlocks.CREATIVE_MOTOR.get().defaultBlockState()
-                .setValue(BlockStateProperties.FACING, Direction.UP), false);
         scene.world().setBlock(base, BroadcastFeature.BASE.get().defaultBlockState(), false);
-        scene.world().showSection(util.select().fromTo(motor, base), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().fromTo(motor, base), 32);
+        scene.world().showSection(util.select().position(base), Direction.DOWN);
         scene.idle(15);
-        say(scene, 110, util.vector().centerOf(base), "A broadcast tower stands on a Broadcast Power Base. A shaft turning at 16 RPM or faster into its bottom powers it.");
+        say(scene, 110, util.vector().centerOf(base), "A broadcast tower stands on a Broadcast Power Base. Right-click the base to turn power on or off.");
 
         for (int y = 1; y <= 2; y++) {
             BlockPos mast = base.above(y);
@@ -100,7 +90,7 @@ public final class BroadcastPonder {
     }
 
     /** Air first, so the level drops the old head's block entity, whose cached state picks the mesh. */
-    private static void swapHead(CreateSceneBuilder scene, BlockPos head, BlockState next) {
+    private static void swapHead(SceneBuilder scene, BlockPos head, BlockState next) {
         scene.world().setBlock(head, Blocks.AIR.defaultBlockState(), false);
         scene.world().setBlock(head, next, false);
     }

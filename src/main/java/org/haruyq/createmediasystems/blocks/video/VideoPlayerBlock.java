@@ -4,9 +4,14 @@ import org.haruyq.createmediasystems.stream.MediaSource;
 
 import java.util.List;
 
+import org.haruyq.createmediasystems.CreateMediaSystems;
+import org.haruyq.createmediasystems.DeviceInfo;
 import org.haruyq.createmediasystems.ItemSlot;
-import org.haruyq.createmediasystems.PercentSetting;
+import org.haruyq.createmediasystems.Reach;
 import org.haruyq.createmediasystems.SableCompat;
+import org.haruyq.createmediasystems.SyncedBlockEntity;
+import org.haruyq.createmediasystems.Wrenchable;
+import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.playback.NativeAudio;
 import org.haruyq.createmediasystems.disc.DriveEmulatorBlock;
 import org.haruyq.createmediasystems.screen.ScreenServerBlock;
@@ -24,20 +29,17 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.CenteredSideValueBoxTransform;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -57,11 +59,39 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Plays a disc's playlist for its linked displays and speakers. */
-public class VideoPlayerBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable,
+public class VideoPlayerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
     private static final MapCodec<VideoPlayerBlock> CODEC = simpleCodec(VideoPlayerBlock::new);
+
+    public record SetVolume(BlockPos pos, int volume) implements CustomPacketPayload {
+        public static final Type<SetVolume> TYPE = new Type<>(CreateMediaSystems.id("video_player_volume"));
+        public static final StreamCodec<ByteBuf, SetVolume> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, SetVolume::pos,
+                ByteBufCodecs.VAR_INT, SetVolume::volume,
+                SetVolume::new);
+
+        @Override
+        public Type<SetVolume> type() {
+            return TYPE;
+        }
+    }
+
+    static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(SetVolume.TYPE, SetVolume.CODEC, (payload, context) -> {
+            Player player = context.player();
+            if (!player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()) || !player.mayBuild()
+                    || !SableCompat.mayInteract(player.level(), player, payload.pos())) {
+                return;
+            }
+            Entity entity = Reach.blockEntity(player, payload.pos(), Reach.WRENCH_ALLOWED, Entity.class);
+            if (entity != null) {
+                entity.setVolume(payload.volume());
+            }
+        });
+    }
 
     public VideoPlayerBlock(Properties properties) {
         super(properties);
@@ -109,32 +139,21 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
     @Override
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        // Both sides: Create's value box lives on the client too.
-        return type != VideoFeature.VIDEO_PLAYER_ENTITY.get() ? null : (l, p, s, be) -> ((Entity) be).tick();
+        return level.isClientSide || type != VideoFeature.VIDEO_PLAYER_ENTITY.get() ? null
+                : (l, p, s, be) -> ((Entity) be).tick();
     }
 
-    /** Volume's own type, not the default one: worlds have it saved under "Volume". */
-    private static final BehaviourType<ScrollValueBehaviour> VOLUME = new BehaviourType<>("create_media_systems_volume");
-
-    public static class Entity extends SmartBlockEntity implements IHaveGoggleInformation, VideoSource, Remotable, MediaSource.Captured,
+    public static class Entity extends SyncedBlockEntity implements DeviceInfo, VideoSource, Remotable, MediaSource.Captured,
             DiscDrive.Fed, DiscTransport.Deck, ItemSlot.Holder {
         private static final DiscTransport.Keys KEYS = new DiscTransport.Keys("Index", "Playing", "Paused", "From", "Ticks");
         private final ItemSlot cd = new ItemSlot("Cd", stack -> MediaItem.fits(stack, DiscKind.Slot.PICTURE));
         private final DiscTransport transport = new DiscTransport(this, false, new PlaybackClock());
-        private ScrollValueBehaviour volume;
+        private int volume = 100;
         /** How much of the video playing its listeners have downloaded. Not saved. */
         private final Downloads downloads = new Downloads();
 
         public Entity(BlockPos pos, BlockState state) {
             super(VideoFeature.VIDEO_PLAYER_ENTITY.get(), pos, state);
-        }
-
-        @Override
-        public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-            volume = PercentSetting.create(this, "create_media_systems.video_player.volume",
-                    new CenteredSideValueBoxTransform((state, side) -> side == Direction.UP), VOLUME, "Volume");
-            volume.withCallback(percent -> soundChanged());
-            behaviours.add(volume);
         }
 
         @Nullable
@@ -185,7 +204,15 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
 
         @Override
         public float volume() {
-            return volume == null ? 1 : volume.getValue() / 100f;
+            return volume / 100f;
+        }
+
+        public void setVolume(int percent) {
+            int clamped = Mth.clamp(percent, 0, 100);
+            if (clamped != volume) {
+                volume = clamped;
+                soundChanged();
+            }
         }
 
         @Override
@@ -234,7 +261,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
         @Override
         public void control(Action action, int value, @Nullable Player by) {
             if (action == Action.VOLUME) {
-                volume.setValue(Mth.clamp(value, 0, 100));
+                setVolume(value);
             } else if (level != null) {
                 transport.control(action, value, by, level.getGameTime());
             }
@@ -287,7 +314,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             List<String> playlist = playlist();
             boolean playing = transport.playing();
@@ -324,7 +351,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
                 downloads.addTo(tooltip, "     ");
             }
             tooltip.add(Component.literal("     ").append(Component.translatable("create_media_systems.video_player.volume_value",
-                    value(volume.getValue() + "%", ChatFormatting.AQUA))).withStyle(ChatFormatting.GRAY));
+                    value(volume + "%", ChatFormatting.AQUA))).withStyle(ChatFormatting.GRAY));
             return true;
         }
 
@@ -338,7 +365,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
 
         @Override
         protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.write(tag, registries, clientPacket);
+            tag.putInt("Volume", volume);
             cd.save(tag, registries);
             transport.save(tag, KEYS);
             if (clientPacket) {
@@ -348,7 +375,7 @@ public class VideoPlayerBlock extends HorizontalDirectionalBlock implements Enti
 
         @Override
         protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-            super.read(tag, registries, clientPacket);
+            volume = tag.contains("Volume") ? Mth.clamp(tag.getInt("Volume"), 0, 100) : 100;
             cd.load(tag, registries);
             transport.load(tag, KEYS);
             if (clientPacket) {

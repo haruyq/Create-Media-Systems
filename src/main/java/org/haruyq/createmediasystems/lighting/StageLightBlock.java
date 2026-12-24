@@ -11,7 +11,7 @@ import org.haruyq.createmediasystems.stream.Link;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -136,7 +136,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
      * the protected constructor): the console, the lighting link and the fixture controls take any subclass, and
      * {@link LightingIllumination#render} lights the faces its beam reaches. They draw themselves.
      */
-    public static class Entity extends BlockEntity implements IHaveGoggleInformation {
+    public static class Entity extends BlockEntity implements DeviceInfo {
         /** Its console; the console keeps its group and order (see LightingConsoleBlock.Entity.fixtures). */
         private Link console = Link.NONE;
         public int individualColor;
@@ -240,7 +240,7 @@ public class StageLightBlock extends HorizontalDirectionalBlock implements Entit
         }
 
         @Override
-        public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        public boolean addToDeviceTooltip(List<Component> tooltip, boolean sneaking) {
             LightingConsoleBlock.Entity owner = controller();
             tooltip.add(fixtureName().copy().withColor(LightingText.TEXT));
             tooltip.add(console.pos() == null ? LightingText.message(LightingText.OFF, "unlinked")

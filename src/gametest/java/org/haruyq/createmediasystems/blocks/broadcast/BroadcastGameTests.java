@@ -2,15 +2,12 @@ package org.haruyq.createmediasystems.blocks.broadcast;
 
 import java.util.UUID;
 
-import com.simibubi.create.AllBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.haruyq.createmediasystems.CreateMediaSystems;
@@ -65,24 +62,22 @@ public final class BroadcastGameTests {
     }
 
     @GameTest(batch = "launcher", template = "empty", timeoutTicks = 90)
-    public static void aCreateShaftPowersAnIntactBroadcastMast(GameTestHelper h) {
+    public static void aPowerBasePowersAnIntactBroadcastMast(GameTestHelper h) {
         var station = station(h, BroadcastFeature.HORN.get());
         var level = h.getLevel();
-        var motor = station.base.getBlockPos().below();
-        level.setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(DirectionalBlock.FACING, Direction.UP));
+        var basePos = station.base.getBlockPos();
         play(h, station);
-        h.runAfterDelay(26, () -> {
-            h.assertTrue(station.base.powered() && station.relaying(), "An actual rotating bottom shaft drives the broadcast");
+        h.runAfterDelay(5, () -> {
+            station.tower.relay(level);
+            h.assertTrue(station.base.powered() && station.relaying(), "A powered base drives the broadcast");
             level.setBlockAndUpdate(station.mast, Blocks.AIR.defaultBlockState());
             station.tower.relay(level);
             h.assertTrue(!station.relaying(), "A broken mast cuts the audio");
             level.setBlockAndUpdate(station.mast, BroadcastFeature.MAST.get().defaultBlockState());
             station.tower.relay(level);
             h.assertTrue(station.relaying(), "Restoring the mast resumes the broadcast");
-            level.setBlockAndUpdate(motor, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(basePos, level.getBlockState(basePos).setValue(BroadcastBaseBlock.POWERED, false));
             station.tower.relay(level);
-        });
-        h.runAfterDelay(32, () -> {
             h.assertTrue(!station.base.powered() && !station.relaying() && station.source.nowPlaying() != null,
                     "Power loss silences the head while its linked source keeps its playback");
             h.succeed();

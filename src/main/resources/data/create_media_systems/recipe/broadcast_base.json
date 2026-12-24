@@ -8,16 +8,16 @@
   ],
   "key": {
     "I": {
-      "item": "create:iron_sheet"
+      "item": "minecraft:iron_ingot"
     },
     "C": {
-      "item": "create:copper_sheet"
+      "item": "minecraft:copper_ingot"
     },
     "B": {
-      "item": "create:andesite_casing"
+      "item": "minecraft:smooth_stone"
     },
     "S": {
-      "item": "create:shaft"
+      "item": "minecraft:lightning_rod"
     }
   },
   "result": {

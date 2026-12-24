@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     {
-      "item": "create:redstone_link"
+      "item": "minecraft:observer"
     },
     {
       "item": "minecraft:stone_button"

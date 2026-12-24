@@ -1,7 +1,7 @@
 package org.haruyq.createmediasystems.pedalboard;
 
-import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.ProxyDeviceInfo;
+import org.haruyq.createmediasystems.Wrenchable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,8 +39,8 @@ import org.jetbrains.annotations.Nullable;
  * Only the front-left block (PART_X=0, PART_Z=0) holds the {@link PedalboardBlockEntity},
  * allowing pedals & cables to cross block boundaries freely and preserving the whole board on pickup.
  */
-public final class PedalboardBlock extends Block implements EntityBlock, IWrenchable,
-        IProxyHoveringInformation, SableCompat.SilentAssemblyRemoval {
+public final class PedalboardBlock extends Block implements EntityBlock, Wrenchable,
+        ProxyDeviceInfo, SableCompat.SilentAssemblyRemoval {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** Offset along right (+right) from root block: 0..2. */
     public static final IntegerProperty PART_X = IntegerProperty.create("part_x", 0, 2);

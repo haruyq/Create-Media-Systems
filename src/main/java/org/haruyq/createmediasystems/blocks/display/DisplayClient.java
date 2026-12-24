@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.display;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
@@ -8,9 +10,6 @@ import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoFeature;
 import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -37,13 +36,13 @@ public final class DisplayClient implements ClientFeature {
     @Override
     public void registerPonder(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(DisplayFeature.DISPLAY.getId(), LightingFeature.LIGHTING_LINK.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), DisplayClient::display);
+                .addStoryBoard(PonderScenes.PLATE_5X5, DisplayClient::display);
         helper.forComponents(DisplayFeature.IMAGE_VIEWER.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), DisplayClient::imageViewer);
+                .addStoryBoard(PonderScenes.PLATE_5X5, DisplayClient::imageViewer);
     }
 
     private static void display(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "display", "Displays");
+        SceneBuilder scene = plate(builder, "display", "Displays");
 
         // The camera looks from the north-west: the wall stands at the back, the display on its north side, so the
         // picture grows west (its right), towards the camera's side of the plate.
@@ -90,7 +89,7 @@ public final class DisplayClient implements ClientFeature {
     }
 
     private static void imageViewer(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "image_viewer", "Image Viewers");
+        SceneBuilder scene = plate(builder, "image_viewer", "Image Viewers");
 
         // Set up as in the display's scene: the picture grows west, towards the camera's side of the plate.
         Selection wall = util.select().fromTo(0, 1, 3, 4, 3, 3);
@@ -106,7 +105,7 @@ public final class DisplayClient implements ClientFeature {
         say(scene, 90, util.vector().centerOf(viewer), "An Image Viewer goes on the side of a wall like a Display, and shows a picture from a link.");
 
         scene.overlay().showControls(util.vector().centerOf(viewer), Pointing.DOWN, 40).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         say(scene, 120, util.vector().centerOf(viewer), "Right-click it with a Wrench to type the image's link: a PNG, JPEG, GIF (its first frame) or BMP, from a site the server allows. Each player's game downloads it.");
 
         ItemStack wrench = new ItemStack(LightingFeature.LIGHTING_LINK.get());

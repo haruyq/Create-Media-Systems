@@ -7,9 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.contraption.transformable.TransformableBlock;
-import com.simibubi.create.content.contraptions.StructureTransform;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,7 +42,7 @@ import org.haruyq.createmediasystems.blocks.piano.PianoPlacement;
 import org.haruyq.createmediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
 import org.jetbrains.annotations.Nullable;
 
-public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable, TransformableBlock, SableCompat.SilentAssemblyRemoval {
+public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, SableCompat.SilentAssemblyRemoval {
     public enum Part implements StringRepresentable {
         MAIN(0, 0), BASS(1, 0), TREBLE(-1, 0), TOP(0, 1), TOP_BASS(1, 1), TOP_TREBLE(-1, 1);
 
@@ -298,11 +296,6 @@ public final class KeyboardBlock extends BaseEntityBlock implements IWrenchable,
 
     @Override protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(UP, rotation.rotate(up(state)));
-    }
-
-    @Override public BlockState transform(BlockState state, StructureTransform transform) {
-        return state.setValue(FACING, transform.rotateFacing(state.getValue(FACING)))
-                .setValue(UP, transform.rotateFacing(up(state)));
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

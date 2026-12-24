@@ -60,7 +60,7 @@ public final class SteelpanPackets {
 
         @Nullable
         public Vec3 origin(Level level, float partial) {
-            if (mounted()) return MountedSteelpan.origin(level, this, partial);
+            if (mounted()) return null;
             if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof SteelpanBlock.Entity pan)
                     || pan.isRemoved()) return null;
             return project(level, pos, soundPosition(pos));
@@ -126,10 +126,7 @@ public final class SteelpanPackets {
         var input = INPUTS.get(player);
         if (input == null || input.level != player.serverLevel() || !target.equals(input.target)
                 || !canPlay(player, target) || !input.take(player.tickCount)) return;
-        if (target.mounted()) {
-            MountedSteelpan.strike(player.serverLevel(), target, packet.midi(), packet.velocity());
-            CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
-        } else if (player.level().getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan) {
+        if (!target.mounted() && player.level().getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan) {
             pan.strike(packet.midi(), packet.velocity());
             CmsAdvancements.awardInstrument(player, CmsEvent.PLAY_STEELPAN);
         }

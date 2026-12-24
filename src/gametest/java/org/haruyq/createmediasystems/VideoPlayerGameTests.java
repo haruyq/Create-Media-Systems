@@ -17,11 +17,8 @@ import org.haruyq.createmediasystems.blocks.video.VideoPlayerBlock;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.authlib.GameProfile;
-import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsPacket;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.PacketSendListener;
@@ -48,15 +45,7 @@ public class VideoPlayerGameTests {
         BlockPos pos = new BlockPos(1, 2, 1);
         helper.setBlock(pos, VideoFeature.VIDEO_PLAYER.get());
         VideoPlayerBlock.Entity player = helper.getBlockEntity(pos);
-        ServerPlayer wrencher = FakePlayerFactory.getMinecraft(helper.getLevel());
-        wrencher.setPos(Vec3.atCenterOf(helper.absolutePos(pos.north())));
-        List<ScrollValueBehaviour> boxes = player.getAllBehaviours().stream().filter(ScrollValueBehaviour.class::isInstance)
-                .map(ScrollValueBehaviour.class::cast).toList();
-        // Lighting is each display's own (see DisplayWrench).
-        helper.assertTrue(boxes.size() == 1, "a value box for the volume alone: " + boxes.size());
-        // What the client sends when a value box is set with a wrench (see Create's ValueSettingsClient).
-        new ValueSettingsPacket(helper.absolutePos(pos), 0, 40, null, null, Direction.UP, false, boxes.get(0).netId())
-                .handle(wrencher);
+        player.setVolume(40);
         helper.assertTrue(player.volume() == 0.4f, "it sets the volume: " + player.volume());
         helper.succeed();
     }

@@ -5,8 +5,8 @@ import org.haruyq.createmediasystems.items.power.BatteryItem;
 import org.haruyq.createmediasystems.items.power.ChargeableItem;
 import org.haruyq.createmediasystems.CreateMediaSystems;
 import org.haruyq.createmediasystems.disc.DiscFeature;
+import org.haruyq.createmediasystems.lighting.LightingFeature;
 import org.haruyq.createmediasystems.stream.DiscUrl;
-import com.simibubi.create.AllItems;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.core.BlockPos;
@@ -109,9 +109,9 @@ public final class PartyBoxGameTests {
         h.assertTrue(box.disc().isEmpty() && !box.playing() && p.getInventory().countItem(Items.MUSIC_DISC_13)==1,"An empty hand takes the disc out");
         p.getInventory().clearContent();
         h.assertTrue(box.interact(p,InteractionHand.MAIN_HAND)==InteractionResult.PASS,"An empty hand on a box without a disc does nothing");
-        p.setItemInHand(InteractionHand.MAIN_HAND,AllItems.WRENCH.asStack());box.interact(p,InteractionHand.MAIN_HAND);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(LightingFeature.LIGHTING_LINK.get()));box.interact(p,InteractionHand.MAIN_HAND);
         h.assertTrue(box.battery().isEmpty() && box.energy()==0 && p.getInventory().countItem(PowerFeature.BATTERY.get())==1
-                && p.getInventory().countItem(AllItems.WRENCH.get())==1,"A wrench takes the battery out, with its charge");
+                && p.getInventory().countItem(LightingFeature.LIGHTING_LINK.get())==1,"A wrench takes the battery out, with its charge");
         h.assertTrue(box.interact(p,InteractionHand.MAIN_HAND)==InteractionResult.PASS,"A wrench on a box without a battery does nothing");
         box.discard();h.succeed();
     }

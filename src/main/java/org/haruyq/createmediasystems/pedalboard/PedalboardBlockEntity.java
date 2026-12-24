@@ -1,6 +1,6 @@
 package org.haruyq.createmediasystems.pedalboard;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import org.haruyq.createmediasystems.DeviceInfo;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  * Root BlockEntity of a multi-block pedalboard.
  * Owns all mounted pedals, internal patch/DC cables, stomp press animations, and LiveSource speaker relays.
  */
-public final class PedalboardBlockEntity extends BlockEntity implements LiveSource, IHaveGoggleInformation {
+public final class PedalboardBlockEntity extends BlockEntity implements LiveSource, DeviceInfo {
     static final int STOMP_EVENT_BASE = 100;
 
     private BoardSize.Finish finish = BoardSize.Finish.SLATTED_BLACK;
@@ -318,7 +318,7 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
     }
 
     @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+    public boolean addToDeviceTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName())
                 .append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
                 .append(finish.displayName().copy().withStyle(ChatFormatting.GRAY))

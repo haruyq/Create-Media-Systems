@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.speaker.model301v.client;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
@@ -7,9 +9,6 @@ import org.haruyq.createmediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vBlock;
 import org.haruyq.createmediasystems.blocks.speaker.model301v.Speaker301vFeature;
 
-import com.simibubi.create.AllItems;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
@@ -28,11 +27,11 @@ public final class Speaker301vPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(Speaker301vFeature.BLOCK.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), Speaker301vPonder::scene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, Speaker301vPonder::scene);
     }
 
     private static void scene(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "speaker_301v", "The BOZE 301V");
+        SceneBuilder scene = plate(builder, "speaker_301v", "The BOZE 301V");
         // A wall with a ledge for a ceiling; the scene shows blocks no higher than y = 2.
         scene.world().setBlocks(util.select().fromTo(1, 1, 3, 3, 2, 3), Blocks.SMOOTH_QUARTZ.defaultBlockState(), false);
         scene.world().setBlocks(util.select().fromTo(1, 2, 2, 3, 2, 2), Blocks.SMOOTH_QUARTZ.defaultBlockState(), false);
@@ -59,7 +58,7 @@ public final class Speaker301vPonder {
         scene.world().showSection(util.select().position(right), Direction.SOUTH);
         scene.idle(20);
         scene.overlay().showControls(util.vector().blockSurface(right, Direction.NORTH), Pointing.RIGHT, 40).rightClick()
-                .withItem(AllItems.WRENCH.asStack());
+                .withItem(PonderScenes.tuningWrench());
         scene.idle(10);
         scene.world().setBlock(right, hung.setValue(Speaker301vBlock.MIRRORED, true), false);
         say(scene, 110, util.vector().centerOf(right), "A Wrench on its front or back swaps its tweeter and its port, making the other one of a pair. On another side the Wrench turns it.");

@@ -5,10 +5,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.contraptions.StructureTransform;
-import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
-import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,9 +19,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
-import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -93,76 +86,6 @@ public class PianoGameTests {
         test.assertTrue(message != null && message.getContents() instanceof TranslatableContents text
                 && text.getKey().equals(key) && Arrays.equals(text.getArgs(), names),
                 "Expected " + key + " with " + Arrays.toString(names) + ", got " + message);
-    }
-
-    @GameTest(template = "empty")
-    public static void bearingCarriesTheEntirePianoWithOneGluedPart(GameTestHelper helper) {
-        var level = helper.getLevel();
-        BlockPos root = helper.absolutePos(new BlockPos(3, 4, 3));
-        BlockPos deck = root.below(), bearingPos = deck.below();
-        var state = PianoFeature.PIANO.get().defaultBlockState().setValue(GrandPianoBlock.OPEN, true)
-                .setValue(GrandPianoBlock.KEYBOARD_OPEN, false)
-                .setValue(GrandPianoBlock.FULL_SIZE, true);
-        level.setBlockAndUpdate(bearingPos, AllBlocks.MECHANICAL_BEARING.getDefaultState()
-                .setValue(DirectionalBlock.FACING, Direction.UP));
-        level.setBlockAndUpdate(deck, Blocks.IRON_BLOCK.defaultBlockState());
-        helper.assertTrue(GrandPianoBlock.placeParts(level, root, state), "Piano placement failed");
-        level.addFreshEntity(new SuperGlueEntity(level, new AABB(deck).deflate(.2).minmax(new AABB(root).deflate(.2))));
-
-        var bearing = (MechanicalBearingBlockEntity) level.getBlockEntity(bearingPos);
-        bearing.assemble();
-        var carrier = bearing.getMovedContraption();
-        helper.assertTrue(carrier != null && carrier.getContraption().getBlocks().size() == GrandPianoBlock.parts(state).size() + 1,
-                "One glued piano part must bring the whole instrument onto the bearing");
-        var local = root.subtract(deck);
-        var before = MountedPiano.frame(carrier, local, state);
-        for (var part : GrandPianoBlock.parts(state)) {
-            var pos = part.at(root, state);
-            helper.assertTrue(level.getBlockState(pos).isAir(), "A piano part was left behind: " + part);
-            var captured = carrier.getContraption().getBlocks().get(pos.subtract(deck));
-            helper.assertTrue(captured != null && captured.state().getValue(GrandPianoBlock.PART) == part,
-                    "Missing carried part " + part);
-        }
-        carrier.setAngle(90);
-        var after = MountedPiano.frame(carrier, local, state);
-        var landedRoot = BlockPos.containing(carrier.toGlobalVector(local.getCenter(), 1));
-        helper.assertTrue(after.lidOpen() && after.origin().distanceTo(before.origin()) > .5,
-                "The open instrument's soundboard did not rotate with the bearing");
-        bearing.disassemble();
-        var landed = level.getBlockState(landedRoot);
-        helper.assertTrue(landed.is(PianoFeature.PIANO.get()) && landed.getValue(GrandPianoBlock.OPEN)
-                && !landed.getValue(GrandPianoBlock.KEYBOARD_OPEN), "Disassembly did not retain both lids");
-        for (var part : GrandPianoBlock.parts(landed)) {
-            var pos = part.at(landedRoot, landed);
-            var restored = level.getBlockState(pos);
-            helper.assertTrue(restored.is(PianoFeature.PIANO.get()) && restored.getValue(GrandPianoBlock.PART) == part
-                    && GrandPianoBlock.root(pos, restored).equals(landedRoot), "Restored part has the wrong position " + part);
-        }
-        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(5)).isEmpty(),
-                "Moving the piano dropped a duplicate instrument");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void sidewaysDisassemblyRotatesAllPartsAndTheSoundboard(GameTestHelper helper) {
-        var upright = PianoFeature.PIANO.get().defaultBlockState().setValue(GrandPianoBlock.FULL_SIZE, true);
-        var offset = new BlockPos(2, 4, -3);
-        for (var axis : Direction.Axis.values()) {
-            var transform = new StructureTransform(offset, axis, Rotation.CLOCKWISE_90, Mirror.NONE);
-            var rotated = transform.apply(upright);
-            var root = transform.apply(BlockPos.ZERO);
-            for (var part : GrandPianoBlock.parts(upright)) {
-                var original = part.at(BlockPos.ZERO, upright);
-                var landed = transform.apply(original);
-                var state = transform.apply(upright.setValue(GrandPianoBlock.PART, part));
-                helper.assertTrue(part.at(root, rotated).equals(landed) && GrandPianoBlock.root(landed, state).equals(root),
-                        "The " + axis + " transform separated " + part + " from the keyboard");
-            }
-            var before = GrandPianoBlock.soundboard(BlockPos.ZERO, upright);
-            helper.assertTrue(GrandPianoBlock.soundboard(root, rotated).distanceTo(transform.apply(before)) < .00001,
-                    "The " + axis + " transform misplaced the soundboard");
-        }
-        helper.succeed();
     }
 
     @GameTest(template = "empty")

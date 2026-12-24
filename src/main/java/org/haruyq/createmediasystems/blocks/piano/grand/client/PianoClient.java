@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.mojang.logging.LogUtils;
-import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -292,16 +291,7 @@ public final class PianoClient implements PianoPackets.Client {
     private static PianoPackets.Frame frame(Minecraft mc, Instrument instrument) {
         var target = instrument.target;
         var pos = target.pos();
-        if (target.mounted()) {
-            if (mc.level.getEntity(target.carrier()) instanceof AbstractContraptionEntity carrier && carrier.getContraption() != null) {
-                var block = carrier.getContraption().getBlocks().get(pos);
-                if (block != null && block.state().is(PianoFeature.PIANO.get())) {
-                    var at = carrier.toGlobalVector(GrandPianoBlock.soundboard(pos, block.state()), 1);
-                    return new PianoPackets.Frame(SableCompat.toRenderWorld(mc.level, carrier.blockPosition(), at),
-                            block.state().getValue(GrandPianoBlock.OPEN));
-                }
-            }
-        } else {
+        if (!target.mounted()) {
             var state = mc.level.getBlockState(pos);
             if (state.is(PianoFeature.PIANO.get())) {
                 var at = SableCompat.toRenderWorld(mc.level, pos, GrandPianoBlock.soundboard(pos, state));

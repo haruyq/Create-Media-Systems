@@ -1,16 +1,10 @@
 package org.haruyq.createmediasystems.blocks.steelpan;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
-import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -40,35 +34,6 @@ public final class SteelpanGameTests {
         helper.assertTrue(level.getRecipeManager().byKey(CreateMediaSystems.id("steelpan_low_c"))
                 .filter(recipe -> recipe.value().getResultItem(level.registryAccess()).is(SteelpanFeature.ITEM.get())).isPresent(),
                 "The steelpan crafting recipe did not load");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void bearingCarriesTheSteelpanAndItsStrikes(GameTestHelper helper) {
-        var level = helper.getLevel();
-        BlockPos bearingPos = helper.absolutePos(new BlockPos(2, 3, 2));
-        BlockPos deck = bearingPos.east(), pos = deck.above();
-        level.setBlockAndUpdate(bearingPos, AllBlocks.MECHANICAL_BEARING.getDefaultState()
-                .setValue(DirectionalBlock.FACING, Direction.EAST));
-        level.setBlockAndUpdate(deck, Blocks.IRON_BLOCK.defaultBlockState());
-        level.setBlockAndUpdate(pos, SteelpanFeature.BLOCK.get().defaultBlockState());
-        level.addFreshEntity(new SuperGlueEntity(level, new AABB(deck).deflate(.2).minmax(new AABB(pos).deflate(.2))));
-
-        var bearing = (MechanicalBearingBlockEntity) level.getBlockEntity(bearingPos);
-        bearing.assemble();
-        var carrier = bearing.getMovedContraption();
-        helper.assertTrue(carrier != null && level.getBlockState(pos).isAir(), "The steelpan was left behind");
-        var local = pos.subtract(deck);
-        var target = new SteelpanPackets.Target(carrier.getId(), local);
-        helper.assertTrue(carrier.getContraption().getActorAt(local) != null, "The mounted steelpan has no movement actor");
-        var before = target.origin(level, 1);
-        carrier.setAngle(90);
-        var after = target.origin(level, 1);
-        helper.assertTrue(before != null && after != null && before.distanceTo(after) > .7,
-                "The sound origin did not follow the moving contraption");
-        MountedSteelpan.strike(level, target, 88, 127);
-        bearing.disassemble();
-        helper.assertTrue(target.origin(level, 1) == null, "Disassembly left a playable mounted steelpan behind");
         helper.succeed();
     }
 

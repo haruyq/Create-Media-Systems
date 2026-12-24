@@ -5,9 +5,7 @@ import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.api.contraption.transformable.TransformableBlock;
-import com.simibubi.create.content.contraptions.StructureTransform;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +27,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  *
  * <p>The rows of the three run on from block to block: see {@link #joins}.
  */
-public final class SpeakerCabinetBlock extends DirectionalBlock implements IWrenchable, TransformableBlock {
+public final class SpeakerCabinetBlock extends DirectionalBlock implements Wrenchable {
     public static final EnumProperty<Direction.Axis> SPLIT = SpeakerHalfLayerBlock.SPLIT;
     private static final MapCodec<SpeakerCabinetBlock> CODEC = simpleCodec(SpeakerCabinetBlock::new);
 
@@ -121,11 +119,6 @@ public final class SpeakerCabinetBlock extends DirectionalBlock implements IWren
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return turned(state, mirror::mirror);
-    }
-
-    @Override
-    public BlockState transform(BlockState state, StructureTransform transform) {
-        return turned(state, direction -> transform.rotateFacing(transform.mirrorFacing(direction)));
     }
 
     /** A wrench on its front or back splits it another way; on another side, turns it about that side. */

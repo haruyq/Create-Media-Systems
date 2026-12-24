@@ -32,6 +32,5 @@ public final class PartyBoxFeature implements Feature {
 
     @Override
     public void registerPayloads(PayloadRegistrar registrar) {
-        PartyBoxPlacement.register(registrar);
     }
 }

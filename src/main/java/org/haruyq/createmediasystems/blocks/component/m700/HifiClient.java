@@ -1,5 +1,7 @@
 package org.haruyq.createmediasystems.blocks.component.m700;
 
+import org.haruyq.createmediasystems.client.PonderScenes;
+
 import static org.haruyq.createmediasystems.client.PonderScenes.plate;
 import static org.haruyq.createmediasystems.client.PonderScenes.say;
 
@@ -10,8 +12,6 @@ import org.haruyq.createmediasystems.client.ClientFeature;
 import org.haruyq.createmediasystems.stream.Streams;
 import org.haruyq.createmediasystems.disc.DiscFeature;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -39,11 +39,11 @@ public final class HifiClient implements ClientFeature {
         helper.forComponents(Stream.concat(Arrays.stream(Unit.values()).map(unit -> BuiltInRegistries.ITEM.getKey(HifiFeature.hifiUnit(unit))),
                         Stream.of(HifiFeature.HIFI_SPEAKER.getId(), HifiFeature.HIFI_CABLE.getId(),
                                 DiscFeature.CD.getId(), DiscFeature.CASSETTE.getId())).toArray(ResourceLocation[]::new))
-                .addStoryBoard(Create.asResource("redstone_link"), HifiClient::hifi);
+                .addStoryBoard(PonderScenes.PLATE_5X5, HifiClient::hifi);
     }
 
     private static void hifi(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = plate(builder, "hifi", "The Hi-Fi Stack");
+        SceneBuilder scene = plate(builder, "hifi", "The Hi-Fi Stack");
 
         BlockPos stack = util.grid().at(2, 1, 2);
         Vec3 top = util.vector().topOf(stack);

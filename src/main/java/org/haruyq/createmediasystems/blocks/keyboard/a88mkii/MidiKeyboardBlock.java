@@ -22,7 +22,7 @@ import org.haruyq.createmediasystems.stream.Streams;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.serialization.MapCodec;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import org.haruyq.createmediasystems.Wrenchable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,7 +60,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * stands in, its keys towards {@code FACING}. Players can share it (see {@link Entity#sit}); what they play
  * is made into sound on each client near (see keyboard.client), from the keyboard itself or the speakers linked to it.
  */
-public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements EntityBlock, IWrenchable {
+public class MidiKeyboardBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable {
     private static final MapCodec<MidiKeyboardBlock> CODEC = simpleCodec(MidiKeyboardBlock::new);
     /** Its body, knobs and all, in sixteenths: the front towards +z, as it is drawn before it is turned to its facing. */
     private static final float BACK = (16 - Layout.DEPTH) / 2, TOP = 4;

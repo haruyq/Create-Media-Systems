@@ -1,6 +1,5 @@
 package org.haruyq.createmediasystems.amp.client;
 
-import com.simibubi.create.Create;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -24,7 +23,7 @@ public final class AmpPonder {
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(AmpFeature.ROLAND_JC_120_ITEM.getId(), AmpFeature.FENDER_TWIN_REVERB_ITEM.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AmpPonder::comboScene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AmpPonder::comboScene);
         helper.forComponents(
                         AmpFeature.MARSHALL_JCM800_ITEM.getId(),
                         AmpFeature.MARSHALL_1960A_ITEM.getId(),
@@ -33,7 +32,7 @@ public final class AmpPonder {
                         AmpFeature.EVH_5150III_ITEM.getId(),
                         AmpFeature.EVH_5150III_4X12_ITEM.getId(),
                         AmpFeature.SPEAKER_CABLE.getId())
-                .addStoryBoard(Create.asResource("redstone_link"), AmpPonder::stackScene);
+                .addStoryBoard(PonderScenes.PLATE_5X5, AmpPonder::stackScene);
     }
 
     private static void comboScene(SceneBuilder builder, SceneBuildingUtil util) {
