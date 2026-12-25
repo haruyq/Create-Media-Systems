@@ -33,16 +33,16 @@ public final class ClientConfig {
             .comment("Take YouTube cookies from the VRCVideoCacher Cookies Exporter browser extension (127.0.0.1:9696), so yt-dlp plays displays' YouTube videos signed in. A throwaway account is safer: YouTube may restrict accounts used this way.")
             .define("youtubeCookies", true);
     public static final MsConfig.Value<String> DISC_FFMPEG_PATH = BUILDER
-            .comment("FFmpeg for disc sharing. The default 'ffmpeg', an empty value or an old managed path uses the current managed build on 64-bit Windows, and the ffmpeg on PATH elsewhere. An external executable path overrides it; needs dvdvideo, H.264 and AC-3 support.")
+            .comment("FFmpeg for disc sharing. The default 'ffmpeg', an empty value or an old managed path downloads the managed build for 64-bit Windows, Linux (x86_64/arm64) and macOS (x86_64/arm64), and falls back to PATH elsewhere. An external executable path overrides it; needs dvdvideo, H.264 and AC-3 support.")
             .define("discFfmpegPath", "ffmpeg");
     public static final MsConfig.Value<String> DISC_FFPROBE_PATH = BUILDER
-            .comment("FFprobe for disc titles. The default 'ffprobe' or an empty value uses the managed download on 64-bit Windows, and the ffprobe on PATH elsewhere. For a custom FFmpeg, set the FFprobe path from the same installation.")
+            .comment("FFprobe for disc titles. The default 'ffprobe' or an empty value uses the managed download on 64-bit Windows, Linux and macOS, and the ffprobe on PATH elsewhere. For a custom FFmpeg, set the FFprobe path from the same installation.")
             .define("discFfprobePath", "ffprobe");
     public static final MsConfig.Value<String> DISC_DRIVE = BUILDER
             .comment("The real drive a disc drive emulator shows, like 'E:/'; a folder holding BDMV, VIDEO_TS or a CD image (.bin) works too. Empty takes the first optical drive of this computer with a disc in it.")
             .define("discDrive", "");
     public static final MsConfig.Value<String> SCREEN_AUDIO_PATH = BUILDER
-            .comment("cms-screen-audio.exe, which takes the sound a screen share sends (an app's or the PC's on Windows 11, a microphone's on any Windows). Empty uses the one bundled with the mod; a path overrides it.")
+            .comment("cms-screen-audio helper binary, which takes the sound a screen or DJ share sends (an app's, the PC's, or a microphone's on Windows, Linux and macOS). Empty uses the one bundled with the mod; a path overrides it.")
             .define("screenAudioPath", "");
     public static final MsConfig.Value<String> MIDI_DEVICE = BUILDER
             .comment("The MIDI input every instrument is played from, as its screen's MIDI button last picked it: the input's id, or 'off'. Empty, or an input not plugged in, takes the first input, and every input on a keyboard block. A part of a device's name, as this once held, takes the inputs whose names hold it.")

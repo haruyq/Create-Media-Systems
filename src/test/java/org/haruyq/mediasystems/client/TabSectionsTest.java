@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.amp.AmpFeature;
@@ -56,16 +57,30 @@ class TabSectionsTest {
         Map<String, List<Supplier<? extends Item>>> sections = MediaSystemsMod.sections();
         Path resources = resources();
 
+        Path langDir = resources.resolve("assets/" + NS + "/lang");
+        List<String> languages;
+        try (Stream<Path> langFiles = Files.list(langDir)) {
+            languages = langFiles
+                    .filter(p -> p.getFileName().toString().endsWith(".json"))
+                    .map(p -> p.getFileName().toString().replaceFirst("\\.json$", ""))
+                    .sorted()
+                    .toList();
+        }
+        assertTrue(languages.containsAll(List.of("en_us", "ja_jp")), "missing baseline languages: " + languages);
+        Map<String, JsonObject> translationsByLang = new java.util.LinkedHashMap<>();
+        for (String lang : languages) {
+            translationsByLang.put(lang, json(langDir.resolve(lang + ".json")));
+        }
+
         Set<Item> seen = new HashSet<>();
         for (var entry : sections.entrySet()) {
             String section = entry.getKey();
             assertFalse(entry.getValue().isEmpty(), "section " + section + " is empty");
             Path sprite = resources.resolve("assets/" + NS + "/textures/gui/sprites/tab_section/" + section + ".png");
             assertTrue(Files.exists(sprite), "missing banner sprite for section " + section);
-            for (String lang : List.of("en_us", "ja_jp")) {
-                JsonObject translations = json(resources.resolve("assets/" + NS + "/lang/" + lang + ".json"));
+            for (var langEntry : translationsByLang.entrySet()) {
                 String key = "itemGroup." + NS + "." + section;
-                assertTrue(translations.has(key), lang + " missing translation " + key);
+                assertTrue(langEntry.getValue().has(key), langEntry.getKey() + " missing translation " + key);
             }
             for (Supplier<? extends Item> supplier : entry.getValue()) {
                 Item item = supplier.get();

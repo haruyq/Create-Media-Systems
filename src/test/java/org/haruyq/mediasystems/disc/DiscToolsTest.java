@@ -153,6 +153,61 @@ class DiscToolsTest {
         }
     }
 
+    @Test
+    void resolvesBuildsForWindowsLinuxAndMacos() {
+        assertEquals("win64", DiscTools.buildFor("Windows 11", "amd64").id());
+        assertEquals("win64", DiscTools.buildFor("Windows 11", "aarch64").id());
+        assertEquals("linux-x86_64", DiscTools.buildFor("Linux", "amd64").id());
+        assertEquals("linux-aarch64", DiscTools.buildFor("Linux", "aarch64").id());
+        assertEquals("macos-x86_64", DiscTools.buildFor("Mac OS X", "x86_64").id());
+        assertEquals("macos-aarch64", DiscTools.buildFor("Mac OS X", "aarch64").id());
+        assertNull(DiscTools.buildFor("Linux", "x86"));
+        assertNull(DiscTools.buildFor("FreeBSD", "amd64"));
+    }
+
+    @Test
+    void unpacksUnixArchivesWithSharedLibrariesAndExecutableBits() throws Exception {
+        for (var entry : List.of(
+                new String[]{"linux-x86_64", "bin/libdvdcss.so.2"},
+                new String[]{"macos-aarch64", "bin/libdvdcss.2.dylib"})) {
+            byte[] archive = unixArchive(entry[1]);
+            String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(archive));
+            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/ffmpeg.zip", exchange -> {
+                try (exchange) {
+                    exchange.sendResponseHeaders(200, archive.length);
+                    exchange.getResponseBody().write(archive);
+                }
+            });
+            server.start();
+            try {
+                URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/ffmpeg.zip");
+                Path installed = DiscTools.install(directory, new DiscTools.Build(entry[0], uri, hash, false), () -> {});
+                assertTrue(Files.isRegularFile(installed.resolve("ffmpeg")));
+                assertTrue(Files.isRegularFile(installed.resolve("ffprobe")));
+                assertTrue(Files.isRegularFile(installed.resolve(entry[1].substring(4))));
+                assertTrue(Files.isRegularFile(installed.resolve("LICENSE")));
+                assertTrue(installed.resolve("ffmpeg").toFile().canExecute());
+                assertTrue(installed.resolve("ffprobe").toFile().canExecute());
+                assertFalse(Files.exists(directory.resolve("escaped")));
+            } finally {
+                server.stop(0);
+            }
+        }
+    }
+
+    private static byte[] unixArchive(String libPath) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (String name : List.of("bin/ffmpeg", "bin/ffprobe", libPath, "LICENSE", "README.txt", "bin/../../escaped")) {
+                zip.putNextEntry(new ZipEntry("ffmpeg-9.0.2-cms-dvd1/" + name));
+                zip.write(new byte[]{1, 2, 3});
+                zip.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
     private Path previous() throws Exception {
         Path previous = Files.createDirectories(directory.resolve("9.0.2-win64"));
         Files.writeString(previous.resolve("ffmpeg.exe"), "old");

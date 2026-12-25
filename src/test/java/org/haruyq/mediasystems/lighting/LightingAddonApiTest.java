@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -30,9 +34,22 @@ class LightingAddonApiTest {
     void familiesAreNamedForPlayers() throws IOException {
         String key = ((TranslatableContents) StageLightBlock.familyName(StageLightBlock.Entity.DEFAULT_FAMILY)
                 .getContents()).getKey();
-        for (String language : new String[] {"en_us", "ja_jp"}) {
-            try (var in = LightingAddonApiTest.class.getResourceAsStream("/assets/media_systems/lang/" + language + ".json")) {
-                assertTrue(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().has(key),
+        Path langDir;
+        try {
+            langDir = Path.of(LightingAddonApiTest.class.getResource("/assets/media_systems/lang/en_us.json").toURI())
+                    .getParent();
+        } catch (java.net.URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        List<Path> langFiles;
+        try (Stream<Path> stream = Files.list(langDir)) {
+            langFiles = stream.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList();
+        }
+        assertTrue(langFiles.size() >= 2, "expected at least en_us and ja_jp language files");
+        for (Path langFile : langFiles) {
+            String language = langFile.getFileName().toString().replaceFirst("\\.json$", "");
+            try (Reader reader = Files.newBufferedReader(langFile, StandardCharsets.UTF_8)) {
+                assertTrue(JsonParser.parseReader(reader).getAsJsonObject().has(key),
                         language + " names the mod's own family");
             }
         }

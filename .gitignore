@@ -13,4 +13,7 @@ logs/
 .yomiyasu/
 /scripts/*
 !/scripts/disc_fixture.ps1
+/tools/*
+!/tools/disc-ffmpeg/
+!/tools/screen-audio/
 /docs/
