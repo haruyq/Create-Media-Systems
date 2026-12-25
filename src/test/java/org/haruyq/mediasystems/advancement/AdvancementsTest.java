@@ -35,7 +35,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * Validates all 55 CMS advancements: valid MC 1.21.1 codec deserialization, tree connectivity to root,
- * existing icons, complete ja_jp/en_us translations, and exact alignment with {@link CmsEvent}.
+ * existing icons, complete translations across all shipped languages, and exact alignment with {@link CmsEvent}.
  */
 class AdvancementsTest {
     private static final String NS = MediaSystems.MOD_ID;
@@ -156,9 +156,19 @@ class AdvancementsTest {
         assertEquals(definedEvents, referencedEvents,
                 "CmsEvent enum and advancement JSON event references must match exactly");
 
-        // Verify both en_us and ja_jp define every title and description key
-        for (String lang : List.of("en_us", "ja_jp")) {
-            JsonObject langObj = json(RESOURCES.resolve("assets/" + NS + "/lang/" + lang + ".json")).getAsJsonObject();
+        // Verify every shipped language defines every title and description key
+        Path langDir = RESOURCES.resolve("assets/" + NS + "/lang");
+        List<String> languages;
+        try (Stream<Path> langFiles = Files.list(langDir)) {
+            languages = langFiles
+                    .filter(p -> p.getFileName().toString().endsWith(".json"))
+                    .map(p -> p.getFileName().toString().replaceFirst("\\.json$", ""))
+                    .sorted()
+                    .toList();
+        }
+        assertTrue(languages.containsAll(List.of("en_us", "ja_jp")), "missing baseline languages: " + languages);
+        for (String lang : languages) {
+            JsonObject langObj = json(langDir.resolve(lang + ".json")).getAsJsonObject();
             for (String key : langKeys) {
                 assertTrue(langObj.has(key), lang + ".json missing translation key: " + key);
                 assertFalse(langObj.get(key).getAsString().isBlank(), lang + ".json blank translation key: " + key);

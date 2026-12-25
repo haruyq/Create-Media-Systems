@@ -366,11 +366,19 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
             boolean powered = isUnitPowered(p.unitId());
             ChatFormatting color = !powered && spec.requiresPower ? ChatFormatting.RED
                     : p.state().enabled() ? ChatFormatting.GREEN : ChatFormatting.GRAY;
-            String tag = p.layer() == MountLayer.UNDER ? " [裏]"
-                    : !powered && spec.requiresPower ? " [無電源]"
-                    : spec.hasFootSwitch() ? (p.state().enabled() ? " [ON]" : " [BYP]") : "";
-            tooltip.add(Component.literal("     ").append(spec.displayName().copy().withStyle(color))
-                    .append(Component.literal(tag).withStyle(ChatFormatting.DARK_GRAY)));
+            String tagKey = p.layer() == MountLayer.UNDER ? "pedalboard.media_systems.goggles.tag_under"
+                    : !powered && spec.requiresPower ? "pedalboard.media_systems.goggles.tag_unpowered"
+                    : spec.hasFootSwitch()
+                            ? (p.state().enabled() ? "pedalboard.media_systems.goggles.tag_on"
+                                    : "pedalboard.media_systems.goggles.tag_bypass")
+                            : null;
+            var line = Component.literal("     ").append(spec.displayName().copy().withStyle(color));
+            if (tagKey != null) {
+                line.append(Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY))
+                        .append(Component.translatable(tagKey).withStyle(ChatFormatting.DARK_GRAY))
+                        .append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            tooltip.add(line);
         }
         return true;
     }
