@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -27,11 +29,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.GlStateBackup;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * A coloured point-light pass over the finished world: it shades the scene's surfaces by their depth and never edits
@@ -65,14 +63,11 @@ public final class PointLights {
     private PointLights() {}
 
     /** Adds the pass's shader and listeners, once, from the client's setup. */
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("cell_light"),
-                        DefaultVertexFormat.POSITION), loaded -> shader = loaded);
-            } catch (IOException e) { throw new UncheckedIOException(e); }
-        });
-        NeoForge.EVENT_BUS.addListener(PointLights::render);
+    public static void register() {
+        MsClientEvents.onRegisterShaders(shaders ->
+                shaders.register(MediaSystems.id("cell_light"), DefaultVertexFormat.POSITION,
+                        loaded -> shader = loaded));
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_LEVEL, PointLights::render);
         WorldEvents.onLevelChanged(() -> {
             if (scene != null) { scene.destroyBuffers(); scene = null; }
         });
@@ -82,17 +77,17 @@ public final class PointLights {
         SOURCES.add(source);
     }
 
-    private static List<Light> lights(RenderLevelStageEvent event) {
+    private static List<Light> lights(MsClientEvents.LevelRenderContext event) {
         var mc = Minecraft.getInstance();
-        Vec3 camera = event.getCamera().getPosition();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Vec3 camera = event.camera().getPosition();
+        float partial = event.partialTick(true);
         List<Entity> nearby = new ArrayList<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.distanceToSqr(camera) <= REACH * REACH) nearby.add(entity);
         }
         View view = new View() {
             @Override public ClientLevel level() { return mc.level; }
-            @Override public Camera camera() { return event.getCamera(); }
+            @Override public Camera camera() { return event.camera(); }
             @Override public float partial() { return partial; }
             @Override public List<Entity> entities() { return nearby; }
         };
@@ -105,14 +100,14 @@ public final class PointLights {
         return lights.size() <= MAX_LIGHTS ? lights : lights.subList(0, MAX_LIGHTS);
     }
 
-    private static void render(RenderLevelStageEvent event) {
+    private static void render(MsClientEvents.LevelRenderContext event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || mc.level == null || shader == null || IrisCompat.shadowPass()) return;
+        if (mc.level == null || shader == null || IrisCompat.shadowPass()) return;
         var lights = lights(event);
         if (lights.isEmpty()) return;
-        Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
-        Matrix4f modelView = new Matrix4f(event.getModelViewMatrix());
-        Vec3 camera = event.getCamera().getPosition();
+        Matrix4f projection = new Matrix4f(event.projectionMatrix());
+        Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
+        Vec3 camera = event.camera().getPosition();
         if (ScreenLight.afterPack(() -> draw(lights, projection, modelView, camera))) return;
         draw(lights, projection, modelView, camera);
     }
@@ -122,10 +117,10 @@ public final class PointLights {
         var main = mc.getMainRenderTarget();
         if (main.getDepthTextureId() < 0) return;
         // Depth blits require matching formats. Other renderers can enable packed depth/stencil on the main target.
-        if (scene == null || scene.isStencilEnabled() != main.isStencilEnabled()) {
+        if (scene == null || MsModels.isStencilEnabled(scene) != MsModels.isStencilEnabled(main)) {
             if (scene != null) scene.destroyBuffers();
             scene = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            if (main.isStencilEnabled()) scene.enableStencil();
+            if (MsModels.isStencilEnabled(main)) MsModels.enableStencil(scene);
         } else if (scene.width != main.width || scene.height != main.height) {
             scene.resize(main.width, main.height, Minecraft.ON_OSX);
         }
@@ -137,8 +132,10 @@ public final class PointLights {
                 GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(true);
 
-        GlStateBackup state = new GlStateBackup();
-        RenderSystem.backupGlState(state);
+        boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         ShaderInstance previous = RenderSystem.getShader();
         try {
             RenderSystem.disableDepthTest(); RenderSystem.depthMask(false);
@@ -163,12 +160,15 @@ public final class PointLights {
                         (light.color >> 8 & 255) / 255f, (light.color & 255) / 255f, light.strength);
             }
             RenderSystem.setShader(() -> shader);
-            var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-            quad.addVertex(-1, -1, 0); quad.addVertex(1, -1, 0); quad.addVertex(1, 1, 0); quad.addVertex(-1, 1, 0);
-            BufferUploader.drawWithShader(quad.buildOrThrow());
+            var quad = MsClientCompat.tesselatorBegin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+            MsVertex.pos(quad, -1, -1, 0); MsVertex.pos(quad, 1, -1, 0); MsVertex.pos(quad, 1, 1, 0); MsVertex.pos(quad, -1, 1, 0);
+            MsClientCompat.tesselatorDraw(quad);
         } finally {
             RenderSystem.setShader(() -> previous);
-            RenderSystem.restoreGlState(state);
+            if (prevDepthTest) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(prevDepthMask);
+            if (prevBlend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
+            if (prevCull) RenderSystem.enableCull(); else RenderSystem.disableCull();
         }
     }
 }

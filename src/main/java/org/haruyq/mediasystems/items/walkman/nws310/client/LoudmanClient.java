@@ -12,16 +12,15 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class LoudmanClient {
     private LoudmanClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         LoudmanItem.controls = hand -> Minecraft.getInstance().setScreen(new LoudmanScreen(hand));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             Minecraft mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.Quill;
@@ -16,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Tuning Wrench's controls on screens, beside its right-clicks (DisplayWrench, sent by LightingLinkHandler).
@@ -139,7 +140,7 @@ public final class DisplayWrenchHandler {
         pendingHeight = h;
         pendingRatio = ratio;
         pendingAt = Util.getMillis();
-        PacketDistributor.sendToServer(new DisplayWrench.ResizeDisplay(display.getBlockPos(), w, h, ratio.ordinal()));
+        MsNetwork.sendToServer(new DisplayWrench.ResizeDisplay(display.getBlockPos(), w, h, ratio.ordinal()));
         Minecraft.getInstance().player.displayClientMessage(DisplayBlock.sizeText(w, h, ratio), true);
     }
 

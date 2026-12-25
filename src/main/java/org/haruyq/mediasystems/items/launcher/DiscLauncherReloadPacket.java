@@ -1,23 +1,27 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.MediaSystems;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** R-key request only: all item validation and ammo escrow are performed by the server. */
-public record DiscLauncherReloadPacket() implements CustomPacketPayload {
+public record DiscLauncherReloadPacket() implements MsPacket {
     public static final DiscLauncherReloadPacket INSTANCE = new DiscLauncherReloadPacket();
-    public static final Type<DiscLauncherReloadPacket> TYPE =
-            new Type<>(MediaSystems.id("disc_launcher_reload"));
-    public static final StreamCodec<ByteBuf, DiscLauncherReloadPacket> CODEC = StreamCodec.unit(INSTANCE);
+    public static final PacketType<DiscLauncherReloadPacket> TYPE = PacketType.of(MediaSystems.id("disc_launcher_reload"), DiscLauncherReloadPacket.class);
+    public static final PacketCodec<ByteBuf, DiscLauncherReloadPacket> CODEC = PacketCodec.unit(INSTANCE);
 
-    @Override public Type<DiscLauncherReloadPacket> type() { return TYPE; }
+    @Override public PacketType<DiscLauncherReloadPacket> packetType() { return TYPE; }
 
     private static void onServer(ServerPlayer player) {
         ItemStack stack = player.getMainHandItem();
@@ -32,7 +36,7 @@ public record DiscLauncherReloadPacket() implements CustomPacketPayload {
                 net.minecraft.network.chat.Component.translatable("media_systems.launcher.need_battery"), true);
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(TYPE, CODEC, (payload, context) -> onServer((ServerPlayer) context.player()));
     }
 }

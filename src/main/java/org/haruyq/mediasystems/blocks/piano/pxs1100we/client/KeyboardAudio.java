@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -221,7 +223,7 @@ final class KeyboardAudio implements AutoCloseable {
                 } else {
                     at = key.channel() == Channel.LEFT ? frame.left() : frame.right();
                     double distance = at.distanceTo(ear);
-                    double edge = Math.clamp((KeyboardBlockEntity.AUDIBLE_RANGE - distance) / 8, 0, 1);
+                    double edge = MsMath.clamp((KeyboardBlockEntity.AUDIBLE_RANGE - distance) / 8, 0, 1);
                     distGain = (float) (volScale * .78 * edge / (1 + distance * distance / 144));
                     maxRange = (float) KeyboardBlockEntity.AUDIBLE_RANGE + 8f;
                 }
@@ -379,7 +381,8 @@ final class KeyboardAudio implements AutoCloseable {
         stop();
     }
 
-    private final class Speaker extends AbstractTickableSoundInstance {
+    private final class Speaker extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Channel channel;
         private final StereoStart start;
         private final long started;
@@ -408,8 +411,8 @@ final class KeyboardAudio implements AutoCloseable {
             var resolved = super.resolve(manager);
             if (resolved != null && sound != SoundManager.EMPTY_SOUND && sound != SoundManager.INTENTIONALLY_EMPTY_SOUND
                     && !sound.shouldStream()) {
-                sound = new Sound(sound.getLocation(), sound.getVolume(), sound.getPitch(), sound.getWeight(), sound.getType(),
-                        true, false, sound.getAttenuationDistance());
+                sound = org.haruyq.mediasystems.client.MsClientCompat.createSound(sound.getLocation(), sound.getVolume(),
+                        sound.getPitch(), sound.getWeight(), sound.getType(), true, false, sound.getAttenuationDistance());
             }
             return resolved;
         }
@@ -431,7 +434,7 @@ final class KeyboardAudio implements AutoCloseable {
             } else {
                 at = channel == Channel.LEFT ? frame.left() : frame.right();
                 double distance = at.distanceTo(ear);
-                double edge = Math.clamp((KeyboardBlockEntity.AUDIBLE_RANGE - distance) / 8, 0, 1);
+                double edge = MsMath.clamp((KeyboardBlockEntity.AUDIBLE_RANGE - distance) / 8, 0, 1);
                 gain = .78 * edge / (1 + distance * distance / 144);
             }
             x = at.x;
@@ -469,7 +472,7 @@ final class KeyboardAudio implements AutoCloseable {
                         int period = KeyboardSynth.RATE / refresh;
                         int queued = period + Math.max(period / 2, DEVICE_HEADROOM_FRAMES);
                         // Whole synth blocks, and so whole buffers of it.
-                        liveFrames = Math.clamp(Math.ceilDiv(queued, QUEUED_BUFFERS * Synth.BLOCK) * Synth.BLOCK,
+                        liveFrames = MsMath.clamp(MsMath.ceilDiv(queued, QUEUED_BUFFERS * Synth.BLOCK) * Synth.BLOCK,
                                 framesPerBuffer, MAX_LIVE_FRAMES);
                     }
                 }

@@ -13,7 +13,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import org.haruyq.mediasystems.platform.MsCompat;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?} else {
+/*import net.minecraft.world.InteractionResult;*/
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -67,10 +72,11 @@ public final class RadioMastBlock extends Block {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape;
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
@@ -93,15 +99,48 @@ public final class RadioMastBlock extends Block {
         if (!level.isClientSide) {
             level.setBlockAndUpdate(above, level.getBlockState(antenna));
             level.setBlockAndUpdate(antenna, RadioFeature.MAST.get().defaultBlockState());
-            SoundType sound = getSoundType(state, level, antenna, player);
+            SoundType sound = state.getSoundType();
             level.playSound(null, antenna, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * .8f);
-            stack.consume(1, player);
+            MsCompat.consume(stack, 1, player);
             if (RadioFeature.reach(masts(level, above)) >= CmsAdvancements.SKYTREE_MIN_REACH) {
                 CmsAdvancements.award(player, CmsEvent.SKYTREE);
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        IPlacementHelper helper = PlacementHelpers.get(EXTEND);
+        if (!helper.matchesItem(stack) || player.isShiftKeyDown() || !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
+        BlockPos antenna = antenna(level, pos);
+        if (antenna == null) {
+            return helper.getOffset(player, level, state, pos, hit).placeInWorld(level, (BlockItem) stack.getItem(), player, hand, hit);
+        }
+        BlockPos above = antenna.above();
+        if (!stack.is(RadioFeature.MAST_ITEM.get())) {
+            return InteractionResult.PASS;
+        }
+        if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).canBeReplaced()) {
+            return InteractionResult.FAIL;
+        }
+        if (!level.isClientSide) {
+            level.setBlockAndUpdate(above, level.getBlockState(antenna));
+            level.setBlockAndUpdate(antenna, RadioFeature.MAST.get().defaultBlockState());
+            SoundType sound = state.getSoundType();
+            level.playSound(null, antenna, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * .8f);
+            MsCompat.consume(stack, 1, player);
+            if (RadioFeature.reach(masts(level, above)) >= CmsAdvancements.SKYTREE_MIN_REACH) {
+                CmsAdvancements.award(player, CmsEvent.SKYTREE);
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }*/
+    //?}
 
     /** Create's placement assist for the tower: it shows and places the next block on top, however tall the tower is. */
     private static final class Extend implements IPlacementHelper {

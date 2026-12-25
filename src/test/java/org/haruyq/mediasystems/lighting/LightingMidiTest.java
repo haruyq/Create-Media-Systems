@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -89,7 +91,7 @@ class LightingMidiTest {
         List<Profile> own = LightingMidi.profiles(List.of("apc:", "x-touch: cc1=master"));
         assertEquals(Map.of(), LightingMidi.profile(own, "APC MINI").map());
         assertEquals(Map.of(1, new Binding(Control.MASTER, 0)), LightingMidi.profile(own, "X-TOUCH MINI").map());
-        assertEquals(KNOWN.getLast(), LightingMidi.profile(own, "nanoKONTROL2"));
+        assertEquals(MsLists.last(KNOWN), LightingMidi.profile(own, "nanoKONTROL2"));
     }
 
     @Test

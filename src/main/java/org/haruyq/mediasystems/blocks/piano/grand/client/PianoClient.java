@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.piano.grand.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -13,11 +17,7 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.api.audio.client.SpatialAudio;
 import org.haruyq.mediasystems.api.media.Speakers;
@@ -81,10 +81,10 @@ public final class PianoClient implements PianoPackets.Client {
 
     private PianoClient() {}
 
-    public static void register(IEventBus bus) {
+    public static void register() {
         PianoPackets.client(INSTANCE);
-        PianoRenderer.register(bus);
-        bus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(
+        PianoRenderer.register();
+        MsClientEvents.onRegisterClientReloadListeners(reg -> reg.accept(
                 new SimplePreparableReloadListener<PianoSamples>() {
                     @Override protected PianoSamples prepare(ResourceManager resources, ProfilerFiller profiler) {
                         try {
@@ -99,7 +99,7 @@ public final class PianoClient implements PianoPackets.Client {
                         PianoAudio.INSTANCE.samples(bank);
                     }
                 }));
-        NeoForge.EVENT_BUS.addListener(INSTANCE::tick);
+        MsClientEvents.onClientTickPost(INSTANCE::tick);
         WorldEvents.onLevelChanged(INSTANCE::clear);
     }
 
@@ -178,7 +178,7 @@ public final class PianoClient implements PianoPackets.Client {
         if (instrument != local || events.isEmpty() || Minecraft.getInstance().getConnection() == null) return;
         instrument.play(events);
         for (int at = 0; at < events.size(); at += PianoPackets.BATCH_LIMIT) {
-            PacketDistributor.sendToServer(new PianoPackets.Play(instrument.target, instrument.session,
+            MsNetwork.sendToServer(new PianoPackets.Play(instrument.target, instrument.session,
                     List.copyOf(events.subList(at, Math.min(events.size(), at + PianoPackets.BATCH_LIMIT)))));
         }
     }
@@ -187,7 +187,7 @@ public final class PianoClient implements PianoPackets.Client {
         if (instrument != local) return;
         var mc = Minecraft.getInstance();
         if (mc.getConnection() != null && mc.level != null) {
-            PacketDistributor.sendToServer(new PianoPackets.Command(instrument.target, instrument.session, action));
+            MsNetwork.sendToServer(new PianoPackets.Command(instrument.target, instrument.session, action));
         }
         if (action == Action.CLOSE) {
             local = null;
@@ -195,7 +195,7 @@ public final class PianoClient implements PianoPackets.Client {
         }
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
@@ -230,7 +230,7 @@ public final class PianoClient implements PianoPackets.Client {
                 var frame = frame(mc, takes.values().iterator().next());
                 double distance = frame.origin().distanceTo(ear);
                 double range = PianoBlockEntity.AUDIBLE_RANGE;
-                float distGain = (float) (Math.clamp((range - distance) / 10, 0, 1)
+                float distGain = (float) (MsMath.clamp((range - distance) / 10, 0, 1)
                         / (1 + distance * distance / 196));
                 var dryPos = new PianoAudio.Position(1f, 0f, frame.lidOpen());
                 for (var instrument : takes.values()) {
@@ -275,7 +275,7 @@ public final class PianoClient implements PianoPackets.Client {
             Vec3 offset = frame.origin().subtract(ear);
             double distance = offset.length();
             double range = PianoBlockEntity.AUDIBLE_RANGE;
-            float gain = (float) (volume * Math.clamp((range - distance) / 10, 0, 1)
+            float gain = (float) (volume * MsMath.clamp((range - distance) / 10, 0, 1)
                     / (1 + distance * distance / 196));
             float pan = (float) (right.dot(offset.normalize()) * Math.min(.92, distance / 3));
             var position = new PianoAudio.Position(gain, pan, frame.lidOpen());

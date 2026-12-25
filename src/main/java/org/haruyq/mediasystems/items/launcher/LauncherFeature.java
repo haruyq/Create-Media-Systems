@@ -1,7 +1,8 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.MOD_ID;
@@ -15,86 +16,75 @@ import org.haruyq.mediasystems.Feature;
 
 import com.mojang.serialization.Codec;
 
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
+import org.haruyq.mediasystems.platform.RegistryEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class LauncherFeature implements Feature {
     /** The disc launcher stores original individual discs, not lossy item identifiers. */
-    public static final Supplier<DataComponentType<DiscPlayback>> DISC_PLAYBACK =
-            COMPONENTS.registerComponentType("disc_playback", b -> b
-                    .persistent(DiscPlayback.CODEC)
-                    .networkSynchronized(DiscPlayback.STREAM_CODEC));
-    public static final Supplier<DataComponentType<List<ItemStack>>> LAUNCHER_LOADED = COMPONENTS.registerComponentType(
-            "launcher_loaded", b -> b.persistent(ItemStack.CODEC.listOf())
-                    .networkSynchronized(ItemStack.LIST_STREAM_CODEC));
-    public static final Supplier<DataComponentType<List<ItemStack>>> LAUNCHER_RESERVED = COMPONENTS.registerComponentType(
-            "launcher_reserved", b -> b.persistent(ItemStack.CODEC.listOf())
-                    .networkSynchronized(ItemStack.LIST_STREAM_CODEC));
-    public static final Supplier<DataComponentType<Long>> LAUNCHER_RELOAD_START = COMPONENTS.registerComponentType(
-            "launcher_reload_start", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
-    public static final Supplier<DataComponentType<Long>> LAUNCHER_SHOT_AT = COMPONENTS.registerComponentType(
-            "launcher_shot_at", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final MsItemData.Key<DiscPlayback> DISC_PLAYBACK = MsItemData.register(
+            "disc_playback", DiscPlayback.CODEC, DiscPlayback.STREAM_CODEC);
+    public static final MsItemData.Key<List<ItemStack>> LAUNCHER_LOADED = MsItemData.register(
+            "launcher_loaded", ItemStack.CODEC.listOf(), PacketCodecs.ITEM_STACK_LIST);
+    public static final MsItemData.Key<List<ItemStack>> LAUNCHER_RESERVED = MsItemData.register(
+            "launcher_reserved", ItemStack.CODEC.listOf(), PacketCodecs.ITEM_STACK_LIST);
+    public static final MsItemData.Key<Long> LAUNCHER_RELOAD_START = MsItemData.register(
+            "launcher_reload_start", Codec.LONG, PacketCodecs.VAR_LONG);
+    public static final MsItemData.Key<Long> LAUNCHER_SHOT_AT = MsItemData.register(
+            "launcher_shot_at", Codec.LONG, PacketCodecs.VAR_LONG);
     /**
      * What a disc cell held before batteries replaced cells: its disc and start time. A cell loads as a battery that
      * still carries them, and gives its disc back the first time it is carried (BatteryItem#settleLegacy). They stay
      * registered so that such a stack still loads.
      */
-    public static final Supplier<DataComponentType<ItemContainerContents>> CELL_MASTER = COMPONENTS.registerComponentType(
-            "cell_master", b -> b.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
-    public static final Supplier<DataComponentType<Integer>> CELL_START_SECONDS = COMPONENTS.registerComponentType(
-            "cell_start_seconds", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final MsItemData.Key<MsItemData.ItemSlots> CELL_MASTER = MsItemData.registerSlots("cell_master");
+    public static final MsItemData.Key<Integer> CELL_START_SECONDS = MsItemData.register(
+            "cell_start_seconds", Codec.INT, PacketCodecs.VAR_INT);
     /** The installed batteries, one per slot; a slot without one is empty. A launcher's one cell loads as slot 0. */
-    public static final Supplier<DataComponentType<ItemContainerContents>> LAUNCHER_BATTERIES = COMPONENTS.registerComponentType(
-            "launcher_cell", b -> b.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
+    public static final MsItemData.Key<MsItemData.ItemSlots> LAUNCHER_BATTERIES = MsItemData.registerSlots("launcher_cell");
     /** Batteries on their way in during a reload, each in the slot it goes to. */
-    public static final Supplier<DataComponentType<ItemContainerContents>> LAUNCHER_PENDING = COMPONENTS.registerComponentType(
-            "launcher_pending_cell", b -> b.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
-    public static final Supplier<DataComponentType<Boolean>> LAUNCHER_EJECT_ONLY = COMPONENTS.registerComponentType(
-            "launcher_eject_only", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    public static final MsItemData.Key<MsItemData.ItemSlots> LAUNCHER_PENDING = MsItemData.registerSlots("launcher_pending_cell");
+    public static final MsItemData.Key<Boolean> LAUNCHER_EJECT_ONLY = MsItemData.register(
+            "launcher_eject_only", Codec.BOOL, PacketCodecs.BOOL);
     /** Kept registered so launchers saved with a removed Predictive Aim Module still load cleanly; stripped on tick. */
-    public static final Supplier<DataComponentType<Boolean>> LAUNCHER_AIM_MODULE = COMPONENTS.registerComponentType(
-            "launcher_aim_module", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    public static final MsItemData.Key<Boolean> LAUNCHER_AIM_MODULE = MsItemData.register(
+            "launcher_aim_module", Codec.BOOL, PacketCodecs.BOOL);
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_FIRE_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_FIRE_SOUND =
             SOUNDS.register("disc_fire", () -> SoundEvent.createVariableRangeEvent(id("disc_fire")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_LATCH_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_LATCH_SOUND =
             SOUNDS.register("disc_latch", () -> SoundEvent.createVariableRangeEvent(id("disc_latch")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_INSERT_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_INSERT_SOUND =
             SOUNDS.register("disc_insert", () -> SoundEvent.createVariableRangeEvent(id("disc_insert")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> DISC_CHARGE_SOUND =
+    public static final RegistryEntry<SoundEvent> DISC_CHARGE_SOUND =
             SOUNDS.register("disc_charge", () -> SoundEvent.createVariableRangeEvent(id("disc_charge")));
 
-    public static final DeferredBlock<ReloadGlowBlock> RELOAD_GLOW = BLOCKS.register("reload_glow", () -> new ReloadGlowBlock(
+    public static final BlockEntry<ReloadGlowBlock> RELOAD_GLOW = BLOCKS.register("reload_glow", () -> new ReloadGlowBlock(
             BlockBehaviour.Properties.of().air().noCollission().noOcclusion().noLootTable().replaceable()
                     .strength(-1, 3600000).lightLevel(state -> 15)));
-    public static final DeferredItem<DiscLauncherItem> DISC_LAUNCHER = ITEMS.register("disc_launcher",
+    public static final ItemEntry<DiscLauncherItem> DISC_LAUNCHER = ITEMS.register("disc_launcher",
             () -> new DiscLauncherItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<EntityType<?>, EntityType<DiscProjectile>> DISC_PROJECTILE =
+    public static final RegistryEntry<EntityType<DiscProjectile>> DISC_PROJECTILE =
             ENTITIES.register("disc_projectile", () -> EntityType.Builder.<DiscProjectile>of(
                     DiscProjectile::new, MobCategory.MISC).sized(.35f, .12f)
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":disc_projectile"));
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.register(DiscLauncherTrigger.class);
-        NeoForge.EVENT_BUS.register(DiscProjectileLifecycle.class);
+    public void register() {
+        DiscLauncherTrigger.registerEvents();
+        DiscProjectileLifecycle.registerEvents();
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         DiscLauncherReloadPacket.registerPayloads(registrar);
         DiscLauncherTrigger.register(registrar);
         LauncherFeedback.register(registrar);

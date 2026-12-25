@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
  * A picture on a wall that the Tuning Wrench sizes: a display's video, an image viewer's image. Its size (in
  * sixteenths, from its block to the right and up as seen from the front) and ratio, its panel, and the light it stops.
  */
-public abstract class ScreenEntity extends BlockEntity implements DeviceInfo, Occluders.Occluder {
+public abstract class ScreenEntity extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo, Occluders.Occluder {
     private int width = DisplayBlock.UNIT;
     private int height = DisplayBlock.UNIT;
     private DisplayBlock.Ratio ratio = DisplayBlock.Ratio.WIDE;
@@ -42,9 +42,21 @@ public abstract class ScreenEntity extends BlockEntity implements DeviceInfo, Oc
         super(type, pos, state);
     }
 
+    //? if fabric {
+    /*@Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        onLoad();
+    }*/
+    //?}
+
+    //? if !fabric {
     @Override
+    //?}
     public void onLoad() {
+        //? if !fabric {
         super.onLoad();
+        //?}
         Occluders.add(this);
         // Fills the parts that screens saved before they had any lack, once the chunk has loaded.
         if (level instanceof ServerLevel server) {

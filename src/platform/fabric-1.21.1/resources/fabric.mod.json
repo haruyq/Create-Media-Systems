@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "contact": {
+    "homepage": "https://modrinth.com/project/c-m-s"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "org.haruyq.mediasystems.platform.fabric.FabricMediaSystemsMod"
+    ],
+    "client": [
+      "org.haruyq.mediasystems.platform.fabric.FabricMediaSystemsClient"
+    ]
+  },
+  "mixins": [
+    "${mod_id}.mixins.json",
+    "${mod_id}.audio.mixins.json",
+    "${mod_id}.lighting.mixins.json",
+    "${mod_id}.playback.mixins.json",
+    "${mod_id}.launcher.mixins.json",
+    "${mod_id}.fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}

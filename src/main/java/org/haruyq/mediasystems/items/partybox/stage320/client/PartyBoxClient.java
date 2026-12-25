@@ -17,9 +17,7 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.extensions.common.*;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class PartyBoxClient {
     /** How loud its bass is now, as its lights pulse to it. */
@@ -61,10 +59,10 @@ public final class PartyBoxClient {
         var arm=right?model.rightArm:model.leftArm;
         arm.xRot=.78f;arm.yRot=right?-.22f:.22f;arm.zRot=right?-.28f:.28f;
     }
-    public static void register(IEventBus bus) {
+    public static void register() {
         org.haruyq.mediasystems.client.ArmPoses.add(PartyBoxClient::poseArms);
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event)->event.registerEntityRenderer(PartyBoxFeature.PARTYBOX_ENTITY.get(),PartyBoxRenderer::new));
-        bus.addListener((RegisterClientExtensionsEvent event)->ItemRenderers.register(event, PartyBoxItemRenderer::new, PartyBoxFeature.PARTYBOX.get()));
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerEntity(PartyBoxFeature.PARTYBOX_ENTITY.get(), PartyBoxRenderer::new));
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, PartyBoxItemRenderer::new, PartyBoxFeature.PARTYBOX.get()));
         EmitterAudioManager.add(Speaker::near);
         org.haruyq.mediasystems.client.PointLights.add(PartyBoxRenderer.LIGHTS);
     }

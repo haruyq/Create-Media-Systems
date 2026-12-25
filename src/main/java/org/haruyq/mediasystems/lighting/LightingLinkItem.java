@@ -1,5 +1,8 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
+import org.haruyq.mediasystems.platform.MsItemData;
+
 
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.Wrenchable;
@@ -24,18 +27,18 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class LightingLinkItem extends Item {
+public class LightingLinkItem extends Item implements NoReequipAnimationItem {
     public LightingLinkItem(Properties properties) {
         super(properties);
     }
 
     public static LightingConsoleBlock.Entity selected(Player player) {
-        GlobalPos target = player.getMainHandItem().get(LightingFeature.LIGHTING_TARGET.get());
+        GlobalPos target = MsItemData.get(player.getMainHandItem(), LightingFeature.LIGHTING_TARGET);
         if (target == null || !target.dimension().equals(player.level().dimension())) {
             return null;
         }
-        BlockPos pos = Link.follow(player.level(), player.getMainHandItem(), LightingFeature.LIGHTING_TARGET.get(),
-                LightingFeature.LIGHTING_SOURCE.get());
+        BlockPos pos = Link.follow(player.level(), player.getMainHandItem(), LightingFeature.LIGHTING_TARGET,
+                LightingFeature.LIGHTING_SOURCE);
         return pos == null ? null : LightingConsoleBlock.find(player.level(), pos);
     }
 
@@ -59,7 +62,9 @@ public class LightingLinkItem extends Item {
         return true;
     }
 
+    //? if !fabric {
     @Override
+    //?}
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
         if (player == null || context.getHand() != InteractionHand.MAIN_HAND) {
@@ -148,9 +153,16 @@ public class LightingLinkItem extends Item {
         DisplayWrench.tickSelected(stack, level, entity, isSelected);
     }
 
+    public static void onDropped(ItemStack item) {
+        if (item.getItem() instanceof LightingLinkItem) {
+            MsItemData.remove(item, DisplayFeature.DISPLAY_TARGET);
+        }
+    }
+
+    //? if !fabric {
     @Override
     public boolean onDroppedByPlayer(ItemStack item, Player player) {
-        item.remove(DisplayFeature.DISPLAY_TARGET.get());
+        onDropped(item);
         return super.onDroppedByPlayer(item, player);
     }
 
@@ -158,4 +170,5 @@ public class LightingLinkItem extends Item {
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
     }
+    //?}
 }

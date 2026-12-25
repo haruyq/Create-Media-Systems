@@ -128,7 +128,7 @@ public final class InstrumentGameTests {
 
         // Floor pedal is powered standalone without DC cables
         var rig = PedalNetworkData.get(level).snapshot().resolveFrom(level, JackAddress.floor(pos, "in"), List.of());
-        helper.assertTrue(rig.chain().size() == 1 && rig.chain().getFirst().powered(), "Floor pedal must be powered standalone");
+        helper.assertTrue(rig.chain().size() == 1 && rig.chain().get(0).powered(), "Floor pedal must be powered standalone");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.getBlockState(pos).useWithoutItem(level, player, switchHit);

@@ -4,9 +4,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import org.haruyq.mediasystems.items.launcher.LauncherFeature;
+import org.haruyq.mediasystems.platform.MsItemData;
 
 /** The one disposable battery pack that portable devices and the disc launcher run on. Crafted full; consumed when empty. */
 public final class BatteryItem extends Item implements ChargeableItem {
@@ -14,7 +14,7 @@ public final class BatteryItem extends Item implements ChargeableItem {
     public static final int CAPACITY = 244800;
 
     public BatteryItem(Properties properties) {
-        super(properties.stacksTo(1).component(PowerFeature.ENERGY.get(), CAPACITY));
+        super(MsItemData.defaultValue(properties.stacksTo(1), PowerFeature.ENERGY, CAPACITY));
     }
 
     /** Whether a battery slot takes {@code stack}: a battery, never another chargeable item. */
@@ -27,16 +27,16 @@ public final class BatteryItem extends Item implements ChargeableItem {
      */
     public static void settleLegacy(Player player, ItemStack battery) {
         if (!fits(battery)) return;
-        ItemStack disc = battery.getOrDefault(LauncherFeature.CELL_MASTER.get(), ItemContainerContents.EMPTY).copyOne();
+        ItemStack disc = MsItemData.getOrDefault(battery, LauncherFeature.CELL_MASTER, MsItemData.ItemSlots.EMPTY).copyOne();
         if (!disc.isEmpty()) {
             int count = battery.getCount();
             battery.setCount(0);
             for (int i = 0; i < count; i++) player.getInventory().placeItemBackInInventory(disc.copy());
             return;
         }
-        if (battery.has(LauncherFeature.CELL_MASTER.get()) || battery.has(LauncherFeature.CELL_START_SECONDS.get())) {
-            battery.remove(LauncherFeature.CELL_MASTER.get());
-            battery.remove(LauncherFeature.CELL_START_SECONDS.get());
+        if (MsItemData.has(battery, LauncherFeature.CELL_MASTER) || MsItemData.has(battery, LauncherFeature.CELL_START_SECONDS)) {
+            MsItemData.remove(battery, LauncherFeature.CELL_MASTER);
+            MsItemData.remove(battery, LauncherFeature.CELL_START_SECONDS);
             ChargeableItem.setEnergy(battery, ChargeableItem.energy(battery));
         }
         while (battery.getCount() > battery.getMaxStackSize()) player.getInventory().placeItemBackInInventory(battery.split(1));

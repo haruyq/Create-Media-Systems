@@ -197,8 +197,8 @@ final class InstrumentModelTest {
             guitar.strum(true, 1, SETTLED);
             for (long time : new long[]{START, SETTLED, SETTLED + 100_000_000}) {
                 var mount = InstrumentPlayerPose.create(InstrumentKind.STRATOCASTER, rig, guitar.sample(time), null, null);
-                var bridge = mount.at(rig.strings().getFirst().saddle());
-                var neck = mount.at(rig.strings().getFirst().nut()).sub(bridge);
+                var bridge = mount.at(rig.strings().get(0).saddle());
+                var neck = mount.at(rig.strings().get(0).nut()).sub(bridge);
                 assertTrue(neck.x > 0 && neck.y < 0 && neck.z < 0, "Neck extends up and forward to the player's left");
                 var face = mount.transform().transformDirection(new Vector3f(0, 0, 1));
                 assertTrue(face.z < face.y && face.y < -.25f, "Strings face predominantly outwards, tipped up towards the player");

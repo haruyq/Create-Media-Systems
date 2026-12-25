@@ -67,7 +67,7 @@ public final class SoundproofPonder {
         scene.overlay().showControls(face, Pointing.LEFT, 40).rightClick().withItem(sheet);
         scene.idle(10);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, wall,
-                AABB.encapsulatingFullBlocks(util.grid().at(2, 1, 0), util.grid().at(2, 3, 4)), 120);
+                org.haruyq.mediasystems.platform.MsCompat.encapsulatingFullBlocks(util.grid().at(2, 1, 0), util.grid().at(2, 3, 4)), 120);
         say(scene, 120, face, "Right-click a full block with a Sound Insulation Sheet to put the sheet into it. The block looks the same, and it now lets through a quarter of the sound.");
         say(scene, 120, face, "Holding a sheet outlines the blocks nearby that have one. Right-click such a block with a sheet to take it out again; breaking the block drops it.");
 

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.haruyq.mediasystems.MediaSystems;
+import org.haruyq.mediasystems.platform.MsAttachments;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -27,15 +28,21 @@ public final class BlockIdentity extends SavedData {
     private final Map<UUID, BlockPos> positions = new HashMap<>();
 
     private static BlockIdentity get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(BlockIdentity::new, BlockIdentity::load),
+        //? if >=1.21 {
+        return level.getDataStorage().computeIfAbsent(new Factory<>(BlockIdentity::new, BlockIdentity::load, null),
                 MediaSystems.MOD_ID + "_sources");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), BlockIdentity::new, MediaSystems.MOD_ID + "_sources");*/
+        //?}
     }
 
     /** The id of the block entity at {@code pos}; null if there is none, or it was never given one. Changes nothing. */
     @Nullable
     public static UUID of(Level level, @Nullable BlockPos pos) {
         BlockEntity block = pos == null || !level.isLoaded(pos) ? null : level.getBlockEntity(pos);
-        return block != null && block.hasData(StreamFeature.SOURCE_ID) ? block.getData(StreamFeature.SOURCE_ID) : null;
+        return block != null && MsAttachments.has(block, StreamFeature.SOURCE_ID)
+                ? MsAttachments.get(block, StreamFeature.SOURCE_ID) : null;
     }
 
     /**
@@ -51,8 +58,8 @@ public final class BlockIdentity extends SavedData {
         if (block == null) {
             return null;
         }
-        boolean given = !block.hasData(StreamFeature.SOURCE_ID);
-        UUID id = block.getData(StreamFeature.SOURCE_ID);
+        boolean given = !MsAttachments.has(block, StreamFeature.SOURCE_ID);
+        UUID id = MsAttachments.get(block, StreamFeature.SOURCE_ID);
         if (given) {
             block.setChanged();
         }
@@ -62,8 +69,8 @@ public final class BlockIdentity extends SavedData {
 
     /** A block entity with an id joined a server level, loaded or moved there by Sable. */
     public static void loaded(BlockEntity block) {
-        if (block.getLevel() instanceof ServerLevel level && block.hasData(StreamFeature.SOURCE_ID)) {
-            get(level).put(block.getData(StreamFeature.SOURCE_ID), block.getBlockPos());
+        if (block.getLevel() instanceof ServerLevel level && MsAttachments.has(block, StreamFeature.SOURCE_ID)) {
+            get(level).put(MsAttachments.get(block, StreamFeature.SOURCE_ID), block.getBlockPos());
         }
     }
 
@@ -102,14 +109,19 @@ public final class BlockIdentity extends SavedData {
         for (Tag entry : tag.getList("Sources", Tag.TAG_COMPOUND)) {
             CompoundTag block = (CompoundTag) entry;
             if (block.hasUUID("Id")) {
-                NbtUtils.readBlockPos(block, "Pos").ifPresent(pos -> identities.positions.put(block.getUUID("Id"), pos));
+                org.haruyq.mediasystems.platform.MsCompat.readBlockPos(block, "Pos")
+                        .ifPresent(pos -> identities.positions.put(block.getUUID("Id"), pos));
             }
         }
         return identities;
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag blocks = new ListTag();
         positions.forEach((id, pos) -> {
             CompoundTag block = new CompoundTag();

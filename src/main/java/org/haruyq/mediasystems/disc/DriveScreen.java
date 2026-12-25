@@ -94,7 +94,7 @@ public final class DriveScreen extends Screen {
             return;
         }
         int wide = Math.min(150, width / 2 - 18);
-        Locale locale = minecraft.getLocale();
+        Locale locale = Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
         // Sound to choose between from two streams on; subtitles from one, as they can be off.
         if (tracks.audio.size() > 1) {
             addRenderableWidget(CycleButton.<Integer>builder(i -> name(tracks.audio, i, locale))
@@ -164,7 +164,7 @@ public final class DriveScreen extends Screen {
         Drive drive = emulator.drive();
         float target = drive == Drive.OPEN ? 0 : 1;
         closed = Float.isNaN(closed) ? target
-                : Mth.approach(closed, target, minecraft.getTimer().getRealtimeDeltaTicks() / 20 / MOVE_SECONDS);
+                : Mth.approach(closed, target, org.haruyq.mediasystems.client.MsClientCompat.realtimeDeltaTicks(minecraft) / 20 / MOVE_SECONDS);
         float size = size();
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -256,11 +256,10 @@ public final class DriveScreen extends Screen {
      * silver, which shows the colours of its sheen in rings, or the bare grey of one whose kind is not known yet.
      */
     private static void disc(PoseStack p, VertexConsumer v, @Nullable DriveEmulatorBlock.Disc disc, int light) {
-        switch (disc) {
-            case null -> {
-                Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0xC9CED4, light);
-                Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0xE3E6EA, light);
-            }
+        if (disc == null) {
+            Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0xC9CED4, light);
+            Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0xE3E6EA, light);
+        } else switch (disc) {
             case BLU_RAY -> {
                 Mesh.ring(p, v, 0, 0, 0, .43f, .15f, 48, 1, 0x2B63C9, light);
                 Mesh.ring(p, v, 0, 0, 0, .15f, .11f, 48, 1, 0x9CC7F2, light);

@@ -10,12 +10,14 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.SurfaceLight;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Rgb;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.ScreenLight;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.haruyq.mediasystems.api.lighting.client.ConsolePage;
 import org.haruyq.mediasystems.lighting.LightingConsolePage.Area;
@@ -29,7 +31,6 @@ import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -57,14 +58,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 
-public final class LightingRenderer implements BlockEntityRenderer<StageLightBlock.Entity> {
+public final class LightingRenderer implements BoundedBlockEntityRenderer<StageLightBlock.Entity> {
     static final RenderType CONSOLE_FRAME = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_frame.png"));
     static final RenderType CONSOLE_PLATE = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_plate.png"));
     static final RenderType CONSOLE_CASING = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/lighting_console_casing.png"));
@@ -88,51 +85,38 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     private static final int SIDES = 16;
     private static final int RAYS = 9;
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         WorldEvents.onLevelChanged(LightingBeams::close);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-                effects(event);
-            }
-        });
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES,
+                LightingRenderer::effects);
         // Beams given after block entities. Under a shader pack this only queues them, to be added after displays
         // draw their pictures again (see effects).
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                effects(event);
-            }
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.HIGHEST, MsClientEvents.RenderStage.AFTER_LEVEL,
+                LightingRenderer::effects);
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(LightingFeature.STAGE_LIGHT_ENTITY.get(), LightingRenderer::new);
+            reg.registerBlockEntity(LightingFeature.LIGHTING_CONSOLE_ENTITY.get(), Console::new);
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(LightingFeature.STAGE_LIGHT_ENTITY.get(), LightingRenderer::new);
-            event.registerBlockEntityRenderer(LightingFeature.LIGHTING_CONSOLE_ENTITY.get(), Console::new);
-        });
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_light"),
-                        SurfaceLight.FORMAT), LightingIllumination::setShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_shadow"),
-                        DefaultVertexFormat.POSITION), SpotShadowAtlas::setShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("spot_composite"),
-                        DefaultVertexFormat.POSITION), LightingIllumination::setCompositeShader);
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("stage_beam"),
-                        LightingBeams.FORMAT), LightingBeams::setShader);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+        MsClientEvents.onRegisterShaders(shaders -> {
+            shaders.register(MediaSystems.id("spot_light"), SurfaceLight.FORMAT, LightingIllumination::setShader);
+            shaders.register(MediaSystems.id("spot_shadow"), DefaultVertexFormat.POSITION, SpotShadowAtlas::setShader);
+            shaders.register(MediaSystems.id("spot_composite"), DefaultVertexFormat.POSITION,
+                    LightingIllumination::setCompositeShader);
+            shaders.register(MediaSystems.id("stage_beam"), LightingBeams.FORMAT, LightingBeams::setShader);
         });
     }
 
-    private static void effects(RenderLevelStageEvent event) {
-        boolean entities = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
+    private static void effects(MsClientEvents.LevelRenderContext event) {
+        boolean entities = event.stage() == MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES;
         if (!effectsPending && !LightingIllumination.pending() && !LightingBeams.pending()
-                || !entities && event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || IrisCompat.shadowPass()) {
+                || !entities && event.stage() != MsClientEvents.RenderStage.AFTER_LEVEL || IrisCompat.shadowPass()) {
             return;
         }
         // Under a shader pack, beams are added once it has finished the frame and displays have their pictures back,
         // as the light they cast on surfaces is: the same light over all of it, a display's picture included. Through
         // the pack they would be graded as nothing drawn after it is, so brighter over a display than beside it.
-        Matrix4f projection = new Matrix4f(event.getProjectionMatrix());
-        Matrix4f modelView = new Matrix4f(event.getModelViewMatrix());
+        Matrix4f projection = new Matrix4f(event.projectionMatrix());
+        Matrix4f modelView = new Matrix4f(event.modelViewMatrix());
         if (ScreenLight.afterPack(() -> drawEffects(projection, modelView))) {
             return;
         }
@@ -148,18 +132,14 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     private static void drawEffects(Matrix4f projection, Matrix4f modelView) {
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
-        Matrix4fStack view = RenderSystem.getModelViewStack();
-        view.pushMatrix();
-        view.set(modelView);
-        RenderSystem.applyModelViewMatrix();
+        org.haruyq.mediasystems.client.MsClientCompat.pushModelView(modelView);
         try {
             EFFECT_BUFFERS.values().forEach(MultiBufferSource.BufferSource::endBatch);
             effectsPending = false;
             LightingBeams.draw();
             LightingIllumination.drawSurfaces();
         } finally {
-            view.popMatrix();
-            RenderSystem.applyModelViewMatrix();
+            org.haruyq.mediasystems.client.MsClientCompat.popModelView();
             RenderSystem.restoreProjectionMatrix();
         }
     }
@@ -167,7 +147,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     private static VertexConsumer effectBuffer(RenderType type) {
         effectsPending = true;
         return EFFECT_BUFFERS.computeIfAbsent(type,
-                ignored -> MultiBufferSource.immediate(new ByteBufferBuilder(65536))).getBuffer(type);
+                ignored -> MsMesh.immediate(65536)).getBuffer(type);
     }
 
     LightingRenderer(BlockEntityRendererProvider.Context context) {
@@ -423,7 +403,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     }
 
     @Override
-    public AABB getRenderBoundingBox(StageLightBlock.Entity lamp) {
+    public AABB renderBoundingBox(StageLightBlock.Entity lamp) {
         return renderBounds(lamp.getLevel(), lamp.getBlockPos(), LightingSettings.MAX_RANGE + 1);
     }
 
@@ -711,7 +691,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         polygon.add(new LightingGeometry.Vertex(d, colorA, ad));
         polygon = LightingGeometry.clip(LightingGeometry.clip(LightingGeometry.clip(polygon, first), second), third);
         for (int i = 1; i + 1 < polygon.size(); i++) {
-            geometryVertex(out, matrix, polygon.getFirst());
+            geometryVertex(out, matrix, polygon.get(0));
             geometryVertex(out, matrix, polygon.get(i));
             geometryVertex(out, matrix, polygon.get(i + 1));
             geometryVertex(out, matrix, polygon.get(i + 1));
@@ -720,8 +700,9 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
 
     private static void geometryVertex(VertexConsumer out, Matrix4f matrix, LightingGeometry.Vertex vertex) {
         Vec3 at = vertex.point();
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setColor(Math.round(vertex.red()),
-                Math.round(vertex.green()), Math.round(vertex.blue()), Mth.clamp(Math.round(vertex.alpha()), 0, 255));
+        org.haruyq.mediasystems.client.MsVertex.posColor(out, matrix, (float) at.x, (float) at.y, (float) at.z,
+                Math.round(vertex.red()), Math.round(vertex.green()), Math.round(vertex.blue()),
+                Mth.clamp(Math.round(vertex.alpha()), 0, 255));
     }
 
     private static Vec3 point(Matrix4f matrix, Vec3 point) {
@@ -735,8 +716,8 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
     }
 
     private static void coloredVertex(VertexConsumer out, Matrix4f matrix, Vec3 at, int color, int alpha) {
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z)
-                .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp(alpha, 0, 255));
+        org.haruyq.mediasystems.client.MsVertex.posColor(out, matrix, (float) at.x, (float) at.y, (float) at.z,
+                color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp(alpha, 0, 255));
     }
 
     static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int alpha) {
@@ -771,14 +752,15 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         Vec3[] vertices = {a, b, c, d};
         for (int i = 0; i < 4; i++) {
             Vec3 at = vertices[i];
-            out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z)
-                    .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255)
-                    .setUv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(light).setNormal(normal.getStepX(), normal.getStepY(), normal.getStepZ());
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(out, matrix,
+                    (float) at.x, (float) at.y, (float) at.z,
+                    color >> 16 & 255, color >> 8 & 255, color & 255, 255,
+                    i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0, OverlayTexture.NO_OVERLAY, light,
+                    normal.getStepX(), normal.getStepY(), normal.getStepZ());
         }
     }
 
-    public static final class Console implements BlockEntityRenderer<LightingConsoleBlock.Entity> {
+    public static final class Console implements BoundedBlockEntityRenderer<LightingConsoleBlock.Entity> {
         Console(BlockEntityRendererProvider.Context context) {
         }
 
@@ -1139,7 +1121,7 @@ public final class LightingRenderer implements BlockEntityRenderer<StageLightBlo
         }
 
         @Override
-        public AABB getRenderBoundingBox(LightingConsoleBlock.Entity console) {
+        public AABB renderBoundingBox(LightingConsoleBlock.Entity console) {
             return renderBounds(console.getLevel(), console.getBlockPos(), 6);
         }
 

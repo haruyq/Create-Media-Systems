@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.synth;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -19,7 +21,11 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.haruyq.mediasystems.MediaSystems;
 
 import net.minecraft.client.Minecraft;
+//? if >=1.21 {
 import net.minecraft.client.sounds.JOrbisAudioStream;
+//?} else {
+/*import com.mojang.blaze3d.audio.OggAudioStream;*/
+//?}
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -307,11 +313,11 @@ public final class SoundFont {
         boolean vorbis = (header.type & VORBIS) != 0;
         int length = vorbis ? Integer.MAX_VALUE : header.end - header.start;
         r.sample = zone.link;
-        r.end = (int) Math.clamp((vorbis ? 0L : length) + g[1] + g[12] * 32768L, vorbis ? Integer.MIN_VALUE : 1, length);
-        r.loopStart = (int) Math.clamp((vorbis ? header.loopStart : header.loopStart - header.start) + g[2] + g[45] * 32768L, 0, length);
-        r.loopEnd = (int) Math.clamp((vorbis ? header.loopEnd : header.loopEnd - header.start) + g[3] + g[50] * 32768L, 0, length);
+        r.end = (int) MsMath.clamp((vorbis ? 0L : length) + g[1] + g[12] * 32768L, vorbis ? Integer.MIN_VALUE : 1, length);
+        r.loopStart = (int) MsMath.clamp((vorbis ? header.loopStart : header.loopStart - header.start) + g[2] + g[45] * 32768L, 0, length);
+        r.loopEnd = (int) MsMath.clamp((vorbis ? header.loopEnd : header.loopEnd - header.start) + g[3] + g[50] * 32768L, 0, length);
         r.loopMode = r.loopEnd - r.loopStart < 8 ? 0 : g[54] & 3;
-        r.sampleRate = Math.clamp(header.rate, 400, 192000);
+        r.sampleRate = MsMath.clamp(header.rate, 400, 192000);
         r.rootKey = g[58] >= 0 && g[58] <= 127 ? g[58] : header.pitch <= 127 ? header.pitch : 60;
         r.correction = header.correction;
         r.fixedKey = g[46] > 127 ? -1 : g[46];
@@ -377,9 +383,13 @@ public final class SoundFont {
         ByteBuffer data = samples;
         int from = header.start, frames = header.end - header.start;
         if ((header.type & VORBIS) != 0) {
-            byte[] ogg = new byte[Math.clamp((long) header.end - header.start, 0, Math.max(0, samples.limit() - header.start))];
+            byte[] ogg = new byte[MsMath.clamp((long) header.end - header.start, 0, Math.max(0, samples.limit() - header.start))];
             samples.get(header.start, ogg);
+            //? if >=1.21 {
             try (JOrbisAudioStream stream = new JOrbisAudioStream(new ByteArrayInputStream(ogg))) {
+            //?} else {
+            /*try (OggAudioStream stream = new OggAudioStream(new ByteArrayInputStream(ogg))) {*/
+            //?}
                 data = stream.readAll().order(ByteOrder.LITTLE_ENDIAN);
                 from = data.position() / 2;
                 frames = data.remaining() / 2;
@@ -387,7 +397,7 @@ public final class SoundFont {
                 frames = 0;
             }
         }
-        frames = Math.clamp(frames, 0, Math.max(0, data.limit() / 2 - from));
+        frames = MsMath.clamp(frames, 0, Math.max(0, data.limit() / 2 - from));
         short[] pcm = new short[frames + 2 * GUARD];
         data.duplicate().order(ByteOrder.LITTLE_ENDIAN).position(from * 2).asShortBuffer().get(pcm, GUARD, frames);
         return pcm;

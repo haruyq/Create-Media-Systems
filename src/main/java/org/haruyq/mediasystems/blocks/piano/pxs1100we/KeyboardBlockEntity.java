@@ -16,7 +16,7 @@ import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardPackets.Target;
 import org.haruyq.mediasystems.stream.LiveSource;
 import org.haruyq.mediasystems.stream.Streams;
 
-public final class KeyboardBlockEntity extends BlockEntity implements KeyboardRuntime.Host, LiveSource {
+public final class KeyboardBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity implements KeyboardRuntime.Host, LiveSource {
     static final String DATA = "Keyboard";
     public static final double AUDIBLE_RANGE = KeyboardRuntime.RANGE;
 

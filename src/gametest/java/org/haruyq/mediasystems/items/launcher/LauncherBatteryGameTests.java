@@ -16,7 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemContainerContents;
+import org.haruyq.mediasystems.platform.MsItemData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
@@ -109,7 +109,7 @@ public final class LauncherBatteryGameTests {
         player.getInventory().setItem(40, ItemStack.EMPTY);
         h.assertTrue(DiscLauncherItem.disc(player) == inPack, "Without one in the off hand, the inventory's first disc is used");
         h.assertTrue(DiscLauncherItem.fire(player, 0, 0), "It fires");
-        var disc = h.getLevel().getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).getFirst();
+        var disc = h.getLevel().getEntitiesOfClass(DiscProjectile.class, player.getBoundingBox().inflate(2)).get(0);
         h.assertTrue(disc.playbackPositionTicks() == 0
                 && !disc.getItem().get(LauncherFeature.DISC_PLAYBACK.get()).id().equals(playback.id()),
                 "The projection has its own identity and starts from the beginning");
@@ -202,7 +202,7 @@ public final class LauncherBatteryGameTests {
     /** A disc cell as an older world saved it: {@code id}, holding a disc and a start time. */
     private static CompoundTag oldCell(GameTestHelper h, String id, int count, int energy) {
         ItemStack carrier = new ItemStack(PowerFeature.BATTERY.get());
-        carrier.set(LauncherFeature.CELL_MASTER.get(), ItemContainerContents.fromItems(List.of(original())));
+        MsItemData.set(carrier, LauncherFeature.CELL_MASTER, MsItemData.ItemSlots.of(List.of(original())));
         carrier.set(LauncherFeature.CELL_START_SECONDS.get(), 90);
         carrier.set(PowerFeature.ENERGY.get(), energy);
         var tag = (CompoundTag) carrier.save(h.getLevel().registryAccess());

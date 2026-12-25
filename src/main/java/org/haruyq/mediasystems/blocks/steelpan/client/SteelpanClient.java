@@ -15,18 +15,14 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.OwnNotes;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanBlock;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanFeature;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets.Play;
 import org.haruyq.mediasystems.blocks.steelpan.SteelpanPackets.Target;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.WorldEvents;
 import org.jetbrains.annotations.Nullable;
@@ -42,15 +38,15 @@ public final class SteelpanClient implements SteelpanPackets.Client {
         return STATES.computeIfAbsent(pan, ignored -> new SteelpanState());
     }
 
-    public static void register(IEventBus bus) {
+    public static void register() {
         SteelpanPackets.client(new SteelpanClient());
-        bus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) SteelpanModel::reload));
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(SteelpanFeature.ENTITY.get(), context -> new Renderer()));
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, ItemRenderer::new,
+        MsClientEvents.onRegisterClientReloadListeners(reg ->
+                reg.accept((ResourceManagerReloadListener) SteelpanModel::reload));
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(SteelpanFeature.ENTITY.get(), context -> new Renderer()));
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, ItemRenderer::new,
                 SteelpanFeature.ITEM.get()));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> SteelpanAudio.tick());
+        MsClientEvents.onClientTickPost(SteelpanAudio::tick);
         WorldEvents.onLevelChanged(() -> {
             STATES.clear();
             SteelpanAudio.clear();
@@ -103,7 +99,7 @@ public final class SteelpanClient implements SteelpanPackets.Client {
         return level.isLoaded(target.pos()) && level.getBlockEntity(target.pos()) instanceof SteelpanBlock.Entity pan ? pan : null;
     }
 
-    private static final class Renderer implements BlockEntityRenderer<SteelpanBlock.Entity> {
+    private static final class Renderer implements BoundedBlockEntityRenderer<SteelpanBlock.Entity> {
         @Override
         public void render(SteelpanBlock.Entity entity, float partial, PoseStack pose,
                            MultiBufferSource buffers, int light, int overlay) {
@@ -115,7 +111,7 @@ public final class SteelpanClient implements SteelpanPackets.Client {
             pose.popPose();
         }
 
-        @Override public AABB getRenderBoundingBox(SteelpanBlock.Entity entity) {
+        @Override public AABB renderBoundingBox(SteelpanBlock.Entity entity) {
             return new AABB(entity.getBlockPos()).inflate(.3);
         }
     }

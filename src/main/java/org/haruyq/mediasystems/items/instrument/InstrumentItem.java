@@ -1,5 +1,8 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.items.instrument.WearableInstruments.Kind;
@@ -19,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-public class InstrumentItem extends Item {
+public class InstrumentItem extends Item implements NoReequipAnimationItem {
     public final Kind kind;
 
     InstrumentItem(Kind kind) {
@@ -63,21 +66,27 @@ public class InstrumentItem extends Item {
         }
     }
 
+    //? if !fabric {
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack next, boolean slotChanged) {
         return slotChanged || !ItemStack.isSameItem(old, next);
     }
+    //?}
 
     static final class Keytar extends InstrumentItem {
         Keytar() { super(Kind.KEYTAR); }
 
         @Override
         public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-            if (!level.isClientSide) stack.remove(PowerFeature.ENERGY.get());
+            if (!level.isClientSide) MsItemData.remove(stack, PowerFeature.ENERGY);
         }
 
         @Override
+        //? if >=1.21 {
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        //?} else {
+        /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> lines, TooltipFlag flag) {*/
+        //?}
             lines.add(KeytarFinish.of(stack).description().withStyle(ChatFormatting.GRAY));
         }
     }

@@ -1,33 +1,18 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.144'
+    id 'net.neoforged.moddev'
     id 'idea'
 }
 
-version = mod_version
-group = mod_group_id
-
-base {
-    archivesName = mod_id
-}
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+apply from: rootProject.file('build-common.gradle')
 
 // The -P switches: each adds optional game tests (see "Game tests" below).
 def flag = { String name -> providers.gradleProperty(name).isPresent() }
 def sableTests = flag('sableTests')
 
-repositories {
-    maven { url = 'https://maven.createmod.net' }
-    maven { url = 'https://maven.ithundxr.dev/snapshots' }
-    maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeGroup 'maven.modrinth' }
-    }
-    maven {
-        url = 'https://maven.ryanhcode.dev/releases'
-        content { includeGroup 'dev.ryanhcode.sable-companion' }
-    }
+sourceSets.main {
+    java.srcDir rootProject.file('src/platform/neoforge/java')
+    resources.srcDir rootProject.file('src/platform/neoforge/resources')
 }
 
 neoForge {
@@ -68,7 +53,6 @@ neoForge {
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO
-            // Just CMS as it ships; runGameTestServer loads the game tests on top (see "Game tests" below).
             loadedMods = [mods."${mod_id}"]
         }
     }
@@ -94,32 +78,21 @@ dependencies {
     jarJar(runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}")) {
         version { strictly "[${flywheel_version},)"; prefer flywheel_version }
     }
-    // Puts blocks on Sable sub-levels (moving structures, e.g. Create: Aeronautics ships) where they really are;
-    // does nothing without Sable. Bundled in the jar.
     jarJar(implementation("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}")) {
         version { strictly "[${sable_companion_version},)"; prefer sable_companion_version }
     }
 
-    // Mods CMS integrates with when present, so `gradlew runClient` / `runServer` have them. Dev runs only:
-    // they aren't part of the built jar, and are reached by reflection.
     localRuntime("maven.modrinth:sound-physics-remastered:${sound_physics_version}")
-    // Mods that aren't on a Maven go in libs/; the folder is gitignored.
-    localRuntime(fileTree(dir: 'libs', include: '*.jar'))
+    localRuntime(fileTree(dir: rootProject.file('libs'), include: '*.jar'))
 
-    // Direct P2P (see p2p/Transport). Its Java part is bundled in the jar; its POM's native dependency is left out,
-    // since the client unpacks the native library bundled below itself (dedicated servers never load it). Exactly
-    // this version: another one's JNI may not match that library, so a mod wanting another fails to load instead.
     jarJar(implementation("dev.onvoid.webrtc:webrtc-java")) {
         version { strictly "[${webrtc_version}]" }
         transitive = false
     }
-    // Dev runs see a library that isn't a mod only from here: without it, runClient fails on the first WebRTC class
-    // (logging out loads the screen share's).
     additionalRuntimeClasspath("dev.onvoid.webrtc:webrtc-java:${webrtc_version}") {
         transitive = false
     }
 
-    // Server-side SQLite cache for custom disc and video titles (see stream/TitleCache).
     jarJar(implementation("org.xerial:sqlite-jdbc")) {
         version { strictly "[${sqlite_jdbc_version},)"; prefer sqlite_jdbc_version }
         transitive = false
@@ -131,19 +104,13 @@ dependencies {
     if (sableTests) {
         implementation('maven.modrinth:sable:2.0.6+mc1.21.1') { transitive = false }
     }
-
-    testImplementation(platform('org.junit:junit-bom:5.11.4'))
-    testImplementation('org.junit.jupiter:junit-jupiter')
-    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
 }
 
-// Game tests: src/gametest, compiled against main and part of the mod only in runGameTestServer, so ordinary runs, the
-// unit tests and the jar never see it; it shares main's packages. They run on the NeoForge CMS ships, without Sable.
-// -PsableTests adds Sable and its own tests (src/gametest/sable, on the NeoForge Sable needs).
 def gametest = sourceSets.create('gametest')
-if (sableTests) {
-    gametest.java.srcDir('src/gametest/sable/java')
-}
+gametest.java.setSrcDirs(sableTests
+        ? [rootProject.file('src/gametest/java'), rootProject.file('src/gametest/sable/java')]
+        : [rootProject.file('src/gametest/java')])
+gametest.resources.setSrcDirs([rootProject.file('src/gametest/resources')])
 configurations.gametestImplementation.extendsFrom(configurations.implementation)
 configurations.gametestCompileOnly.extendsFrom(configurations.compileOnly)
 configurations.gametestRuntimeOnly.extendsFrom(configurations.runtimeOnly, configurations.localRuntime)
@@ -154,13 +121,15 @@ def gametestMod = neoForge.mods.create("${mod_id}_gametest") {
     sourceSet(gametest)
 }
 neoForge.runs.gameTestServer {
-    gameDirectory = file(sableTests ? 'build/sable-gametest' : 'build/gametest')
+    gameDirectory = layout.buildDirectory.dir(sableTests ? 'sable-gametest' : 'gametest').get().asFile
     jvmArgument '-Xmx2G'
     loadedMods = [gametestMod]
     sourceSet = gametest
 }
 
 def bench = sourceSets.create('bench')
+bench.java.setSrcDirs([rootProject.file('src/bench/java')])
+bench.resources.setSrcDirs([rootProject.file('src/bench/resources')])
 configurations.benchImplementation.extendsFrom(configurations.implementation)
 configurations.benchCompileOnly.extendsFrom(configurations.compileOnly)
 configurations.benchRuntimeOnly.extendsFrom(configurations.runtimeOnly, configurations.localRuntime)
@@ -171,7 +140,7 @@ def benchMod = neoForge.mods.create("${mod_id}_bench") {
     sourceSet(bench)
 }
 neoForge.runs.benchClient {
-    gameDirectory = file('build/bench-client')
+    gameDirectory = layout.buildDirectory.dir('bench-client').get().asFile
     jvmArgument '-Xmx4G'
     loadedMods = [benchMod]
     sourceSet = bench
@@ -182,35 +151,6 @@ neoForge.runs.benchClient {
     systemProperty 'cms.bench.height', providers.gradleProperty('benchHeight').getOrElse('720')
     systemProperty 'cms.bench.worldSrc', providers.gradleProperty('benchWorldSrc').getOrElse('')
 }
-
-// Minecraft 26.1's note samples, verified against Mojang's asset index.
-def noteSounds = [
-    trumpet: 'f2c01a26fb57688fc86be1c3f3953d6bfbf3bdb8',
-    trumpet_exposed: '39a5792432cf0c1f858b118f8058194f099affbc',
-    trumpet_weathered: '77569a04f9b225f23dbbde4fc973bdff50798f25',
-    trumpet_oxidized: '3bbd246c8aeaabdbd50fa7d6ffbe08ec5f86fefb'
-]
-def noteResources = layout.buildDirectory.dir('generated/note-sounds')
-var downloadNoteSounds = tasks.register('downloadNoteSounds') {
-    inputs.property 'sounds', noteSounds
-    outputs.dir noteResources
-    doLast {
-        def destination = noteResources.get().dir("assets/${mod_id}/sounds/note").asFile
-        destination.mkdirs()
-        noteSounds.each { name, hash ->
-            def output = new File(destination, "${name}.ogg")
-            if (output.exists() && output.bytes.digest('SHA-1') == hash) return
-            def url = "https://resources.download.minecraft.net/${hash.substring(0, 2)}/${hash}"
-            logger.lifecycle("Downloading ${url}")
-            def bytes = new URL(url).bytes
-            if (bytes.digest('SHA-1') != hash) {
-                throw new GradleException("The ${name} download does not match Mojang's SHA-1; run downloadNoteSounds again")
-            }
-            output.bytes = bytes
-        }
-    }
-}
-sourceSets.main.resources.srcDir(files(noteResources).builtBy(downloadNoteSounds))
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
@@ -228,30 +168,9 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     ]
     inputs.properties replaceProperties
     expand replaceProperties
-    from 'src/main/templates'
-    into 'build/generated/sources/modMetadata'
+    from rootProject.file('src/platform/neoforge/templates')
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.compilerArgs.add '-Xlint:deprecation'
-}
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-    // ApiCompatibilityTest: -PrecordApi re-records the API, -PlegacyJars=a.jar,b.jar what released add-ons link to.
-    if (providers.gradleProperty('recordApi').isPresent()) {
-        systemProperty 'api.record', 'true'
-    }
-    systemProperty 'api.legacyJars', providers.gradleProperty('legacyJars').getOrElse('')
-    systemProperty 'api.project', projectDir.absolutePath
-}
-
-
-idea.module {
-    downloadSources = true
-    downloadJavadoc = true
-}

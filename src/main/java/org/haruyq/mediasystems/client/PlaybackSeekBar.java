@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.function.IntConsumer;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -22,7 +24,7 @@ public final class PlaybackSeekBar extends AbstractSliderButton {
         this.duration = duration;
         active = duration > 0;
         if (!active) dragging = false;
-        if (!dragging) value = active ? Math.clamp(seconds / duration, 0, 1) : 0;
+        if (!dragging) value = active ? MsMath.clamp(seconds / duration, 0, 1) : 0;
         updateMessage();
     }
 

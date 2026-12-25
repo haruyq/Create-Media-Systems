@@ -51,18 +51,30 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
     }
 
     /** Steel, yet opened by hand as a studio's door is. */
+    //? if >=1.21 {
     private static final BlockSetType TYPE = new BlockSetType("media_systems_soundproof", true, false, false,
             BlockSetType.PressurePlateSensitivity.MOBS, SoundType.METAL, SoundEvents.IRON_DOOR_CLOSE,
             SoundEvents.IRON_DOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundEvents.IRON_TRAPDOOR_OPEN,
             SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON,
             SoundEvents.STONE_BUTTON_CLICK_OFF, SoundEvents.STONE_BUTTON_CLICK_ON);
+    //? } else {
+    /*private static final BlockSetType TYPE = new BlockSetType("media_systems_soundproof", true, SoundType.METAL,
+            SoundEvents.IRON_DOOR_CLOSE, SoundEvents.IRON_DOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE,
+            SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF,
+            SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.STONE_BUTTON_CLICK_OFF,
+            SoundEvents.STONE_BUTTON_CLICK_ON);
+    *///? }
 
     private final Kind kind;
     /** Of each state, what of it is pointed at (its handle too) and what is in the way. */
     private final Map<BlockState, VoxelShape[]> shapes = new HashMap<>();
 
     public SoundproofDoorBlock(Kind kind, Properties properties) {
+        //? if >=1.21 {
         super(TYPE, properties);
+        //? } else {
+        /*super(properties, TYPE);
+        *///? }
         this.kind = kind;
         for (BlockState state : getStateDefinition().getPossibleStates()) {
             shapes.put(state, shapes(state));
@@ -80,12 +92,12 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state)[0];
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state)[1];
     }
 
@@ -150,7 +162,7 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
 
     /** One leaf opened or closed, by whatever did: the other follows. */
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
         if (kind == Kind.DOUBLE && old.is(this) && old.getValue(OPEN) != state.getValue(OPEN)) {
             BlockPos beside = partner(state, pos);
@@ -163,7 +175,7 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
 
     /** A leaf goes with the other one. */
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {
         if (kind == Kind.DOUBLE && neighborPos.equals(partner(state, pos)) && !isPartner(state, neighbor)) {
             return Blocks.AIR.defaultBlockState();
@@ -213,7 +225,7 @@ public final class SoundproofDoorBlock extends DoorBlock implements EntityBlock 
                 ? (l, pos, s, entity) -> ((Entity) entity).tick() : null;
     }
 
-    public static final class Entity extends BlockEntity {
+    public static final class Entity extends org.haruyq.mediasystems.CompatBlockEntity {
         /** Ticks a leaf takes from closed to open. */
         private static final float TICKS = 12;
         private float open;

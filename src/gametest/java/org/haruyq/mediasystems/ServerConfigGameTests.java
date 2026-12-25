@@ -26,7 +26,7 @@ public class ServerConfigGameTests {
     public static void configCommandEditsSavesAndReloads(GameTestHelper helper) throws Exception {
         var server = helper.getLevel().getServer();
         CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
-        Path file = ServerConfig.file().getFullPath();
+        Path file = ServerConfig.filePath();
         String original = Files.readString(file);
         try {
             helper.assertTrue(P2pFeature.stunUrls().equals(List.of(Protocol.DEFAULT_STUN_URL)),

@@ -26,7 +26,9 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -47,6 +49,7 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
         super(properties);
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -58,15 +61,22 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
                                                BlockHitResult hit) {
         return ItemSlot.useWithoutItem(level, pos, player);
     }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        return ItemSlot.use(player.getItemInHand(hand), level, pos, player, hand);
+    }*/
+    //?}
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         ItemSlot.onRemove(this, state, level, pos, newState);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos,
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos,
                                    boolean movedByPiston) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof Entity reader) {
             reader.power(level.hasNeighborSignal(pos));
@@ -86,7 +96,7 @@ public class DiscReaderBlock extends Block implements EntityBlock, SableCompat.S
                 : (l, p, s, be) -> ((Entity) be).tick();
     }
 
-    public static class Entity extends BlockEntity implements MediaSource.Captured, DiscDrive.Fed, ItemSlot.Holder,
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements MediaSource.Captured, DiscDrive.Fed, ItemSlot.Holder,
             DeviceInfo {
         private final ItemSlot disc = new ItemSlot("Disc", stack -> MediaItem.fits(stack, DiscKind.Slot.JUKEBOX));
         private final PlaybackClock clock = new PlaybackClock();

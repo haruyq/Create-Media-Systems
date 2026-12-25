@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -8,8 +14,6 @@ import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
@@ -27,8 +31,8 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
         ON_RISER("on_riser");
 
         public static final Codec<MountLayer> CODEC = StringRepresentable.fromEnum(MountLayer::values);
-        public static final StreamCodec<ByteBuf, MountLayer> STREAM_CODEC =
-                ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+        public static final PacketCodec<ByteBuf, MountLayer> STREAM_CODEC =
+                PacketCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
         private final String id;
 
         MountLayer(String id) {
@@ -46,8 +50,8 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
         DC("dc");
 
         public static final Codec<CableKind> CODEC = StringRepresentable.fromEnum(CableKind::values);
-        public static final StreamCodec<ByteBuf, CableKind> STREAM_CODEC =
-                ByteBufCodecs.idMapper(i -> values()[Math.clamp(i, 0, values().length - 1)], Enum::ordinal);
+        public static final PacketCodec<ByteBuf, CableKind> STREAM_CODEC =
+                PacketCodecs.idMapper(i -> values()[MsMath.clamp(i, 0, values().length - 1)], Enum::ordinal);
         private final String id;
 
         CableKind(String id) {
@@ -71,23 +75,23 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
                 PedalState.CODEC.fieldOf("state").forGetter(MountedPedal::state)
         ).apply(i, MountedPedal::new));
 
-        public static final StreamCodec<ByteBuf, MountedPedal> STREAM_CODEC = StreamCodec.of(
+        public static final PacketCodec<ByteBuf, MountedPedal> STREAM_CODEC = PacketCodec.of(
                 (buf, p) -> {
-                    ByteBufCodecs.VAR_INT.encode(buf, p.unitId);
+                    PacketCodecs.VAR_INT.encode(buf, p.unitId);
                     buf.writeFloat(p.u);
                     buf.writeFloat(p.v);
                     buf.writeFloat(p.yawDeg);
                     MountLayer.STREAM_CODEC.encode(buf, p.layer);
-                    ByteBufCodecs.VAR_INT.encode(buf, p.riserUnitId);
+                    PacketCodecs.VAR_INT.encode(buf, p.riserUnitId);
                     PedalState.STREAM_CODEC.encode(buf, p.state);
                 },
                 buf -> new MountedPedal(
-                        ByteBufCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.VAR_INT.decode(buf),
                         buf.readFloat(),
                         buf.readFloat(),
                         buf.readFloat(),
                         MountLayer.STREAM_CODEC.decode(buf),
-                        ByteBufCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.VAR_INT.decode(buf),
                         PedalState.STREAM_CODEC.decode(buf)));
 
         public MountedPedal withState(PedalState next) {
@@ -111,7 +115,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
             float u = tag.getFloat("U");
             float v = tag.getFloat("V");
             float yaw = tag.getFloat("Yaw");
-            int layerIdx = Math.clamp(tag.getInt("Layer"), 0, MountLayer.values().length - 1);
+            int layerIdx = MsMath.clamp(tag.getInt("Layer"), 0, MountLayer.values().length - 1);
             int riser = tag.contains("Riser") ? tag.getInt("Riser") : -1;
             PedalState state = PedalState.load(tag.getCompound("State"), PedalRegistry.METAL_ZONE_ID);
             return new MountedPedal(unitId, u, v, yaw, MountLayer.values()[layerIdx], riser, state);
@@ -125,10 +129,10 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
                 Codec.BOOL.optionalFieldOf("under", false).forGetter(Waypoint::underBoard)
         ).apply(i, Waypoint::new));
 
-        public static final StreamCodec<ByteBuf, Waypoint> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.FLOAT, Waypoint::u,
-                ByteBufCodecs.FLOAT, Waypoint::v,
-                ByteBufCodecs.BOOL, Waypoint::underBoard,
+        public static final PacketCodec<ByteBuf, Waypoint> STREAM_CODEC = PacketCodec.composite(
+                PacketCodecs.FLOAT, Waypoint::u,
+                PacketCodecs.FLOAT, Waypoint::v,
+                PacketCodecs.BOOL, Waypoint::underBoard,
                 Waypoint::new);
 
         public CompoundTag save() {
@@ -158,26 +162,26 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
                 Waypoint.CODEC.listOf().optionalFieldOf("waypoints", List.of()).forGetter(BoardCable::waypoints)
         ).apply(i, BoardCable::new));
 
-        public static final StreamCodec<ByteBuf, BoardCable> STREAM_CODEC = StreamCodec.of(
+        public static final PacketCodec<ByteBuf, BoardCable> STREAM_CODEC = PacketCodec.of(
                 (buf, c) -> {
-                    ByteBufCodecs.VAR_INT.encode(buf, c.id);
+                    PacketCodecs.VAR_INT.encode(buf, c.id);
                     CableKind.STREAM_CODEC.encode(buf, c.kind);
                     CableColor.STREAM_CODEC.encode(buf, c.color);
-                    ByteBufCodecs.VAR_INT.encode(buf, c.fromUnit);
-                    ByteBufCodecs.STRING_UTF8.encode(buf, c.fromJack);
-                    ByteBufCodecs.VAR_INT.encode(buf, c.toUnit);
-                    ByteBufCodecs.STRING_UTF8.encode(buf, c.toJack);
-                    Waypoint.STREAM_CODEC.apply(ByteBufCodecs.list(16)).encode(buf, c.waypoints);
+                    PacketCodecs.VAR_INT.encode(buf, c.fromUnit);
+                    PacketCodecs.STRING_UTF8.encode(buf, c.fromJack);
+                    PacketCodecs.VAR_INT.encode(buf, c.toUnit);
+                    PacketCodecs.STRING_UTF8.encode(buf, c.toJack);
+                    Waypoint.STREAM_CODEC.apply(PacketCodecs.list(16)).encode(buf, c.waypoints);
                 },
                 buf -> new BoardCable(
-                        ByteBufCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.VAR_INT.decode(buf),
                         CableKind.STREAM_CODEC.decode(buf),
                         CableColor.STREAM_CODEC.decode(buf),
-                        ByteBufCodecs.VAR_INT.decode(buf),
-                        ByteBufCodecs.STRING_UTF8.decode(buf),
-                        ByteBufCodecs.VAR_INT.decode(buf),
-                        ByteBufCodecs.STRING_UTF8.decode(buf),
-                        Waypoint.STREAM_CODEC.apply(ByteBufCodecs.list(16)).decode(buf)));
+                        PacketCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.STRING_UTF8.decode(buf),
+                        PacketCodecs.VAR_INT.decode(buf),
+                        PacketCodecs.STRING_UTF8.decode(buf),
+                        Waypoint.STREAM_CODEC.apply(PacketCodecs.list(16)).decode(buf)));
 
         public BoardCable {
             waypoints = List.copyOf(waypoints);
@@ -207,7 +211,7 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
         }
 
         public static BoardCable load(CompoundTag tag) {
-            int kindIdx = Math.clamp(tag.getInt("Kind"), 0, CableKind.values().length - 1);
+            int kindIdx = MsMath.clamp(tag.getInt("Kind"), 0, CableKind.values().length - 1);
             List<Waypoint> wps = new ArrayList<>();
             for (Tag raw : tag.getList("Waypoints", Tag.TAG_COMPOUND)) {
                 wps.add(Waypoint.load((CompoundTag) raw));
@@ -230,10 +234,10 @@ public record PedalboardContents(BoardSize.Finish finish, List<MountedPedal> ped
             BoardCable.CODEC.listOf().optionalFieldOf("cables", List.of()).forGetter(PedalboardContents::cables)
     ).apply(i, PedalboardContents::new));
 
-    public static final StreamCodec<ByteBuf, PedalboardContents> STREAM_CODEC = StreamCodec.composite(
+    public static final PacketCodec<ByteBuf, PedalboardContents> STREAM_CODEC = PacketCodec.composite(
             BoardSize.Finish.STREAM_CODEC, PedalboardContents::finish,
-            MountedPedal.STREAM_CODEC.apply(ByteBufCodecs.list(64)), PedalboardContents::pedals,
-            BoardCable.STREAM_CODEC.apply(ByteBufCodecs.list(128)), PedalboardContents::cables,
+            MountedPedal.STREAM_CODEC.apply(PacketCodecs.list(64)), PedalboardContents::pedals,
+            BoardCable.STREAM_CODEC.apply(PacketCodecs.list(128)), PedalboardContents::cables,
             PedalboardContents::new);
 
     public PedalboardContents {

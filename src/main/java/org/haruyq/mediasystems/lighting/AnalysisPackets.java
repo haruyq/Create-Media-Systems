@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,10 +20,7 @@ import org.haruyq.mediasystems.stream.StreamPackets;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class AnalysisPackets {
     public static final int BATCH_SIZE = 64;
@@ -52,32 +59,32 @@ public final class AnalysisPackets {
 
     public record State(UUID source, UUID session, int generation, UUID owner, BlockPos pos, String track,
                         String next, int height, long millis, boolean active, AnalysisDelay delay)
-            implements CustomPacketPayload {
-        public static final Type<State> TYPE = new Type<>(MediaSystems.id("analysis_state"));
-        public static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.of((buf, value) -> {
+            implements MsPacket {
+        public static final PacketType<State> TYPE = PacketType.of(MediaSystems.id("analysis_state"), State.class);
+        public static final PacketCodec<ByteBuf, State> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             buf.writeInt(value.generation);
             uuid(buf, value.owner);
-            BlockPos.STREAM_CODEC.encode(buf, value.pos);
+            PacketCodecs.BLOCK_POS.encode(buf, value.pos);
             StreamPackets.URL.encode(buf, value.track);
             StreamPackets.URL.encode(buf, value.next);
             buf.writeInt(value.height).writeLong(value.millis).writeBoolean(value.active);
             AnalysisDelay.CODEC.encode(buf, value.delay);
-        }, buf -> new State(uuid(buf), uuid(buf), buf.readInt(), uuid(buf), BlockPos.STREAM_CODEC.decode(buf),
+        }, buf -> new State(uuid(buf), uuid(buf), buf.readInt(), uuid(buf), PacketCodecs.BLOCK_POS.decode(buf),
                 StreamPackets.URL.decode(buf), StreamPackets.URL.decode(buf), buf.readInt(), buf.readLong(), buf.readBoolean(),
                 AnalysisDelay.CODEC.decode(buf)));
 
         @Override
-        public Type<State> type() {
+        public PacketType<State> packetType() {
             return TYPE;
         }
     }
 
     public record Status(UUID source, UUID session, boolean ready, long millis, int lagMillis, long clientSentNanos,
-                         int upstreamMillis) implements CustomPacketPayload {
-        public static final Type<Status> TYPE = new Type<>(MediaSystems.id("analysis_status"));
-        public static final StreamCodec<ByteBuf, Status> CODEC = StreamCodec.of((buf, value) -> {
+                         int upstreamMillis) implements MsPacket {
+        public static final PacketType<Status> TYPE = PacketType.of(MediaSystems.id("analysis_status"), Status.class);
+        public static final PacketCodec<ByteBuf, Status> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             buf.writeBoolean(value.ready).writeLong(value.millis).writeInt(value.lagMillis)
@@ -85,29 +92,29 @@ public final class AnalysisPackets {
         }, buf -> new Status(uuid(buf), uuid(buf), buf.readBoolean(), buf.readLong(), buf.readInt(), buf.readLong(), buf.readInt()));
 
         @Override
-        public Type<Status> type() {
+        public PacketType<Status> packetType() {
             return TYPE;
         }
     }
 
-    public record Clock(UUID source, UUID session, long echoClientSent, long serverMediaMillis) implements CustomPacketPayload {
-        public static final Type<Clock> TYPE = new Type<>(MediaSystems.id("analysis_clock"));
-        public static final StreamCodec<ByteBuf, Clock> CODEC = StreamCodec.of((buf, value) -> {
+    public record Clock(UUID source, UUID session, long echoClientSent, long serverMediaMillis) implements MsPacket {
+        public static final PacketType<Clock> TYPE = PacketType.of(MediaSystems.id("analysis_clock"), Clock.class);
+        public static final PacketCodec<ByteBuf, Clock> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             buf.writeLong(value.echoClientSent).writeLong(value.serverMediaMillis);
         }, buf -> new Clock(uuid(buf), uuid(buf), buf.readLong(), buf.readLong()));
 
         @Override
-        public Type<Clock> type() {
+        public PacketType<Clock> packetType() {
             return TYPE;
         }
     }
 
     public record Upload(UUID source, UUID session, int generation, long sequence, String track,
-                         boolean prepared, List<AnalysisFrame> frames) implements CustomPacketPayload {
-        public static final Type<Upload> TYPE = new Type<>(MediaSystems.id("analysis_upload"));
-        public static final StreamCodec<ByteBuf, Upload> CODEC = StreamCodec.of((buf, value) -> {
+                         boolean prepared, List<AnalysisFrame> frames) implements MsPacket {
+        public static final PacketType<Upload> TYPE = PacketType.of(MediaSystems.id("analysis_upload"), Upload.class);
+        public static final PacketCodec<ByteBuf, Upload> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             buf.writeInt(value.generation).writeLong(value.sequence);
@@ -118,15 +125,15 @@ public final class AnalysisPackets {
                 buf.readBoolean(), AnalysisPackets.frames(buf)));
 
         @Override
-        public Type<Upload> type() {
+        public PacketType<Upload> packetType() {
             return TYPE;
         }
     }
 
     public record Batch(UUID source, UUID session, String track, boolean prepared,
-                        List<AnalysisFrame> frames) implements CustomPacketPayload {
-        public static final Type<Batch> TYPE = new Type<>(MediaSystems.id("analysis_batch"));
-        public static final StreamCodec<ByteBuf, Batch> CODEC = StreamCodec.of((buf, value) -> {
+                        List<AnalysisFrame> frames) implements MsPacket {
+        public static final PacketType<Batch> TYPE = PacketType.of(MediaSystems.id("analysis_batch"), Batch.class);
+        public static final PacketCodec<ByteBuf, Batch> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             StreamPackets.URL.encode(buf, value.track);
@@ -135,28 +142,28 @@ public final class AnalysisPackets {
         }, buf -> new Batch(uuid(buf), uuid(buf), StreamPackets.URL.decode(buf), buf.readBoolean(), AnalysisPackets.frames(buf)));
 
         @Override
-        public Type<Batch> type() {
+        public PacketType<Batch> packetType() {
             return TYPE;
         }
     }
 
-    public record Accepted(UUID source, UUID session, int generation, long sequence) implements CustomPacketPayload {
-        public static final Type<Accepted> TYPE = new Type<>(MediaSystems.id("analysis_accepted"));
-        public static final StreamCodec<ByteBuf, Accepted> CODEC = StreamCodec.of((buf, value) -> {
+    public record Accepted(UUID source, UUID session, int generation, long sequence) implements MsPacket {
+        public static final PacketType<Accepted> TYPE = PacketType.of(MediaSystems.id("analysis_accepted"), Accepted.class);
+        public static final PacketCodec<ByteBuf, Accepted> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             buf.writeInt(value.generation).writeLong(value.sequence);
         }, buf -> new Accepted(uuid(buf), uuid(buf), buf.readInt(), buf.readLong()));
 
         @Override
-        public Type<Accepted> type() {
+        public PacketType<Accepted> packetType() {
             return TYPE;
         }
     }
 
-    public record Received(UUID source, UUID session, String track, long millis) implements CustomPacketPayload {
-        public static final Type<Received> TYPE = new Type<>(MediaSystems.id("analysis_received"));
-        public static final StreamCodec<ByteBuf, Received> CODEC = StreamCodec.of((buf, value) -> {
+    public record Received(UUID source, UUID session, String track, long millis) implements MsPacket {
+        public static final PacketType<Received> TYPE = PacketType.of(MediaSystems.id("analysis_received"), Received.class);
+        public static final PacketCodec<ByteBuf, Received> CODEC = PacketCodec.of((buf, value) -> {
             uuid(buf, value.source);
             uuid(buf, value.session);
             StreamPackets.URL.encode(buf, value.track);
@@ -164,12 +171,12 @@ public final class AnalysisPackets {
         }, buf -> new Received(uuid(buf), uuid(buf), StreamPackets.URL.decode(buf), buf.readLong()));
 
         @Override
-        public Type<Received> type() {
+        public PacketType<Received> packetType() {
             return TYPE;
         }
     }
 
-    public static void register(PayloadRegistrar registrar) {
+    public static void register(MsNetwork.Registrar registrar) {
         registrar.playToClient(State.TYPE, State.CODEC, (state, context) -> AnalysisPlayback.state(state));
         registrar.playToClient(Clock.TYPE, Clock.CODEC, (clock, context) -> AnalysisPlayback.clock(clock));
         registrar.playToClient(Batch.TYPE, Batch.CODEC, (batch, context) -> AnalysisPlayback.batch(batch));

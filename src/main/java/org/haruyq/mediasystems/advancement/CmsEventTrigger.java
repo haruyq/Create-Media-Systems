@@ -1,5 +1,6 @@
 package org.haruyq.mediasystems.advancement;
 
+//? if >=1.21 {
 import java.util.Optional;
 
 import com.mojang.serialization.Codec;
@@ -41,3 +42,57 @@ public final class CmsEventTrigger extends SimpleCriterionTrigger<CmsEventTrigge
         }
     }
 }
+//?} else {
+/*import org.haruyq.mediasystems.MediaSystems;
+
+import com.google.gson.JsonObject;
+
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.DeserializationContext;
+import net.minecraft.advancements.critereon.SerializationContext;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
+
+public final class CmsEventTrigger extends SimpleCriterionTrigger<CmsEventTrigger.TriggerInstance> {
+    static final ResourceLocation ID = MediaSystems.id("cms_event");
+
+    @Override
+    public ResourceLocation getId() {
+        return ID;
+    }
+
+    @Override
+    protected TriggerInstance createInstance(JsonObject json, ContextAwarePredicate player,
+                                             DeserializationContext context) {
+        return new TriggerInstance(player, GsonHelper.getAsString(json, "event"));
+    }
+
+    public void trigger(ServerPlayer player, CmsEvent event) {
+        String id = event.id();
+        trigger(player, instance -> instance.matches(id));
+    }
+
+    public static final class TriggerInstance extends AbstractCriterionTriggerInstance {
+        private final String event;
+
+        public TriggerInstance(ContextAwarePredicate player, String event) {
+            super(ID, player);
+            this.event = event;
+        }
+
+        public boolean matches(String fired) {
+            return event.equals(fired);
+        }
+
+        @Override
+        public JsonObject serializeToJson(SerializationContext context) {
+            JsonObject json = super.serializeToJson(context);
+            json.addProperty("event", event);
+            return json;
+        }
+    }
+}*/
+//?}

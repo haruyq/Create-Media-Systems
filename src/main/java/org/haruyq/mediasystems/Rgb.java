@@ -1,12 +1,14 @@
 package org.haruyq.mediasystems;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 /** Colours as 0xRRGGBB. */
 public final class Rgb {
     private Rgb() {
     }
 
     public static int mix(int a, int b, float amount) {
-        float t = Math.clamp(amount, 0, 1);
+        float t = MsMath.clamp(amount, 0, 1);
         return channel(a >> 16, b >> 16, t) << 16 | channel(a >> 8, b >> 8, t) << 8 | channel(a, b, t);
     }
 

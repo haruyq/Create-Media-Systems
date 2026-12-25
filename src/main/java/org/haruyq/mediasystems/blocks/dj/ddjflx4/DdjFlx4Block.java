@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -33,9 +43,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -54,9 +61,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The PIONEAR DJ DDJ-FLX4, a two-deck DJ controller that lies in one block, its front towards {@code FACING}. A player
@@ -66,7 +70,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * what they do goes to the host's rekordbox as the controller's own MIDI.
  */
 public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable {
+//? if >=1.21 {
     private static final MapCodec<DdjFlx4Block> CODEC = simpleCodec(DdjFlx4Block::new);
+//?}
     /** Its body in sixteenths: as wide as its block, as deep as that makes it, lying in the middle. */
     public static final float SCALE = 16 / (Control.RIGHT - Control.LEFT), DEPTH = (Control.FRONT - Control.BACK) * SCALE,
             REAR = (16 - DEPTH) / 2, HEIGHT = 1.3f;
@@ -84,10 +90,12 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<DdjFlx4Block> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -100,17 +108,21 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
@@ -135,30 +147,30 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
      * Client → server: this player makes the controller at {@code pos} theirs ({@code on}), their rekordbox's sound
      * being {@code link} (see DiscUrl#screen; empty for none), or gives it up.
      */
-    public record Claim(BlockPos pos, boolean on, String link) implements CustomPacketPayload {
-        public static final Type<Claim> TYPE = new Type<>(MediaSystems.id("ddj_flx4_claim"));
-        public static final StreamCodec<ByteBuf, Claim> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Claim::pos,
-                ByteBufCodecs.BOOL, Claim::on,
-                ByteBufCodecs.stringUtf8(256), Claim::link,
+    public record Claim(BlockPos pos, boolean on, String link) implements MsPacket {
+        public static final PacketType<Claim> TYPE = PacketType.of(MediaSystems.id("ddj_flx4_claim"), Claim.class);
+        public static final PacketCodec<ByteBuf, Claim> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Claim::pos,
+                PacketCodecs.BOOL, Claim::on,
+                PacketCodecs.stringUtf8(256), Claim::link,
                 Claim::new);
 
         @Override
-        public Type<Claim> type() {
+        public PacketType<Claim> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: how the controller at {@code pos} stands now (see DjState#bytes), from its host. */
-    public record Live(BlockPos pos, byte[] state) implements CustomPacketPayload {
-        public static final Type<Live> TYPE = new Type<>(MediaSystems.id("ddj_flx4_live"));
-        public static final StreamCodec<ByteBuf, Live> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Live::pos,
-                ByteBufCodecs.byteArray(DjState.MAX_BYTES), Live::state,
+    public record Live(BlockPos pos, byte[] state) implements MsPacket {
+        public static final PacketType<Live> TYPE = PacketType.of(MediaSystems.id("ddj_flx4_live"), Live.class);
+        public static final PacketCodec<ByteBuf, Live> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Live::pos,
+                PacketCodecs.byteArray(DjState.MAX_BYTES), Live::state,
                 Live::new);
 
         @Override
-        public Type<Live> type() {
+        public PacketType<Live> packetType() {
             return TYPE;
         }
     }
@@ -168,17 +180,17 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
      * {@code value}, or with {@code turned} turned that many steps. To the server from that player, and on from the
      * server to the controller's host, whose rekordbox it is for.
      */
-    public record Touch(BlockPos pos, int slot, int value, boolean turned) implements CustomPacketPayload {
-        public static final Type<Touch> TYPE = new Type<>(MediaSystems.id("ddj_flx4_touch"));
-        public static final StreamCodec<ByteBuf, Touch> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Touch::pos,
-                ByteBufCodecs.VAR_INT, Touch::slot,
-                ByteBufCodecs.INT, Touch::value,
-                ByteBufCodecs.BOOL, Touch::turned,
+    public record Touch(BlockPos pos, int slot, int value, boolean turned) implements MsPacket {
+        public static final PacketType<Touch> TYPE = PacketType.of(MediaSystems.id("ddj_flx4_touch"), Touch.class);
+        public static final PacketCodec<ByteBuf, Touch> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Touch::pos,
+                PacketCodecs.VAR_INT, Touch::slot,
+                PacketCodecs.INT, Touch::value,
+                PacketCodecs.BOOL, Touch::turned,
                 Touch::new);
 
         @Override
-        public Type<Touch> type() {
+        public PacketType<Touch> packetType() {
             return TYPE;
         }
     }
@@ -188,21 +200,21 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
      * of the controller at {@code pos} has loaded. To the server from its host, and from the server to a client that
      * asked for it (see {@link Want}).
      */
-    public record TrackPart(BlockPos pos, int deck, int id, int index, int total, byte[] bytes) implements CustomPacketPayload {
+    public record TrackPart(BlockPos pos, int deck, int id, int index, int total, byte[] bytes) implements MsPacket {
         /** A serverbound payload holds 32 KB at most. */
         public static final int BYTES = 24 * 1024, MAX_PARTS = 12;
-        public static final Type<TrackPart> TYPE = new Type<>(MediaSystems.id("ddj_flx4_track"));
-        public static final StreamCodec<ByteBuf, TrackPart> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, TrackPart::pos,
-                ByteBufCodecs.VAR_INT, TrackPart::deck,
-                ByteBufCodecs.INT, TrackPart::id,
-                ByteBufCodecs.VAR_INT, TrackPart::index,
-                ByteBufCodecs.VAR_INT, TrackPart::total,
-                ByteBufCodecs.byteArray(BYTES), TrackPart::bytes,
+        public static final PacketType<TrackPart> TYPE = PacketType.of(MediaSystems.id("ddj_flx4_track"), TrackPart.class);
+        public static final PacketCodec<ByteBuf, TrackPart> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, TrackPart::pos,
+                PacketCodecs.VAR_INT, TrackPart::deck,
+                PacketCodecs.INT, TrackPart::id,
+                PacketCodecs.VAR_INT, TrackPart::index,
+                PacketCodecs.VAR_INT, TrackPart::total,
+                PacketCodecs.byteArray(BYTES), TrackPart::bytes,
                 TrackPart::new);
 
         @Override
-        public Type<TrackPart> type() {
+        public PacketType<TrackPart> packetType() {
             return TYPE;
         }
 
@@ -247,23 +259,24 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /** Client → server: this client lacks the track with {@code id} that deck {@code deck} of the controller at {@code pos} has loaded. */
-    public record Want(BlockPos pos, int deck, int id) implements CustomPacketPayload {
-        public static final Type<Want> TYPE = new Type<>(MediaSystems.id("ddj_flx4_want"));
-        public static final StreamCodec<ByteBuf, Want> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Want::pos,
-                ByteBufCodecs.VAR_INT, Want::deck,
-                ByteBufCodecs.INT, Want::id,
+    public record Want(BlockPos pos, int deck, int id) implements MsPacket {
+        public static final PacketType<Want> TYPE = PacketType.of(MediaSystems.id("ddj_flx4_want"), Want.class);
+        public static final PacketCodec<ByteBuf, Want> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Want::pos,
+                PacketCodecs.VAR_INT, Want::deck,
+                PacketCodecs.INT, Want::id,
                 Want::new);
 
         @Override
-        public Type<Want> type() {
+        public PacketType<Want> packetType() {
             return TYPE;
         }
     }
 
-    static void registerPayloads(PayloadRegistrar registrar) {
+    static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Claim.TYPE, Claim.CODEC, (payload, context) -> {
-            if (near(context.player(), payload.pos()) instanceof Entity controller) {
+            Entity controller = near(context.player(), payload.pos());
+            if (controller != null) {
                 controller.claim((ServerPlayer) context.player(), payload.on(), payload.link());
             }
         });
@@ -274,24 +287,26 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
                 controller.live(context.player(), payload.state());
             }
         });
-        registrar.playBidirectional(Touch.TYPE, Touch.CODEC, new DirectionalPayloadHandler<>(
+        registrar.playBidirectional(Touch.TYPE, Touch.CODEC,
                 (payload, context) -> DjClient.touched(payload),
                 (payload, context) -> {
-                    if (near(context.player(), payload.pos()) instanceof Entity controller) {
+                    Entity controller = near(context.player(), payload.pos());
+                    if (controller != null) {
                         controller.touch(payload);
                         CmsAdvancements.award(context.player(), CmsEvent.DJ_M_NAGA);
                     }
-                }));
-        registrar.playBidirectional(TrackPart.TYPE, TrackPart.CODEC, new DirectionalPayloadHandler<>(
+                });
+        registrar.playBidirectional(TrackPart.TYPE, TrackPart.CODEC,
                 (payload, context) -> DjClient.trackPart(payload),
                 (payload, context) -> {
                     if (payload.valid() && context.player().level().isLoaded(payload.pos())
                             && context.player().level().getBlockEntity(payload.pos()) instanceof Entity controller) {
                         controller.trackPart(context.player(), payload);
                     }
-                }));
+                });
         registrar.playToServer(Want.TYPE, Want.CODEC, (payload, context) -> {
-            if (Reach.blockEntity(context.player(), payload.pos(), 128, Entity.class) instanceof Entity controller) {
+            Entity controller = Reach.blockEntity(context.player(), payload.pos(), 128, Entity.class);
+            if (controller != null) {
                 controller.want((ServerPlayer) context.player(), payload.deck(), payload.id());
             }
         });
@@ -362,7 +377,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
          * controller makes it theirs; from then on only they change that, from anywhere.
          */
         void claim(ServerPlayer player, boolean on, String next) {
-            if (host == null ? !on || !player.canInteractWithBlock(worldPosition, 4) : !host.equals(player.getUUID())) {
+            if (host == null ? !on || !org.haruyq.mediasystems.platform.MsCompat.canInteractWithBlock(player, worldPosition, 4) : !host.equals(player.getUUID())) {
                 return;
             }
             if (!on) {
@@ -414,7 +429,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
             }
             ServerPlayer hosting = host == null ? null : level.getServer().getPlayerList().getPlayer(host);
             if (hosting != null) {
-                PacketDistributor.sendToPlayer(hosting, new Touch(worldPosition, touch.slot(), touch.value(), touch.turned()));
+                MsNetwork.sendToPlayer(hosting, new Touch(worldPosition, touch.slot(), touch.value(), touch.turned()));
             } else if (!touch.turned()) {
                 DjState next = state();
                 next.set(touch.slot(), touch.value());
@@ -436,7 +451,7 @@ public class DdjFlx4Block extends HorizontalDirectionalBlock implements EntityBl
 
         void want(ServerPlayer player, int deck, int id) {
             if ((deck == 0 || deck == 1) && tracks[deck] != null && trackIds[deck] == id) {
-                TrackPart.split(worldPosition, deck, id, tracks[deck], part -> PacketDistributor.sendToPlayer(player, part));
+                TrackPart.split(worldPosition, deck, id, tracks[deck], part -> MsNetwork.sendToPlayer(player, part));
             }
         }
 

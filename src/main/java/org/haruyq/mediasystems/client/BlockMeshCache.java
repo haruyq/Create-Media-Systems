@@ -12,9 +12,6 @@ import org.haruyq.mediasystems.SableCompat;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,8 +22,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Per-{@link BlockEntity} GPU VBO mesh cache for complex procedural BlockEntityRenderers (grand piano, MIDI
@@ -85,17 +81,15 @@ public final class BlockMeshCache {
     }
 
     private static final class Recording implements AutoCloseable {
-        final ByteBufferBuilder bytes;
-        final BufferBuilder builder;
+        final MsMesh.Builder mesh;
 
         Recording(RenderType type) {
-            this.bytes = new ByteBufferBuilder(Math.max(4096, type.bufferSize()));
-            this.builder = new BufferBuilder(bytes, type.mode(), type.format());
+            this.mesh = MsMesh.Builder.begin(Math.max(4096, type.bufferSize()), type.mode(), type.format());
         }
 
         @Override
         public void close() {
-            bytes.close();
+            mesh.close();
         }
     }
 
@@ -104,7 +98,7 @@ public final class BlockMeshCache {
 
         @Override
         public VertexConsumer getBuffer(RenderType type) {
-            return map.computeIfAbsent(type, Recording::new).builder;
+            return map.computeIfAbsent(type, Recording::new).mesh.buffer();
         }
 
         @Override
@@ -119,8 +113,8 @@ public final class BlockMeshCache {
     private BlockMeshCache() {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
+    public static void register() {
+        MsClientEvents.onRegisterShaders(shaders -> {
             generation++;
             clearAll();
         });
@@ -202,14 +196,14 @@ public final class BlockMeshCache {
         try (Recorder recorder = new Recorder()) {
             drawer.accept(localPose, recorder);
             for (var e : recorder.map.entrySet()) {
-                MeshData mesh = e.getValue().builder.build();
+                MsMesh.Built mesh = e.getValue().mesh.build();
                 if (mesh == null) {
                     continue;
                 }
                 VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 try {
                     vb.bind();
-                    vb.upload(mesh);
+                    mesh.uploadTo(vb);
                     layers.add(new Layer(e.getKey(), vb));
                 } catch (Throwable err) {
                     vb.close();

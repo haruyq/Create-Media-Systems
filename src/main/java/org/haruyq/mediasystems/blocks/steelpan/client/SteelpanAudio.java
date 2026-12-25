@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.steelpan.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Comparator;
@@ -141,7 +143,8 @@ final class SteelpanAudio {
         }
     }
 
-    private static final class Emitter extends AbstractTickableSoundInstance {
+    private static final class Emitter extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         final long started = System.nanoTime();
         private final Voice voice;
         private final SoundFont bank;
@@ -213,7 +216,7 @@ final class SteelpanAudio {
                 int refresh = ALC10.alcGetInteger(ALC10.alcGetContextsDevice(context), ALC10.ALC_REFRESH);
                 if (refresh > 0) {
                     int target = Synth.RATE * 3 / (8 * refresh);
-                    frames = Math.clamp((target + Synth.BLOCK - 1) / Synth.BLOCK * Synth.BLOCK, MIN_FRAMES, CAPACITY);
+                    frames = MsMath.clamp((target + Synth.BLOCK - 1) / Synth.BLOCK * Synth.BLOCK, MIN_FRAMES, CAPACITY);
                 }
             }
             return 0;
@@ -238,7 +241,7 @@ final class SteelpanAudio {
                 }
                 synth.render(left, right, 0, 1);
                 for (int i = 0; i < Synth.BLOCK; i++) {
-                    pcm.putShort((short) Math.round(Math.clamp((left[i] + right[i]) * .7f, -1, 1) * 32767));
+                    pcm.putShort((short) Math.round(MsMath.clamp((left[i] + right[i]) * .7f, -1, 1) * 32767));
                 }
             }
             return pcm.flip();

@@ -8,6 +8,7 @@ import org.haruyq.mediasystems.blocks.dj.ddjflx4.Control.PadMode;
 import org.haruyq.mediasystems.blocks.dj.ddjflx4.DdjFlx4Block;
 import org.haruyq.mediasystems.blocks.dj.ddjflx4.DjState;
 import org.haruyq.mediasystems.blocks.dj.ddjflx4.client.DjClient.View;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.screen.ScreenMonitorBlock;
@@ -42,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
  * its front edge to its back, z up out of its top. It also draws rekordbox's decks (see DjDisplay) on each Monitor
  * beside the controller or on top of it.
  */
-public final class DjRenderer implements BlockEntityRenderer<DdjFlx4Block.Entity> {
+public final class DjRenderer implements BoundedBlockEntityRenderer<DdjFlx4Block.Entity> {
     private static final float S = DdjFlx4Block.SCALE, DEPTH = DdjFlx4Block.DEPTH;
     /** How thick its body is over its feet, how round its corners are, and how much of its edge is cut away above and below. */
     private static final float BODY = DdjFlx4Block.HEIGHT - .12f, ROUND = 13 * S, CHAMFER = .045f, UNDER = .32f;
@@ -125,7 +126,7 @@ public final class DjRenderer implements BlockEntityRenderer<DdjFlx4Block.Entity
     }
 
     @Override
-    public AABB getRenderBoundingBox(DdjFlx4Block.Entity controller) {
+    public AABB renderBoundingBox(DdjFlx4Block.Entity controller) {
         return new AABB(controller.getBlockPos()).inflate(1);
     }
 
@@ -489,10 +490,10 @@ public final class DjRenderer implements BlockEntityRenderer<DdjFlx4Block.Entity
             }
             int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
             Matrix4f at = pose.last().pose();
-            out.addVertex(at, x0, y0, z).setColor(r, g, b, 255);
-            out.addVertex(at, x1, y0, z).setColor(r, g, b, 255);
-            out.addVertex(at, x1, y1, z).setColor(r, g, b, 255);
-            out.addVertex(at, x0, y1, z).setColor(r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x0, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x1, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x1, y1, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(out, at, x0, y1, z, r, g, b, 255);
         }
 
         void outline(float x0, float y0, float x1, float y1, float z) {

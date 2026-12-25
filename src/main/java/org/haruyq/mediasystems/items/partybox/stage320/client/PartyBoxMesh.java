@@ -17,11 +17,20 @@ import net.minecraft.util.Mth;
 /** Original mesh, measured in metres from the manufacturer's drawing; no borrowed product-photo textures. */
 public final class PartyBoxMesh {
     private static final int FULL=Mesh.FULL_BRIGHT, DARK=0x23252A, RUBBER=0x101115, METAL=0x737C85;
+    //? if >=1.21 {
     private static final VertexConsumer NONE=new VertexConsumer(){
         public VertexConsumer addVertex(float x,float y,float z){return this;}public VertexConsumer setColor(int r,int g,int b,int a){return this;}
         public VertexConsumer setUv(float u,float v){return this;}public VertexConsumer setUv1(int u,int v){return this;}
         public VertexConsumer setUv2(int u,int v){return this;}public VertexConsumer setNormal(float x,float y,float z){return this;}
     };
+    //? } else {
+    /*private static final VertexConsumer NONE=new VertexConsumer(){
+        public VertexConsumer vertex(double x,double y,double z){return this;}public VertexConsumer color(int r,int g,int b,int a){return this;}
+        public VertexConsumer uv(float u,float v){return this;}public VertexConsumer overlayCoords(int u,int v){return this;}
+        public VertexConsumer uv2(int u,int v){return this;}public VertexConsumer normal(float x,float y,float z){return this;}
+        public void endVertex(){}public void defaultColor(int r,int g,int b,int a){}public void unsetDefaultColor(){}
+    };
+    *///? }
     private PartyBoxMesh() {}
     /** The light show's colour at {@code time} seconds in light mode {@code mode}: STARS (3) is nearly white. */
     public static int lightColor(double time,int mode) {

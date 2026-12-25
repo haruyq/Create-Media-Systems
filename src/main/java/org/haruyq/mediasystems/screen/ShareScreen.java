@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -151,7 +155,7 @@ public final class ShareScreen extends Screen {
         fps.setValue(fpsText);
         fps.setResponder(text -> fpsText = text);
         addRenderableWidget(new AbstractSliderButton(x + 174, y, 130, 20, Component.empty(),
-                Math.clamp((kbps - MIN_KBPS) / (double) (MAX_KBPS - MIN_KBPS), 0, 1)) {
+                MsMath.clamp((kbps - MIN_KBPS) / (double) (MAX_KBPS - MIN_KBPS), 0, 1)) {
             {
                 updateMessage();
             }
@@ -259,7 +263,7 @@ public final class ShareScreen extends Screen {
     }
 
     private static int fpsValue(int value) {
-        return Math.clamp(value, 1, 240);
+        return MsMath.clamp(value, 1, 240);
     }
 
     private void goLive() {
@@ -320,7 +324,7 @@ public final class ShareScreen extends Screen {
     private void load() {
         var mc = Minecraft.getInstance();
         long own = ownWindow(mc.getWindow().getWindow());
-        Thread.ofPlatform().daemon().name("CMS screen share sources").start(() -> {
+        MsThreads.startDaemon("CMS screen share sources", () -> {
             try {
                 Transport.loadNatives(ClientFiles.DIR.resolve("webrtc"));
                 List<ScreenShare.Source> found = new ArrayList<>();
@@ -353,7 +357,7 @@ public final class ShareScreen extends Screen {
                         .withStyle(ChatFormatting.RED));
             }
         });
-        Thread.ofPlatform().daemon().name("CMS screen share sound devices").start(() -> {
+        MsThreads.startDaemon("CMS screen share sound devices", () -> {
             try {
                 List<ScreenSound.Device> listed = ScreenSound.devices(ScreenSound.exe());
                 mc.execute(() -> {
@@ -585,19 +589,28 @@ public final class ShareScreen extends Screen {
         return false;
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (picking && micsOpen) {
-            micScroll = Math.clamp(micScroll - (int) Math.signum(scrollY), 0, devices.size() + 1 - micRows());
+            micScroll = MsMath.clamp(micScroll - (int) Math.signum(scrollY), 0, devices.size() + 1 - micRows());
             return true;
         }
         if (picking) {
             int rows = (cards().size() + columns() - 1) / columns();
             int most = Math.max(0, rows * (CARD_HEIGHT + GAP) - (height - 70 - 52));
-            scroll = Math.clamp(scroll - (int) (scrollY * 20), 0, most);
+            scroll = MsMath.clamp(scroll - (int) (scrollY * 20), 0, most);
             return true;
         }
+        //? if >=1.21 {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        //? } else {
+        /*return super.mouseScrolled(mouseX, mouseY, scrollY);
+        *///? }
     }
 
     @Override

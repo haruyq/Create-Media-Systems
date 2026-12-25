@@ -22,6 +22,8 @@ import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.TabSections;
 import org.haruyq.mediasystems.client.WorldEvents;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.disc.DiscClient;
 import org.haruyq.mediasystems.blocks.display.DisplayClient;
 import org.haruyq.mediasystems.blocks.component.m700.HifiClient;
@@ -59,14 +61,7 @@ import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.loading.FMLPaths;
 
-@Mod(value = MediaSystems.MOD_ID, dist = Dist.CLIENT)
 public final class MediaSystemsClient {
     /** In the order their listeners are added, which is the order they hear an event in. */
     private static final List<ClientFeature> FEATURES = List.of(BatteryRenderer.CLIENT,
@@ -75,7 +70,7 @@ public final class MediaSystemsClient {
             EmitterAudioManager::register, ClientStreams::register,
             // Before AudioClient: the 301V's own scene is shown before the speakers' scene,
             // and pedalboard/shield interactions win over line-mixer fader drags.
-            ClientFeature.withPonder(modBus -> { }, Speaker301vPonder::register),
+            ClientFeature.withPonder(() -> { }, Speaker301vPonder::register),
             ClientFeature.withPonder(PedalboardClient::register, PedalboardPonder::register),
             ClientFeature.withPonder(AmpClient::register, AmpPonder::register),
             new AudioClient(),
@@ -91,18 +86,21 @@ public final class MediaSystemsClient {
             ClientFeature.withPonder(RadioClient::register, RadioPonder::register), LoudmanClient::register,
             new BoomboxClient(), new DjClient(), new SoundproofClient(), new TurntableClient());
 
-    public MediaSystemsClient(IEventBus modBus, ModContainer container) {
-        WorldMigration.migrateClientDirectories(FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get());
-        FEATURES.forEach(feature -> feature.register(modBus));
-        ClientConfig.register(container);
+    private MediaSystemsClient() {
+    }
+
+    public static void init() {
+        WorldMigration.migrateClientDirectories(MsPlatform.gameDir(), MsPlatform.configDir());
+        FEATURES.forEach(ClientFeature::register);
+        ClientConfig.register();
         ScreenLight.register();
         TabSections.register();
         WorldEvents.register();
-        BlockMeshCache.register(modBus);
-        SpatialAudioClient.register(modBus);
-        PointLights.register(modBus);
-        DeviceHud.register(modBus);
-        modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new PonderPlugin() {
+        BlockMeshCache.register();
+        SpatialAudioClient.register();
+        PointLights.register();
+        DeviceHud.register();
+        MsClientEvents.onClientSetup(() -> PonderIndex.addPlugin(new PonderPlugin() {
             @Override
             public String getModId() {
                 return MediaSystems.MOD_ID;

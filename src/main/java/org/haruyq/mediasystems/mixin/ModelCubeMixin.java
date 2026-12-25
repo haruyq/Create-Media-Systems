@@ -14,6 +14,7 @@ import net.minecraft.client.model.geom.ModelPart;
 /** A model's box drawn for a display's light is kept as a box for its shadow (DisplayLight.Shape), not drawn. */
 @Mixin(ModelPart.Cube.class)
 abstract class ModelCubeMixin {
+    //? if >=1.21 {
     @Inject(method = "compile", at = @At("HEAD"), cancellable = true)
     private void media_systems$shape(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
                                             int colour, CallbackInfo ci) {
@@ -23,4 +24,15 @@ abstract class ModelCubeMixin {
             ci.cancel();
         }
     }
+    //?} else {
+    /*@Inject(method = "compile", at = @At("HEAD"), cancellable = true)
+    private void media_systems$shape(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
+                                            float r, float g, float b, float a, CallbackInfo ci) {
+        if (buffer instanceof DisplayLight.Shape shape) {
+            ModelPart.Cube cube = (ModelPart.Cube) (Object) this;
+            shape.add(pose.pose(), cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ);
+            ci.cancel();
+        }
+    }*/
+    //?}
 }

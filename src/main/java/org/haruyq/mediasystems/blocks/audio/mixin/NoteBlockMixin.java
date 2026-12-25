@@ -13,6 +13,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
+//? if <1.21 {
+/*import net.minecraft.world.InteractionHand;*/
+//?}
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -34,15 +37,29 @@ abstract class NoteBlockMixin extends Block {
         return NoteBlockSounds.sound(original, level.getBlockState(pos.below()));
     }
 
+    //? if >=1.21 {
     @Inject(method = "useWithoutItem", at = @At("HEAD"), cancellable = true)
     private void media_systems$lockedTuning(BlockState state, Level level, BlockPos pos, Player player,
                                                    BlockHitResult hit, CallbackInfoReturnable<InteractionResult> result) {
         InteractionResult locked = NoteBlockLocks.use(state, level, pos, player);
         if (locked != null) result.setReturnValue(locked);
     }
+    //?} else {
+    /*@Inject(method = "use", at = @At("HEAD"), cancellable = true)
+    private void media_systems$lockedTuning(BlockState state, Level level, BlockPos pos, Player player,
+                                            InteractionHand hand, BlockHitResult hit,
+                                            CallbackInfoReturnable<InteractionResult> result) {
+        InteractionResult locked = NoteBlockLocks.use(state, level, pos, player);
+        if (locked != null) result.setReturnValue(locked);
+    }*/
+    //?}
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    //? if >=1.21 {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    //?} else {
+    /*public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {*/
+    //?}
         if (!state.is(newState.getBlock())) NoteBlockLocks.removed(level, pos);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

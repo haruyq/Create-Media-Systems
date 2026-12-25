@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.broadcast.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -82,7 +84,7 @@ public final class BroadcastAudioStream extends CmsStream.Wrapper {
                 ring[cursor * channels + ch] = (float) air[ch];
                 double y = tap(direct, ch) + reflect * tap(direct + bounceA, ch)
                         + .57 * reflect * tap(direct + bounceB, ch);
-                pcm.putShort(at + ch * 2, (short) Math.round(32767 * Math.clamp(y, -.98, .98)));
+                pcm.putShort(at + ch * 2, (short) Math.round(32767 * MsMath.clamp(y, -.98, .98)));
             }
             cursor = (cursor + 1) % frames;
         }
@@ -90,7 +92,7 @@ public final class BroadcastAudioStream extends CmsStream.Wrapper {
     }
 
     private double delay(double metres) {
-        return Math.clamp(rate * metres / METRES_PER_SECOND, 0, frames - rate * .21);
+        return MsMath.clamp(rate * metres / METRES_PER_SECOND, 0, frames - rate * .21);
     }
 
     private double tap(double delay, int channel) {

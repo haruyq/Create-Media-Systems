@@ -133,7 +133,7 @@ final class PedalStateAndContentsTest {
         var cableSerializer = new CableColorRecipe.Serializer();
         CableColorRecipe decodedCable = cableSerializer.codec().codec()
                 .parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
-        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), null, null);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), null);
         cableSerializer.streamCodec().encode(buf, decodedCable);
         assertNotNull(cableSerializer.streamCodec().decode(buf));
 

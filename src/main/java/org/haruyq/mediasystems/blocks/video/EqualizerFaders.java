@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ControlDrag;
@@ -26,15 +28,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /** An equalizer's three faders, side by side on its top and running from its front (lowest gain) to its back. */
 public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock.Entity> {
-    private static final ModelResourceLocation KNOB = ModelResourceLocation.standalone(MediaSystems.id("block/video/equalizer_knob"));
+    private static final ModelResourceLocation KNOB = MsModels.standalone(MediaSystems.id("block/video/equalizer_knob"));
     /** Sixteenths between the faders. */
     private static final float SPACING = 5;
     private static final int MIDDLE = (EqualizerBlock.FADERS - 1) / 2;
@@ -44,10 +43,10 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
     EqualizerFaders(BlockEntityRendererProvider.Context context) {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(VideoFeature.EQUALIZER_ENTITY.get(), EqualizerFaders::new));
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> event.register(KNOB));
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(VideoFeature.EQUALIZER_ENTITY.get(), EqualizerFaders::new));
+        MsClientEvents.onRegisterAdditionalModels(reg -> reg.accept(KNOB));
         ControlDrag.onUse(EqualizerFaders::grab);
     }
 
@@ -84,9 +83,8 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
                     p.mulPose(Axis.YP.rotationDegrees(90));
                     p.translate(-0.5, 0, -0.5);
                 }
-                Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(p.last(), consumer, null,
-                        knob, (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above,
-                        overlay, ModelData.EMPTY, null);
+                MsModels.renderModel(p.last(), consumer, null, knob,
+                        (color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, above, overlay);
                 p.popPose();
             }
         });
@@ -121,14 +119,14 @@ public final class EqualizerFaders implements BlockEntityRenderer<EqualizerBlock
                 equalizer.set(fader, (float) (at.z / TRAVEL * Tone.MAX_GAIN));
             }
             EqualizerBlock.Band band = equalizer.band(fader);
-            mc.player.displayClientMessage(Component.literal(band.label + "  " + EqualizerBlock.db(equalizer.gain(fader)))
-                    .withColor(band.color), true);
+            mc.player.displayClientMessage(org.haruyq.mediasystems.platform.MsCompat.withColor(
+                    Component.literal(band.label + "  " + EqualizerBlock.db(equalizer.gain(fader))), band.color), true);
         }
 
         @Override
         public void release(boolean gone) {
             if (!gone && Minecraft.getInstance().level.getBlockEntity(pos) instanceof EqualizerBlock.Entity equalizer) {
-                PacketDistributor.sendToServer(new EqualizerBlock.SetEqualizer(pos, fader, equalizer.gain(fader)));
+                MsNetwork.sendToServer(new EqualizerBlock.SetEqualizer(pos, fader, equalizer.gain(fader)));
             }
         }
     }

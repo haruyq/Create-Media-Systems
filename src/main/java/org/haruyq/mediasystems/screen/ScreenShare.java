@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -110,7 +112,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
     private final CustomVideoSource source = new CustomVideoSource();
     private final VideoTrack track;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(
-            Thread.ofPlatform().daemon().name("CMS screen share").factory());
+            MsThreads.daemonFactory("CMS screen share"));
     private final ArrayDeque<Encoded> delayed = new ArrayDeque<>();
     private final Set<VideoTrackSink> local = ConcurrentHashMap.newKeySet();
     /** Guarded by this. */
@@ -298,7 +300,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
         }
         status = "";
         int width = settings.width(), height = settings.height(), targetFps = Math.max(1, settings.fps());
-        Thread.ofPlatform().daemon().name("CMS screen capture").start(() -> {
+        MsThreads.startDaemon("CMS screen capture", () -> {
             java.util.concurrent.atomic.AtomicBoolean lost = new java.util.concurrent.atomic.AtomicBoolean();
             try {
                 capturer.start((result, frame) -> {
@@ -465,7 +467,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
             capture = process;
         }
         status = "";
-        Thread.ofPlatform().daemon().name("CMS screen capture").start(() -> read(process, pictures, settings.width(), settings.height()));
+        MsThreads.startDaemon("CMS screen capture", () -> read(process, pictures, settings.width(), settings.height()));
     }
 
     private void read(Process process, ServerSocket pictures, int width, int height) {
@@ -479,7 +481,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
             } catch (IOException unreadable) {
                 return "";
             }
-        }, runnable -> Thread.ofPlatform().daemon().name("CMS screen capture errors").start(runnable));
+        }, runnable -> MsThreads.startDaemon("CMS screen capture errors", runnable));
         int size = width * height * 3 / 2;
         byte[] picture = new byte[size];
         Socket from = null;

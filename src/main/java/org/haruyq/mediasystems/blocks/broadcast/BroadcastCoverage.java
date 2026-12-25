@@ -12,8 +12,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.stream.EmitterRange;
@@ -29,8 +29,13 @@ final class BroadcastCoverage extends SavedData {
     private record Station(BlockPos source, BroadcastProfile profile) {}
 
     private static BroadcastCoverage get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(BroadcastCoverage::new, BroadcastCoverage::load),
+        //? if >=1.21 {
+        return level.getDataStorage().computeIfAbsent(new Factory<>(BroadcastCoverage::new, BroadcastCoverage::load, null),
                 MediaSystems.MOD_ID + "_broadcasts");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), BroadcastCoverage::new, MediaSystems.MOD_ID + "_broadcasts");*/
+        //?}
     }
 
     static void watch(ServerLevel level, BlockPos tower, BlockPos source, BroadcastProfile profile) {
@@ -44,8 +49,8 @@ final class BroadcastCoverage extends SavedData {
         if (coverage.stations.remove(tower) != null) coverage.setDirty();
     }
 
-    static void tick(LevelTickEvent.Pre event) {
-        if (event.getLevel() instanceof ServerLevel level && level.getGameTime() % RENEW_EVERY == 0
+    static void tick(Level rawLevel) {
+        if (rawLevel instanceof ServerLevel level && level.getGameTime() % RENEW_EVERY == 0
                 && !level.players().isEmpty()) {
             get(level).renew(level);
         }
@@ -77,7 +82,11 @@ final class BroadcastCoverage extends SavedData {
 
     static void keepLoaded(ServerLevel level, BlockPos block, BlockPos owner) {
         if (level.isInWorldBounds(block) && !SableCompat.inPlotGrid(level, block)) {
+            //? if !fabric {
             level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner, true);
+            //?} else {
+            /*level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner);*/
+            //?}
         }
     }
 
@@ -94,7 +103,11 @@ final class BroadcastCoverage extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         var entries = new ListTag();
         stations.forEach((tower, station) -> {
             var entry = new CompoundTag();

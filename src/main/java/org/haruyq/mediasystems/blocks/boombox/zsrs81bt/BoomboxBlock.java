@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.boombox.zsrs81bt;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -35,10 +45,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -64,7 +71,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * The Sunny ZS-RS81BT: a CD radio in one block, worked by pointing at its keys (see BoomboxKey). On FM it plays, to
@@ -72,7 +78,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * lid on its top.
  */
 public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<BoomboxBlock> CODEC = simpleCodec(BoomboxBlock::new);
+//?}
     /** Its body, without the handle, so that the lid under the handle can be pointed at. */
     private static final VoxelShape ALONG_X = Block.box(0, 0, BoomboxKey.BACK, 16, BoomboxKey.TOP, BoomboxKey.FRONT);
     private static final VoxelShape ALONG_Z = Block.box(BoomboxKey.BACK, 0, 0, BoomboxKey.FRONT, BoomboxKey.TOP, 16);
@@ -82,10 +90,12 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<BoomboxBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -99,17 +109,17 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
 
     /** Drawn by its renderer; its model only gives its particles. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(FACING).getAxis() == Direction.Axis.Z ? ALONG_X : ALONG_Z;
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity set) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), set.disc);
         }
@@ -136,7 +146,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
         }
     }
 
-    public static class Entity extends BlockEntity implements Emitter, MediaSource, DiscTransport.Deck, PlaylistView {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements Emitter, MediaSource, DiscTransport.Deck, PlaylistView {
         public static final int MAX_VOLUME = 30;
         /** How loud its hiss is with no signal, against a station at full volume. Tuning knob. */
         private static final float HISS = .5f;
@@ -457,7 +467,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
             tag.putInt("Frequency", frequency);
             tag.putInt("Volume", volume);
             if (!disc.isEmpty()) {
-                tag.put("Disc", disc.save(registries));
+                tag.put("Disc", org.haruyq.mediasystems.platform.MsCompat.saveItem(disc, registries));
             }
             tag.putBoolean("LidOpen", lidOpen);
             transport.save(tag, KEYS);
@@ -470,7 +480,7 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
             band = tag.contains("Band") ? Band.byId(tag.getInt("Band")) : Band.FM;
             frequency = tag.contains("Frequency") ? RadioFeature.clampFrequency(tag.getInt("Frequency")) : RadioFeature.DEFAULT_FREQUENCY;
             volume = tag.contains("Volume") ? Mth.clamp(tag.getInt("Volume"), 0, MAX_VOLUME) : volume;
-            disc = ItemStack.parseOptional(registries, tag.getCompound("Disc"));
+            disc = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Disc"), registries);
             lidOpen = tag.getBoolean("LidOpen");
             transport.load(tag, KEYS);
             loading = tag.getBoolean("Loading");
@@ -493,17 +503,17 @@ public class BoomboxBlock extends HorizontalDirectionalBlock implements EntityBl
     }
 
     /** Client → server: the key {@code key} of the set at {@code pos} was pressed. */
-    public record Press(BlockPos pos, int key) implements CustomPacketPayload {
-        public static final Type<Press> TYPE = new Type<>(MediaSystems.id("boombox_press"));
-        public static final StreamCodec<ByteBuf, Press> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Press::pos, ByteBufCodecs.VAR_INT, Press::key, Press::new);
+    public record Press(BlockPos pos, int key) implements MsPacket {
+        public static final PacketType<Press> TYPE = PacketType.of(MediaSystems.id("boombox_press"), Press.class);
+        public static final PacketCodec<ByteBuf, Press> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Press::pos, PacketCodecs.VAR_INT, Press::key, Press::new);
 
         @Override
-        public Type<Press> type() {
+        public PacketType<Press> packetType() {
             return TYPE;
         }
 
-        static void handle(Press payload, IPayloadContext context) {
+        static void handle(Press payload, MsNetwork.ServerContext context) {
             Entity set = Reach.blockEntity(context.player(), payload.pos(), Reach.HAND, Entity.class);
             if (set != null) {
                 set.press((ServerPlayer) context.player(), BoomboxKey.byId(payload.key()));

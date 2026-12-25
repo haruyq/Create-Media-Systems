@@ -105,10 +105,10 @@ public final class Mesh {
     /** A flat rectangle lying {@code y} high, as bright as it is whatever the light: a lamp. */
     public static void glow(PoseStack pose, VertexConsumer lit, float x0, float z0, float x1, float z1, float y, int color) {
         int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
-        lit.addVertex(pose.last(), x0, y, z0).setColor(r, g, b, 255);
-        lit.addVertex(pose.last(), x0, y, z1).setColor(r, g, b, 255);
-        lit.addVertex(pose.last(), x1, y, z1).setColor(r, g, b, 255);
-        lit.addVertex(pose.last(), x1, y, z0).setColor(r, g, b, 255);
+        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), x0, y, z0, r, g, b, 255);
+        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), x0, y, z1, r, g, b, 255);
+        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), x1, y, z1, r, g, b, 255);
+        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), x1, y, z0, r, g, b, 255);
     }
 
     /**
@@ -133,7 +133,7 @@ public final class Mesh {
     /** One vertex: {@code color} is 0xRRGGBB, and the normal is turned by the pose like the position. */
     public static void vertex(PoseStack p, VertexConsumer v, float x, float y, float z, float u, float w, int color,
             float nx, float ny, float nz, int light, int overlay) {
-        v.addVertex(p.last(), x, y, z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255).setUv(u, w)
-                .setOverlay(overlay).setLight(light).setNormal(p.last(), nx, ny, nz);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), x, y, z,
+                color >> 16 & 255, color >> 8 & 255, color & 255, 255, u, w, overlay, light, nx, ny, nz);
     }
 }

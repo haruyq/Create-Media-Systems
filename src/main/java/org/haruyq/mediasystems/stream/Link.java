@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
@@ -81,18 +81,18 @@ public record Link(@Nullable BlockPos pos, @Nullable UUID id) {
      * {@code level}; the stack keeps that. Null if it links to nothing, or its block is gone.
      */
     @Nullable
-    public static BlockPos follow(Level level, ItemStack stack, DataComponentType<GlobalPos> at, DataComponentType<UUID> identity) {
-        GlobalPos target = stack.get(at);
+    public static BlockPos follow(Level level, ItemStack stack, MsItemData.Key<GlobalPos> at, MsItemData.Key<UUID> identity) {
+        GlobalPos target = MsItemData.get(stack, at);
         if (target == null) {
             return null;
         }
-        Link saved = new Link(target.pos(), stack.get(identity));
+        Link saved = new Link(target.pos(), MsItemData.get(stack, identity));
         Link now = saved.follow(level);
         if (now.id() != null && !now.id().equals(saved.id())) {
-            stack.set(identity, now.id());
+            MsItemData.set(stack, identity, now.id());
         }
         if (now.pos() != null && !now.pos().equals(saved.pos())) {
-            stack.set(at, GlobalPos.of(target.dimension(), now.pos()));
+            MsItemData.set(stack, at, GlobalPos.of(target.dimension(), now.pos()));
         }
         return now.pos();
     }
@@ -109,7 +109,7 @@ public record Link(@Nullable BlockPos pos, @Nullable UUID id) {
     /** The link saved under {@code posKey} (a long, or the int array speakers and displays once saved) and {@code idKey}. */
     public static Link load(CompoundTag tag, String posKey, String idKey) {
         BlockPos pos = tag.getTagType(posKey) == Tag.TAG_LONG ? BlockPos.of(tag.getLong(posKey))
-                : NbtUtils.readBlockPos(tag, posKey).orElse(null);
+                : org.haruyq.mediasystems.platform.MsCompat.readBlockPos(tag, posKey).orElse(null);
         return new Link(pos, tag.hasUUID(idKey) ? tag.getUUID(idKey) : null);
     }
 }

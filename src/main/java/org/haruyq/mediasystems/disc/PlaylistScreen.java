@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A disc's playlist. A YouTube playlist link in a row is read with yt-dlp on saving and replaced by its videos, as
@@ -91,7 +92,7 @@ final class PlaylistScreen extends Screen {
         status = Component.translatable("media_systems.screen.playlist.reading");
         rebuildWidgets();
         int room = capacity - (int) rows.stream().filter(row -> !row.isBlank() && !YtDlp.isPlaylist(row)).count();
-        Thread.ofVirtual().name("CMS playlist").start(() -> {
+        org.haruyq.mediasystems.platform.MsThreads.startVirtual("CMS playlist", () -> {
             Map<String, List<String>> videos = new LinkedHashMap<>();
             Component failed = null;
             try {
@@ -121,7 +122,7 @@ final class PlaylistScreen extends Screen {
     }
 
     private void save(List<String> rows) {
-        PacketDistributor.sendToServer(new PlaylistItem.SetPlaylist(List.copyOf(rows)));
+        MsNetwork.sendToServer(new PlaylistItem.SetPlaylist(List.copyOf(rows)));
         onClose();
     }
 
@@ -144,8 +145,13 @@ final class PlaylistScreen extends Screen {
         rebuildWidgets();
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         int before = scroll;
         scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, entries.size() - ROWS));
         if (scroll != before) {

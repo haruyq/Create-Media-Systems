@@ -13,27 +13,26 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.blocks.piano.grand.GrandPianoBlock;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoBlockEntity;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 
-final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
+final class PianoRenderer implements BoundedBlockEntityRenderer<PianoBlockEntity> {
     private static final float OPEN_ANGLE = 43;
     private static final float FALLBOARD_OPEN_ANGLE = 96;
     private final Map<PianoBlockEntity, Lids> lids = new WeakHashMap<>();
     private final PianoAction combined = new PianoAction();
 
-    static void register(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(PianoFeature.PIANO_ENTITY.get(), context -> new PianoRenderer()));
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(PianoFeature.PIANO_ENTITY.get(), context -> new PianoRenderer()));
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             var mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override
@@ -95,7 +94,7 @@ final class PianoRenderer implements BlockEntityRenderer<PianoBlockEntity> {
     }
 
     @Override
-    public AABB getRenderBoundingBox(PianoBlockEntity piano) {
+    public AABB renderBoundingBox(PianoBlockEntity piano) {
         var pos = piano.getBlockPos();
         var state = piano.renderedState();
         var bounds = new AABB(pos);

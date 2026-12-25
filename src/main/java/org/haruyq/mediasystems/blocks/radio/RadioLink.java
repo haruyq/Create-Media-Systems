@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
@@ -42,7 +44,7 @@ public final class RadioLink {
     /** The transmitter {@code wrench} has picked in {@code level}; null for none. */
     @Nullable
     public static BlockPos picked(ItemStack wrench, Level level) {
-        GlobalPos picked = wrench.get(RadioFeature.RADIO_TARGET.get());
+        GlobalPos picked = MsItemData.get(wrench, RadioFeature.RADIO_TARGET);
         return picked != null && picked.dimension().equals(level.dimension()) ? picked.pos() : null;
     }
 
@@ -85,12 +87,12 @@ public final class RadioLink {
         }
         ItemStack wrench = player.getMainHandItem();
         if (action.kind == Kind.PICK) {
-            wrench.set(RadioFeature.RADIO_TARGET.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+            MsItemData.set(wrench, RadioFeature.RADIO_TARGET, GlobalPos.of(level.dimension(), pos.immutable()));
             // One device picked at a time: a click on a media source means this transmitter's now.
-            wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-            wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-            wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
-            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            MsItemData.remove(wrench, LightingFeature.LIGHTING_TARGET);
+            MsItemData.remove(wrench, LightingFeature.LIGHTING_SOURCE);
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_SOURCE);
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
             say(player, message("picked").withStyle(ChatFormatting.GREEN));
             return true;
         }
@@ -100,7 +102,7 @@ public final class RadioLink {
         }
         if (!(level.getBlockEntity(action.picked) instanceof RadioTransmitterBlock.Transmitter transmitter)
                 || !SableCompat.mayInteract(level, player, action.picked)) {
-            wrench.remove(RadioFeature.RADIO_TARGET.get());
+            MsItemData.remove(wrench, RadioFeature.RADIO_TARGET);
             say(player, message("gone").withStyle(ChatFormatting.RED));
             return true;
         }

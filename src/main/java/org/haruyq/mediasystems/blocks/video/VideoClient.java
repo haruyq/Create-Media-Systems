@@ -24,12 +24,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-
 public final class VideoClient implements ClientFeature {
     @Override
-    public void register(IEventBus modBus) {
-        EqualizerFaders.register(modBus);
+    public void register() {
+        EqualizerFaders.register();
     }
 
     /** On Ctrl+right-click at a Blu-ray Player with the Tuning Wrench, opens its volume panel. */

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import java.io.BufferedInputStream;
@@ -139,7 +141,7 @@ final class PonderPerformance {
         scene.overlay().showText(80).attachKeyFrame().pointAt(keys).placeNearTarget()
                 .text("Here is a piano piece played on it.");
         scene.addInstruction(ponder -> show.start = ponder.getCurrentTime());
-        scene.idle(Math.ceilDiv(SCORE.length(), FRAMES_PER_TICK) + TAIL_TICKS);
+        scene.idle(MsMath.ceilDiv(SCORE.length(), FRAMES_PER_TICK) + TAIL_TICKS);
     }
 
     /** One scene's performance: the scene time it starts at, and its keys as last shown. */
@@ -175,7 +177,11 @@ final class PonderPerformance {
 
     /** Before {@code keyboard} is drawn: if it plays in a Ponder scene, its keys as the piece is heard now. */
     static void pose(MidiKeyboardBlock.Entity keyboard) {
-        if (!(keyboard.getLevel() instanceof PonderLevel level) || !(SHOWS.get(level.scene) instanceof Show show)) {
+        if (!(keyboard.getLevel() instanceof PonderLevel level)) {
+            return;
+        }
+        Show show = SHOWS.get(level.scene);
+        if (show == null) {
             return;
         }
         Player playing = player;
@@ -290,8 +296,8 @@ final class PonderPerformance {
             frame += FRAMES_PER_TICK;
             out.clear();
             for (int i = 0; i < FRAMES_PER_TICK; i++) {
-                out.putShort((short) Math.round(Math.clamp(left[i], -1, 1) * 32767));
-                out.putShort((short) Math.round(Math.clamp(right[i], -1, 1) * 32767));
+                out.putShort((short) Math.round(MsMath.clamp(left[i], -1, 1) * 32767));
+                out.putShort((short) Math.round(MsMath.clamp(right[i], -1, 1) * 32767));
             }
             return out.flip();
         }
@@ -303,7 +309,8 @@ final class PonderPerformance {
         }
     }
 
-    private static final class Played extends AbstractTickableSoundInstance {
+    private static final class Played extends AbstractTickableSoundInstance
+            implements org.haruyq.mediasystems.playback.CustomAudioStreamSound {
         private final Player player;
 
         Played(Player player) {

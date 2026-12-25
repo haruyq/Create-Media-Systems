@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.mod;
 
+import org.haruyq.mediasystems.platform.MsPlatform;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -44,11 +46,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
 
-@Mod(MediaSystems.MOD_ID)
 public final class MediaSystemsMod {
     /** Making each loads its registry entries. */
     private static final List<Feature> FEATURES = List.of(new StreamFeature(), new PowerFeature(), new PxS1100Feature(),
@@ -59,7 +57,7 @@ public final class MediaSystemsMod {
             new RadioFeature(), new LoudmanFeature(), new BoomboxFeature(), new DjFeature(), new SoundproofFeature(),
             new TurntableFeature(), new Speaker301vFeature(), new AdvancementFeature());
 
-    public static final Supplier<CreativeModeTab> TAB = MediaSystems.TABS.register("main", () -> CreativeModeTab.builder()
+    public static final Supplier<CreativeModeTab> TAB = MediaSystems.TABS.register("main", () -> MsPlatform.creativeTabBuilder()
             .title(Component.translatable("itemGroup.media_systems"))
             .icon(() -> new ItemStack(AudioFeature.CUSTOM_DISC.get()))
             .displayItems((params, output) -> {
@@ -74,8 +72,11 @@ public final class MediaSystemsMod {
             })
             .build());
 
-    public MediaSystemsMod(IEventBus modBus, ModContainer container) {
-        MediaSystems.register(modBus, container, FEATURES);
+    private MediaSystemsMod() {
+    }
+
+    public static void init() {
+        MediaSystems.register(FEATURES);
     }
 
     /**

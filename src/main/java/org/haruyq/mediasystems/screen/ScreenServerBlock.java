@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -29,9 +39,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -49,7 +56,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * A rack-mount server that shares its user's screen, with a Monitor on top: while they share a window or
@@ -58,7 +64,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public class ScreenServerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<ScreenServerBlock> CODEC = simpleCodec(ScreenServerBlock::new);
+//?}
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public ScreenServerBlock(Properties properties) {
@@ -66,10 +74,12 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<ScreenServerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -82,7 +92,11 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         // Without its monitor it opens nothing; its Ponder scene tells why.
         if (!monitored(level, pos)) {
             return InteractionResult.PASS;
@@ -99,7 +113,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity server) {
             server.release();
         }
@@ -121,24 +135,24 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
      * Client → server: this player now shares their screen through the server at {@code pos} as {@code link} (see
      * DiscUrl#screen), showing {@code what}; an empty link stops it.
      */
-    public record Update(BlockPos pos, String link, String what) implements CustomPacketPayload {
-        public static final Type<Update> TYPE = new Type<>(MediaSystems.id("screen_update"));
-        public static final StreamCodec<ByteBuf, Update> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Update::pos,
-                ByteBufCodecs.stringUtf8(256), Update::link,
-                ByteBufCodecs.stringUtf8(64), Update::what,
+    public record Update(BlockPos pos, String link, String what) implements MsPacket {
+        public static final PacketType<Update> TYPE = PacketType.of(MediaSystems.id("screen_update"), Update.class);
+        public static final PacketCodec<ByteBuf, Update> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Update::pos,
+                PacketCodecs.stringUtf8(256), Update::link,
+                PacketCodecs.stringUtf8(64), Update::what,
                 Update::new);
 
         @Override
-        public Type<Update> type() {
+        public PacketType<Update> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: the viewers of this player's share through the server at the payload's pos, once a second. */
-    public static final CustomPacketPayload.Type<Viewers> VIEWERS = new CustomPacketPayload.Type<>(MediaSystems.id("screen_viewers"));
+    public static final PacketType<Viewers> VIEWERS = PacketType.of(MediaSystems.id("screen_viewers"), Viewers.class);
 
-    static void registerPayloads(PayloadRegistrar registrar) {
+    static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Update.TYPE, Update.CODEC, (payload, context) -> {
             if (server(context.player(), payload.pos()) instanceof Entity server) {
                 server.update((ServerPlayer) context.player(), payload.link(), payload.what());
@@ -221,7 +235,7 @@ public class ScreenServerBlock extends HorizontalDirectionalBlock implements Ent
          * from then on only they change it, from anywhere, and only to a share of their own.
          */
         void update(ServerPlayer player, String next, String shows) {
-            if (host == null ? next.isEmpty() || !player.canInteractWithBlock(worldPosition, 4)
+            if (host == null ? next.isEmpty() || !org.haruyq.mediasystems.platform.MsCompat.canInteractWithBlock(player, worldPosition, 4)
                     : !host.equals(player.getUUID())) {
                 return;
             }

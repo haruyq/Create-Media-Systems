@@ -21,8 +21,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.items.instrument.WearableInstruments;
@@ -127,7 +128,7 @@ public final class PedalboardRenderers {
     }
 
     /** Renders multi-block pedalboards: angled slats/hardcase, under-mount PSU, risers, angled pedals, cables, and ghost preview! */
-    public static final class BoardRenderer implements BlockEntityRenderer<PedalboardBlockEntity> {
+    public static final class BoardRenderer implements BoundedBlockEntityRenderer<PedalboardBlockEntity> {
         @Override
         public void render(PedalboardBlockEntity board, float partialTick, PoseStack pose, MultiBufferSource buffers,
                            int light, int overlay) {
@@ -306,7 +307,7 @@ public final class PedalboardRenderers {
         }
 
         @Override
-        public AABB getRenderBoundingBox(PedalboardBlockEntity board) {
+        public AABB renderBoundingBox(PedalboardBlockEntity board) {
             return new AABB(board.getBlockPos()).inflate(3.5, 1.5, 3.5);
         }
     }
@@ -333,17 +334,16 @@ public final class PedalboardRenderers {
     }
 
     /** Renders world-space cables, floor waiting plugs, live 15m guitar shields, glowing jack port indicators & labels. */
-    public static void renderWorldCables(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+    public static void renderWorldCables(MsClientEvents.LevelRenderContext event) {
         if (IrisCompat.shadowPass()) return;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) return;
 
-        Camera camera = event.getCamera();
+        Camera camera = event.camera();
         Vec3 cam = camera.getPosition();
-        float partial = camera.getPartialTickTime();
-        PoseStack pose = event.getPoseStack();
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(camera);
+        PoseStack pose = event.poseStack();
         var buffers = mc.renderBuffers().bufferSource();
         var snap = PedalClientState.snapshot();
 

@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -24,9 +28,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A dimension's radio stations, by their transmitter, and who hears each now. Every relay tick each player carrying a
@@ -52,13 +55,18 @@ public final class RadioStations extends SavedData {
     public record Station(int frequency, BlockPos antenna, int reach, @Nullable BlockPos source) {
         /** How strong a receiver at {@code listener} gets it: 1 near, fading over the edge of its reach, 0 beyond. */
         public float signal(Vec3 antennaAt, Vec3 listener) {
-            return (float) Math.clamp((reach - antennaAt.distanceTo(listener)) / (reach * EDGE), 0, 1);
+            return (float) MsMath.clamp((reach - antennaAt.distanceTo(listener)) / (reach * EDGE), 0, 1);
         }
     }
 
     static RadioStations get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(RadioStations::new, RadioStations::load),
+        //? if >=1.21 {
+        return level.getDataStorage().computeIfAbsent(new Factory<>(RadioStations::new, RadioStations::load, null),
                 MediaSystems.MOD_ID + "_radio");
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), RadioStations::new, MediaSystems.MOD_ID + "_radio");*/
+        //?}
     }
 
     /** The transmitter at {@code transmitter} is on air as {@code station} now; off air for null. */
@@ -83,8 +91,8 @@ public final class RadioStations extends SavedData {
         return get(level).audiences.getOrDefault(transmitter, Map.of());
     }
 
-    static void tick(LevelTickEvent.Pre event) {
-        if (event.getLevel() instanceof ServerLevel level && Streams.relayDue(level)) {
+    static void tick(Level rawLevel) {
+        if (rawLevel instanceof ServerLevel level && Streams.relayDue(level)) {
             get(level).assign(level);
         }
     }
@@ -107,7 +115,7 @@ public final class RadioStations extends SavedData {
                 CmsAdvancements.award(player, CmsEvent.RADIO_IN_POCKET);
             }
             // Also with nothing received, or a station that plays nothing: the receiver hisses by it.
-            PacketDistributor.sendToPlayer(player, new RadioPackets.Signal(best == null ? 0 : best.signal()));
+            MsNetwork.sendToPlayer(player, new RadioPackets.Signal(best == null ? 0 : best.signal()));
         }
         audiences.keySet().forEach(transmitter -> keepLoaded(level, transmitter));
     }
@@ -159,7 +167,11 @@ public final class RadioStations extends SavedData {
 
     private static void keepLoaded(ServerLevel level, BlockPos block, BlockPos owner) {
         if (level.isInWorldBounds(block) && !SableCompat.inPlotGrid(level, block)) {
+            //? if !fabric {
             level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner, true);
+            //?} else {
+            /*level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(block), TICKET_DISTANCE, owner);*/
+            //?}
         }
     }
 
@@ -175,7 +187,11 @@ public final class RadioStations extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag entries = new ListTag();
         stations.forEach((transmitter, station) -> {
             CompoundTag entry = new CompoundTag();

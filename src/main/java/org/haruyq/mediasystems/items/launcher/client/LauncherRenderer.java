@@ -38,7 +38,7 @@ public final class LauncherRenderer extends BlockEntityWithoutLevelRenderer {
                              MultiBufferSource buffers, int light, int overlay) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
-        float partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(mc, true);
         var visual = LauncherClient.cellVisual(stack, level, partial);
         LauncherTimeline.Frame motion = visual.motion();
         int color = visual.color();

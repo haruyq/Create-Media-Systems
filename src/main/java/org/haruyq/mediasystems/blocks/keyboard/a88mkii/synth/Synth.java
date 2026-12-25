@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.synth;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import static org.haruyq.mediasystems.blocks.keyboard.a88mkii.synth.SoundFont.*;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -126,7 +128,7 @@ public final class Synth {
 
     /** Rounds off what goes past full scale instead of clipping it. */
     private static float limit(float x) {
-        x = Math.clamp(x, -1.5f, 1.5f);
+        x = MsMath.clamp(x, -1.5f, 1.5f);
         return x - x * x * x / 6.75f;
     }
 
@@ -258,12 +260,12 @@ public final class Synth {
     }
 
     private static float hertz(float cents) {
-        return (float) (8.176 * Math.pow(2, Math.clamp(cents, -16000, 4500) / 1200.0));
+        return (float) (8.176 * Math.pow(2, MsMath.clamp(cents, -16000, 4500) / 1200.0));
     }
 
     /** The standard's concave curve: 0 at 0, 1 at 1, rising steeply at the end. */
     private static float concave(float x) {
-        return x >= 0.995f ? 1 : Math.clamp((float) (-40.0 / 96 * Math.log10(1 - x)), 0, 1);
+        return x >= 0.995f ? 1 : MsMath.clamp((float) (-40.0 / 96 * Math.log10(1 - x)), 0, 1);
     }
 
     private final class Channel {
@@ -371,8 +373,8 @@ public final class Synth {
             attack = seconds(g[ATTACK]) * (float) Math.pow(2, (channel.controllers[ATTACK_TIME] - 64) / 16.0) + slower * slower * 2;
             hold = seconds(g[HOLD] + g[KEY_TO_HOLD] * (60 - sounded));
             decay = seconds(g[DECAY] + g[KEY_TO_DECAY] * (60 - sounded));
-            sustain = Math.clamp(g[SUSTAIN], 0, 1440) / 10;
-            modSustain = 1 - Math.clamp(g[MOD_SUSTAIN], 0, 1000) / 1000;
+            sustain = MsMath.clamp(g[SUSTAIN], 0, 1440) / 10;
+            modSustain = 1 - MsMath.clamp(g[MOD_SUSTAIN], 0, 1000) / 1000;
             stage = modStage = WAITING;
             time = attenuation = level = modTime = modLevel = 0;
             vibratoTime = vibratoPhase = lfoTime = lfoPhase = 0;
@@ -574,11 +576,11 @@ public final class Synth {
             }
 
             float amplitude = level * voiceGain * (lfo == 0 ? 1 : gain(lfo * g[LFO_TO_VOLUME] / 10));
-            double angle = (Math.clamp(g[PAN] / 500, -1, 1) + 1) * Math.PI / 4;
+            double angle = (MsMath.clamp(g[PAN] / 500, -1, 1) + 1) * Math.PI / 4;
             float toLeft = amplitude * (float) Math.cos(angle), toRight = amplitude * (float) Math.sin(angle);
             float leftStep = (toLeft - left) / BLOCK, rightStep = (toRight - right) / BLOCK;
             // Twice what the bank says: its sends are meant for a louder reverb than this one.
-            float reverbShare = Math.clamp(g[REVERB] / 500, 0, 1), chorusShare = Math.clamp(g[CHORUS] / 1000, 0, 1);
+            float reverbShare = MsMath.clamp(g[REVERB] / 500, 0, 1), chorusShare = MsMath.clamp(g[CHORUS] / 1000, 0, 1);
             int loop = loopEnd - loopStart;
             for (int i = 0; i < BLOCK; i++) {
                 int whole = (int) position;

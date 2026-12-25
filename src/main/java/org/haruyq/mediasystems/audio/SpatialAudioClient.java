@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -31,10 +33,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Client-side lifecycle coordinator for CMS's built-in 48 kHz spatial audio mixer, 3D acoustic room probe,
@@ -63,13 +62,13 @@ public final class SpatialAudioClient {
     private SpatialAudioClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         if (registered) return;
         registered = true;
-        NeoForge.EVENT_BUS.addListener(SpatialAudioClient::onClientTick);
+        MsClientEvents.onClientTickPost(SpatialAudioClient::onClientTick);
         WorldEvents.onBlocksChanged(SpatialAudioClient::onBlocksChanged);
         WorldEvents.onLevelChanged(SpatialAudioClient::onLevelChanged);
-        modBus.addListener((SoundEngineLoadEvent event) -> OUTPUT.onSoundEngineReload());
+        MsClientEvents.onSoundEngineLoad(OUTPUT::onSoundEngineReload);
     }
 
     public static boolean isActive() {
@@ -157,7 +156,7 @@ public final class SpatialAudioClient {
         OUTPUT.stop();
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (!isActive() || mc.level == null || mc.player == null) {
             if (MIXER.registeredSpeakerCount() == 0) {
@@ -341,7 +340,7 @@ public final class SpatialAudioClient {
         @Override
         public void setVolume(float volume) {
             if (!active) return;
-            speaker.volume = Math.clamp(volume, 0f, 2f);
+            speaker.volume = MsMath.clamp(volume, 0f, 2f);
         }
 
         @Override

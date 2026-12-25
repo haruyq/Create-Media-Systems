@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.playback.NativeAudio;
@@ -19,7 +23,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A remote's buttons for its paired device. What it shows of the device is what this client has of it (the
@@ -50,7 +53,7 @@ final class RemoteScreen extends Screen {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         ItemStack remote = remote();
-        GlobalPos current = remote.getOrDefault(VideoFeature.REMOTE_TARGET.get(), target);
+        GlobalPos current = MsItemData.getOrDefault(remote, VideoFeature.REMOTE_TARGET, target);
         return level != null && level.dimension() == current.dimension() && level.isLoaded(current.pos())
                 && level.getBlockEntity(current.pos()) instanceof Remotable found ? found : null;
     }
@@ -127,7 +130,7 @@ final class RemoteScreen extends Screen {
     }
 
     private void send(Remotable.Action action, int value) {
-        PacketDistributor.sendToServer(new RemoteItem.RemoteControl(hand, action, value));
+        MsNetwork.sendToServer(new RemoteItem.RemoteControl(hand, action, value));
     }
 
     @Override
@@ -148,7 +151,7 @@ final class RemoteScreen extends Screen {
             }
         }
         NativeAudio.Playback playback = url == null || videoPlayer == null ? null : NativeAudio.playback(
-                remote().getOrDefault(VideoFeature.REMOTE_TARGET.get(), target).pos(), url);
+                MsItemData.getOrDefault(remote(), VideoFeature.REMOTE_TARGET, target).pos(), url);
         var progress = playback == null ? null : playback.progress();
         seek.show(progress == null ? 0 : progress.seconds(), progress == null || progress.loading() ? -1 : progress.length());
         super.render(graphics, mouseX, mouseY, partialTick);

@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -21,7 +25,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -49,8 +52,13 @@ public final class PedalNetworkData extends SavedData {
     private int nextWaitingId = 1;
 
     public static PedalNetworkData get(ServerLevel level) {
+        //? if >=1.21 {
         return level.getDataStorage().computeIfAbsent(
-                new Factory<>(PedalNetworkData::new, PedalNetworkData::load), DATA_NAME);
+                new Factory<>(PedalNetworkData::new, PedalNetworkData::load, null), DATA_NAME);
+        //?} else {
+        /*return level.getDataStorage().computeIfAbsent(
+                tag -> load(tag, level.registryAccess()), PedalNetworkData::new, DATA_NAME);*/
+        //?}
     }
 
     public PedalNetworkSnapshot snapshot() {
@@ -65,13 +73,13 @@ public final class PedalNetworkData extends SavedData {
     }
 
     public void syncTo(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new PedalboardPackets.NetworkSync(snapshot()));
+        MsNetwork.sendToPlayer(player, new PedalboardPackets.NetworkSync(snapshot()));
     }
 
     public void syncAll(ServerLevel level) {
         var packet = new PedalboardPackets.NetworkSync(snapshot());
         for (ServerPlayer player : level.players()) {
-            PacketDistributor.sendToPlayer(player, packet);
+            MsNetwork.sendToPlayer(player, packet);
         }
     }
 
@@ -406,7 +414,7 @@ public final class PedalNetworkData extends SavedData {
         if (ch >= 0 && level.getBlockEntity(target.pos()) instanceof LineMixerBlock.Entity mixer && ch < mixer.channels()) {
             var row = mixer.row();
             if (row.isEmpty()) return List.of();
-            float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(row.getLast().fader(LineMixerBlock.MASTER));
+            float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(MsLists.last(row).fader(LineMixerBlock.MASTER));
             if (gain <= 0f) return List.of();
             var mixerPositions = new java.util.HashSet<BlockPos>();
             for (var unit : row) mixerPositions.add(unit.getBlockPos());
@@ -459,7 +467,11 @@ public final class PedalNetworkData extends SavedData {
     }
 
     @Override
+    //? if >=1.21 {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    //?} else {
+    /*public CompoundTag save(CompoundTag tag) {*/
+    //?}
         ListTag cableTags = new ListTag();
         for (WorldCable c : cables) cableTags.add(c.save());
         tag.put("Cables", cableTags);

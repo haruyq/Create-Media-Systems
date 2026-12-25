@@ -1,0 +1,155 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge'
+    id 'idea'
+}
+
+apply from: rootProject.file('build-common.gradle')
+
+sourceSets.main {
+    java.srcDir rootProject.file('src/platform/common-1.20.1/java')
+    resources.srcDir rootProject.file('src/platform/common-1.20.1/resources')
+    java.srcDir rootProject.file('src/platform/forge/java')
+    resources.srcDir rootProject.file('src/platform/forge/resources')
+}
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+    config "${mod_id}.audio.mixins.json"
+    config "${mod_id}.lighting.mixins.json"
+    config "${mod_id}.playback.mixins.json"
+    config "${mod_id}.launcher.mixins.json"
+    config "${mod_id}.legacy120.mixins.json"
+    config "${mod_id}.forge.mixins.json"
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run/client')
+        }
+
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+            loadedMods = [mods."${mod_id}"]
+        }
+    }
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+    jarJar("io.github.llamalad7:mixinextras-forge:[${mixinextras_version},)") {
+        version { prefer mixinextras_version }
+    }
+
+    modImplementation("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
+    jarJar("net.createmod.ponder:Ponder-Forge-${minecraft_version}:[${ponder_version},)") {
+        version { prefer ponder_version }
+    }
+    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}")
+    modRuntimeOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+    jarJar("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:[${flywheel_version},)") {
+        version { prefer flywheel_version }
+    }
+
+    implementation("dev.onvoid.webrtc:webrtc-java:${webrtc_version}") {
+        transitive = false
+    }
+    jarJar("dev.onvoid.webrtc:webrtc-java:[${webrtc_version}]") {
+        transitive = false
+    }
+    additionalRuntimeClasspath("dev.onvoid.webrtc:webrtc-java:${webrtc_version}") {
+        transitive = false
+    }
+
+    implementation("org.xerial:sqlite-jdbc:${sqlite_jdbc_version}") {
+        transitive = false
+    }
+    jarJar("org.xerial:sqlite-jdbc:[${sqlite_jdbc_version},)") {
+        version { prefer sqlite_jdbc_version }
+        transitive = false
+    }
+    additionalRuntimeClasspath("org.xerial:sqlite-jdbc:${sqlite_jdbc_version}") {
+        transitive = false
+    }
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version,
+        minecraft_version_range: minecraft_version_range,
+        forge_version: forge_version,
+        loader_version_range: loader_version_range,
+        ponder_version: ponder_version,
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_license: mod_license,
+        mod_version: mod_version,
+        mod_authors: mod_authors,
+        mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from rootProject.file('src/platform/forge/templates')
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes(
+            'MixinConfigs': [
+                "${mod_id}.mixins.json",
+                "${mod_id}.audio.mixins.json",
+                "${mod_id}.lighting.mixins.json",
+                "${mod_id}.playback.mixins.json",
+                "${mod_id}.launcher.mixins.json",
+                "${mod_id}.legacy120.mixins.json",
+                "${mod_id}.forge.mixins.json"
+            ].join(',')
+        )
+    }
+}
+
+tasks.named('compileTestJava', JavaCompile).configure {
+    // Full Minecraft-bootstrapped unit suite runs on :1.21.1-neoforge via ModDevGradle unitTest.
+    // On Forge 1.20.1 (no unitTest Minecraft bootstrap), run pure platform-isolation & Java 17 checks only.
+    setIncludes([
+        'org/haruyq/mediasystems/platform/Java17CompatibilityTest.java',
+        'org/haruyq/mediasystems/platform/PlatformIsolationTest.java'
+    ])
+}
+
+tasks.named('test', Test).configure {
+    filter {
+        includeTestsMatching 'org.haruyq.mediasystems.platform.Java17CompatibilityTest'
+        includeTestsMatching 'org.haruyq.mediasystems.platform.PlatformIsolationTest'
+    }
+}

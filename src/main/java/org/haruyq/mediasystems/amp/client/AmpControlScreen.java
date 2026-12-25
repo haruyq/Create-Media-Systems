@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.amp.AmpBlockEntity;
 import org.haruyq.mediasystems.amp.AmpPackets;
 import org.haruyq.mediasystems.amp.AmpSpec;
@@ -128,7 +129,7 @@ public final class AmpControlScreen extends Screen {
         if (be != null) be.setControl(idx, clamped);
 
         if (immediatePacket) {
-            PacketDistributor.sendToServer(new AmpPackets.SetAmpControl(pos, idx, clamped));
+            MsNetwork.sendToServer(new AmpPackets.SetAmpControl(pos, idx, clamped));
             if (pendingSyncControl == idx) pendingSyncControl = -1;
         } else {
             if (pendingSyncControl >= 0 && pendingSyncControl != idx) flushPendingSync();
@@ -139,7 +140,7 @@ public final class AmpControlScreen extends Screen {
 
     private void flushPendingSync() {
         if (pendingSyncControl >= 0) {
-            PacketDistributor.sendToServer(new AmpPackets.SetAmpControl(pos, pendingSyncControl, pendingSyncValue));
+            MsNetwork.sendToServer(new AmpPackets.SetAmpControl(pos, pendingSyncControl, pendingSyncValue));
             pendingSyncControl = -1;
         }
     }
@@ -150,7 +151,7 @@ public final class AmpControlScreen extends Screen {
             onClose();
             return;
         }
-        double maxDist = minecraft.player.blockInteractionRange() + 4.0;
+        double maxDist = org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(minecraft.player) + 4.0;
         if (minecraft.player.position().distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDist * maxDist
                 || resolveSpec() == null) {
             onClose();
@@ -238,8 +239,13 @@ public final class AmpControlScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (scrollY == 0) return false;
         AmpSpec spec = resolveSpec();
         AmpState state = resolveState();
@@ -261,14 +267,25 @@ public final class AmpControlScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    //? if >=1.21 {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0x48000000);
     }
+    //? } else {
+    /*@Override
+    public void renderBackground(GuiGraphics g) {
+        g.fill(0, 0, width, height, 0x48000000);
+    }
+    *///? }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        //? if >=1.21 {
         renderBackground(g, mouseX, mouseY, partialTick);
+        //? } else {
+        /*renderBackground(g);
+        *///? }
         AmpSpec spec = resolveSpec();
         AmpState state = resolveState();
         if (spec == null || state == null) return;

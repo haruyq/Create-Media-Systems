@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -45,7 +47,7 @@ public final class CompressorDsp implements PedalDsp {
 
         if ((update++ & 15) == 0) {
             double excess = 20 * Math.log10(Math.max(1e-6, envelope)) + 16.5 + 11.5 * sustain;
-            double knee = Math.clamp(excess + 3, 0, 6);
+            double knee = MsMath.clamp(excess + 3, 0, 6);
             double ratio = 1.8 + 6.4 * sustain;
             double reduction = (knee * knee / 12 + Math.max(0, excess - 3)) * (1 - 1 / ratio);
             double makeup = (2.2 + 6.8 * sustain) + (level - .5) * 12.0;

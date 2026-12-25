@@ -43,8 +43,8 @@ public final class DiscStream implements AutoCloseable {
     private final Consumer<String> status;
     private final LinkedBlockingDeque<Runnable> work = new LinkedBlockingDeque<>(16);
     private final ThreadPoolExecutor encoder = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, work,
-            Thread.ofPlatform().daemon().name("CMS disc encoder").factory());
-    private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
+            org.haruyq.mediasystems.platform.MsThreads.daemonFactory("CMS disc encoder"));
+    private final ExecutorService workers = org.haruyq.mediasystems.platform.MsThreads.newVirtualExecutor();
     private final Map<Integer, Cached> segments = new LinkedHashMap<>(16, 0.75f, true);
     /** As host: the request each viewer waits for now. Its next is in place of it: it waits for one at a time. */
     private final Map<UUID, Request> waiting = new ConcurrentHashMap<>();

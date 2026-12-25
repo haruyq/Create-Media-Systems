@@ -1,5 +1,17 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -32,10 +44,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -64,7 +73,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Mixes sources into one line: a speaker linked to it plays them all, each as loud as its channel's fader and the
@@ -77,7 +85,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public class LineMixerBlock extends HorizontalDirectionalBlock implements EntityBlock, Wrenchable,
         ProxyDeviceInfo, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<LineMixerBlock> CODEC = simpleCodec(LineMixerBlock::new);
+//?}
     public static final int MAIN_CHANNELS = 5, EXTENSION_CHANNELS = 7;
     /** The master fader's number, after any channel's. */
     public static final int MASTER = EXTENSION_CHANNELS;
@@ -156,10 +166,12 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         return position * position;
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<LineMixerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -168,19 +180,19 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Drawn by its renderer, both halves from the left one. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
     /** Outlined whole, from either half: its own block and the other half's. */
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return WHOLE.get(state.getValue(RIGHT) ? right(state).getOpposite() : right(state));
     }
 
     /** Each half stands on its own block. */
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -221,6 +233,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 && there.getValue(FACING) == state.getValue(FACING) ? other : null;
     }
 
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // In creative, breaking the right half must not drop the left one's item.
@@ -232,9 +245,21 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && state.getValue(RIGHT)) {
+            BlockPos root = otherHalf(level, pos, state);
+            if (root != null) {
+                level.destroyBlock(root, false);
+            }
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this)) {
             BlockPos other = otherHalf(level, pos, state);
             if (other != null && state.getValue(RIGHT)) {
@@ -266,7 +291,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Mirrored, its halves change places: what was to the right of its front is to the left. */
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return mirror == Mirror.NONE ? state : super.mirror(state, mirror).cycle(RIGHT);
     }
 
@@ -283,7 +308,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 : (l, p, s, be) -> ((Entity) be).tick((ServerLevel) l);
     }
 
-    public static class Entity extends BlockEntity implements MixBus, DeviceInfo {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements MixBus, DeviceInfo {
         /** The source plugged into each channel: an extension has them all, the one with the master the first few. */
         private final Link[] inputs = new Link[EXTENSION_CHANNELS];
         /** Where each fader is, 0 (its lowest, silent) to 1: the channels', then the master's. */
@@ -350,7 +375,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                     BlockPos source = mixer.input(channel);
                     if (source != null && fed.add(source)) {
                         feeds.add(new Feed(source, LineMixerBlock.gain(mixer.faders[channel])
-                                * LineMixerBlock.gain(row.getLast().faders[MASTER])));
+                                * LineMixerBlock.gain(MsLists.last(row).faders[MASTER])));
                     }
                 }
             }
@@ -497,16 +522,16 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     /** Client → server: fader {@code fader} of the mixer at {@code mixer} is at {@code position}, as it is dragged. */
-    public record SetFader(BlockPos mixer, int fader, float position) implements CustomPacketPayload {
-        public static final Type<SetFader> TYPE = new Type<>(MediaSystems.id("set_mixer_fader"));
-        public static final StreamCodec<ByteBuf, SetFader> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetFader::mixer,
-                ByteBufCodecs.VAR_INT, SetFader::fader,
-                ByteBufCodecs.FLOAT, SetFader::position,
+    public record SetFader(BlockPos mixer, int fader, float position) implements MsPacket {
+        public static final PacketType<SetFader> TYPE = PacketType.of(MediaSystems.id("set_mixer_fader"), SetFader.class);
+        public static final PacketCodec<ByteBuf, SetFader> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetFader::mixer,
+                PacketCodecs.VAR_INT, SetFader::fader,
+                PacketCodecs.FLOAT, SetFader::position,
                 SetFader::new);
 
         @Override
-        public Type<SetFader> type() {
+        public PacketType<SetFader> packetType() {
             return TYPE;
         }
     }
@@ -515,16 +540,16 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
      * Client → server: the range quill plugs the source at {@code source} into channel {@code channel} of the mixer
      * at {@code mixer}, or unplugs it if it is the one plugged in there.
      */
-    public record PlugInput(BlockPos mixer, int channel, BlockPos source) implements CustomPacketPayload {
-        public static final Type<PlugInput> TYPE = new Type<>(MediaSystems.id("plug_mixer_input"));
-        public static final StreamCodec<ByteBuf, PlugInput> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, PlugInput::mixer,
-                ByteBufCodecs.VAR_INT, PlugInput::channel,
-                BlockPos.STREAM_CODEC, PlugInput::source,
+    public record PlugInput(BlockPos mixer, int channel, BlockPos source) implements MsPacket {
+        public static final PacketType<PlugInput> TYPE = PacketType.of(MediaSystems.id("plug_mixer_input"), PlugInput.class);
+        public static final PacketCodec<ByteBuf, PlugInput> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, PlugInput::mixer,
+                PacketCodecs.VAR_INT, PlugInput::channel,
+                PacketCodecs.BLOCK_POS, PlugInput::source,
                 PlugInput::new);
 
         @Override
-        public Type<PlugInput> type() {
+        public PacketType<PlugInput> packetType() {
             return TYPE;
         }
     }
@@ -563,7 +588,7 @@ public class LineMixerBlock extends HorizontalDirectionalBlock implements Entity
                 player.level().getBlockState(payload.source()).getBlock().getName()), true);
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(SetFader.TYPE, SetFader.CODEC, (payload, context) -> setFader(context.player(), payload));
         registrar.playToServer(PlugInput.TYPE, PlugInput.CODEC,
                 (payload, context) -> plugInput((ServerPlayer) context.player(), payload));

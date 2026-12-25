@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.SableCompat;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.playback.NativeAudio;
@@ -43,9 +44,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.Entity> {
     static final RenderType METAL = RenderType.entityCutoutNoCull(MediaSystems.id("textures/block/component/m700/hifi_metal.png"));
@@ -72,12 +71,12 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
 
     private static final Map<HifiStackBlock.Entity, Meters> METERS = new WeakHashMap<>();
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(HifiFeature.HIFI_STACK_ENTITY.get(), context -> new HifiRenderer());
-            event.registerBlockEntityRenderer(HifiFeature.HIFI_SPEAKER_ENTITY.get(), context -> new SpeakerCable());
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> {
+            reg.registerBlockEntity(HifiFeature.HIFI_STACK_ENTITY.get(), context -> new HifiRenderer());
+            reg.registerBlockEntity(HifiFeature.HIFI_SPEAKER_ENTITY.get(), context -> new SpeakerCable());
         });
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, UnitItems::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, UnitItems::new,
                 Arrays.stream(Unit.values()).map(HifiFeature::hifiUnit).toArray(Item[]::new)));
     }
 
@@ -457,8 +456,9 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
         }
 
         private void vertex(float x, float y, float z, float u, float v, int color) {
-            metal.addVertex(at, x, y, z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, 255).setUv(u, v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(normal.x, normal.y, normal.z);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(metal, at, x, y, z,
+                    color >> 16 & 255, color >> 8 & 255, color & 255, 255, u, v,
+                    OverlayTexture.NO_OVERLAY, light, normal.x, normal.y, normal.z);
         }
 
         void box(float x0, float y0, float z0, float x1, float y1, float z1, int color) {
@@ -475,10 +475,10 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
             int r = color >> 16 & 255;
             int g = color >> 8 & 255;
             int b = color & 255;
-            ink.addVertex(at, x0, y0, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x1, y0, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x1, y1, z).setColor(r, g, b, 255);
-            ink.addVertex(at, x0, y1, z).setColor(r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x0, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x1, y0, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x1, y1, z, r, g, b, 255);
+            org.haruyq.mediasystems.client.MsVertex.posColor(ink, at, x0, y1, z, r, g, b, 255);
         }
 
         /** {@code line} standing on {@code y}, {@code height} tall and {@code width} wide at most; only from near. */
@@ -579,7 +579,7 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
         }
     }
 
-    private static final class SpeakerCable implements BlockEntityRenderer<HifiSpeakerBlock.Entity> {
+    private static final class SpeakerCable implements BoundedBlockEntityRenderer<HifiSpeakerBlock.Entity> {
         private static final int SEGMENTS = 14;
         private static final float HALF = 0.012f;
 
@@ -628,9 +628,10 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
             Vector3f normal = pose.transformDirection((float) facing.x, (float) facing.y, (float) facing.z, new Vector3f()).normalize();
             Vec3[] corners = {a.subtract(across), a.add(across), b.add(across), b.subtract(across)};
             for (int i = 0; i < 4; i++) {
-                out.addVertex(pose, (float) corners[i].x, (float) corners[i].y, (float) corners[i].z)
-                        .setColor(0x30, 0x30, 0x34, 255).setUv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0)
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(normal.x, normal.y, normal.z);
+                org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(out, pose,
+                        (float) corners[i].x, (float) corners[i].y, (float) corners[i].z,
+                        0x30, 0x30, 0x34, 255, i == 0 || i == 3 ? 0 : 1, i < 2 ? 1 : 0,
+                        OverlayTexture.NO_OVERLAY, light, normal.x, normal.y, normal.z);
             }
         }
 
@@ -640,7 +641,7 @@ public final class HifiRenderer implements BlockEntityRenderer<HifiStackBlock.En
         }
 
         @Override
-        public AABB getRenderBoundingBox(HifiSpeakerBlock.Entity speaker) {
+        public AABB renderBoundingBox(HifiSpeakerBlock.Entity speaker) {
             AABB box = new AABB(speaker.getBlockPos());
             return speaker.source().map(source -> box.minmax(new AABB(source))).orElse(box);
         }

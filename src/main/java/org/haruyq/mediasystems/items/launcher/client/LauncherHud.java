@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.items.launcher.LauncherFeature;
 import org.haruyq.mediasystems.items.launcher.*;
@@ -8,7 +12,6 @@ import org.haruyq.mediasystems.blocks.audio.AudioFeature;
 import org.haruyq.mediasystems.items.power.BatteryItem;
 import org.haruyq.mediasystems.items.power.ChargeableItem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
@@ -16,11 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class LauncherHud {
     private static final ResourceLocation LAYER=MediaSystems.id("launcher_hud");
@@ -30,28 +29,28 @@ public final class LauncherHud {
     private static int spareBatteries,cachedTick=Integer.MIN_VALUE;
     private static Object cachedPlayer;
     private LauncherHud() {}
-    public static void register(IEventBus bus) {
-        bus.addListener((RegisterGuiLayersEvent event)->event.registerAbove(VanillaGuiLayers.CROSSHAIR,LAYER,LauncherHud::render));
-        NeoForge.EVENT_BUS.addListener(LauncherHud::hideVanillaCrosshair);
+    public static void register() {
+        MsClientEvents.onRegisterGuiLayers(reg -> reg.registerAboveCrosshair(LAYER, LauncherHud::render));
+        MsClientEvents.onHideCrosshair(() -> {
+            var mc = Minecraft.getInstance();
+            return visible(mc) && mc.options.getCameraType().isFirstPerson();
+        });
     }
     private static boolean visible(Minecraft mc) {
         return mc.player!=null && mc.level!=null && mc.screen==null && !mc.options.hideGui && !mc.player.isSpectator()
                 && mc.player.getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get());
     }
-    private static void hideVanillaCrosshair(RenderGuiLayerEvent.Pre e) {
-        var mc=Minecraft.getInstance();if(e.getName().equals(VanillaGuiLayers.CROSSHAIR) && visible(mc) && mc.options.getCameraType().isFirstPerson())e.setCanceled(true);
-    }
-    private static void render(GuiGraphics g,DeltaTracker delta) {
+    private static void render(GuiGraphics g, MsClientEvents.Delta delta) {
         var mc=Minecraft.getInstance();if(!visible(mc))return;
         var gun=mc.player.getMainHandItem();var r=LauncherReadout.of(mc.player,gun);
         boolean reload=LauncherMagazine.reloading(gun),eject=LauncherMagazine.ejecting(gun),low=r.shots()<=Math.max(3,LauncherMagazine.MAX_SHOTS/20);
         int accent=r.hasBattery()?0xFF000000|DiscLauncherItem.ENERGY_COLOR:MUTED;
         int status=reload?AMBER:!r.hasDisc()||r.shots()==0||low?RED:accent;
-        float partial=delta.getGameTimeDeltaPartialTick(true),aim=LauncherClient.aim(partial);
+        float partial=delta.partialTick(true),aim=LauncherClient.aim(partial);
         float age=reload?LauncherTimeline.reloadAge(gun,mc.level,partial):0;
-        float progress=Math.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
+        float progress=MsMath.clamp(age/LauncherTimeline.RELOAD_TICKS,0,1);
         refreshReserves(mc);
-        float pixels=Math.clamp(mc.getWindow().getHeight()/760f,.72f,2.5f),unit=pixels/(float)mc.getWindow().getGuiScale();
+        float pixels=MsMath.clamp(mc.getWindow().getHeight()/760f,.72f,2.5f),unit=pixels/(float)mc.getWindow().getGuiScale();
         float freeSide=mc.getWindow().getWidth()/2f-92*(float)mc.getWindow().getGuiScale();
         float bottom=freeSide>(WIDTH+12)*pixels?15:(float)mc.getWindow().getGuiScale()*24/pixels+9;
         g.pose().pushPose();g.pose().translate(g.guiWidth()-(WIDTH+12)*unit,g.guiHeight()-(HEIGHT+bottom)*unit,0);g.pose().scale(unit,unit,1);
@@ -86,7 +85,7 @@ public final class LauncherHud {
             label(g,tr(!r.hasBattery()?"no_battery":!r.hasDisc()?"no_disc":r.shots()==0?"depleted":"low"),18,-17,.80f,status);
         }
         g.pose().popPose();
-        if(mc.options.getCameraType().isFirstPerson() && !mc.getDebugOverlay().showDebugScreen()) {
+        if(mc.options.getCameraType().isFirstPerson() && !org.haruyq.mediasystems.client.MsClientCompat.showDebugScreen(mc)) {
             reticle(g,mc,unit,aim,reload);
             damageNumbers(g,mc,unit,partial);
         }
@@ -117,7 +116,7 @@ public final class LauncherHud {
     /** The disc a shot would play, short enough for the name plate. */
     private static String discName(ItemStack disc) {
         if(disc.isEmpty())return "NO DISC";
-        String title=disc.getOrDefault(AudioFeature.TITLE.get(),disc.getHoverName().getString()).toUpperCase(java.util.Locale.ROOT);
+        String title=MsItemData.getOrDefault(disc, AudioFeature.TITLE,disc.getHoverName().getString()).toUpperCase(java.util.Locale.ROOT);
         var font=Minecraft.getInstance().font;
         if(font.width(Component.literal(title).withStyle(FONT))<=150)return title;
         while(!title.isEmpty() && font.width(Component.literal(title+"…").withStyle(FONT))>150)title=title.substring(0,title.length()-1);
@@ -198,7 +197,7 @@ public final class LauncherHud {
             for(var e:display.floating(now)) {
                 double age=now-e.at();var at=project(mc,g,e.x(),e.y()+.15+age*.7,e.z(),partial);
                 if(at==null)continue;
-                int alpha=(int)Math.clamp((LauncherDamageDisplay.FLOAT_SECONDS-age)*650,0,255);
+                int alpha=(int)MsMath.clamp((LauncherDamageDisplay.FLOAT_SECONDS-age)*650,0,255);
                 String number=Integer.toString(Math.round(e.damage()));
                 g.pose().pushPose();g.pose().translate(at[0],at[1],0);g.pose().scale(unit,unit,1);
                 outlined(g,number,12+(index%3)*10,(float)-age*12,1.2f,damageColor(e,alpha));g.pose().popPose();index++;
@@ -242,10 +241,10 @@ public final class LauncherHud {
         VertexConsumer vertices = gui.bufferSource().getBuffer(RenderType.gui());
         var matrix = gui.pose().last().pose();
         for (int i = 2; i + 3 < points.length; i += 2) {
-            vertices.addVertex(matrix, points[0], points[1], 0).setColor(color);
-            vertices.addVertex(matrix, points[i + 2], points[i + 3], 0).setColor(color);
-            vertices.addVertex(matrix, points[i], points[i + 1], 0).setColor(color);
-            vertices.addVertex(matrix, points[i], points[i + 1], 0).setColor(color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[0], points[1], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i + 2], points[i + 3], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i], points[i + 1], 0, color);
+            org.haruyq.mediasystems.client.MsVertex.posColor(vertices, matrix, points[i], points[i + 1], 0, color);
         }
     }
 }

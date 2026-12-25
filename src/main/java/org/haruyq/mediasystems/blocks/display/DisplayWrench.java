@@ -1,5 +1,17 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
@@ -19,16 +31,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * What the Tuning Wrench does for screens. A right-click on a Blu-ray player or hi-fi stack picks it, while no lighting
@@ -64,32 +72,32 @@ public final class DisplayWrench {
     }
 
     /** Client → server: the wrench resized a screen (sixteenths of a block) and set its {@link DisplayBlock.Ratio}. */
-    public record ResizeDisplay(BlockPos display, int width, int height, int ratio) implements CustomPacketPayload {
-        public static final Type<ResizeDisplay> TYPE = new Type<>(MediaSystems.id("resize_display"));
-        public static final StreamCodec<ByteBuf, ResizeDisplay> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, ResizeDisplay::display,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::width,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::height,
-                ByteBufCodecs.VAR_INT, ResizeDisplay::ratio,
+    public record ResizeDisplay(BlockPos display, int width, int height, int ratio) implements MsPacket {
+        public static final PacketType<ResizeDisplay> TYPE = PacketType.of(MediaSystems.id("resize_display"), ResizeDisplay.class);
+        public static final PacketCodec<ByteBuf, ResizeDisplay> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, ResizeDisplay::display,
+                PacketCodecs.VAR_INT, ResizeDisplay::width,
+                PacketCodecs.VAR_INT, ResizeDisplay::height,
+                PacketCodecs.VAR_INT, ResizeDisplay::ratio,
                 ResizeDisplay::new);
 
         @Override
-        public Type<ResizeDisplay> type() {
+        public PacketType<ResizeDisplay> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: the wrench's lighting panel set a display's cinematic and ambient lighting, in percent. */
-    public record LightDisplay(BlockPos display, int cinematic, int ambient) implements CustomPacketPayload {
-        public static final Type<LightDisplay> TYPE = new Type<>(MediaSystems.id("light_display"));
-        public static final StreamCodec<ByteBuf, LightDisplay> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, LightDisplay::display,
-                ByteBufCodecs.VAR_INT, LightDisplay::cinematic,
-                ByteBufCodecs.VAR_INT, LightDisplay::ambient,
+    public record LightDisplay(BlockPos display, int cinematic, int ambient) implements MsPacket {
+        public static final PacketType<LightDisplay> TYPE = PacketType.of(MediaSystems.id("light_display"), LightDisplay.class);
+        public static final PacketCodec<ByteBuf, LightDisplay> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, LightDisplay::display,
+                PacketCodecs.VAR_INT, LightDisplay::cinematic,
+                PacketCodecs.VAR_INT, LightDisplay::ambient,
                 LightDisplay::new);
 
         @Override
-        public Type<LightDisplay> type() {
+        public PacketType<LightDisplay> packetType() {
             return TYPE;
         }
     }
@@ -97,40 +105,40 @@ public final class DisplayWrench {
     /** The player {@code wrench} has picked for displays in {@code level}; null for none. */
     @Nullable
     public static BlockPos picked(ItemStack wrench, Level level) {
-        GlobalPos picked = wrench.get(DisplayFeature.DISPLAY_SOURCE.get());
+        GlobalPos picked = MsItemData.get(wrench, DisplayFeature.DISPLAY_SOURCE);
         return picked != null && picked.dimension().equals(level.dimension()) ? picked.pos() : null;
     }
 
     /** The display or image viewer {@code wrench} has selected for resizing in {@code level}; null for none. */
     @Nullable
     public static BlockPos selected(ItemStack wrench, Level level) {
-        GlobalPos selected = wrench.get(DisplayFeature.DISPLAY_TARGET.get());
+        GlobalPos selected = MsItemData.get(wrench, DisplayFeature.DISPLAY_TARGET);
         return selected != null && selected.dimension().equals(level.dimension()) ? selected.pos() : null;
     }
 
     /** Clears any screen selected for resizing on {@code player}'s wrench and tells them; false if none was selected. */
     public static boolean clearSelected(Player player) {
         ItemStack wrench = player.getMainHandItem();
-        if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+        if (!wrench.is(LightingFeature.LIGHTING_LINK.get()) || !MsItemData.has(wrench, DisplayFeature.DISPLAY_TARGET)) {
             return false;
         }
-        wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+        MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
         say(player, message("put_down").withStyle(ChatFormatting.GRAY));
         return true;
     }
 
     /** Drops a screen selection once the wrench leaves the player's hand, the screen goes, or they move far away. */
     public static void tickSelected(ItemStack wrench, Level level, Entity holder, boolean isSelected) {
-        if (level.isClientSide || !wrench.has(DisplayFeature.DISPLAY_TARGET.get())) {
+        if (level.isClientSide || !MsItemData.has(wrench, DisplayFeature.DISPLAY_TARGET)) {
             return;
         }
         if (!isSelected || !(holder instanceof Player player)) {
-            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
             return;
         }
         BlockPos pos = selected(wrench, level);
         if (pos == null || ScreenEntity.near(player, pos, KEEP_SELECTED_REACH, ScreenEntity.class) == null) {
-            wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+            MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
         }
     }
 
@@ -184,18 +192,18 @@ public final class DisplayWrench {
         ItemStack wrench = player.getMainHandItem();
         switch (action.kind) {
             case PICK -> {
-                wrench.set(DisplayFeature.DISPLAY_SOURCE.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+                MsItemData.set(wrench, DisplayFeature.DISPLAY_SOURCE, GlobalPos.of(level.dimension(), pos.immutable()));
                 // One device picked at a time, as a console or transmitter picked drops this one.
-                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-                wrench.remove(RadioFeature.RADIO_TARGET.get());
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_TARGET);
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_SOURCE);
+                MsItemData.remove(wrench, RadioFeature.RADIO_TARGET);
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 say(player, message("picked", level.getBlockState(pos).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case LINK -> {
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 if (!level.isLoaded(action.picked) || !(level.getBlockEntity(action.picked) instanceof VideoSource)) {
-                    wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+                    MsItemData.remove(wrench, DisplayFeature.DISPLAY_SOURCE);
                     say(player, message("pick_first").withStyle(ChatFormatting.YELLOW));
                 } else if (!Link.inReach(level, action.picked, action.at)) {
                     say(player, message("too_far", Link.MAX_DISTANCE).withStyle(ChatFormatting.RED));
@@ -206,15 +214,15 @@ public final class DisplayWrench {
                 }
             }
             case SELECT -> {
-                wrench.set(DisplayFeature.DISPLAY_TARGET.get(), GlobalPos.of(level.dimension(), action.at.immutable()));
-                wrench.remove(LightingFeature.LIGHTING_TARGET.get());
-                wrench.remove(LightingFeature.LIGHTING_SOURCE.get());
-                wrench.remove(RadioFeature.RADIO_TARGET.get());
-                wrench.remove(DisplayFeature.DISPLAY_SOURCE.get());
+                MsItemData.set(wrench, DisplayFeature.DISPLAY_TARGET, GlobalPos.of(level.dimension(), action.at.immutable()));
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_TARGET);
+                MsItemData.remove(wrench, LightingFeature.LIGHTING_SOURCE);
+                MsItemData.remove(wrench, RadioFeature.RADIO_TARGET);
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_SOURCE);
                 say(player, message("picked", level.getBlockState(action.at).getBlock().getName()).withStyle(ChatFormatting.GREEN));
             }
             case DESELECT -> {
-                wrench.remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.remove(wrench, DisplayFeature.DISPLAY_TARGET);
                 say(player, message("put_down").withStyle(ChatFormatting.GRAY));
             }
             case UNLINK -> {
@@ -265,7 +273,7 @@ public final class DisplayWrench {
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(ResizeDisplay.TYPE, ResizeDisplay.CODEC,
                 (payload, context) -> resizeDisplay((ServerPlayer) context.player(), payload));
         registrar.playToServer(LightDisplay.TYPE, LightDisplay.CODEC,

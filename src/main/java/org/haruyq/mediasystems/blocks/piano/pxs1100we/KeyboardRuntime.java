@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -15,7 +19,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -132,7 +135,7 @@ final class KeyboardRuntime {
         refresh();
         var part = players.computeIfAbsent(player.getUUID(), id -> new PlayerPart(++nextColor));
         part.browser = browser;
-        PacketDistributor.sendToPlayer(player, new KeyboardPackets.Open(host.target(), part.token, browser, part.color));
+        MsNetwork.sendToPlayer(player, new KeyboardPackets.Open(host.target(), part.token, browser, part.color));
         changed();
         return part.token;
     }
@@ -169,7 +172,7 @@ final class KeyboardRuntime {
             if (part == null) return;
             if (action == Action.CLOSE) leave(player.getUUID());
             else if (action == Action.PEDAL) {
-                accept(List.of(KeyboardMidi.cc(SUSTAIN, Math.clamp(first, 0, 127))), true, player, part, false);
+                accept(List.of(KeyboardMidi.cc(SUSTAIN, MsMath.clamp(first, 0, 127))), true, player, part, false);
             } else perform(action, first, second, text);
         }
     }
@@ -216,7 +219,7 @@ final class KeyboardRuntime {
                 if (!switched) silence();
             }
             case VOLUME -> {
-                settings.volume = Math.clamp(first, 0, 127);
+                settings.volume = MsMath.clamp(first, 0, 127);
                 if (recordedAt >= 0) record(List.of(KeyboardMidi.cc(7, settings.volume)));
             }
             case FONT -> settings.font = KeyboardSettings.fontName(text);
@@ -229,14 +232,14 @@ final class KeyboardRuntime {
             case LOWER -> settings.lower = new KeyboardSettings.Tone(first, second);
             case LAYER_ON -> settings.layered = first != 0;
             case SPLIT_ON -> settings.split = first != 0;
-            case SPLIT_KEY -> settings.splitKey = Math.clamp(first, 22, 108);
-            case TRANSPOSE -> settings.transpose = Math.clamp(first, -36, 36);
-            case TOUCH -> settings.touch = Math.clamp(first, 0, 4);
-            case REVERB -> settings.reverb = Math.clamp(first, 0, 127);
-            case CHORUS -> settings.chorus = Math.clamp(first, 0, 127);
-            case BPM -> settings.bpm = Math.clamp(first, 20, 300);
-            case BEATS -> settings.beats = Math.clamp(first, 1, 12);
-            case POLYPHONY -> settings.polyphony = Math.clamp(first, 32, 256);
+            case SPLIT_KEY -> settings.splitKey = MsMath.clamp(first, 22, 108);
+            case TRANSPOSE -> settings.transpose = MsMath.clamp(first, -36, 36);
+            case TOUCH -> settings.touch = MsMath.clamp(first, 0, 4);
+            case REVERB -> settings.reverb = MsMath.clamp(first, 0, 127);
+            case CHORUS -> settings.chorus = MsMath.clamp(first, 0, 127);
+            case BPM -> settings.bpm = MsMath.clamp(first, 20, 300);
+            case BEATS -> settings.beats = MsMath.clamp(first, 1, 12);
+            case POLYPHONY -> settings.polyphony = MsMath.clamp(first, 32, 256);
             case SOUND_MODE -> settings.reverb = settings.reverb < 30 ? 45 : settings.reverb < 75 ? 94 : 0;
             case METRONOME -> {
                 metro = powered() && !metro;
@@ -275,7 +278,7 @@ final class KeyboardRuntime {
                 accept(RELEASE, false);
                 releasePlayers();
             }
-            case PEDAL -> accept(List.of(KeyboardMidi.cc(SUSTAIN, Math.clamp(first, 0, 127))), true);
+            case PEDAL -> accept(List.of(KeyboardMidi.cc(SUSTAIN, MsMath.clamp(first, 0, 127))), true);
         }
         changed();
     }
@@ -424,7 +427,7 @@ final class KeyboardRuntime {
     }
 
     private void send(ServerPlayer player, List<KeyboardMidi> events, Routing routing, @Nullable PlayerPart part) {
-        PacketDistributor.sendToPlayer(player, new KeyboardPackets.Update(host.target(), host.frame(), view(), true,
+        MsNetwork.sendToPlayer(player, new KeyboardPackets.Update(host.target(), host.frame(), view(), true,
                 events, routing, part == null ? 0 : part.token, part == null ? 0 : part.color));
     }
 
@@ -437,7 +440,7 @@ final class KeyboardRuntime {
         var target = host.target();
         var frame = host.frame();
         var view = view();
-        listeners.forEach((player, routing) -> PacketDistributor.sendToPlayer(player,
+        listeners.forEach((player, routing) -> MsNetwork.sendToPlayer(player,
                 new KeyboardPackets.Update(target, frame, view, false, player == performer ? List.of() : events,
                         routing, part == null ? 0 : part.token, part == null ? 0 : part.color)));
     }
@@ -449,7 +452,7 @@ final class KeyboardRuntime {
 
     private void end(ServerPlayer player, int token) {
         if (!player.isRemoved() && player.level() == host.world()) {
-            PacketDistributor.sendToPlayer(player, new KeyboardPackets.End(host.target(), token));
+            MsNetwork.sendToPlayer(player, new KeyboardPackets.End(host.target(), token));
         }
     }
 

@@ -30,15 +30,18 @@ public final class LightingText {
     }
 
     public static MutableComponent text(Object value, int color) {
-        return (value instanceof Component component ? component.copy() : Component.literal(String.valueOf(value))).withColor(color);
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                value instanceof Component component ? component.copy() : Component.literal(String.valueOf(value)), color);
     }
 
     public static MutableComponent group(@Nullable LightingSettings settings, int group) {
-        return Component.translatable("media_systems.lighting.group", group + 1).withColor(groupColor(settings, group));
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting.group", group + 1), groupColor(settings, group));
     }
 
     public static MutableComponent on(boolean enabled) {
-        return Component.translatable(enabled ? "options.on" : "options.off").withColor(enabled ? ON : OFF);
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable(enabled ? "options.on" : "options.off"), enabled ? ON : OFF);
     }
 
     public static MutableComponent number(Object value) {
@@ -55,20 +58,23 @@ public final class LightingText {
 
     /** The name under {@code media_systems.lighting.}{@code key}, in the colour of a mode. */
     public static MutableComponent mode(String key) {
-        return Component.translatable("media_systems.lighting." + key).withColor(MODE);
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting." + key), MODE);
     }
 
     /** Preset key {@code slot}'s name: a built-in preset's, or with {@code custom} the console's saved slot's. */
     public static MutableComponent presetName(LightingConsoleBlock.Entity console, int slot, boolean custom) {
         boolean empty = custom && console.presets[slot] == null;
-        return Component.translatable("media_systems.lighting." + (custom
-                        ? empty ? "preset_empty" : "preset_slot" : LightingSettings.Preset.values()[slot].key),
-                text(slot + 1, empty ? MUTED : NUMBER))
-                .withColor(empty ? MUTED : MODE);
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting." + (custom
+                                ? empty ? "preset_empty" : "preset_slot" : LightingSettings.Preset.values()[slot].key),
+                        text(slot + 1, empty ? MUTED : NUMBER)),
+                empty ? MUTED : MODE);
     }
 
     public static MutableComponent label(String key, Component value) {
-        return Component.translatable("media_systems.lighting.label." + key).withColor(TEXT)
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting.label." + key), TEXT)
                 .append(": ").append(value.copy());
     }
 
@@ -79,6 +85,7 @@ public final class LightingText {
 
     /** The message under {@code media_systems.lighting.}{@code key}, in {@code color} (ON, OFF, WARNING, MUTED). */
     public static MutableComponent message(int color, String key, Object... args) {
-        return Component.translatable("media_systems.lighting." + key, args).withColor(color);
+        return org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting." + key, args), color);
     }
 }

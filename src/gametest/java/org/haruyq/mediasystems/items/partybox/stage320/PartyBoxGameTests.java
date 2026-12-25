@@ -152,10 +152,10 @@ public final class PartyBoxGameTests {
         var box=box(h,12345);h.getLevel().addFreshEntity(box);
         box.hurt(h.getLevel().damageSources().generic(),1);box.hurt(h.getLevel().damageSources().generic(),1);
         var drops=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box.getBoundingBox().inflate(2));
-        h.assertTrue(box.isRemoved() && drops.size()==1 && drops.getFirst().getItem().is(PartyBoxFeature.PARTYBOX.get()),"One speaker item drops, once");
+        h.assertTrue(box.isRemoved() && drops.size()==1 && drops.get(0).getItem().is(PartyBoxFeature.PARTYBOX.get()),"One speaker item drops, once");
         var restored=new PartyBoxEntity(PartyBoxFeature.PARTYBOX_ENTITY.get(),h.getLevel());
-        restored.loadPortable(drops.getFirst().getItem().get(PartyBoxFeature.PARTYBOX_STATE.get()));
+        restored.loadPortable(drops.get(0).getItem().get(PartyBoxFeature.PARTYBOX_STATE.get()));
         h.assertTrue(restored.disc().is(Items.MUSIC_DISC_CAT) && restored.energy()==12345,"The dropped item keeps its disc and battery");
-        drops.getFirst().discard();h.succeed();
+        drops.get(0).discard();h.succeed();
     }
 }

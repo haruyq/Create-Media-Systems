@@ -8,6 +8,7 @@ import java.util.WeakHashMap;
 
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofFeature;
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.blocks.soundproof.Soundproofing;
 import org.haruyq.mediasystems.client.ClientFeature;
 import org.haruyq.mediasystems.client.Quill;
@@ -23,9 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Soundproofing as this client hears it: every sound of the mod that plays from somewhere in the world is as loud as
@@ -48,9 +47,9 @@ public final class SoundproofClient implements ClientFeature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(SoundproofClient::outlineSheets);
-        SoundproofDoorRenderer.register(modBus);
+    public void register() {
+        MsClientEvents.onClientTickPost(SoundproofClient::outlineSheets);
+        SoundproofDoorRenderer.register();
     }
 
     @Override
@@ -83,7 +82,7 @@ public final class SoundproofClient implements ClientFeature {
         return heard.now;
     }
 
-    private static void outlineSheets(ClientTickEvent.Post event) {
+    private static void outlineSheets() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !mc.player.isHolding(SoundproofFeature.SHEET.get())) return;
         BlockPos at = mc.player.blockPosition();
@@ -92,7 +91,7 @@ public final class SoundproofClient implements ClientFeature {
             for (int z = at.getZ() - OUTLINE_RANGE >> 4; z <= at.getZ() + OUTLINE_RANGE >> 4; z++) {
                 LevelChunk chunk = mc.level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) continue;
-                for (BlockPos pos : chunk.getExistingData(SoundproofFeature.SHEETS).orElse(Set.of())) {
+                for (BlockPos pos : MsAttachments.getExisting(chunk, SoundproofFeature.SHEETS).orElse(Set.of())) {
                     if (pos.closerThan(at, OUTLINE_RANGE)) sheets.add(pos);
                 }
             }

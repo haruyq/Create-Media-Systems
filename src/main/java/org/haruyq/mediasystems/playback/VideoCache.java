@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -43,7 +45,7 @@ public final class VideoCache {
     private static final long HEAD_START_MILLIS = 10_000;
     private static final long DOWNLOAD_TIMEOUT_SECONDS = 60 * 60;
     private static final ExecutorService DOWNLOADS = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().daemon().name("CMS video cache").factory());
+            MsThreads.daemonFactory("CMS video cache"));
     private static VideoCache shared;
 
     private final Path dir;

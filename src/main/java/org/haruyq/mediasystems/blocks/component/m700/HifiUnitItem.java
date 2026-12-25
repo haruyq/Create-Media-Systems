@@ -32,7 +32,7 @@ public class HifiUnitItem extends BlockItem {
             if (!level.isClientSide) {
                 stack.add(unit);
                 level.playSound(null, context.getClickedPos(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 0.6f, 1.3f);
-                if (context.getPlayer() == null || !context.getPlayer().hasInfiniteMaterials()) {
+                if (!org.haruyq.mediasystems.platform.MsCompat.isCreative(context.getPlayer())) {
                     context.getItemInHand().shrink(1);
                 }
             }

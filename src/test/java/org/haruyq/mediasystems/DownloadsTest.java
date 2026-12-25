@@ -28,7 +28,8 @@ class DownloadsTest {
             }
         });
         server.start();
-        try (HttpClient http = HttpClient.newHttpClient()) {
+        HttpClient http = HttpClient.newHttpClient();
+        try {
             URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
             String sha256 = Downloads.sha256(BODY);
             var out = new ByteArrayOutputStream();
@@ -43,6 +44,7 @@ class DownloadsTest {
                     new ByteArrayOutputStream(), sha256, BODY.length - 1, Duration.ofSeconds(10), "Test", null));
             assertEquals("Test download exceeded its size limit", chunked.getCause().getMessage());
         } finally {
+            org.haruyq.mediasystems.platform.MsThreads.closeHttpClient(http);
             server.stop(0);
         }
     }

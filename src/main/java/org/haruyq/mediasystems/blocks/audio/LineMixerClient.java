@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.audio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.EXTENSION_CHANNELS;
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.HEIGHT;
 import static org.haruyq.mediasystems.blocks.audio.LineMixerBlock.MASTER;
@@ -11,6 +13,7 @@ import java.util.WeakHashMap;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.ControlDrag;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 import org.haruyq.mediasystems.client.QuadOutput;
 import org.haruyq.mediasystems.client.mesh.Mesh;
@@ -39,10 +42,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * A line mixer on a client: its body and panel drawn (both blocks, from the left one), its faders held and dragged,
@@ -50,7 +50,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * panel's sixteenths (see LineMixerBlock#place): x across from the left, z from the back edge to the front. The
  * rightmost mixer of a row has its channels' strips and the master's section; an extension has strips alone.
  */
-public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock.Entity> {
+public final class LineMixerClient implements BoundedBlockEntityRenderer<LineMixerBlock.Entity> {
     /** How near (blocks) the camera is for the lettering and the scales to be drawn. */
     private static final double TEXT_RANGE = 10;
     /** The channels' strips, side by side: where the first begins, with a master to its right and on an extension. */
@@ -67,10 +67,10 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
     private static final Map<LineMixerBlock.Entity, Meters> METERS = new WeakHashMap<>();
     private static final Meters STILL = new Meters();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 AudioFeature.LINE_MIXER_ENTITY.get(), context -> new LineMixerClient()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             Minecraft mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override
@@ -183,7 +183,7 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
             if (moved != position) {
                 position = moved;
                 // ponytail: one packet a step as it is dragged, 20 a second at most; send every few ticks if that is too many.
-                PacketDistributor.sendToServer(new LineMixerBlock.SetFader(pos, fader, position));
+                MsNetwork.sendToServer(new LineMixerBlock.SetFader(pos, fader, position));
             }
             mc.player.displayClientMessage(Component.literal(label + "  " + LineMixerBlock.percent(position)), true);
         }
@@ -281,7 +281,7 @@ public final class LineMixerClient implements BlockEntityRenderer<LineMixerBlock
 
     /** Both its blocks: the right one is drawn from here too. */
     @Override
-    public AABB getRenderBoundingBox(LineMixerBlock.Entity mixer) {
+    public AABB renderBoundingBox(LineMixerBlock.Entity mixer) {
         BlockPos pos = mixer.getBlockPos();
         return new AABB(pos).minmax(new AABB(pos.relative(LineMixerBlock.right(mixer.getBlockState()))));
     }

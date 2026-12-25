@@ -10,7 +10,7 @@ import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoPackets.Action;
 import org.jetbrains.annotations.Nullable;
 
-public final class PianoBlockEntity extends BlockEntity {
+public final class PianoBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity {
     public static final int AUDIBLE_RANGE = PianoSession.AUDIBLE_RANGE;
 
     private PianoPackets.Target target;

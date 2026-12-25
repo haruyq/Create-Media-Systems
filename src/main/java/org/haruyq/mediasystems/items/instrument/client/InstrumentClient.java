@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.ArrayDeque;
@@ -15,7 +17,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -26,15 +28,8 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 import org.haruyq.mediasystems.client.ArmPoses;
 import org.haruyq.mediasystems.client.IrisCompat;
 import org.haruyq.mediasystems.client.ItemRenderers;
@@ -53,7 +48,7 @@ import org.joml.Vector3f;
 
 public final class InstrumentClient {
     private static final Deque<PlayerDraw> DRAWS = new ArrayDeque<>();
-    private static final Map<PlayerSkin.Model, InstrumentBody> BODIES = new EnumMap<>(PlayerSkin.Model.class);
+    private static final Map<MsClientEvents.SkinModel, InstrumentBody> BODIES = new EnumMap<>(MsClientEvents.SkinModel.class);
 
     private record Held(InteractionHand hand, ItemStack stack, TwoHanded item) {}
     private record PartState(ModelPart part, boolean skipDraw) {
@@ -64,23 +59,23 @@ public final class InstrumentClient {
 
     private InstrumentClient() {}
 
-    public static void register(IEventBus bus) {
-        bus.addListener((RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((ResourceManagerReloadListener) InstrumentModel::reload));
-        bus.addListener((EntityRenderersEvent.AddLayers event) -> {
-            for (var skin : event.getSkins()) {
-                PlayerRenderer renderer = event.getSkin(skin);
-                if (renderer != null) renderer.addLayer(new HeldInstrumentLayer(renderer));
-                BODIES.put(skin, new InstrumentBody(event.getContext(), skin == PlayerSkin.Model.SLIM));
+    public static void register() {
+        MsClientEvents.onRegisterClientReloadListeners(reg ->
+                reg.accept((ResourceManagerReloadListener) InstrumentModel::reload));
+        MsClientEvents.onAddPlayerLayers(layers -> {
+            for (var skin : layers.skins()) {
+                PlayerRenderer renderer = layers.skin(skin);
+                if (renderer != null) layers.addLayer(renderer, new HeldInstrumentLayer(renderer));
+                BODIES.put(skin, new InstrumentBody(layers.context(), skin == MsClientEvents.SkinModel.SLIM));
             }
         });
-        bus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, StandaloneRenderer::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, StandaloneRenderer::new,
                 InstrumentFeature.ITEMS.stream().map(e -> (Item) e.get()).toArray(Item[]::new)));
 
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, InstrumentClient::beforePlayer);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, InstrumentClient::afterPlayer);
-        NeoForge.EVENT_BUS.addListener(InstrumentClient::firstPerson);
-        NeoForge.EVENT_BUS.addListener(InstrumentClient::wornInstrument);
+        MsClientEvents.onRenderPlayerPre(MsEvents.Priority.LOWEST, InstrumentClient::beforePlayer);
+        MsClientEvents.onRenderPlayerPost(MsEvents.Priority.HIGHEST, InstrumentClient::afterPlayer);
+        MsClientEvents.onRenderHand(InstrumentClient::firstPerson);
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_ENTITIES, InstrumentClient::wornInstrument);
         WorldEvents.onLevelChanged(InstrumentClient::restorePlayerDraws);
         WorldEvents.onFrameEnded(InstrumentClient::restorePlayerDraws);
         ArmPoses.add((model, player, yaw, pitch) -> {
@@ -98,7 +93,7 @@ public final class InstrumentClient {
     private static void pointArm(ModelPart arm, Vector3f target) {
         var direction = new Vector3f(target).sub(arm.x / 16, arm.y / 16, arm.z / 16).normalize();
         arm.yRot = 0;
-        arm.xRot = (float)Math.asin(Math.clamp(direction.z,-1,1));
+        arm.xRot = (float)Math.asin(MsMath.clamp(direction.z,-1,1));
         arm.zRot = (float)Math.atan2(-direction.x,direction.y);
     }
 
@@ -126,10 +121,9 @@ public final class InstrumentClient {
         return WearableClient.frame(player, held.item.kind.model, System.nanoTime());
     }
 
-    private static void beforePlayer(RenderPlayerEvent.Pre event) {
-        var player = event.getEntity();
+    private static void beforePlayer(Player player, PlayerRenderer renderer) {
         var held = held(player);
-        var model = event.getRenderer().getModel();
+        var model = renderer.getModel();
         if (held == null || !visible(player) || InstrumentModel.rig(held.item.kind.model) == null) {
             DRAWS.push(new PlayerDraw(player, ItemStack.EMPTY, null));
             return;
@@ -140,9 +134,9 @@ public final class InstrumentClient {
         DRAWS.push(new PlayerDraw(player, held.stack, arms));
     }
 
-    private static void afterPlayer(RenderPlayerEvent.Post event) {
+    private static void afterPlayer(Player player, PlayerRenderer renderer) {
         var scope = DRAWS.peek();
-        if (scope != null && scope.player == event.getEntity()) {
+        if (scope != null && scope.player == player) {
             DRAWS.pop();
             if (scope.arms != null) for (PartState arm : scope.arms) arm.restore();
         }
@@ -196,25 +190,24 @@ public final class InstrumentClient {
         Vector3f p0 = full.transformPosition(new Vector3f(STRAT_JACK_POS));
         Vector3f p1 = full.transformPosition(new Vector3f(STRAT_JACK_TIP));
         var worldPos = cam.add(p0.x, p0.y, p0.z);
-        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * player.getScale(), 0)) > 2.5 * 2.5) return;
+        if (worldPos.distanceToSqr(player.position().add(0, 0.9 * playerScale(player), 0)) > 2.5 * 2.5) return;
         var worldDir = new net.minecraft.world.phys.Vec3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z).normalize();
         PedalClientState.recordInstrumentJack(player.getUUID(), worldPos, worldDir);
     }
 
-    private static void wornInstrument(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+    private static void wornInstrument(MsClientEvents.LevelRenderContext event) {
         var mc = Minecraft.getInstance();
         var player = mc.player;
-        var camera = event.getCamera();
+        var camera = event.camera();
         if (player == null || camera.getEntity() != player || camera.isDetached() || mc.options.hideGui
                 || !player.isAlive() || !visible(player)) return;
         var held = held(player);
         boolean melodica = WearableInstruments.carriesMelodica(player);
         if (IrisCompat.shadowPass() || !melodica && (held == null || InstrumentModel.rig(held.item.kind.model) == null)) return;
-        var model = BODIES.get(player.getSkin().model());
+        var model = BODIES.get(skinModel(player));
         if (model == null) return;
 
-        float partial = camera.getPartialTickTime();
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(camera);
         float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
 
         // The world camera supplies pitch, FOV and depth. Position the model from the player's feet,
@@ -222,11 +215,11 @@ public final class InstrumentClient {
         var dispatcher = mc.getEntityRenderDispatcher();
         var offset = dispatcher.getRenderer(player).getRenderOffset(player, partial);
         var origin = player.getPosition(partial).subtract(camera.getPosition()).add(offset);
-        var pose = event.getPoseStack();
+        var pose = event.poseStack();
         pose.pushPose();
         pose.translate(origin.x, origin.y, origin.z);
         pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
-        float scale = player.getScale() * .9375f;
+        float scale = playerScale(player) * .9375f;
         pose.scale(-scale, -scale, scale);
         // The vanilla camera sits on the neck axis. Put the shoulders three skin pixels behind
         // the eyes so looking down sights past the collar and along the fretboard.
@@ -260,29 +253,53 @@ public final class InstrumentClient {
         pose.popPose();
     }
 
-    private static void firstPerson(RenderHandEvent event) {
+    private static void firstPerson(MsClientEvents.RenderHandContext event) {
         var player = Minecraft.getInstance().player;
         if (player == null || !visible(player)) return;
         var held = held(player);
-        boolean puttingAway = event.getItemStack().getItem() instanceof TwoHanded previous
-                && !player.getItemInHand(event.getHand()).is(previous);
-        if (puttingAway || held != null && InstrumentModel.rig(held.item.kind.model) != null) event.setCanceled(true);
+        boolean puttingAway = event.itemStack().getItem() instanceof TwoHanded previous
+                && !player.getItemInHand(event.hand()).is(previous);
+        if (puttingAway || held != null && InstrumentModel.rig(held.item.kind.model) != null) event.cancel();
     }
 
     private static void drawArms(PoseStack pose, MultiBufferSource buffers, int light, Vector3f left, Vector3f right,
                                  boolean picking, AbstractClientPlayer player,
                                  PlayerModel<?> model) {
-        var skin = player.getSkin();
-        InstrumentPlayerArms.render(pose,buffers,light,skin.texture(),left,right,picking,
-                skin.model() == PlayerSkin.Model.SLIM, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),
+        InstrumentPlayerArms.render(pose, buffers, light, skinTexture(player), left, right, picking,
+                skinModel(player) == MsClientEvents.SkinModel.SLIM, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), model.leftArm, model.rightArm);
+    }
+
+    private static MsClientEvents.SkinModel skinModel(AbstractClientPlayer player) {
+        //? if >=1.21 {
+        return player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM
+                ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE;
+        //? } else {
+        /*return "slim".equals(player.getModelName()) ? MsClientEvents.SkinModel.SLIM : MsClientEvents.SkinModel.WIDE;
+        *///? }
+    }
+
+    private static ResourceLocation skinTexture(AbstractClientPlayer player) {
+        //? if >=1.21 {
+        return player.getSkin().texture();
+        //? } else {
+        /*return player.getSkinTextureLocation();
+        *///? }
+    }
+
+    private static float playerScale(Player player) {
+        //? if >=1.21 {
+        return player.getScale();
+        //? } else {
+        /*return 1.0f;
+        *///? }
     }
 
     static void drawMounted(PoseStack pose, MultiBufferSource buffers, int light, InstrumentKind kind, String finish,
                             InstrumentModel.Rig rig, InstrumentAnimation.Frame frame, InstrumentPlayerPose.Mount mount) {
         if (kind == InstrumentKind.STRATOCASTER) strap(pose,buffers,light,rig,mount);
         pose.pushPose();
-        pose.mulPose(mount.transform());
+        org.haruyq.mediasystems.client.MsClientCompat.mulPose(pose, mount.transform());
         InstrumentModel.render(pose,buffers,light,OverlayTexture.NO_OVERLAY,kind,finish,frame);
         pose.popPose();
     }

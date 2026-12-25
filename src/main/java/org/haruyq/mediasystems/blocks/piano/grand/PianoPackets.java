@@ -1,24 +1,30 @@
 package org.haruyq.mediasystems.blocks.piano.grand;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.MediaSystems;
 import org.jetbrains.annotations.Nullable;
 
 public final class PianoPackets {
     public static final int BATCH_LIMIT = 96;
-    private static final StreamCodec<ByteBuf, List<PianoEvent>> EVENTS = PianoEvent.CODEC.apply(ByteBufCodecs.list(BATCH_LIMIT));
-    private static final StreamCodec<ByteBuf, Vec3> POSITION = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+    private static final PacketCodec<ByteBuf, List<PianoEvent>> EVENTS = PianoEvent.CODEC.apply(PacketCodecs.list(BATCH_LIMIT));
+    private static final PacketCodec<ByteBuf, Vec3> POSITION = PacketCodec.composite(
+            PacketCodecs.DOUBLE, Vec3::x, PacketCodecs.DOUBLE, Vec3::y, PacketCodecs.DOUBLE, Vec3::z, Vec3::new);
     private static Client client;
 
     private PianoPackets() {}
@@ -49,68 +55,70 @@ public final class PianoPackets {
             pos = pos.immutable();
         }
 
-        public static final StreamCodec<ByteBuf, Target> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Target::carrier, BlockPos.STREAM_CODEC, Target::pos, Target::new);
+        public static final PacketCodec<ByteBuf, Target> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_INT, Target::carrier, PacketCodecs.BLOCK_POS, Target::pos, Target::new);
 
         public static Target placed(BlockPos pos) { return new Target(-1, pos); }
         public boolean mounted() { return carrier >= 0; }
     }
 
     public record Frame(Vec3 origin, boolean lidOpen) {
-        static final StreamCodec<ByteBuf, Frame> CODEC = StreamCodec.composite(
-                POSITION, Frame::origin, ByteBufCodecs.BOOL, Frame::lidOpen, Frame::new);
+        static final PacketCodec<ByteBuf, Frame> CODEC = PacketCodec.composite(
+                POSITION, Frame::origin, PacketCodecs.BOOL, Frame::lidOpen, Frame::new);
     }
 
-    public record Open(Target target, int session, Frame frame) implements CustomPacketPayload {
-        static final Type<Open> TYPE = new Type<>(MediaSystems.id("piano_open"));
-        static final StreamCodec<ByteBuf, Open> CODEC = StreamCodec.composite(Target.CODEC, Open::target,
-                ByteBufCodecs.VAR_INT, Open::session, Frame.CODEC, Open::frame, Open::new);
-        @Override public Type<Open> type() { return TYPE; }
+    public record Open(Target target, int session, Frame frame) implements MsPacket {
+        static final PacketType<Open> TYPE = PacketType.of(MediaSystems.id("piano_open"), Open.class);
+        static final PacketCodec<ByteBuf, Open> CODEC = PacketCodec.composite(Target.CODEC, Open::target,
+                PacketCodecs.VAR_INT, Open::session, Frame.CODEC, Open::frame, Open::new);
+        @Override public PacketType<Open> packetType() { return TYPE; }
     }
 
-    public record Play(Target target, int session, List<PianoEvent> events) implements CustomPacketPayload {
-        static final Type<Play> TYPE = new Type<>(MediaSystems.id("piano_play"));
-        static final StreamCodec<ByteBuf, Play> CODEC = StreamCodec.composite(Target.CODEC, Play::target,
-                ByteBufCodecs.VAR_INT, Play::session, EVENTS, Play::events, Play::new);
-        @Override public Type<Play> type() { return TYPE; }
+    public record Play(Target target, int session, List<PianoEvent> events) implements MsPacket {
+        static final PacketType<Play> TYPE = PacketType.of(MediaSystems.id("piano_play"), Play.class);
+        static final PacketCodec<ByteBuf, Play> CODEC = PacketCodec.composite(Target.CODEC, Play::target,
+                PacketCodecs.VAR_INT, Play::session, EVENTS, Play::events, Play::new);
+        @Override public PacketType<Play> packetType() { return TYPE; }
     }
 
     public record Update(Target target, int session, Frame frame, boolean snapshot, List<PianoEvent> events)
-            implements CustomPacketPayload {
-        static final Type<Update> TYPE = new Type<>(MediaSystems.id("piano_update"));
-        static final StreamCodec<ByteBuf, Update> CODEC = StreamCodec.composite(Target.CODEC, Update::target,
-                ByteBufCodecs.VAR_INT, Update::session, Frame.CODEC, Update::frame, ByteBufCodecs.BOOL, Update::snapshot,
+            implements MsPacket {
+        static final PacketType<Update> TYPE = PacketType.of(MediaSystems.id("piano_update"), Update.class);
+        static final PacketCodec<ByteBuf, Update> CODEC = PacketCodec.composite(Target.CODEC, Update::target,
+                PacketCodecs.VAR_INT, Update::session, Frame.CODEC, Update::frame, PacketCodecs.BOOL, Update::snapshot,
                 EVENTS, Update::events, Update::new);
-        @Override public Type<Update> type() { return TYPE; }
+        @Override public PacketType<Update> packetType() { return TYPE; }
     }
 
-    public record Command(Target target, int session, Action action) implements CustomPacketPayload {
-        static final Type<Command> TYPE = new Type<>(MediaSystems.id("piano_command"));
-        static final StreamCodec<ByteBuf, Command> CODEC = StreamCodec.composite(Target.CODEC, Command::target,
-                ByteBufCodecs.VAR_INT, Command::session, ByteBufCodecs.idMapper(Action::command, Action::ordinal),
+    public record Command(Target target, int session, Action action) implements MsPacket {
+        static final PacketType<Command> TYPE = PacketType.of(MediaSystems.id("piano_command"), Command.class);
+        static final PacketCodec<ByteBuf, Command> CODEC = PacketCodec.composite(Target.CODEC, Command::target,
+                PacketCodecs.VAR_INT, Command::session, PacketCodecs.idMapper(Action::command, Action::ordinal),
                 Command::action, Command::new);
-        @Override public Type<Command> type() { return TYPE; }
+        @Override public PacketType<Command> packetType() { return TYPE; }
     }
 
-    public record End(Target target, int session) implements CustomPacketPayload {
-        static final Type<End> TYPE = new Type<>(MediaSystems.id("piano_end"));
-        static final StreamCodec<ByteBuf, End> CODEC = StreamCodec.composite(Target.CODEC, End::target,
-                ByteBufCodecs.VAR_INT, End::session, End::new);
-        @Override public Type<End> type() { return TYPE; }
+    public record End(Target target, int session) implements MsPacket {
+        static final PacketType<End> TYPE = PacketType.of(MediaSystems.id("piano_end"), End.class);
+        static final PacketCodec<ByteBuf, End> CODEC = PacketCodec.composite(Target.CODEC, End::target,
+                PacketCodecs.VAR_INT, End::session, End::new);
+        @Override public PacketType<End> packetType() { return TYPE; }
     }
 
-    static void register(PayloadRegistrar registrar) {
+    static void register(MsNetwork.Registrar registrar) {
         registrar.playToClient(Open.TYPE, Open.CODEC, (packet, context) -> { if (client != null) client.open(packet); });
         registrar.playToClient(Update.TYPE, Update.CODEC, (packet, context) -> { if (client != null) client.update(packet); });
         registrar.playToClient(End.TYPE, End.CODEC, (packet, context) -> { if (client != null) client.end(packet); });
         registrar.playToServer(Play.TYPE, Play.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
+            ServerPlayer player = context.player();
+            if (player != null) {
                 var piano = find(player, packet.target);
                 if (piano != null) piano.play(player, packet.session, packet.events);
             }
         });
         registrar.playToServer(Command.TYPE, Command.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
+            ServerPlayer player = context.player();
+            if (player != null) {
                 var piano = find(player, packet.target);
                 if (piano != null) piano.command(player, packet.session, packet.action);
             }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 
 import org.haruyq.mediasystems.api.audio.client.AcousticZones.RoomProfile;
@@ -39,7 +41,7 @@ public final class AcousticDsp {
                 return;
             }
             bypass = false;
-            float clamped = Math.clamp(hz, 40f, SAMPLE_RATE * 0.45f);
+            float clamped = MsMath.clamp(hz, 40f, SAMPLE_RATE * 0.45f);
             alpha = 1.0f - (float) Math.exp(-TWO_PI * clamped * INV_SAMPLE_RATE);
         }
 
@@ -188,18 +190,18 @@ public final class AcousticDsp {
 
         void configureDelays(float roomScale, int fixedPreDelaySamples) {
             // Keep FDN lines dense (<= 96 ms) so huge rooms sound lush & silky rather than discrete beat-echoes
-            configuredScale = Math.clamp(roomScale, 0.40f, 1.15f);
-            preDelaySamples = Math.clamp(fixedPreDelaySamples, 48, PRE_DELAY_MAX - 16);
+            configuredScale = MsMath.clamp(roomScale, 0.40f, 1.15f);
+            preDelaySamples = MsMath.clamp(fixedPreDelaySamples, 48, PRE_DELAY_MAX - 16);
             for (int i = 0; i < CHANNELS; i++) {
                 int len = Math.round(BASE_PRIMES[i] * configuredScale);
-                delaySamples[i] = Math.clamp(len, 320, MAX_DELAY - 32);
+                delaySamples[i] = MsMath.clamp(len, 320, MAX_DELAY - 32);
             }
         }
 
         void updateDecay(float rt60Low, float rt60Mid, float rt60High) {
-            float rl = Math.clamp(rt60Low, 0.06f, 10.0f);
-            float rm = Math.clamp(rt60Mid, 0.06f, 10.0f);
-            float rh = Math.clamp(rt60High, 0.06f, 10.0f);
+            float rl = MsMath.clamp(rt60Low, 0.06f, 10.0f);
+            float rm = MsMath.clamp(rt60Mid, 0.06f, 10.0f);
+            float rh = MsMath.clamp(rt60High, 0.06f, 10.0f);
             for (int i = 0; i < CHANNELS; i++) {
                 float dSec = delaySamples[i] * INV_SAMPLE_RATE;
                 // Exact RT60 decay per delay pass: 10^(-3 * delaySec / RT60)
@@ -337,10 +339,10 @@ public final class AcousticDsp {
             targetRtLow = profile.rt60Low();
             targetRtMid = profile.rt60Mid();
             targetRtHigh = profile.rt60High();
-            int desiredPreDelay = Math.clamp(Math.round(profile.preDelayMs() * 0.001f * SAMPLE_RATE), 96, 2400);
-            targetLateLevel = Math.clamp(profile.lateLevel() * wetScale, 0f, 1.2f);
+            int desiredPreDelay = MsMath.clamp(Math.round(profile.preDelayMs() * 0.001f * SAMPLE_RATE), 96, 2400);
+            targetLateLevel = MsMath.clamp(profile.lateLevel() * wetScale, 0f, 1.2f);
 
-            float desiredScale = Math.clamp(0.40f + (profile.meanFreePath() / 36.0f) * 0.75f, 0.40f, 1.15f);
+            float desiredScale = MsMath.clamp(0.40f + (profile.meanFreePath() / 36.0f) * 0.75f, 0.40f, 1.15f);
             FdnBank16 active = usingB ? bankB : bankA;
             boolean scaleChanged = Math.abs(desiredScale - active.configuredScale()) / active.configuredScale() > 0.22f;
             boolean preDelayChanged = Math.abs(desiredPreDelay - active.configuredPreDelay()) > 576; // > 12 ms
@@ -442,7 +444,7 @@ public final class AcousticDsp {
 
         public void setTaps(EarlyTap[] taps, float earlyLevel) {
             EarlyTap[] next = taps != null ? taps : new EarlyTap[0];
-            targetLevel = Math.clamp(earlyLevel, 0f, 1.0f);
+            targetLevel = MsMath.clamp(earlyLevel, 0f, 1.0f);
             // Never interrupt an active 125 ms tap crossfade mid-flight (prevents clicks when sprint-jumping!)
             if (xfadePos < XFADE_SAMPLES) {
                 queuedTaps = next;
@@ -488,12 +490,12 @@ public final class AcousticDsp {
                     float wIn = t;
                     float wOut = 1.0f - t;
                     for (EarlyTap tap : curr) {
-                        int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
-                        float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
+                        int d = MsMath.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
+                        float pan = MsMath.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
                         int itd = Math.round(pan * 12f);
                         int idxL = (writeIdx - d + Math.max(0, itd)) & RING_MASK;
                         int idxR = (writeIdx - d + Math.max(0, -itd)) & RING_MASK;
-                        float highRatio = Math.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
+                        float highRatio = MsMath.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
                         float bright = Math.min(1f, highRatio * 0.45f);
                         float sL = ringLp[idxL] * (1f - bright) + ring[idxL] * bright;
                         float sR = ringLp[idxR] * (1f - bright) + ring[idxR] * bright;
@@ -503,8 +505,8 @@ public final class AcousticDsp {
                         eR += sR * gR;
                     }
                     for (EarlyTap tap : prev) {
-                        int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
-                        float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
+                        int d = MsMath.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
+                        float pan = MsMath.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
                         int idx = (writeIdx - d) & RING_MASK;
                         float s = ringLp[idx] * 0.6f + ring[idx] * 0.4f;
                         eL += s * tap.gainMid() * (0.72f - 0.28f * pan) * wOut;
@@ -521,12 +523,12 @@ public final class AcousticDsp {
                     }
                 } else {
                     for (EarlyTap tap : curr) {
-                        int d = Math.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
-                        float pan = Math.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
+                        int d = MsMath.clamp(Math.round(tap.delaySeconds() * SAMPLE_RATE), 8, RING_SIZE - 40);
+                        float pan = MsMath.clamp(tap.dirX() * rightX + tap.dirY() * rightY + tap.dirZ() * rightZ, -1f, 1f);
                         int itd = Math.round(pan * 12f);
                         int idxL = (writeIdx - d + Math.max(0, itd)) & RING_MASK;
                         int idxR = (writeIdx - d + Math.max(0, -itd)) & RING_MASK;
-                        float highRatio = Math.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
+                        float highRatio = MsMath.clamp(tap.gainHigh() / Math.max(0.01f, tap.gainMid()), 0f, 1.2f);
                         float bright = Math.min(1f, highRatio * 0.45f);
                         float sL = ringLp[idxL] * (1f - bright) + ring[idxL] * bright;
                         float sR = ringLp[idxR] * (1f - bright) + ring[idxR] * bright;

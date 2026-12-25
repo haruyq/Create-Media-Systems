@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -65,13 +67,13 @@ public final class LauncherTimeline {
 
     /** Ticks (with {@code partial}) since {@code launcher}'s reload started, or -1 when it isn't reloading. */
     public static float reloadAge(ItemStack launcher, Level level, float partial) {
-        Long start = level == null ? null : launcher.get(LauncherFeature.LAUNCHER_RELOAD_START.get());
+        Long start = level == null ? null : MsItemData.get(launcher, LauncherFeature.LAUNCHER_RELOAD_START);
         return start == null ? -1 : level.getGameTime() - start + partial;
     }
 
     /** Ticks (with {@code partial}) since {@code launcher} last fired, or -1 when it never has. */
     public static float shotAge(ItemStack launcher, Level level, float partial) {
-        Long shot = level == null ? null : launcher.get(LauncherFeature.LAUNCHER_SHOT_AT.get());
+        Long shot = level == null ? null : MsItemData.get(launcher, LauncherFeature.LAUNCHER_SHOT_AT);
         return shot == null ? -1 : level.getGameTime() - shot + partial;
     }
 

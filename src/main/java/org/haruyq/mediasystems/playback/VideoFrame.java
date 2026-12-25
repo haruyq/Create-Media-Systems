@@ -98,7 +98,7 @@ public final class VideoFrame {
             }
             for (int i = 0; i < 2; i++) {
                 if (buffers[i] != null) {
-                    buffers[i].close();
+                    org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(buffers[i]);
                 }
                 buffers[i] = new Memory((long) w * h * 4);
                 buffers[i].clear();
@@ -358,7 +358,7 @@ public final class VideoFrame {
             boolean idle = awaitReading();
             for (int i = 0; i < 2; i++) {
                 if (idle && buffers[i] != null) {
-                    buffers[i].close();
+                    org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(buffers[i]);
                 }
                 buffers[i] = null;
             }

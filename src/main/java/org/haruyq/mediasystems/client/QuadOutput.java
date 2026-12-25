@@ -37,6 +37,7 @@ public final class QuadOutput implements VertexConsumer {
         return buffers.getBuffer(type);
     }
 
+    //? if >=1.21 {
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
         if ((vertices++ & 3) == 0) {
@@ -75,4 +76,59 @@ public final class QuadOutput implements VertexConsumer {
         current.setNormal(x, y, z);
         return this;
     }
+    //? } else {
+    /*@Override
+    public VertexConsumer vertex(double x, double y, double z) {
+        if ((vertices++ & 3) == 0) {
+            current = buffers.getBuffer(type);
+        }
+        current.vertex(x, y, z);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer color(int r, int g, int b, int a) {
+        current.color(r, g, b, a);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer uv(float u, float v) {
+        current.uv(u, v);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer overlayCoords(int u, int v) {
+        current.overlayCoords(u, v);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer uv2(int u, int v) {
+        current.uv2(u, v);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer normal(float x, float y, float z) {
+        current.normal(x, y, z);
+        return this;
+    }
+
+    @Override
+    public void endVertex() {
+        current.endVertex();
+    }
+
+    @Override
+    public void defaultColor(int r, int g, int b, int a) {
+        if (current != null) current.defaultColor(r, g, b, a);
+    }
+
+    @Override
+    public void unsetDefaultColor() {
+        if (current != null) current.unsetDefaultColor();
+    }
+    *///? }
 }

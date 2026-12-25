@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -25,7 +27,7 @@ public final class StreamPump {
     private static final AtomicLong POSTED_AT = new AtomicLong();
 
     static {
-        Thread.ofPlatform().daemon().name("CMS stream pump").start(StreamPump::run);
+        MsThreads.startDaemon("CMS stream pump", StreamPump::run);
     }
 
     private StreamPump() {

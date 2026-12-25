@@ -37,7 +37,7 @@ public final class LauncherGunGameTests {
         h.assertTrue(p.isUsingItem() && LauncherMagazine.count(gun)==24 && !LauncherMagazine.reloading(gun),"RMB only enters ADS without spending energy or swapping batteries");
         h.assertTrue(DiscLauncherItem.fire(p,0,0),"Server accepts the first trigger shot");
         var rounds=h.getLevel().getEntitiesOfClass(DiscProjectile.class,p.getBoundingBox().inflate(2));
-        h.assertTrue(rounds.size()==1,"One projectile is spawned");var d=rounds.getFirst();
+        h.assertTrue(rounds.size()==1,"One projectile is spawned");var d=rounds.get(0);
         h.assertTrue(d.position().distanceTo(p.getEyePosition())<1e-7 && Math.abs(d.getDeltaMovement().x)<1e-7
                 && Math.abs(d.getDeltaMovement().y)<1e-7 && Math.abs(d.getDeltaMovement().z-5.2)<1e-5,
                 "ADS has no random spread, lowered muzzle origin or inherited strafe velocity");
@@ -116,12 +116,12 @@ public final class LauncherGunGameTests {
         h.assertTrue(LauncherMagazine.count(gun)==23,"Repeated trigger updates cannot double-fire a tick");
         h.runAfterDelay(4,()->{
             for(int i=0;i<4;i++)p.getCooldowns().tick();
-            DiscLauncherTrigger.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            DiscLauncherTrigger.tick(p);
             h.assertTrue(LauncherMagazine.count(gun)==22,"Server fires the next round on the four-tick interval");
             DiscLauncherTrigger.input(p,new DiscLauncherTrigger.Input(false,0,0));
             h.runAfterDelay(4,()->{
                 for(int i=0;i<4;i++)p.getCooldowns().tick();
-                DiscLauncherTrigger.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+                DiscLauncherTrigger.tick(p);
                 h.assertTrue(LauncherMagazine.count(gun)==22,"Trigger release stops the server even after cooldown expires");
                 h.getLevel().getEntitiesOfClass(DiscProjectile.class,p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
                 h.succeed();

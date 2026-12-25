@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.haruyq.mediasystems.blocks.audio.AudioFeature;
 import org.haruyq.mediasystems.blocks.audio.Jukeboxes;
 import org.haruyq.mediasystems.blocks.audio.RangeQuill;
+import org.haruyq.mediasystems.platform.MsAttachments;
 import org.haruyq.mediasystems.blocks.audio.SpeakerBlock;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastTowerBlock;
 import org.haruyq.mediasystems.stream.EmitterRange;
@@ -90,14 +91,14 @@ public final class Speakers {
     @Nullable
     public static BoundingBox jukeboxArea(Level level, BlockPos pos) {
         return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox
-                ? jukebox.getData(AudioFeature.JUKEBOX_SETTINGS).area().map(box -> box.moved(pos.getX(), pos.getY(), pos.getZ()))
+                ? MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS).area().map(box -> box.moved(pos.getX(), pos.getY(), pos.getZ()))
                 .orElse(null) : null;
     }
 
     /** How loud (0 to 1) the jukebox at {@code pos} plays beside it; -1 for no jukebox. */
     public static float jukeboxVolume(Level level, BlockPos pos) {
         return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox
-                ? jukebox.getData(AudioFeature.JUKEBOX_SETTINGS).volume() : -1;
+                ? MsAttachments.get(jukebox, AudioFeature.JUKEBOX_SETTINGS).volume() : -1;
     }
 
     /**
@@ -112,7 +113,7 @@ public final class Speakers {
                 || area != null && RangeQuill.tooBig(area)) {
             return false;
         }
-        jukebox.setData(AudioFeature.JUKEBOX_SETTINGS, new EmitterRange(Optional.ofNullable(area)
+        MsAttachments.set(jukebox, AudioFeature.JUKEBOX_SETTINGS, new EmitterRange(Optional.ofNullable(area)
                 .map(box -> box.moved(-pos.getX(), -pos.getY(), -pos.getZ())), volume));
         jukebox.setChanged();
         Jukeboxes.relay(server, jukebox);

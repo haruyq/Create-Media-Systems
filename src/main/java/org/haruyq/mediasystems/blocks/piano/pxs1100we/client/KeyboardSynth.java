@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
@@ -179,7 +181,7 @@ public final class KeyboardSynth {
 
     private void noteOn(int input, int key, double velocity) {
         if (notes[input][key] != 0) noteOff(input, key, 0);
-        int actual = Math.clamp(key + settings.transpose, 0, 127);
+        int actual = MsMath.clamp(key + settings.transpose, 0, 127);
         double gain = Math.max(1, touchResponse(velocity, settings.touch) * (1 - soft[input] / (127.0 * 4)));
         if (settings.split && key < settings.splitKey) {
             hit(input, key, LOWER, actual, gain, settings.lower);
@@ -320,7 +322,7 @@ public final class KeyboardSynth {
     }
 
     private static void put(byte[] stereo, int at, float sample) {
-        int value = Math.round(Math.clamp(sample * LEVEL, -1, 1) * 32767);
+        int value = Math.round(MsMath.clamp(sample * LEVEL, -1, 1) * 32767);
         stereo[at] = (byte) value;
         stereo[at + 1] = (byte) (value >> 8);
     }

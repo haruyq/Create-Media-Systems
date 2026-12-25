@@ -9,6 +9,7 @@ import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -28,10 +29,8 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 
 /**
  * Draws a soundproof door's leaf and handle, moving as it opens and closes. The models are of a door facing east
@@ -39,7 +38,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
  * and its mirror image for one on the right; the leaf is both halves high. A swinging leaf turns about its hinge
  * once its lever has been pressed down; a sliding one runs along its rail.
  */
-public final class SoundproofDoorRenderer implements BlockEntityRenderer<SoundproofDoorBlock.Entity> {
+public final class SoundproofDoorRenderer implements BoundedBlockEntityRenderer<SoundproofDoorBlock.Entity> {
     /** The part of opening in which the lever goes down and comes back, the leaf then only starting to move. */
     private static final float LEVER_PART = .35f;
     private static final float LEVER_DEGREES = 32;
@@ -70,24 +69,24 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
     private static Map<DoorHingeSide, ModelResourceLocation> sides(String name) {
         Map<DoorHingeSide, ModelResourceLocation> sides = new EnumMap<>(DoorHingeSide.class);
         for (DoorHingeSide side : DoorHingeSide.values()) {
-            sides.put(side, ModelResourceLocation.standalone(MediaSystems.id(
+            sides.put(side, MsModels.standalone(MediaSystems.id(
                     "block/soundproof/door/" + name + "_" + side.getSerializedName())));
         }
         return sides;
     }
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 SoundproofFeature.DOOR_ENTITY.get(), context -> new SoundproofDoorRenderer()));
-        modBus.addListener((ModelEvent.RegisterAdditional event) -> {
-            LEAVES.values().forEach(sides -> sides.values().forEach(event::register));
-            List.of(LEVER, BAR).forEach(sides -> sides.values().forEach(event::register));
+        MsClientEvents.onRegisterAdditionalModels(reg -> {
+            LEAVES.values().forEach(sides -> sides.values().forEach(reg));
+            List.of(LEVER, BAR).forEach(sides -> sides.values().forEach(reg));
         });
     }
 
     /** The leaf is two blocks high, and a sliding one runs before the block beside its own. */
     @Override
-    public AABB getRenderBoundingBox(SoundproofDoorBlock.Entity door) {
+    public AABB renderBoundingBox(SoundproofDoorBlock.Entity door) {
         return new AABB(door.getBlockPos()).inflate(1.5, 0, 1.5).expandTowards(0, 1, 0);
     }
 
@@ -185,11 +184,11 @@ public final class SoundproofDoorRenderer implements BlockEntityRenderer<Soundpr
         VertexConsumer solid = drawSolid ? buffers.getBuffer(Sheets.cutoutBlockSheet()) : null;
         VertexConsumer glass = drawGlass ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
         QUAD_RANDOM.setSeed(42L);
-        for (BakedQuad quad : Minecraft.getInstance().getModelManager().getModel(model)
-                .getQuads(null, null, QUAD_RANDOM, ModelData.EMPTY, null)) {
+        for (BakedQuad quad : MsModels.getQuads(Minecraft.getInstance().getModelManager().getModel(model),
+                null, null, QUAD_RANDOM)) {
             VertexConsumer target = quad.isTinted() ? glass : solid;
             if (target != null) {
-                target.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+                org.haruyq.mediasystems.client.MsVertex.putBulkData(target, pose.last(), quad, 1, 1, 1, 1, light, overlay);
             }
         }
     }

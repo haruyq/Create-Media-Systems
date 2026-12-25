@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.Quill;
@@ -26,10 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class LightingControls {
     private static Hit held;
@@ -52,7 +51,7 @@ public final class LightingControls {
     public static void register() {
         LightingLinkHandler.register();
         LightingMidi.register();
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(LightingControls::tick);
         WorldEvents.onLevelChanged(() -> {
             held = null;
             pressed = false;
@@ -63,16 +62,11 @@ public final class LightingControls {
             savingGroup = -1;
             noticeUntil = 0;
         });
-        NeoForge.EVENT_BUS.addListener((InputEvent.MouseScrollingEvent event) -> {
-            if (scroll(event.getScrollDeltaY())) {
-                event.setCanceled(true);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
+        MsClientEvents.onMouseScroll(LightingControls::scroll);
+        MsClientEvents.onInteractionKeyMapping(event -> {
             if (event.isUseItem() && (pressed || held != null || press())) {
                 pressed = true;
-                event.setCanceled(true);
-                event.setSwingHand(false);
+                event.cancel(false);
             }
         });
     }
@@ -273,7 +267,7 @@ public final class LightingControls {
                 case COLOR -> Math.floorMod(light.individualColor + step, LightingSettings.COLORS);
                 case MOVE -> step;
             };
-            PacketDistributor.sendToServer(new LightingPackets.Fixture(light.getBlockPos(), action, value));
+            MsNetwork.sendToServer(new LightingPackets.Fixture(light.getBlockPos(), action, value));
             return true;
         }
         return false;
@@ -439,8 +433,9 @@ public final class LightingControls {
             return hit.page.label();
         }
         Control control = hit.control();
-        var label = Component.translatable("media_systems.lighting.label."
-                + (control == null ? hit.slot.button().key : control.key)).withColor(LightingText.TEXT);
+        var label = org.haruyq.mediasystems.platform.MsCompat.withColor(
+                Component.translatable("media_systems.lighting.label."
+                        + (control == null ? hit.slot.button().key : control.key)), LightingText.TEXT);
         return control == Control.RANGE
                 ? label.append(" ").append(LightingText.message(LightingText.MUTED, "range_help")) : label;
     }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -262,7 +264,7 @@ public final class AcousticProbe {
             if (shape.isEmpty()) return 0f;
             var bounds = shape.bounds();
             double vol = bounds.getXsize() * bounds.getYsize() * bounds.getZsize();
-            return (float) Math.clamp(vol * 1.4, 0.15, 0.85);
+            return (float) MsMath.clamp(vol * 1.4, 0.15, 0.85);
         }
 
         @Override
@@ -290,7 +292,7 @@ public final class AcousticProbe {
             if (shape.clip(from, to, scratch) == null) return 0f;
             var bounds = shape.bounds();
             double vol = bounds.getXsize() * bounds.getYsize() * bounds.getZsize();
-            return (float) Math.clamp(vol * 1.4, 0.15, 0.85);
+            return (float) MsMath.clamp(vol * 1.4, 0.15, 0.85);
         }
 
         @Override

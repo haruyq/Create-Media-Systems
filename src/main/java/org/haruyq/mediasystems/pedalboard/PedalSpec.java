@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -93,7 +95,7 @@ public final class PedalSpec {
                               int defaultValue, int min, int max, int outerPartner,
                               IntFunction<String> readout) {
         public int clamp(int value) {
-            return Math.clamp(value, min, max);
+            return MsMath.clamp(value, min, max);
         }
 
         public float normalized(int value) {

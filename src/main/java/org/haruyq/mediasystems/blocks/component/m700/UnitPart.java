@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -478,7 +480,7 @@ abstract class UnitPart {
         @Override
         void save(CompoundTag tag, HolderLookup.Provider registries) {
             if (!disc.isEmpty()) {
-                tag.put("Disc", disc.save(registries));
+                tag.put("Disc", org.haruyq.mediasystems.platform.MsCompat.saveItem(disc, registries));
             }
             tag.putBoolean("TrayOpen", trayOpen);
             transport.save(tag, KEYS);
@@ -486,7 +488,7 @@ abstract class UnitPart {
 
         @Override
         void load(CompoundTag tag, HolderLookup.Provider registries) {
-            disc = ItemStack.parseOptional(registries, tag.getCompound("Disc"));
+            disc = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Disc"), registries);
             trayOpen = tag.getBoolean("TrayOpen");
             transport.load(tag, KEYS);
         }
@@ -567,7 +569,7 @@ abstract class UnitPart {
         boolean door(ServerPlayer player, int deck, ItemStack held) {
             if (tapes[deck].isEmpty() && MediaItem.fits(held, DiscKind.Slot.TAPE_DECK)) {
                 tapes[deck] = held.split(1);
-                TapePosition at = tapes[deck].getOrDefault(HifiFeature.TAPE_POSITION.get(), TapePosition.START);
+                TapePosition at = MsItemData.getOrDefault(tapes[deck], HifiFeature.TAPE_POSITION, TapePosition.START);
                 tracks[deck] = Mth.clamp(at.track(), 0, tracks(deck).size());
                 clocks[deck].seek(at.ticks());
                 return true;
@@ -581,7 +583,7 @@ abstract class UnitPart {
 
         private ItemStack eject(int deck) {
             ItemStack tape = tapes[deck];
-            tape.set(HifiFeature.TAPE_POSITION.get(), new TapePosition(tracks[deck], (int) clocks[deck].position()));
+            MsItemData.set(tape, HifiFeature.TAPE_POSITION, new TapePosition(tracks[deck], (int) clocks[deck].position()));
             tapes[deck] = ItemStack.EMPTY;
             motions[deck] = HifiStackBlock.Motion.STOP;
             tracks[deck] = 0;
@@ -745,7 +747,7 @@ abstract class UnitPart {
         void save(CompoundTag tag, HolderLookup.Provider registries) {
             for (int deck = 0; deck < 2; deck++) {
                 if (!tapes[deck].isEmpty()) {
-                    tag.put("Tape" + deck, tapes[deck].save(registries));
+                    tag.put("Tape" + deck, org.haruyq.mediasystems.platform.MsCompat.saveItem(tapes[deck], registries));
                 }
                 tag.putInt("Motion" + deck, motions[deck].ordinal());
                 tag.putInt("TapeTrack" + deck, tracks[deck]);
@@ -756,7 +758,7 @@ abstract class UnitPart {
         @Override
         void load(CompoundTag tag, HolderLookup.Provider registries) {
             for (int deck = 0; deck < 2; deck++) {
-                tapes[deck] = ItemStack.parseOptional(registries, tag.getCompound("Tape" + deck));
+                tapes[deck] = org.haruyq.mediasystems.platform.MsCompat.loadItem(tag.getCompound("Tape" + deck), registries);
                 motions[deck] = HifiStackBlock.Motion.byId(tag.getInt("Motion" + deck));
                 tracks[deck] = Math.max(0, tag.getInt("TapeTrack" + deck));
                 clocks[deck].load(tag.getLong("TapeTicks" + deck), motions[deck] == HifiStackBlock.Motion.PLAY);

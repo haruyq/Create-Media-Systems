@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import org.haruyq.mediasystems.items.instrument.GuitarFrame;
 
@@ -50,8 +52,8 @@ final class GuitarPcm {
         if ((code & 4) != 0) change += step;
         if ((code & 2) != 0) change += step >> 1;
         if ((code & 1) != 0) change += step >> 2;
-        predictor = Math.clamp(predictor + ((code & 8) == 0 ? change : -change), -32768, 32767);
-        index = Math.clamp(index + ADJUST[code & 7], 0, STEP.length - 1);
+        predictor = MsMath.clamp(predictor + ((code & 8) == 0 ? change : -change), -32768, 32767);
+        index = MsMath.clamp(index + ADJUST[code & 7], 0, STEP.length - 1);
         return predictor;
     }
 }

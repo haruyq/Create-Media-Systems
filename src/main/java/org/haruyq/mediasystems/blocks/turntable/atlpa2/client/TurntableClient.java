@@ -30,9 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The turntable on a client: it turns its platter, swings and lifts its arm and opens its cover between the server's
@@ -79,13 +77,13 @@ public final class TurntableClient implements ClientFeature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         TurntableBlock.Entity.clientTick = TurntableClient::animate;
         TurntableBlock.Entity.clientLoaded = LOADED::add;
         TurntableBlock.Entity.clientRemoved = LOADED::remove;
-        TurntableRenderer.register(modBus);
+        TurntableRenderer.register();
         EmitterAudioManager.add(Deck::near);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> hover());
+        MsClientEvents.onClientTickPost(TurntableClient::hover);
     }
 
     @Override

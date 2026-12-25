@@ -136,7 +136,7 @@ public final class DiscTools {
                 return;
             }
             List<String> lines = Files.readAllLines(marker);
-            if (lines.isEmpty() || !lines.getFirst().equals(PREVIOUS_SHA256)) {
+            if (lines.isEmpty() || !lines.get(0).equals(PREVIOUS_SHA256)) {
                 return;
             }
             List<String> names = lines.stream().skip(1).map(line -> line.split("\t", 2)[0]).toList();
@@ -165,7 +165,7 @@ public final class DiscTools {
             List<String> files = Files.readAllLines(marker);
             Path ffmpeg = directory.resolve(build.exe("ffmpeg"));
             Path ffprobe = directory.resolve(build.exe("ffprobe"));
-            if (files.isEmpty() || !files.getFirst().equals(build.sha256())
+            if (files.isEmpty() || !files.get(0).equals(build.sha256())
                     || !Files.isRegularFile(ffmpeg) || !Files.isRegularFile(ffprobe)) {
                 return false;
             }
@@ -187,10 +187,12 @@ public final class DiscTools {
     }
 
     private static void download(URI uri, Path target, String checksum) throws IOException {
-        try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
-             var output = Files.newOutputStream(target)) {
+        try (var output = Files.newOutputStream(target)) {
             Downloads.verified(http, uri, output, checksum, MAX_DOWNLOAD, Duration.ofMinutes(5), "FFmpeg", "retry /cms disc load");
+        } finally {
+            org.haruyq.mediasystems.platform.MsThreads.closeHttpClient(http);
         }
     }
 

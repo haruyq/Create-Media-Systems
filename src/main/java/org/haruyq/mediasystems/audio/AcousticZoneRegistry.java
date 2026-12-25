@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -34,7 +36,7 @@ public final class AcousticZoneRegistry {
             if (!active) return;
             this.bounds = bounds;
             this.profile = profile;
-            this.blendWeight = Math.clamp(blendWeight, 0f, 1f);
+            this.blendWeight = MsMath.clamp(blendWeight, 0f, 1f);
         }
 
         @Override

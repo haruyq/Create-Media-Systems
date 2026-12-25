@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
@@ -36,8 +38,8 @@ class LightingTextTest {
         assertNotSame(source, copy);
         assertEquals(LightingText.OFF, source.getStyle().getColor().getValue());
         assertEquals(LightingText.NUMBER, copy.getStyle().getColor().getValue());
-        assertEquals(LightingText.ON, copy.getSiblings().getFirst().getStyle().getColor().getValue());
+        assertEquals(LightingText.ON, copy.getSiblings().get(0).getStyle().getColor().getValue());
         var label = LightingText.label("enabled", LightingText.on(false));
-        assertEquals(LightingText.OFF, label.getSiblings().getLast().getStyle().getColor().getValue());
+        assertEquals(LightingText.OFF, MsLists.last(label.getSiblings()).getStyle().getColor().getValue());
     }
 }

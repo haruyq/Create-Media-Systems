@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -102,7 +104,7 @@ final class CachedLightingAnalysis {
                     frame = new AnalysisFrame(millis, 0, 0, 0, 0, 0, AnalysisFrame.DEFAULT_BPM, 0, 0, false, false);
                 }
                 if (!frames.isEmpty()) {
-                    phase += interval / 1000.0 * frames.getLast().motionSpeed();
+                    phase += interval / 1000.0 * MsLists.last(frames).motionSpeed();
                 }
                 frames.add(frame.phase(phase));
             }

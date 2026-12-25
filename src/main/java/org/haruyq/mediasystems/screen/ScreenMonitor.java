@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,6 +13,7 @@ import org.haruyq.mediasystems.stream.DiscUrl;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
@@ -26,18 +29,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The share on a server's monitor, drawn by the server (see ScreenMonitorBlock): its host sees what it captures, the
  * others the share as it comes over P2P, joining its host's session for it. Picture only; its sound plays from a
  * Blu-ray Player beside the server. Game thread.
  */
-final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entity> {
+final class ScreenMonitor implements BoundedBlockEntityRenderer<ScreenServerBlock.Entity> {
     /** The screen on the model, facing north: x from its right edge to its left as seen from the front, then y, in blocks. */
     private static final float X0 = 0.5f / 16, X1 = 15.5f / 16, Y0 = 5f / 16, Y1 = 13f / 16;
     /** Just off the panel's front, at z 7. */
@@ -49,14 +48,14 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
     /** The share each monitor in sight shows, by its server. */
     private static final Map<BlockPos, Watch> WATCHING = new HashMap<>();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(ScreenFeature.SERVER_ENTITY.get(), context -> new ScreenMonitor()));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(ScreenFeature.SERVER_ENTITY.get(), context -> new ScreenMonitor()));
+        MsClientEvents.onClientTickPost(() -> {
             long now = System.nanoTime();
             WATCHING.values().removeIf(watch -> now - watch.seen > LET_GO_NANOS && watch.close());
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientLoggingOut(() -> {
             WATCHING.values().forEach(Watch::close);
             WATCHING.clear();
         });
@@ -105,11 +104,11 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, float x, float y, float u, float v) {
-        out.addVertex(matrix, x, y, Z).setColor(255, 255, 255, 255).setUv(u, v).setLight(LightTexture.FULL_BRIGHT);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvLight(out, matrix, x, y, Z, 255, 255, 255, 255, u, v, LightTexture.FULL_BRIGHT);
     }
 
     @Override
-    public AABB getRenderBoundingBox(ScreenServerBlock.Entity server) {
+    public AABB renderBoundingBox(ScreenServerBlock.Entity server) {
         return new AABB(server.getBlockPos()).expandTowards(0, 1, 0);
     }
 
@@ -129,7 +128,7 @@ final class ScreenMonitor implements BlockEntityRenderer<ScreenServerBlock.Entit
             this.link = link;
             opened = now;
             DiscUrl url = DiscUrl.parse(link);
-            Thread.ofPlatform().daemon().name("CMS screen monitor").start(() -> {
+            MsThreads.startDaemon("CMS screen monitor", () -> {
                 try {
                     if (url == null) {
                         throw new IOException("Not a screen share: " + link);

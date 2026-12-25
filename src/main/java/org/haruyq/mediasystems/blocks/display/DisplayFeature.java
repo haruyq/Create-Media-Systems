@@ -1,8 +1,9 @@
 package org.haruyq.mediasystems.blocks.display;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.function.Supplier;
@@ -10,32 +11,32 @@ import java.util.function.Supplier;
 import org.haruyq.mediasystems.Feature;
 
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 
 /** Displays that show a Blu-ray player's video, and image viewers; the Tuning Wrench links and sizes them (see DisplayWrench). */
 public final class DisplayFeature implements Feature {
     /** The Blu-ray player or hi-fi stack a Tuning Wrench has picked, which it links displays to. */
-    public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_SOURCE = COMPONENTS.registerComponentType(
-            "display_source", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final MsItemData.Key<GlobalPos> DISPLAY_SOURCE = MsItemData.register(
+            "display_source", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
     /** The display or image viewer a Tuning Wrench has selected for resizing. */
-    public static final Supplier<DataComponentType<GlobalPos>> DISPLAY_TARGET = COMPONENTS.registerComponentType(
-            "display_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
-    public static final DeferredBlock<DisplayBlock> DISPLAY = BLOCKS.register("display",
+    public static final MsItemData.Key<GlobalPos> DISPLAY_TARGET = MsItemData.register(
+            "display_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
+    public static final BlockEntry<DisplayBlock> DISPLAY = BLOCKS.register("display",
             () -> new DisplayBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_CONCRETE).strength(1).noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
-    public static final DeferredItem<?> DISPLAY_ITEM = ITEMS.registerSimpleBlockItem("display", DISPLAY);
-    public static final DeferredBlock<ImageViewerBlock> IMAGE_VIEWER = BLOCKS.register("image_viewer",
+    public static final ItemEntry<?> DISPLAY_ITEM = ITEMS.registerSimpleBlockItem("display", DISPLAY);
+    public static final BlockEntry<ImageViewerBlock> IMAGE_VIEWER = BLOCKS.register("image_viewer",
             () -> new ImageViewerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_CONCRETE).strength(1).noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
-    public static final DeferredItem<?> IMAGE_VIEWER_ITEM = ITEMS.registerSimpleBlockItem("image_viewer", IMAGE_VIEWER);
+    public static final ItemEntry<?> IMAGE_VIEWER_ITEM = ITEMS.registerSimpleBlockItem("image_viewer", IMAGE_VIEWER);
     /** Displays'; image viewers saved before they had their own (as displays) load as image viewers. */
     public static final Supplier<BlockEntityType<DisplayBlock.Entity>> DISPLAY_ENTITY = BLOCK_ENTITIES.register(
             "display", DisplayFeature::displayEntity);
@@ -56,7 +57,7 @@ public final class DisplayFeature implements Feature {
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         DisplayWrench.registerPayloads(registrar);
         ImageViewerBlock.registerPayloads(registrar);
     }

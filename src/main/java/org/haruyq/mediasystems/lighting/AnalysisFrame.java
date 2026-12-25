@@ -1,10 +1,13 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.Rgb;
 import org.haruyq.mediasystems.api.lighting.AudioLevels;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * The stage lights' signal at one moment, {@code millis} into a track: its sound's level, bands, pulse and tempo (if
@@ -24,7 +27,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
     public static final float MAX_BPM = 240;
     /** The beat a console shows with no audio. */
     public static final float DEFAULT_BPM = 120;
-    public static final StreamCodec<ByteBuf, AnalysisFrame> CODEC = StreamCodec.of((buf, frame) -> {
+    public static final PacketCodec<ByteBuf, AnalysisFrame> CODEC = PacketCodec.of((buf, frame) -> {
         buf.writeLong(frame.millis).writeFloat(frame.level).writeFloat(frame.bass).writeFloat(frame.mid)
                 .writeFloat(frame.high).writeFloat(frame.pulse).writeFloat(frame.bpm).writeInt(frame.left)
                 .writeInt(frame.right).writeBoolean(frame.audio).writeBoolean(frame.video).writeDouble(frame.motionPhase);
@@ -38,7 +41,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
 
     /** How fast the lights' motion runs: with the level, and pushed on by each beat. */
     public double motionSpeed() {
-        return Math.clamp(0.35 + level * 0.65 + pulse * 0.9, 0.2, 2);
+        return MsMath.clamp(0.35 + level * 0.65 + pulse * 0.9, 0.2, 2);
     }
 
     public AnalysisFrame phase(double phase) {
@@ -62,7 +65,7 @@ public record AnalysisFrame(long millis, float level, float bass, float mid, flo
     }
 
     public AnalysisFrame blend(AnalysisFrame next, long time) {
-        float amount = Math.clamp((float) (time - millis) / Math.max(1, next.millis - millis), 0, 1);
+        float amount = MsMath.clamp((float) (time - millis) / Math.max(1, next.millis - millis), 0, 1);
         return new AnalysisFrame(time, mix(level, next.level, amount), mix(bass, next.bass, amount),
                 mix(mid, next.mid, amount), mix(high, next.high, amount), pulseAt(time),
                 mix(bpm, next.bpm, amount), Rgb.mix(left, next.left, amount), Rgb.mix(right, next.right, amount),

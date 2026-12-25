@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.haruyq.mediasystems.platform.legacy120.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "LegacyBlockEntityAttachmentsMixin",
+    "LegacyLevelChunkAttachmentsMixin",
+    "LegacyChunkSerializerMixin",
+    "LegacyBlockLightEngineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

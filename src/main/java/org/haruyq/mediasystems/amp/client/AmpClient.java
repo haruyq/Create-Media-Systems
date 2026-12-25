@@ -6,9 +6,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.core.Direction;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.amp.AmpBlockEntity;
 import org.haruyq.mediasystems.amp.AmpFeature;
 import org.haruyq.mediasystems.amp.AmpSpec;
@@ -20,12 +18,12 @@ public final class AmpClient {
     private AmpClient() {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(AmpFeature.AMP_ENTITY.get(), ctx -> new AmpRenderer()));
+    public static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(AmpFeature.AMP_ENTITY.get(), ctx -> new AmpRenderer()));
 
-        modBus.addListener((ModelEvent.RegisterAdditional event) ->
-                AmpMeshRenderer.ALL_PARTS.forEach(event::register));
+        MsClientEvents.onRegisterAdditionalModels(reg ->
+                AmpMeshRenderer.ALL_PARTS.forEach(reg));
     }
 
     static long hashAmp(AmpSpec spec, AmpState state, Direction facing, int frontLight, int overlay) {

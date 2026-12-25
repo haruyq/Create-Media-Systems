@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.List;
@@ -239,15 +241,15 @@ final class GuitarSound {
             dc += .008 * (rawInput - dc);
             double pickup = ((elL[i] + elR[i]) * LEVEL * electricVolume) + (rawInput - dc);
             electricLow += .16 * (pickup - electricLow);
-            double toned = pickup + Math.clamp(electricShade, 0, 1) * (electricLow - pickup);
+            double toned = pickup + MsMath.clamp(electricShade, 0, 1) * (electricLow - pickup);
 
             outLeft[i] = (float) toned;
             outRight[i] = (float) toned;
         }
         pedalChain.processBlock(outLeft, outRight, frames);
         for (int i = 0; i < frames; i++) {
-            outLeft[i] = Math.clamp(outLeft[i], -1f, 1f);
-            outRight[i] = Math.clamp(outRight[i], -1f, 1f);
+            outLeft[i] = MsMath.clamp(outLeft[i], -1f, 1f);
+            outRight[i] = MsMath.clamp(outRight[i], -1f, 1f);
         }
     }
 }

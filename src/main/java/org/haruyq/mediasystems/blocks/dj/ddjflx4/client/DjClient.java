@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import static org.haruyq.mediasystems.client.PonderScenes.notes;
@@ -66,13 +72,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The DDJ-FLX4 on a client. For everyone: the tracks its decks have loaded, asked of the server as they are seen, and
@@ -115,22 +115,22 @@ public final class DjClient implements ClientFeature {
     private static Host hosting;
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+    public void register() {
+        MsClientEvents.onClientTickPost(() -> {
             if (hosting != null) {
                 hosting.tick();
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientLoggingOut(() -> {
             if (hosting != null) {
                 hosting.close();
             }
             TRACKS.clear();
             ARRIVING.clear();
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 DjFeature.ENTITY.get(), context -> new DjRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, DjRenderer.Item::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, DjRenderer.Item::new,
                 DjFeature.ITEM.get()));
     }
 
@@ -175,7 +175,7 @@ public final class DjClient implements ClientFeature {
         long now = System.nanoTime();
         if (now - WANTED_AT[deck] > 1_000_000_000L) {
             WANTED_AT[deck] = now;
-            PacketDistributor.sendToServer(new Want(pos, deck, id));
+            MsNetwork.sendToServer(new Want(pos, deck, id));
         }
         return null;
     }
@@ -205,7 +205,7 @@ public final class DjClient implements ClientFeature {
         if (hosting != null && hosting.pos.equals(pos)) {
             hosting.touch(slot, value, turned);
         } else {
-            PacketDistributor.sendToServer(new Touch(pos, slot, value, turned));
+            MsNetwork.sendToServer(new Touch(pos, slot, value, turned));
         }
     }
 
@@ -228,12 +228,12 @@ public final class DjClient implements ClientFeature {
         Host host = new Host(pos.immutable(), mc.player.getUUID(), new DjState(controller.state().bytes()));
         hosting = host;
         MidiPort.onDevices(host::openOut);
-        PacketDistributor.sendToServer(new Claim(pos, true, ""));
+        MsNetwork.sendToServer(new Claim(pos, true, ""));
     }
 
     static void stop() {
         if (hosting != null) {
-            PacketDistributor.sendToServer(new Claim(hosting.pos, false, ""));
+            MsNetwork.sendToServer(new Claim(hosting.pos, false, ""));
             hosting.close();
         }
     }
@@ -397,7 +397,7 @@ public final class DjClient implements ClientFeature {
                 return;
             }
             if (control.kind.continuous()) {
-                ControlMidi.move(slot, Math.clamp(value, 0, Control.FULL), shifted, fx, this::send);
+                ControlMidi.move(slot, MsMath.clamp(value, 0, Control.FULL), shifted, fx, this::send);
             } else {
                 ControlMidi.press(slot, value, shifted, state.padMode[deck], fx, this::send);
             }
@@ -444,7 +444,7 @@ public final class DjClient implements ClientFeature {
                     state.rate[deck] = rates[deck];
                 }
                 sent = state.bytes();
-                PacketDistributor.sendToServer(new Live(pos, sent));
+                MsNetwork.sendToServer(new Live(pos, sent));
             }
         }
 
@@ -454,7 +454,7 @@ public final class DjClient implements ClientFeature {
                 if (!looking && ticks >= lookAt && Util.getPlatform() == Util.OS.WINDOWS) {
                     looking = true;
                     Path offsets = ClientFiles.DIR.resolve("rekordbox-offsets.properties");
-                    Thread.ofPlatform().daemon().name("CMS rekordbox").start(() -> {
+                    MsThreads.startDaemon("CMS rekordbox", () -> {
                         Rekordbox found = null;
                         try {
                             found = Rekordbox.attach(offsets);
@@ -517,7 +517,7 @@ public final class DjClient implements ClientFeature {
 
         /** Reads {@code deck}'s track from rekordbox's analysis of it, off the game thread, and sends it. */
         private void load(int deck, Rekordbox.Deck read) {
-            Thread.ofPlatform().daemon().name("CMS DJ track").start(() -> {
+            MsThreads.startDaemon("CMS DJ track", () -> {
                 Anlz.Track analysis;
                 try {
                     analysis = Anlz.read(Path.of(read.anlz()));
@@ -542,7 +542,7 @@ public final class DjClient implements ClientFeature {
 
         private void sendTrack(int deck) {
             if (tracks[deck] != null) {
-                TrackPart.split(pos, deck, state.track[deck], tracks[deck], PacketDistributor::sendToServer);
+                TrackPart.split(pos, deck, state.track[deck], tracks[deck], MsNetwork::sendToServer);
             }
         }
 
@@ -558,7 +558,7 @@ public final class DjClient implements ClientFeature {
                 }
                 sound = null;
                 soundTried = !again;
-                PacketDistributor.sendToServer(new Claim(pos, true, ""));
+                MsNetwork.sendToServer(new Claim(pos, true, ""));
             }
             if (soundTried || device.isEmpty() && rekordbox == null) {
                 return;
@@ -570,7 +570,7 @@ public final class DjClient implements ClientFeature {
             }
             int pid = rekordbox == null ? 0 : rekordbox.pid();
             List<String> source = device.isEmpty() ? List.of("include", Integer.toString(pid)) : List.of("device", device);
-            Thread.ofPlatform().daemon().name("CMS DJ sound").start(() -> {
+            MsThreads.startDaemon("CMS DJ sound", () -> {
                 try {
                     SoundShare started = SoundShare.start(me, source);
                     Minecraft.getInstance().execute(() -> {
@@ -578,7 +578,7 @@ public final class DjClient implements ClientFeature {
                             sound = started;
                             soundPid = pid;
                             problem = Component.empty();
-                            PacketDistributor.sendToServer(new Claim(pos, true, started.url.toString()));
+                            MsNetwork.sendToServer(new Claim(pos, true, started.url.toString()));
                         } else if (SoundShare.current() == started) {
                             SoundShare.stopCurrent();
                         }

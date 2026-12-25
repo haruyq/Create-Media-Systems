@@ -1,9 +1,11 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.MsCompat;
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared transport for battery-powered players; the disc is never changed to represent the current entry. */
@@ -16,11 +18,11 @@ public final class PortablePlaylist {
 
     public static int size(ItemStack disc) {
         return disc.getItem() instanceof MediaItem ? MediaItem.linksOf(disc).size()
-                : disc.has(DataComponents.JUKEBOX_PLAYABLE) ? 1 : 0;
+                : MsCompat.isMusicDisc(disc) ? 1 : 0;
     }
 
     public static int index(ItemStack disc, int index) {
-        return Math.clamp(index, 0, Math.max(0, size(disc) - 1));
+        return MsMath.clamp(index, 0, Math.max(0, size(disc) - 1));
     }
 
     @Nullable
@@ -85,7 +87,7 @@ public final class PortablePlaylist {
                 if (action == Remotable.Action.SEEK_BY) ticks += clock.position(now);
                 long end = (long) ((clock.length() > 0 ? clock.length() : MediaItem.MAX_LENGTH_SECONDS)
                         * PlaybackClock.TICKS_PER_SECOND);
-                clock.seek(Math.clamp(ticks, 0, Math.max(0, end - PlaybackClock.TICKS_PER_SECOND)), now);
+                clock.seek(MsMath.clamp(ticks, 0, Math.max(0, end - PlaybackClock.TICKS_PER_SECOND)), now);
             }
             case VOLUME -> { }
         }

@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Plays a {@link StreamSpec} natively on this client (see NativeAudio and LiveFeeds).
  */
-public final class StreamSound extends AbstractTickableSoundInstance {
+public final class StreamSound extends AbstractTickableSoundInstance implements CustomAudioStreamSound {
     /**
      * Ticks to fade from silence to full volume and back: a stream fades in as it starts and as its volume rises,
      * and out before it stops for the listener leaving, so nothing cuts in or off.

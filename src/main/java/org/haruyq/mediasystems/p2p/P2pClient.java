@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -26,13 +32,9 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 
 /**
  * {@code /cms p2p}: this client's side of direct P2P (see P2p). Signaling runs over NeoForge packets through the
@@ -70,9 +72,9 @@ public final class P2pClient {
     private static int requests;
     /** The game thread, the server, and how a session's Transport opens; overridden in tests. */
     static Executor game = task -> Minecraft.getInstance().execute(task);
-    static Consumer<CustomPacketPayload> server = payload -> {
+    static Consumer<MsPacket> server = payload -> {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(payload);
+            MsNetwork.sendToServer(payload);
         }
     };
     static Opener open = (session, listener, signal) -> {
@@ -91,12 +93,12 @@ public final class P2pClient {
     private P2pClient() {
     }
 
-    public static void register(IEventBus modBus) {
-        P2pOverlay.register(modBus);
-        NeoForge.EVENT_BUS.addListener(P2pClient::registerCommands);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> logout());
+    public static void register() {
+        P2pOverlay.register();
+        MsClientEvents.onRegisterClientCommands(P2pClient::registerCommands);
+        MsClientEvents.onClientLoggingOut(P2pClient::logout);
         // Fetches native WebRTC at startup, so a first session needn't wait for it; a session tries again if this fails.
-        modBus.addListener((FMLClientSetupEvent event) -> Thread.ofPlatform().daemon().name("CMS WebRTC loader").start(() -> {
+        MsClientEvents.onClientSetup(() -> MsThreads.startDaemon("CMS WebRTC loader", () -> {
             try {
                 Transport.loadNatives(ClientFiles.DIR.resolve("webrtc"));
             } catch (IOException | LinkageError e) {
@@ -153,10 +155,10 @@ public final class P2pClient {
         return request(P2p.Action.JOIN, owner, player.getProfile().getName()) != 0;
     }
 
-    private static void registerCommands(RegisterClientCommandsEvent event) {
-        // A client command under the server's /ms (and legacy /cms): NeoForge hands unmatched subcommands to the server.
+    private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        // A client command under the server's /ms (and legacy /cms): unmatched subcommands fall through to the server.
         for (String root : List.of(MediaSystems.COMMAND, MediaSystems.LEGACY_COMMAND)) {
-            event.getDispatcher().register(Commands.literal(root).then(Commands.literal("p2p")
+            dispatcher.register(Commands.literal(root).then(Commands.literal("p2p")
                     .then(Commands.literal("host").executes(c -> request(P2p.Action.HOST, Minecraft.getInstance().player.getUUID(), "")))
                     .then(Commands.literal("join").then(Commands.argument("host", StringArgumentType.word())
                             .suggests((c, builder) -> SharedSuggestionProvider.suggest(players(), builder))
@@ -317,7 +319,7 @@ public final class P2pClient {
             }
         });
         CompletableFuture.supplyAsync(() -> open.open(assigned, listener, signalSink),
-                task -> Thread.ofPlatform().daemon().name("CMS P2P open").start(task))
+                task -> MsThreads.startDaemon("CMS P2P open", task))
                 .whenComplete((opened, error) -> game.execute(() -> {
             if (seat.session != request || seat.sessionId != assigned.sessionId()) {
                 // Left, logged out or replaced while it opened.

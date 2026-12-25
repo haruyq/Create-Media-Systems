@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -130,7 +132,7 @@ public final class Controller {
         if (velocity == 0) {
             return;
         }
-        int struck = Math.clamp(Math.round(127 * Math.pow(velocity / 127.0, CURVES[panel.curve])), 1, 127);
+        int struck = MsMath.clamp(Math.round(127 * Math.pow(velocity / 127.0, CURVES[panel.curve])), 1, 127);
         int pitch = note + 12 * panel.octave + panel.transpose;
         ends = new ArrayList<>(3);
         for (int zone = 0; zone < 3 && pitch >= 0 && pitch <= 127; zone++) {
@@ -330,7 +332,7 @@ public final class Controller {
                     long now = System.nanoTime(), gap = now - lastTap;
                     lastTap = now;
                     if (gap < 2_000_000_000L) {
-                        panel.tempo = Math.clamp(Math.round(60e9 / gap), Panel.MIN_TEMPO, Panel.MAX_TEMPO);
+                        panel.tempo = MsMath.clamp(Math.round(60e9 / gap), Panel.MIN_TEMPO, Panel.MAX_TEMPO);
                     }
                 } else {
                     out.send(message(CONTROL, panel.channel[panel.target], 81, 127));
@@ -340,11 +342,11 @@ public final class Controller {
                 int by = control == Control.OCTAVE_UP ? 1 : -1;
                 releaseKeys();
                 if (transposing) {
-                    panel.transpose = Math.clamp(panel.transpose + by, Panel.MIN_TRANSPOSE, Panel.MAX_TRANSPOSE);
+                    panel.transpose = MsMath.clamp(panel.transpose + by, Panel.MIN_TRANSPOSE, Panel.MAX_TRANSPOSE);
                 } else if (shift) {
-                    panel.curve = Math.clamp(panel.curve + by, 0, Panel.CURVES - 1);
+                    panel.curve = MsMath.clamp(panel.curve + by, 0, Panel.CURVES - 1);
                 } else {
-                    panel.octave = Math.clamp(panel.octave + by, Panel.MIN_OCTAVE, Panel.MAX_OCTAVE);
+                    panel.octave = MsMath.clamp(panel.octave + by, Panel.MIN_OCTAVE, Panel.MAX_OCTAVE);
                 }
             }
             default -> {

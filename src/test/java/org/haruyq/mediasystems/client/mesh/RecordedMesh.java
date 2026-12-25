@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client.mesh;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -17,7 +19,7 @@ public final class RecordedMesh implements VertexConsumer {
     @Override public VertexConsumer setUv1(int u, int v) { return this; }
     @Override public VertexConsumer setUv2(int u, int v) { return this; }
     @Override public VertexConsumer setNormal(float x, float y, float z) {
-        float[] p = vertices.getLast(); p[3] = x; p[4] = y; p[5] = z; return this;
+        float[] p = MsLists.last(vertices); p[3] = x; p[4] = y; p[5] = z; return this;
     }
 
     /** Every quad is wound to face its normal, so backface culling keeps it, and none is degenerate. */

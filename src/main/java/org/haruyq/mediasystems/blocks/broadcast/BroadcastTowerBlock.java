@@ -27,26 +27,32 @@ import org.jetbrains.annotations.Nullable;
 
 public final class BroadcastTowerBlock extends SpeakerBlock {
     private final BroadcastProfile profile;
+//? if >=1.21 {
     private final MapCodec<BroadcastTowerBlock> codec;
+//?}
     private static final VoxelShape HEAD = box(1, 0, 1, 15, 16, 15);
 
     public BroadcastTowerBlock(Properties properties, BroadcastProfile profile) {
         super(properties);
         this.profile = profile;
+//? if >=1.21 {
         codec = simpleCodec(p -> new BroadcastTowerBlock(p, profile));
+//?}
     }
 
     public BroadcastProfile profile() {
         return profile;
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<BroadcastTowerBlock> codec() {
         return codec;
     }
+//?}
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return HEAD;
     }
 

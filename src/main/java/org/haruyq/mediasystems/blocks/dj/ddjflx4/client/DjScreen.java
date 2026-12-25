@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Locale;
 
 import org.haruyq.mediasystems.blocks.dj.ddjflx4.Control;
@@ -123,7 +125,7 @@ final class DjScreen extends InstrumentScreen {
         // The world is not dimmed behind this screen: strips keep the header and the problem line readable.
         g.fill(0, 0, width, 22, 0xB0101418);
         drawHeader(g, 8, 7, Component.empty(), 0);
-        g.drawString(font, status(controller), host.getRight() + 6, 7, 0xFFFFFFFF);
+        g.drawString(font, status(controller), host.getX() + host.getWidth() + 6, 7, 0xFFFFFFFF);
         DjClient.Status status = DjClient.status(pos);
         if (status != null && !status.problem().getString().isEmpty()) {
             // Along the bottom, over the hotbar, as much of it as fits.
@@ -209,7 +211,7 @@ final class DjScreen extends InstrumentScreen {
             DjClient.touch(pos, moved, movedTo, false);
         }
         moved = slot;
-        movedTo = Math.clamp(to, 0, Control.FULL);
+        movedTo = MsMath.clamp(to, 0, Control.FULL);
         unsent = true;
         keep = 0;
     }
@@ -218,7 +220,7 @@ final class DjScreen extends InstrumentScreen {
     private int along(Control control, int deck, double mouseX, double mouseY) {
         float place = control.kind == Kind.CROSSFADER ? (viewX(mouseX) - (control.x(deck) - control.width / 2)) / control.width
                 : (control.y + control.depth / 2 - viewY(mouseY)) / control.depth;
-        place = Math.clamp(place, 0, 1);
+        place = MsMath.clamp(place, 0, 1);
         // As DjState#place has it.
         return Math.round((control == Control.TEMPO ? 1 - place : place) * Control.FULL);
     }
@@ -289,8 +291,13 @@ final class DjScreen extends InstrumentScreen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         int slot = slotAt(mouseX, mouseY);
         if (slot < 0 || scrollY == 0) {
             return false;

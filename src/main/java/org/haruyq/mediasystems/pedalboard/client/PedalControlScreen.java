@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.pedalboard.JackAddress;
 import org.haruyq.mediasystems.pedalboard.PedalBlockEntity;
 import org.haruyq.mediasystems.pedalboard.PedalRegistry;
@@ -190,7 +191,7 @@ public final class PedalControlScreen extends Screen {
             }
         }
         if (immediatePacket) {
-            PacketDistributor.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, controlIndex, clamped));
+            MsNetwork.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, controlIndex, clamped));
             if (pendingSyncControl == controlIndex) pendingSyncControl = -1;
         } else {
             if (pendingSyncControl >= 0 && pendingSyncControl != controlIndex) {
@@ -203,7 +204,7 @@ public final class PedalControlScreen extends Screen {
 
     private void flushPendingSync() {
         if (pendingSyncControl >= 0) {
-            PacketDistributor.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, pendingSyncControl, pendingSyncValue));
+            MsNetwork.sendToServer(new PedalboardPackets.SetPedalControl(pos, unitId, pendingSyncControl, pendingSyncValue));
             pendingSyncControl = -1;
         }
     }
@@ -212,7 +213,7 @@ public final class PedalControlScreen extends Screen {
         PedalSpec spec = resolveSpec();
         if (spec == null || !spec.hasFootSwitch()) return;
         localStompPressNanos = System.nanoTime();
-        PacketDistributor.sendToServer(new PedalboardPackets.ToggleBoardStomp(pos, unitId));
+        MsNetwork.sendToServer(new PedalboardPackets.ToggleBoardStomp(pos, unitId));
     }
 
     @Override
@@ -221,7 +222,7 @@ public final class PedalControlScreen extends Screen {
             onClose();
             return;
         }
-        double maxDist = minecraft.player.blockInteractionRange() + 3.5;
+        double maxDist = org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(minecraft.player) + 3.5;
         if (minecraft.player.position().distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDist * maxDist
                 || resolveSpec() == null) {
             onClose();
@@ -310,8 +311,13 @@ public final class PedalControlScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    //? if >=1.21 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //? } else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///? }
         if (scrollY == 0) return false;
         PedalSpec spec = resolveSpec();
         PedalState state = resolveState();
@@ -336,15 +342,26 @@ public final class PedalControlScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    //? if >=1.21 {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Keep the live world visible with only a very light studio dim so dark stompboxes pop clearly.
         g.fill(0, 0, width, height, 0x48000000);
     }
+    //? } else {
+    /*@Override
+    public void renderBackground(GuiGraphics g) {
+        g.fill(0, 0, width, height, 0x48000000);
+    }
+    *///? }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        //? if >=1.21 {
         renderBackground(g, mouseX, mouseY, partialTick);
+        //? } else {
+        /*renderBackground(g);
+        *///? }
         PedalSpec spec = resolveSpec();
         PedalState state = resolveState();
         if (spec == null || state == null) return;

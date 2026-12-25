@@ -32,7 +32,7 @@ class NoteTrailsTest {
         long start = 3_000_000_000L;
         trails.press(1, 1, 60, 22, start);
         trails.release(1, 60, start + 10_000_000);
-        var shortNote = trails.visible(start + 100_000_000).getFirst();
+        var shortNote = trails.visible(start + 100_000_000).get(0);
         assertTrue(shortNote.velocity() < .3f && shortNote.head() > shortNote.tail() && shortNote.tail() > 0);
         assertTrue(trails.visible(start + NoteTrails.TRAVEL + 100_000_000).isEmpty());
     }
@@ -44,10 +44,10 @@ class NoteTrailsTest {
         trails.press(1, 1, 60, 100, 0);
         trails.release(1, 60, 100_000_000);
         long change = 250_000_000;
-        var before = trails.visible(change).getFirst();
+        var before = trails.visible(change).get(0);
         speed[0] = 200;
-        assertEquals(before, trails.visible(change).getFirst());
-        var faster = trails.visible(change + 100_000_000).getFirst();
+        assertEquals(before, trails.visible(change).get(0));
+        var faster = trails.visible(change + 100_000_000).get(0);
         assertEquals(200_000_000f / NoteTrails.TRAVEL, faster.head() - before.head(), 1e-6f);
         assertEquals(200_000_000f / NoteTrails.TRAVEL, faster.tail() - before.tail(), 1e-6f);
         assertTrue(trails.visible(change + NoteTrails.TRAVEL / 2).isEmpty());

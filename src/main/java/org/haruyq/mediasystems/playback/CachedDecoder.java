@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +33,7 @@ import com.sun.jna.Pointer;
  */
 public final class CachedDecoder {
     private static final ThreadPoolExecutor WORKER = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(2), Thread.ofPlatform().daemon().name("CMS cached decoder").factory());
+            new ArrayBlockingQueue<>(2), MsThreads.daemonFactory("CMS cached decoder"));
     /** Pictures offered (see MediaTap#picture): small and few, which is all a tap of their colours needs. */
     private static final int WIDTH = 96;
     private static final int HEIGHT = 54;
@@ -264,7 +266,7 @@ public final class CachedDecoder {
                 Memory memory = audio ? audioMemory : videoMemory;
                 if (memory == null || memory.size() < size) {
                     if (memory != null) {
-                        memory.close();
+                        org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(memory);
                     }
                     memory = new Memory(size);
                     if (audio) {
@@ -294,12 +296,8 @@ public final class CachedDecoder {
 
         @Override
         public void close() {
-            if (audioMemory != null) {
-                audioMemory.close();
-            }
-            if (videoMemory != null) {
-                videoMemory.close();
-            }
+            org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(audioMemory);
+            org.haruyq.mediasystems.platform.MsCompat.closeJnaMemory(videoMemory);
         }
     }
 }

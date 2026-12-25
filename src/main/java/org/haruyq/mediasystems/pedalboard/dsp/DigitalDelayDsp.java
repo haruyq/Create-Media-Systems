@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
@@ -34,7 +36,7 @@ public final class DigitalDelayDsp implements PedalDsp {
     }
 
     public static int modeIndex(int knob) {
-        return Math.clamp(knob * 7 / 101, 0, 6);
+        return MsMath.clamp(knob * 7 / 101, 0, 6);
     }
 
     public static String modeName(int knob) {
@@ -87,8 +89,8 @@ public final class DigitalDelayDsp implements PedalDsp {
         double modL = modDepthSec * Math.sin(2.0 * Math.PI * lfoPhase);
         double modR = modDepthSec * Math.sin(2.0 * Math.PI * (lfoPhase + 0.25));
 
-        double dSecL = Math.clamp(timeSec + modL, 0.015, 1.85);
-        double dSecR = Math.clamp(timeSec * (mode == 0 || mode == 4 ? 1.018 : 1.008) + modR, 0.015, 1.85);
+        double dSecL = MsMath.clamp(timeSec + modL, 0.015, 1.85);
+        double dSecR = MsMath.clamp(timeSec * (mode == 0 || mode == 4 ? 1.018 : 1.008) + modR, 0.015, 1.85);
 
         double wetL, wetR;
         if (mode == 6) {
@@ -146,7 +148,7 @@ public final class DigitalDelayDsp implements PedalDsp {
     }
 
     private double tapSamples(double[] buf, double delaySamples) {
-        double d = Math.clamp(delaySamples, 1.0, BUF_LEN - 2.0);
+        double d = MsMath.clamp(delaySamples, 1.0, BUF_LEN - 2.0);
         double read = cursor - d;
         if (read < 0) read += BUF_LEN;
         int i0 = (int) read;

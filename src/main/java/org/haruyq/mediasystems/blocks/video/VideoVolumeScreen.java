@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.PanelWidgets;
 import org.haruyq.mediasystems.client.PanelWidgets.Icon;
 import org.haruyq.mediasystems.client.PanelWidgets.IconButton;
@@ -14,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Blu-ray Player volume panel, opened by Ctrl+right-clicking a Blu-ray Player with the Tuning Wrench.
@@ -79,7 +80,7 @@ final class VideoVolumeScreen extends AbstractSimiScreen {
     }
 
     private void send(int percent) {
-        PacketDistributor.sendToServer(new VideoPlayerBlock.SetVolume(playerPos, percent));
+        MsNetwork.sendToServer(new VideoPlayerBlock.SetVolume(playerPos, percent));
     }
 
     @Override

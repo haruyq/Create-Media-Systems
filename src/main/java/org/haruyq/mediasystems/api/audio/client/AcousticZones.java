@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.api.audio.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Objects;
 
 import org.haruyq.mediasystems.audio.AcousticZoneRegistry;
@@ -42,14 +44,14 @@ public final class AcousticZones {
             float meanFreePath
     ) {
         public RoomProfile {
-            rt60Low = Math.clamp(rt60Low, 0.05f, 10.0f);
-            rt60Mid = Math.clamp(rt60Mid, 0.05f, 10.0f);
-            rt60High = Math.clamp(rt60High, 0.05f, 10.0f);
-            preDelayMs = Math.clamp(preDelayMs, 0f, 180f);
-            earlyLevel = Math.clamp(earlyLevel, 0f, 2.0f);
-            lateLevel = Math.clamp(lateLevel, 0f, 2.0f);
-            openSkyRatio = Math.clamp(openSkyRatio, 0f, 1f);
-            meanFreePath = Math.clamp(meanFreePath, 1f, 128f);
+            rt60Low = MsMath.clamp(rt60Low, 0.05f, 10.0f);
+            rt60Mid = MsMath.clamp(rt60Mid, 0.05f, 10.0f);
+            rt60High = MsMath.clamp(rt60High, 0.05f, 10.0f);
+            preDelayMs = MsMath.clamp(preDelayMs, 0f, 180f);
+            earlyLevel = MsMath.clamp(earlyLevel, 0f, 2.0f);
+            lateLevel = MsMath.clamp(lateLevel, 0f, 2.0f);
+            openSkyRatio = MsMath.clamp(openSkyRatio, 0f, 1f);
+            meanFreePath = MsMath.clamp(meanFreePath, 1f, 128f);
         }
 
         public static final RoomProfile STUDIO = new RoomProfile(0.32f, 0.26f, 0.20f, 4f, 0.35f, 0.18f, 0.0f, 4.0f);
@@ -60,7 +62,7 @@ public final class AcousticZones {
 
         /** Linearly blends {@code this} toward {@code other} by {@code t} in [0, 1]. */
         public RoomProfile lerp(RoomProfile other, float t) {
-            float k = Math.clamp(t, 0f, 1f);
+            float k = MsMath.clamp(t, 0f, 1f);
             float inv = 1f - k;
             return new RoomProfile(
                     rt60Low * inv + other.rt60Low * k,
@@ -93,7 +95,7 @@ public final class AcousticZones {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(profile, "profile");
-        return AcousticZoneRegistry.addOverride(level, bounds, profile, Math.clamp(blendWeight, 0f, 1f));
+        return AcousticZoneRegistry.addOverride(level, bounds, profile, MsMath.clamp(blendWeight, 0f, 1f));
     }
 
     /** Returns the latest active room acoustic profile at {@code position} (including any zone overrides). */

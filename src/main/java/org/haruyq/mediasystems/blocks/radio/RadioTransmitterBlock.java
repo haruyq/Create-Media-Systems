@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.radio;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,7 +43,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A radio station's transmitter: linked to a source like a speaker and, with a wrench, to a tower (see RadioLink). It
@@ -49,16 +50,20 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * reach (see RadioStations).
  */
 public final class RadioTransmitterBlock extends SpeakerBlock {
+//? if >=1.21 {
     private static final MapCodec<RadioTransmitterBlock> CODEC = simpleCodec(RadioTransmitterBlock::new);
+//?}
 
     public RadioTransmitterBlock(Properties properties) {
         super(properties);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<RadioTransmitterBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -73,14 +78,18 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
 
     /** An empty hand asks for its frequency. */
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide && level.getBlockEntity(pos) instanceof Transmitter transmitter) {
             TextPromptScreen.open("media_systems.screen.frequency", RadioFeature.mhz(transmitter.frequency()), 5, typed -> {
                 try {
-                    PacketDistributor.sendToServer(new RadioPackets.SetFrequency(pos, Math.round(Float.parseFloat(typed.trim()) * 10)));
+                    MsNetwork.sendToServer(new RadioPackets.SetFrequency(pos, Math.round(Float.parseFloat(typed.trim()) * 10)));
                 } catch (NumberFormatException e) {
                     player.displayClientMessage(Component.translatable("media_systems.radio.bad_frequency",
                             RadioFeature.mhz(RadioFeature.MIN_FREQUENCY), RadioFeature.mhz(RadioFeature.MAX_FREQUENCY))
@@ -209,7 +218,7 @@ public final class RadioTransmitterBlock extends SpeakerBlock {
                                     source.ticks() / (float) PlaybackClock.TICKS_PER_SECOND, load));
                     float gain = volume() * feed.gain()
                             * (level.getBlockEntity(feed.source()) instanceof MediaSource media ? media.gain() : 1);
-                    audience.keySet().forEach(listener -> PacketDistributor.sendToPlayer(listener,
+                    audience.keySet().forEach(listener -> MsNetwork.sendToPlayer(listener,
                             new RadioPackets.Tune(target, seconds, gain)));
                 }
             }

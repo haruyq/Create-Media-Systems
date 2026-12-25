@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +48,7 @@ final class ScreenSound implements AutoCloseable {
     /** How loud the mix goes out, in percent: 100 as heard, up to 200. */
     private final IntSupplier volume;
     private final ScheduledExecutorService mixer = Executors.newSingleThreadScheduledExecutor(
-            Thread.ofPlatform().daemon().name("CMS screen sound").factory());
+            MsThreads.daemonFactory("CMS screen sound"));
     /** The loudest sample of the last chunk, 0..1, for the preview's meter. */
     volatile float level;
 
@@ -62,7 +66,7 @@ final class ScreenSound implements AutoCloseable {
                 ArrayDeque<byte[]> queue = new ArrayDeque<>();
                 processes.add(process);
                 queues.add(queue);
-                Thread.ofPlatform().daemon().name("CMS screen sound source").start(() -> read(process, queue));
+                MsThreads.startDaemon("CMS screen sound source", () -> read(process, queue));
             }
         } catch (IOException failed) {
             close();
@@ -111,7 +115,7 @@ final class ScreenSound implements AutoCloseable {
         int peak = 0;
         int gain = volume.getAsInt();
         for (int i = 0; i < sum.length; i++) {
-            int sample = Math.clamp(sum[i] * gain / 100, Short.MIN_VALUE, Short.MAX_VALUE);
+            int sample = MsMath.clamp(sum[i] * gain / 100, Short.MIN_VALUE, Short.MAX_VALUE);
             peak = Math.max(peak, Math.abs(sample));
             out[i * 2] = (byte) sample;
             out[i * 2 + 1] = (byte) (sample >> 8);

@@ -40,7 +40,9 @@ import org.haruyq.mediasystems.blocks.piano.PianoPlacement;
 import org.jetbrains.annotations.Nullable;
 
 public final class GrandPianoBlock extends BaseEntityBlock implements SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<GrandPianoBlock> CODEC = simpleCodec(GrandPianoBlock::new);
+//?}
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     private static final DirectionProperty UP = DirectionProperty.create("up");
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -97,8 +99,10 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
                 .setValue(UP, Direction.UP).setValue(OPEN, false).setValue(KEYBOARD_OPEN, true).setValue(FULL_SIZE, false));
     }
 
+//? if >=1.21 {
     @Override protected MapCodec<GrandPianoBlock> codec() { return CODEC; }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+//?}
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> states) {
         states.add(FACING, UP, PART, OPEN, KEYBOARD_OPEN, FULL_SIZE);
@@ -197,7 +201,11 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (player instanceof ServerPlayer server && level.getBlockEntity(root(pos, state)) instanceof PianoBlockEntity piano) {
             piano.interact(server, interaction(player, state.getValue(PART), piano.getBlockState()));
         }
@@ -215,6 +223,7 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
         return state.cycle(action == Action.ROOF ? OPEN : KEYBOARD_OPEN);
     }
 
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && player.isCreative() && state.getValue(PART) != Part.KEYBOARD) {
@@ -223,9 +232,19 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && state.getValue(PART) != Part.KEYBOARD) {
+            BlockPos root = root(pos, state);
+            if (isPart(level.getBlockState(root), Part.KEYBOARD, state)) level.destroyBlock(root, false);
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this)) {
             BlockPos root = root(pos, state);
             if (state.getValue(PART) == Part.KEYBOARD) {
@@ -247,11 +266,11 @@ public final class GrandPianoBlock extends BaseEntityBlock implements SableCompa
                 && candidate.getValue(FULL_SIZE).equals(state.getValue(FULL_SIZE));
     }
 
-    @Override protected BlockState rotate(BlockState state, Rotation rotation) {
+    @Override public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(UP, rotation.rotate(up(state)));
     }
 
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         var part = state.getValue(PART);
         if (part.z != 0) return shape(state);
         var main = level.getBlockState(root(pos, state));

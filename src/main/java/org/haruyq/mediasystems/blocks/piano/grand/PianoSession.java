@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.grand;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,7 +19,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -67,7 +68,7 @@ final class PianoSession {
         if (previous != null) end(player.getUUID(), previous);
         var take = new Take();
         performers.put(player.getUUID(), take);
-        PacketDistributor.sendToPlayer(player, new PianoPackets.Open(target, take.id, frame));
+        MsNetwork.sendToPlayer(player, new PianoPackets.Open(target, take.id, frame));
         return take.id;
     }
 
@@ -160,7 +161,7 @@ final class PianoSession {
                 end(entry.getKey(), take);
             } else if (update) {
                 refreshAudience(entry.getKey(), take, frame);
-                PacketDistributor.sendToPlayer(player, new PianoPackets.Update(target, take.id, frame, false, List.of()));
+                MsNetwork.sendToPlayer(player, new PianoPackets.Update(target, take.id, frame, false, List.of()));
                 broadcast(take, frame, List.of());
             }
         }
@@ -176,19 +177,19 @@ final class PianoSession {
         take.listeners.removeIf(listener -> {
             if (listener.isRemoved() || listener.level() != level) return true;
             if (inRange(listener, frame.origin())) return false;
-            PacketDistributor.sendToPlayer(listener, end);
+            MsNetwork.sendToPlayer(listener, end);
             return true;
         });
         for (ServerPlayer listener : level.players()) {
             if (!listener.getUUID().equals(performer) && inRange(listener, frame.origin()) && take.listeners.add(listener)) {
-                PacketDistributor.sendToPlayer(listener, new PianoPackets.Update(target, take.id, frame, true, take.keys.snapshot()));
+                MsNetwork.sendToPlayer(listener, new PianoPackets.Update(target, take.id, frame, true, take.keys.snapshot()));
             }
         }
     }
 
     private void broadcast(Take take, PianoPackets.Frame frame, List<PianoEvent> events) {
         var packet = new PianoPackets.Update(target, take.id, frame, false, events);
-        take.listeners.forEach(listener -> PacketDistributor.sendToPlayer(listener, packet));
+        take.listeners.forEach(listener -> MsNetwork.sendToPlayer(listener, packet));
     }
 
     private static boolean inRange(ServerPlayer player, Vec3 origin) {
@@ -203,10 +204,10 @@ final class PianoSession {
     private void end(UUID performer, Take take) {
         var end = new PianoPackets.End(target, take.id);
         if (level.getPlayerByUUID(performer) instanceof ServerPlayer player && !player.isRemoved()) {
-            PacketDistributor.sendToPlayer(player, end);
+            MsNetwork.sendToPlayer(player, end);
         }
         for (var listener : take.listeners) {
-            if (!listener.isRemoved() && listener.level() == level) PacketDistributor.sendToPlayer(listener, end);
+            if (!listener.isRemoved() && listener.level() == level) MsNetwork.sendToPlayer(listener, end);
         }
     }
 

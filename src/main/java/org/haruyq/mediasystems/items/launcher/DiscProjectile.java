@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsItemData;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
@@ -29,7 +35,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+//? if >=1.21 {
 import net.minecraft.world.level.portal.DimensionTransition;
+//? }
 import java.util.Optional;
 import java.util.UUID;
 import org.joml.Vector3f;
@@ -87,7 +95,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     private DiscProjectile(Level level, LivingEntity owner, ItemStack disc, DiscPlayback playback) {
         super(LauncherFeature.DISC_PROJECTILE.get(), owner, level);
         ItemStack original = disc.copyWithCount(1);
-        original.set(LauncherFeature.DISC_PLAYBACK.get(), playback);
+        MsItemData.set(original, LauncherFeature.DISC_PLAYBACK, playback);
         setItem(original);
         setNoGravity(true);
         spawnedAtTick = level.getGameTime();
@@ -103,6 +111,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         return projectile;
     }
 
+    //? if >=1.21 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -114,6 +123,21 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         builder.define(ATTACH_PART,-1);
         builder.define(ATTACH_BONE,-1);
     }
+    //? } else {
+    /*@Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(EMBEDDED, false);
+        entityData.define(MUSIC_START_TICK, Long.MIN_VALUE);
+        entityData.define(ATTACHED_TO, Optional.empty());
+        entityData.define(ATTACHED_ID, -1);
+        entityData.define(ATTACH_POINT, new Vector3f());
+        entityData.define(ATTACH_FORWARD, new Vector3f(0, 0, 1));
+        entityData.define(ATTACH_HEAD, false);
+        entityData.define(ATTACH_PART, -1);
+        entityData.define(ATTACH_BONE, -1);
+    }
+    *///? }
 
     /**
      * Its playback clock: it plays from the start time its synced data keeps (unset: not yet), so a joining listener
@@ -134,7 +158,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     /** Snapshot this CD's server clock when it leaves the world, without affecting any other CD. */
     public ItemStack playbackItem() {
         ItemStack item = getItem().copy();
-        item.set(LauncherFeature.DISC_PLAYBACK.get(), DiscPlayback.prepare(level(), item).at(playbackPositionTicks()));
+        MsItemData.set(item, LauncherFeature.DISC_PLAYBACK, DiscPlayback.prepare(level(), item).at(playbackPositionTicks()));
         return item;
     }
 
@@ -208,7 +232,12 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
         if(target.level()!=level()) {
             if(!level().isClientSide && target.level() instanceof ServerLevel destination) {
                 long elapsed=playbackPositionTicks();
+                //? if >=1.21 {
                 var moved=changeDimension(new DimensionTransition(destination,next,Vec3.ZERO,getYRot(),getXRot(),DimensionTransition.DO_NOTHING));
+                //? } else {
+                /*var moved=changeDimension(destination);
+                if (moved != null) moved.moveTo(next.x, next.y, next.z, getYRot(), getXRot());
+                *///? }
                 if(moved instanceof DiscProjectile disc) {
                     disc.attachedTarget=target;disc.entityData.set(ATTACHED_ID,target.getId());
                     disc.entityData.set(MUSIC_START_TICK,destination.getGameTime()-elapsed);
@@ -264,9 +293,9 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
                 discard();
                 return false;
             }
-            if (!getItem().has(LauncherFeature.DISC_PLAYBACK.get())) {
+            if (!MsItemData.has(getItem(), LauncherFeature.DISC_PLAYBACK)) {
                 ItemStack original = getItem().copyWithCount(1);
-                original.set(LauncherFeature.DISC_PLAYBACK.get(), DiscPlayback.prepare(level(), original));
+                MsItemData.set(original, LauncherFeature.DISC_PLAYBACK, DiscPlayback.prepare(level(), original));
                 setItem(original);
             }
             if (spawnedAtTick == Long.MIN_VALUE) spawnedAtTick = level().getGameTime();
@@ -330,7 +359,7 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
                 float dealt=target instanceof LivingEntity living?Math.max(0,before-living.getHealth()):amount;
                 float shield=target instanceof LivingEntity living?Math.max(0,absorbedBefore-living.getAbsorptionAmount()):0;
                 boolean broken=absorbedBefore>0 && target instanceof LivingEntity living && living.getAbsorptionAmount()<=0;
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(shooter,new LauncherFeedback.Hit(target.getId(),head,!target.isAlive(),dealt,shield,broken,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z));
+                MsNetwork.sendToPlayer(shooter,new LauncherFeedback.Hit(target.getId(),head,!target.isAlive(),dealt,shield,broken,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z));
                 if (target instanceof LivingEntity living) {
                     CmsAdvancements.award(shooter, CmsEvent.FORCED_LISTENING);
                     if (living.getType() == EntityType.WARDEN) {
@@ -436,6 +465,6 @@ public final class DiscProjectile extends ThrowableItemProjectile implements Por
     }
     private static Vector3f readVector(CompoundTag parent,String name,Vector3f fallback,float bound) {
         if(!parent.contains(name))return fallback;var tag=parent.getCompound(name);float x=tag.getFloat("X"),y=tag.getFloat("Y"),z=tag.getFloat("Z");
-        return Float.isFinite(x)&&Float.isFinite(y)&&Float.isFinite(z)?new Vector3f(Math.clamp(x,-bound,bound),Math.clamp(y,-bound,bound),Math.clamp(z,-bound,bound)):fallback;
+        return Float.isFinite(x)&&Float.isFinite(y)&&Float.isFinite(z)?new Vector3f(MsMath.clamp(x,-bound,bound),MsMath.clamp(y,-bound,bound),MsMath.clamp(z,-bound,bound)):fallback;
     }
 }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.keytar.client;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -87,8 +89,8 @@ public final class KeytarMesh {
         Matrix4f front = geometry.front.pose(), back = geometry.back.pose();
         var frontStrap = geometry.front.strap;
         Matrix4f inverse = new Matrix4f(front).invert();
-        Vector3f tail = inverse.transformPosition(new Vector3f(frontStrap.getFirst()));
-        Vector3f neck = inverse.transformPosition(new Vector3f(frontStrap.getLast()));
+        Vector3f tail = inverse.transformPosition(new Vector3f(frontStrap.get(0)));
+        Vector3f neck = inverse.transformPosition(new Vector3f(MsLists.last(frontStrap)));
         return new Rig(geometry.parts, keys, front.scale(Worn.METRE), back.scale(Worn.METRE), frontStrap,
                 geometry.back.strap, tail, neck);
     }
@@ -118,7 +120,7 @@ public final class KeytarMesh {
         if (model == null) return;
         Materials layers = finish.dark() ? (finish.blade() == DyeColor.RED ? BLACK_RED : BLACK_SILVER)
                 : (finish.blade() == DyeColor.YELLOW ? WHITE_GOLD : WHITE_SILVER);
-        int pigment = finish.usesDyedBlade() ? finish.blade().getTextureDiffuseColor() & 0xFFFFFF : -1;
+        int pigment = finish.usesDyedBlade() ? org.haruyq.mediasystems.platform.MsCompat.dyeColorRgb(finish.blade()) : -1;
         draw(pose, buffers.getBuffer(layers.body), model.parts, light, overlay, keys, powered, bend, program, false, pigment);
         if (powered) {
             draw(pose, buffers.getBuffer(layers.lamps), model.parts, Mesh.FULL_BRIGHT, overlay, keys, true, bend, program, true, -1);

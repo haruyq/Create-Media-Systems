@@ -1,5 +1,10 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.items.NoReequipAnimationItem;
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.stream.DiscKind;
@@ -18,7 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public final class DiscLauncherItem extends Item {
+public final class DiscLauncherItem extends Item implements NoReequipAnimationItem {
     public static final int FIRE_INTERVAL_TICKS = 4;
     /** The colour its energy glows in: the loaded magazine, the bar, a launched disc's ring. */
     public static final int ENERGY_COLOR = 0x5CE4D7;
@@ -43,11 +48,13 @@ public final class DiscLauncherItem extends Item {
                 && player.getUsedItemHand() == InteractionHand.MAIN_HAND && player.getUseItem().is(stack.getItem());
     }
 
+    //? if !fabric {
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack previous, ItemStack next, boolean slotChanged) {
         // Energy, escrow and animation timestamps change the stack without changing the held weapon.
         return slotChanged || previous.getItem() != next.getItem();
     }
+    //?}
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -60,9 +67,15 @@ public final class DiscLauncherItem extends Item {
     }
 
     @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack){return net.minecraft.world.item.UseAnim.NONE;}
+    //? if >=1.21 {
     @Override public int getUseDuration(ItemStack stack,net.minecraft.world.entity.LivingEntity user){return 72000;}
+    //? } else {
+    /*@Override public int getUseDuration(ItemStack stack){return 72000;}
+    *///? }
     @Override public boolean canAttackBlock(net.minecraft.world.level.block.state.BlockState state,Level level,net.minecraft.core.BlockPos pos,Player player){return false;}
+    //? if !fabric {
     @Override public boolean onLeftClickEntity(ItemStack stack,Player player,Entity entity){return true;}
+    //?}
 
     /** Only server trigger requests enter this method. Right-click can never spend energy or fire. */
     public static boolean fire(Player player,float yaw,float pitch) {
@@ -70,7 +83,7 @@ public final class DiscLauncherItem extends Item {
         if(level.isClientSide || !player.isAlive() || player.isSpectator() || !(stack.getItem() instanceof DiscLauncherItem)
                 || !Float.isFinite(yaw) || !Float.isFinite(pitch) || Math.abs(pitch)>90)return false;
         long now = level.getGameTime();
-        Long previous=stack.get(LauncherFeature.LAUNCHER_SHOT_AT.get());
+        Long previous=MsItemData.get(stack, LauncherFeature.LAUNCHER_SHOT_AT);
         if (LauncherMagazine.reloading(stack) || player.getCooldowns().isOnCooldown(stack.getItem())
                 || previous!=null && now>=previous && now-previous<FIRE_INTERVAL_TICKS)return false;
         if (LauncherMagazine.count(stack) == 0) {
@@ -95,18 +108,18 @@ public final class DiscLauncherItem extends Item {
         if (!LauncherMagazine.spend(stack)) return false;
         // A projection of the disc, never the disc itself.
         ItemStack disc = master.copyWithCount(1);
-        disc.remove(LauncherFeature.DISC_PLAYBACK.get());
+        MsItemData.remove(disc, LauncherFeature.DISC_PLAYBACK);
         boolean aimed = aiming(player, stack);
         DiscProjectile projectile = DiscProjectile.forShot(player, disc, Vec3.directionFromRotation(pitch, yaw), aimed);
         if (!level.addFreshEntity(projectile)) {
             LauncherMagazine.setBatteries(stack, before);
             return false;
         }
-        stack.set(LauncherFeature.LAUNCHER_SHOT_AT.get(), now);
+        MsItemData.set(stack, LauncherFeature.LAUNCHER_SHOT_AT, now);
         player.getCooldowns().addCooldown(stack.getItem(), FIRE_INTERVAL_TICKS);
         player.setSprinting(false);
         if(player instanceof net.minecraft.server.level.ServerPlayer server)
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(server,new LauncherFeedback.Shot(now));
+            MsNetwork.sendToPlayer(server,new LauncherFeedback.Shot(now));
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 LauncherFeature.DISC_FIRE_SOUND.get(), SoundSource.PLAYERS, 0.85f,
                 1.15f + (level.random.nextFloat() * .15f));
@@ -118,8 +131,8 @@ public final class DiscLauncherItem extends Item {
         if (level.isClientSide || !(entity instanceof Player player)) return;
         // The one place a carried launcher passes through: an older launcher gives back its discs on its first tick.
         LauncherMagazine.migrateLegacy(player, stack);
-        stack.remove(LauncherFeature.LAUNCHER_AIM_MODULE.get());
-        Long started = stack.get(LauncherFeature.LAUNCHER_RELOAD_START.get());
+        MsItemData.remove(stack, LauncherFeature.LAUNCHER_AIM_MODULE);
+        Long started = MsItemData.get(stack, LauncherFeature.LAUNCHER_RELOAD_START);
         if (started == null) return;
         long age = level.getGameTime() - started;
         // A world-time jump can only make the already-escrowed reload finish sooner.
@@ -127,10 +140,13 @@ public final class DiscLauncherItem extends Item {
             LauncherMagazine.finish(player, stack);
             level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                     LauncherFeature.DISC_LATCH_SOUND.get(), SoundSource.PLAYERS, 0.65f, 1.4f);
-        } else if (isSelected && LauncherTimeline.Cue.at(age) instanceof LauncherTimeline.Cue cue) {
-            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                    cue == LauncherTimeline.Cue.CHARGE ? LauncherFeature.DISC_CHARGE_SOUND.get() : LauncherFeature.DISC_INSERT_SOUND.get(),
-                    SoundSource.PLAYERS, 0.65f, cue.pitch);
+        } else if (isSelected) {
+            LauncherTimeline.Cue cue = LauncherTimeline.Cue.at(age);
+            if (cue != null) {
+                level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                        cue == LauncherTimeline.Cue.CHARGE ? LauncherFeature.DISC_CHARGE_SOUND.get() : LauncherFeature.DISC_INSERT_SOUND.get(),
+                        SoundSource.PLAYERS, 0.65f, cue.pitch);
+            }
         }
     }
 
@@ -144,7 +160,11 @@ public final class DiscLauncherItem extends Item {
     }
 
     @Override
+    //? if >=1.21 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {*/
+    //?}
         if (LauncherMagazine.reloading(stack)) {
             tooltip.add(Component.translatable("media_systems.launcher.reloading").withStyle(ChatFormatting.YELLOW));
         }

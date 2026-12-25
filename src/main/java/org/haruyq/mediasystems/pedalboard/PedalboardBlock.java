@@ -93,17 +93,17 @@ public final class PedalboardBlock extends Block implements EntityBlock, Wrencha
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return PART_SHAPE;
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return PART_COLLISION;
     }
 
@@ -147,6 +147,7 @@ public final class PedalboardBlock extends Block implements EntityBlock, Wrencha
         }
     }
 
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && !isRoot(state)) {
@@ -158,9 +159,22 @@ public final class PedalboardBlock extends Block implements EntityBlock, Wrencha
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && !isRoot(state)) {
+            BlockPos rootPos = root(pos, state);
+            BlockState rootState = level.getBlockState(rootPos);
+            if (rootState.is(this)) {
+                level.destroyBlock(rootPos, !player.isCreative(), player);
+            }
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this)) {
             BlockPos rootPos = root(pos, state);
             Direction facing = state.getValue(FACING);
@@ -180,7 +194,7 @@ public final class PedalboardBlock extends Block implements EntityBlock, Wrencha
     }
 
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         if (!isRoot(state)) return List.of();
         ItemStack drop = new ItemStack(this);
         if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PedalboardBlockEntity board) {
@@ -211,7 +225,11 @@ public final class PedalboardBlock extends Block implements EntityBlock, Wrencha
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    //? if >=1.21 {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    //? } else {
+    /*public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    *///? }
         ItemStack stack = new ItemStack(this);
         BlockPos rootPos = root(pos, state);
         if (level.getBlockEntity(rootPos) instanceof PedalboardBlockEntity board) {

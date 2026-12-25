@@ -23,13 +23,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.haruyq.mediasystems.SableCompat;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.ScreenLight;
 import org.haruyq.mediasystems.client.SurfaceLight;
 import org.haruyq.mediasystems.client.IrisCompat;
@@ -61,9 +59,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.Tags;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
+import org.haruyq.mediasystems.platform.MsTags;
 
 /**
  * A playing display lights the room in front of it as a cinema screen does: an area light the size of the screen, its
@@ -167,6 +165,7 @@ public final class DisplayLight {
             parts.add(part);
         }
 
+        //? if >=1.21 {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             return this;
@@ -196,6 +195,49 @@ public final class DisplayLight {
         public VertexConsumer setNormal(float x, float y, float z) {
             return this;
         }
+        //? } else {
+        /*@Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+        }
+        *///? }
     }
 
     static final class Refresh {
@@ -353,7 +395,7 @@ public final class DisplayLight {
             if (!canFrustumCull || current == null || current.buffers[0] == null || current.totalWorldBox == null) {
                 return true;
             }
-            var frustum = Minecraft.getInstance().levelRenderer.getFrustum();
+            var frustum = MsModels.currentFrustum();
             return frustum == null || frustum.isVisible(current.totalWorldBox);
         }
 
@@ -369,7 +411,7 @@ public final class DisplayLight {
             if (current == null || current.buffers[part] == null) {
                 return;
             }
-            var frustum = canFrustumCull ? Minecraft.getInstance().levelRenderer.getFrustum() : null;
+            var frustum = canFrustumCull ? MsModels.currentFrustum() : null;
             if (part == 0 && frustum != null && current.totalWorldBox != null && !frustum.isVisible(current.totalWorldBox)) {
                 return;
             }
@@ -409,7 +451,7 @@ public final class DisplayLight {
             uVisibilityOffset.set(part == 0 ? 0 : current.counts[0]);
             current.buffers[part].bind();
             // As VertexBuffer.drawWithShader, but for Bodies: an array, which a shader's JSON can't declare.
-            shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
+            org.haruyq.mediasystems.client.MsClientCompat.setShaderDefaultUniforms(shader, VertexFormat.Mode.QUADS, modelView, projection);
             shader.apply();
             if (bodyCount > 0) {
                 if (uBodies >= 0) GL20.glUniform3fv(uBodies, bodies);
@@ -512,12 +554,12 @@ public final class DisplayLight {
             totalWorldBox = found.totalWorldBox;
             try {
                 for (int i = 0; i < buffers.length; i++) {
-                    MeshData data = found.meshes[i].data;
+                    MsMesh.Built data = found.meshes[i].data;
                     if (data != null) {
-                        counts[i] = data.drawState().vertexCount();
+                        counts[i] = data.vertexCount();
                         buffers[i] = new VertexBuffer(VertexBuffer.Usage.STATIC);
                         buffers[i].bind();
-                        buffers[i].upload(data);
+                        data.uploadTo(buffers[i]);
                     }
                 }
                 shadows = new DisplayShadows(found.grid, found.screen, found.width, found.height,
@@ -544,9 +586,9 @@ public final class DisplayLight {
     }
 
     /** Vertices built off the render thread, in native memory (no large arrays for the GC), till uploaded. */
-    private record Mesh(ByteBufferBuilder bytes, @Nullable MeshData data, int hash) implements AutoCloseable {
+    private record Mesh(MsMesh.Builder bytes, @Nullable MsMesh.Built data, int hash) implements AutoCloseable {
         int count() {
-            return data == null ? 0 : data.drawState().vertexCount();
+            return data == null ? 0 : data.vertexCount();
         }
 
         static void close(Mesh[] meshes) {
@@ -602,7 +644,7 @@ public final class DisplayLight {
     }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(DisplayLight::stage);
+        MsClientEvents.onRenderLevelStage(MsClientEvents.RenderStage.AFTER_TRANSLUCENT_BLOCKS, DisplayLight::stage);
         WorldEvents.onBlocksChanged(DisplayLight::blocksChanged);
         WorldEvents.onChunkLoaded(DisplayLight::chunkChanged);
         WorldEvents.onChunkUnloaded(DisplayLight::chunkChanged);
@@ -724,7 +766,7 @@ public final class DisplayLight {
         }
         Minecraft minecraft = Minecraft.getInstance();
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-        float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(minecraft, true);
         matrix.transformPosition(SCRATCH_V3.set(0, 0, 0));
         double dispX = camera.x + SCRATCH_V3.x;
         double dispY = camera.y + SCRATCH_V3.y;
@@ -871,11 +913,9 @@ public final class DisplayLight {
      * Water is drawn after block entities, see-through over what's beneath it: a reflection on it drawn with them
      * would be mostly covered. (With Fabulous graphics, water still covers it some.)
      */
-    private static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            WATER.forEach(Runnable::run);
-            WATER.clear();
-        }
+    private static void stage(MsClientEvents.LevelRenderContext event) {
+        WATER.forEach(Runnable::run);
+        WATER.clear();
     }
 
     private static void frameEnded() {
@@ -1168,8 +1208,8 @@ public final class DisplayLight {
         }
         long[] bits = new long[1];
         if (!(state.getBlock() instanceof DisplayBlock) && state.getRenderShape() != RenderShape.INVISIBLE
-                && !state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)
-                && !ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent())) {
+                && !state.is(MsTags.Blocks.GLASS_BLOCKS) && !state.is(MsTags.Blocks.GLASS_PANES)
+                && !MsModels.isTranslucent(state)) {
             state.getCollisionShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) ->
                     bits[0] |= DisplayShadows.cells(x0, y0, z0, x1, y1, z1));
         }
@@ -1183,8 +1223,8 @@ public final class DisplayLight {
         private final float width;
         private final float height;
         private final float range;
-        final ByteBufferBuilder bytes = new ByteBufferBuilder(1024 * SurfaceLight.FORMAT.getVertexSize());
-        private final BufferBuilder out = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
+        final MsMesh.Builder bytes = MsMesh.Builder.begin(1024 * SurfaceLight.FORMAT.getVertexSize(),
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
         /** Of what the vertices are made from: not of their bytes, whose padding is whatever the memory held. */
         private int hash;
         int quads;
@@ -1223,9 +1263,9 @@ public final class DisplayLight {
                 int inward = side(middle.x - p.x) + 3 * side(middle.y - p.y) + 9 * side(middle.z - p.z);
                 hash = 31 * hash + Arrays.hashCode(new float[] {(float) p.x, (float) p.y, (float) p.z, uv[2 * k],
                         uv[2 * k + 1], roughness, f0, inward, kind, side.ordinal()});
-                out.addVertex((float) p.x, (float) p.y, (float) p.z).setUv(uv[2 * k], uv[2 * k + 1])
-                        .setColor(roughness, f0, (inward + 0.5f) / 255, kind)
-                        .setNormal((float) n.x, (float) n.y, (float) n.z);
+                MsMesh.surfaceVertex(bytes.buffer(), (float) p.x, (float) p.y, (float) p.z,
+                        uv[2 * k], uv[2 * k + 1], roughness, f0, (inward + 0.5f) / 255, kind,
+                        (float) n.x, (float) n.y, (float) n.z);
             }
             quads++;
         }
@@ -1236,7 +1276,7 @@ public final class DisplayLight {
         }
 
         Mesh finish() {
-            MeshData mesh = out.build();
+            MsMesh.Built mesh = bytes.build();
             return new Mesh(bytes, mesh, hash);
         }
     }
@@ -1249,7 +1289,7 @@ public final class DisplayLight {
     private static float[] material(BlockState state) {
         return MATERIALS.computeIfAbsent(state.getBlock(), block -> {
             String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
-            if (state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) {
+            if (state.is(MsTags.Blocks.GLASS_BLOCKS) || state.is(MsTags.Blocks.GLASS_PANES)) {
                 return new float[] {0.02f, 0.04f};
             }
             if (block == Blocks.ICE || block == Blocks.BLUE_ICE) {
@@ -1259,8 +1299,8 @@ public final class DisplayLight {
                 return new float[] {0.15f, 0.02f};
             }
             boolean aged = name.contains("exposed") || name.contains("weathered") || name.contains("oxidized");
-            if (state.is(Tags.Blocks.STORAGE_BLOCKS_IRON) || state.is(Tags.Blocks.STORAGE_BLOCKS_GOLD)
-                    || state.is(Tags.Blocks.STORAGE_BLOCKS_NETHERITE)
+            if (state.is(MsTags.Blocks.STORAGE_BLOCKS_IRON) || state.is(MsTags.Blocks.STORAGE_BLOCKS_GOLD)
+                    || state.is(MsTags.Blocks.STORAGE_BLOCKS_NETHERITE)
                     || (name.contains("copper") && !aged && !name.contains("ore"))) {
                 return new float[] {0.3f, 1};
             }

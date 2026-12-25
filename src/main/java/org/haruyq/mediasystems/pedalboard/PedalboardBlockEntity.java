@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.DeviceInfo;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  * Root BlockEntity of a multi-block pedalboard.
  * Owns all mounted pedals, internal patch/DC cables, stomp press animations, and LiveSource speaker relays.
  */
-public final class PedalboardBlockEntity extends BlockEntity implements LiveSource, DeviceInfo {
+public final class PedalboardBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity implements LiveSource, DeviceInfo {
     static final int STOMP_EVENT_BASE = 100;
 
     private BoardSize.Finish finish = BoardSize.Finish.SLATTED_BLACK;
@@ -239,8 +241,8 @@ public final class PedalboardBlockEntity extends BlockEntity implements LiveSour
         for (Waypoint wp : orderedWps) {
             if (cleanWps.size() >= 12) break;
             cleanWps.add(new Waypoint(
-                    Math.clamp(BoardGeometry.snap(wp.u()), 0.3f, size().widthPx() - 0.3f),
-                    Math.clamp(BoardGeometry.snap(wp.v()), 0.3f, size().depthPx() - 0.3f),
+                    MsMath.clamp(BoardGeometry.snap(wp.u()), 0.3f, size().widthPx() - 0.3f),
+                    MsMath.clamp(BoardGeometry.snap(wp.v()), 0.3f, size().depthPx() - 0.3f),
                     finish.slatted && wp.underBoard()));
         }
         cables.add(new BoardCable(nextCableId++, kind, kind == CableKind.DC ? CableColor.BLACK : color,

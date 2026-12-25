@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 
 import org.haruyq.mediasystems.stream.Streams;
@@ -88,7 +90,7 @@ public final class Spectrum implements MediaTap {
 
     /** {@code amplitude} (1 is full scale) as a display shows it: 0 at {@link #FLOOR_DB}, 1 at full scale. */
     public static float level(double amplitude) {
-        return (float) Math.clamp(1 - 20 * Math.log10(Math.max(amplitude, 1e-9)) / FLOOR_DB, 0, 1);
+        return (float) MsMath.clamp(1 - 20 * Math.log10(Math.max(amplitude, 1e-9)) / FLOOR_DB, 0, 1);
     }
 
     /** The reverse of {@link #level}: the amplitude (1 is full scale) a display shows as {@code level}; 0 for none. */

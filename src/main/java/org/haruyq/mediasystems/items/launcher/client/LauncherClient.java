@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.ArmPoses;
 import org.haruyq.mediasystems.client.PointLights;
 import org.haruyq.mediasystems.client.mesh.CellLight;
@@ -20,7 +22,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.math.Axis;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import org.haruyq.mediasystems.platform.MsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.LocalPlayer;
@@ -30,25 +32,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import org.haruyq.mediasystems.items.launcher.DiscLauncherItem;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.lwjgl.glfw.GLFW;
 
 /** Holds only client-side render hooks. Common/server classes never load client code. */
 public final class LauncherClient {
     private LauncherClient() {}
-    public static final ModConfigSpec.EnumValue<LauncherDamageDisplay.Mode> DAMAGE_NUMBERS = ClientConfig.BUILDER
+    public static final MsConfig.EnumValue<LauncherDamageDisplay.Mode> DAMAGE_NUMBERS = ClientConfig.BUILDER
             .comment("Weapon damage numbers: STACKING combines recent hits on the same target, FLOATING shows individual hits, BOTH shows both, OFF hides numbers.")
             .defineEnum("launcherDamageNumbers", LauncherDamageDisplay.Mode.STACKING);
-    public static final ModConfigSpec.EnumValue<LauncherDamageDisplay.Crosshair> CROSSHAIR_FEEDBACK = ClientConfig.BUILDER
+    public static final MsConfig.EnumValue<LauncherDamageDisplay.Crosshair> CROSSHAIR_FEEDBACK = ClientConfig.BUILDER
             .comment("X_WITH_SHIELD shows a confirmed-hit X plus Minecraft absorption shield feedback; X shows only the X; OFF hides both.")
             .defineEnum("launcherCrosshairFeedback", LauncherDamageDisplay.Crosshair.X_WITH_SHIELD);
     private static final LauncherGunMotion MOTION=new LauncherGunMotion();
@@ -64,9 +57,8 @@ public final class LauncherClient {
     public static float hitAge(){return (System.nanoTime()-hitAt)/1_000_000_000f;}
     public static boolean headHit(){return headHit;}
     public static boolean killed(){return killed;}
-    private static final KeyMapping RELOAD_KEY = new KeyMapping(
+    private static final KeyMapping RELOAD_KEY = MsClientEvents.createInGameKeyMapping(
             "key.media_systems.disc_launcher_reload",
-            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R,
             "key.categories.media_systems");
@@ -80,19 +72,18 @@ public final class LauncherClient {
         support.xRot=(reloading?-.85f:-1.40f)+model.head.xRot;support.yRot=model.head.yRot+(right?.42f:-.42f);support.zRot=right?-.10f:.10f;
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         ArmPoses.add(LauncherClient::poseArms);
-        modBus.addListener(LauncherClient::registerExtensions);
-        modBus.addListener(LauncherClient::registerRenderers);
-        modBus.addListener(LauncherClient::registerKeys);
-        NeoForge.EVENT_BUS.addListener(LauncherClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(LauncherClient::supportHand);
-        NeoForge.EVENT_BUS.addListener(LauncherClient::input);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent event)->{
-            if(event.getPlayer()==Minecraft.getInstance().player && event.getPlayer().getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get()))
-                event.setNewFovModifier(event.getNewFovModifier()*(1-.18f*aim(1)));
-        });
-        LauncherHud.register(modBus);
+        MsClientEvents.onRegisterItemRenderers(LauncherClient::registerExtensions);
+        MsClientEvents.onRegisterRenderers(LauncherClient::registerRenderers);
+        MsClientEvents.onRegisterKeyMappings(reg -> reg.accept(RELOAD_KEY));
+        MsClientEvents.onClientTickPost(LauncherClient::onClientTick);
+        MsClientEvents.onRenderHand(LauncherClient::supportHand);
+        MsClientEvents.onInteractionKeyMapping(LauncherClient::input);
+        MsClientEvents.onComputeFovModifier((player, fov) ->
+                player == Minecraft.getInstance().player && player.getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get())
+                        ? fov * (1 - .18f * aim(1)) : fov);
+        LauncherHud.register();
         PointLights.add(new CellLights());
         EmitterAudioManager.add(DiscEmitter::near);
     }
@@ -113,11 +104,7 @@ public final class LauncherClient {
                 net.minecraft.sounds.SoundEvent.createVariableRangeEvent(MediaSystems.id(headHit?"disc_headshot":"disc_hit")),1,.45f));
     }
 
-    private static void registerKeys(RegisterKeyMappingsEvent event) {
-        event.register(RELOAD_KEY);
-    }
-
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onClientTick() {
         var mc=Minecraft.getInstance();var player=mc.player;
         if(mc.level!=null)for(var entity:mc.level.entitiesForRendering())if(entity instanceof DiscProjectile disc)disc.refreshAttachedPose();
         if(currentPlayer!=player){currentPlayer=player;triggerDown=false;lastShot=Long.MIN_VALUE;MOTION.reset();DAMAGE.reset();cameraKick=0;}
@@ -137,19 +124,19 @@ public final class LauncherClient {
         }
         boolean fire=active && mc.options.keyAttack.isDown();
         if(player!=null && mc.getConnection()!=null && (fire || triggerDown))
-            PacketDistributor.sendToServer(new DiscLauncherTrigger.Input(fire,player.getYRot(),player.getXRot()));
+            MsNetwork.sendToServer(new DiscLauncherTrigger.Input(fire,player.getYRot(),player.getXRot()));
         triggerDown=fire;
         while (RELOAD_KEY.consumeClick()) {
             if (active) {
-                PacketDistributor.sendToServer(DiscLauncherReloadPacket.INSTANCE);
+                MsNetwork.sendToServer(DiscLauncherReloadPacket.INSTANCE);
             }
         }
     }
 
-    private static void input(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+    private static void input(MsClientEvents.InteractionTriggerContext event) {
         var mc=Minecraft.getInstance();
         if(mc.player!=null && mc.player.getMainHandItem().is(LauncherFeature.DISC_LAUNCHER.get())
-                && (event.isAttack() || event.isUseItem())) {event.setCanceled(true);event.setSwingHand(false);}
+                && (event.isAttack() || event.isUseItem())) {event.cancel(false);}
     }
 
     /** The battery magazine as drawn: whether it is there, where the reload has moved it, and its glow. */
@@ -175,27 +162,15 @@ public final class LauncherClient {
                 present ? CellLighting.strength(charge) : 0);
     }
 
-    private static void registerExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(new IClientItemExtensions() {
-            private LauncherRenderer renderer;
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (renderer == null) renderer = new LauncherRenderer();
-                return renderer;
-            }
-
-            @Override
-            public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm,
-                                                    ItemStack held, float partial, float equip, float swing) {
-                weaponPose(pose, LauncherTimeline.sample(held, player.level(), partial), arm == HumanoidArm.RIGHT ? 1f : -1f, equip, bob(player, partial));
-                return true;
-            }
+    private static void registerExtensions(MsClientEvents.ItemRendererRegistrar reg) {
+        reg.registerWithHandTransform(LauncherRenderer::new, (pose, player, arm, held, partial, equip, swing) -> {
+            weaponPose(pose, LauncherTimeline.sample(held, player.level(), partial), arm == HumanoidArm.RIGHT ? 1f : -1f, equip, bob(player, partial));
+            return true;
         }, LauncherFeature.DISC_LAUNCHER.get());
     }
 
-    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(LauncherFeature.DISC_PROJECTILE.get(), DiscProjectileRenderer::new);
+    private static void registerRenderers(MsClientEvents.RendererRegistrar reg) {
+        reg.registerEntity(LauncherFeature.DISC_PROJECTILE.get(), DiscProjectileRenderer::new);
     }
 
     /** The gun's idle sway in first person. */
@@ -216,7 +191,7 @@ public final class LauncherClient {
     }
 
     static void weaponPose(PoseStack pose, LauncherTimeline.Frame f, float hand, float equip, float bob) {
-        float partial=Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = org.haruyq.mediasystems.client.MsClientCompat.partialTick(Minecraft.getInstance(), true);
         var p=LauncherGunPose.sample(f,hand,aim(partial),kick(partial),bob);
         // Deliberately independent of vanilla equip/attack height: energy sync cannot stow a firearm.
         pose.translate(p.x(),p.y(),p.z());
@@ -224,24 +199,24 @@ public final class LauncherClient {
         pose.mulPose(Axis.ZP.rotationDegrees(p.roll()));pose.scale(p.scale(),p.scale(),p.scale());
     }
 
-    private static void supportHand(RenderHandEvent event) {
+    private static void supportHand(MsClientEvents.RenderHandContext event) {
         var mc = Minecraft.getInstance();
         var player = mc.player;
         if (player == null) return;
         ItemStack launcher = player.getMainHandItem();
         if (!launcher.is(LauncherFeature.DISC_LAUNCHER.get())) return;
-        if(event.getHand()==InteractionHand.MAIN_HAND){gripHand(event,launcher,true);return;}
-        event.setCanceled(true);
+        if(event.hand()==InteractionHand.MAIN_HAND){gripHand(event,launcher,true);return;}
+        event.cancel();
         if(!LauncherMagazine.reloading(launcher)){gripHand(event,launcher,false);return;}
-        float age = LauncherTimeline.reloadAge(launcher, player.level(), event.getPartialTick());
+        float age = LauncherTimeline.reloadAge(launcher, player.level(), event.partialTick());
         if (age < LauncherTimeline.HAND_IN.start() || age >= LauncherTimeline.HAND_OUT.end()
                 || LauncherMagazine.ejecting(launcher) && age >= LauncherTimeline.INCOMING_AT) return;
         float hand = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        var visual = cellVisual(launcher, player.level(), event.getPartialTick());
+        var visual = cellVisual(launcher, player.level(), event.partialTick());
         if (!visual.present()) return;
         var motion = visual.motion();
-        var pose = event.getPoseStack();
-        var buffers = event.getMultiBufferSource();
+        var pose = event.poseStack();
+        var buffers = event.buffers();
         pose.pushPose();
         // ItemRenderer centers the weapon after the hand transform; use the same origin for the cell and hand.
         gunSpace(pose, motion, hand, 0);
@@ -255,16 +230,16 @@ public final class LauncherClient {
         pose.scale(.85f, .85f, .85f);
         pose.translate(hand > 0 ? -.375f : .375f, -.75f, 0);
         var renderer = (net.minecraft.client.renderer.entity.player.PlayerRenderer) mc.getEntityRenderDispatcher().getRenderer(player);
-        if (hand > 0) renderer.renderLeftHand(pose, spill.wrap(buffers), event.getPackedLight(), player);
-        else renderer.renderRightHand(pose, spill.wrap(buffers), event.getPackedLight(), player);
+        if (hand > 0) renderer.renderLeftHand(pose, spill.wrap(buffers), event.packedLight(), player);
+        else renderer.renderRightHand(pose, spill.wrap(buffers), event.packedLight(), player);
         pose.popPose();
     }
 
-    private static void gripHand(RenderHandEvent event,ItemStack launcher,boolean primary) {
+    private static void gripHand(MsClientEvents.RenderHandContext event,ItemStack launcher,boolean primary) {
         var mc=Minecraft.getInstance();var player=mc.player;
         float hand=player.getMainArm()==HumanoidArm.RIGHT?1:-1;
-        var pose=event.getPoseStack();pose.pushPose();
-        var visual=cellVisual(launcher,player.level(),event.getPartialTick());
+        var pose=event.poseStack();pose.pushPose();
+        var visual=cellVisual(launcher,player.level(),event.partialTick());
         gunSpace(pose,visual.motion(),hand,0);
         var spill=spill(pose,visual,1.4f);
         pose.translate(.5f,(primary?4:7)/16f,(primary?17.4f:4.8f)/16f);
@@ -273,8 +248,8 @@ public final class LauncherClient {
         boolean right=(player.getMainArm()==HumanoidArm.RIGHT)==primary;
         pose.translate(right?-.375f:.375f,-.75f,0);
         var renderer=(net.minecraft.client.renderer.entity.player.PlayerRenderer)mc.getEntityRenderDispatcher().getRenderer(player);
-        if(right)renderer.renderRightHand(pose,spill.wrap(event.getMultiBufferSource()),event.getPackedLight(),player);
-        else renderer.renderLeftHand(pose,spill.wrap(event.getMultiBufferSource()),event.getPackedLight(),player);
+        if(right)renderer.renderRightHand(pose,spill.wrap(event.buffers()),event.packedLight(),player);
+        else renderer.renderLeftHand(pose,spill.wrap(event.buffers()),event.packedLight(),player);
         pose.popPose();
     }
 }

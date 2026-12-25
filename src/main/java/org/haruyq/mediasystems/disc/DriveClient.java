@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,10 +34,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * This computer's real disc drive, in the drive emulator its player uses (see DriveEmulatorBlock). A disc in the real
@@ -80,7 +79,7 @@ public final class DriveClient {
     private static volatile boolean drive;
     /** When the real drive was last seen making a disc out. The looking thread's. */
     private static long settling = System.nanoTime() - SETTLE_NANOS;
-    private static Thread looking = Thread.ofVirtual().unstarted(() -> {});
+    private static Thread looking = org.haruyq.mediasystems.platform.MsThreads.newVirtualUnstarted(() -> {});
     private static int ticks;
     /** How long (ticks) the look now going on has taken. */
     private static int waited;
@@ -92,8 +91,8 @@ public final class DriveClient {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        MsClientEvents.onClientTickPost(DriveClient::tick);
+        MsClientEvents.onClientLoggingOut(() -> {
             block = null;
             loaded = null;
             ready = false;
@@ -142,7 +141,7 @@ public final class DriveClient {
             Path root = loaded;
             unload(true);
             // Off the game thread: a drive stops its disc before it lets go of it.
-            Thread.ofVirtual().start(() -> open(root));
+            org.haruyq.mediasystems.platform.MsThreads.startVirtual(() -> open(root));
         } else {
             ejected = false;
         }
@@ -193,7 +192,7 @@ public final class DriveClient {
             waited = 0;
             // Twice a second while it waits for a disc, to see the real drive close on one.
             if (tick % (loadable ? 10 : 20) == 0) {
-                looking = Thread.ofVirtual().start(() -> found = look(loadable));
+                looking = org.haruyq.mediasystems.platform.MsThreads.startVirtual(() -> found = look(loadable));
             }
         }
         if (tick % 20 == 0 && ready) {
@@ -293,7 +292,7 @@ public final class DriveClient {
         List<DriveEmulatorBlock.Viewer> viewers = transport.links().stream().limit(64)
                 .map(link -> new DriveEmulatorBlock.Viewer(link.peer(), link.open() && link.measured(),
                         (int) Math.max(0, link.rttNanos() / 1_000_000), (int) (link.bps() / 1000))).toList();
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Viewers(DriveEmulatorBlock.Viewers.TYPE, block, viewers));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Viewers(DriveEmulatorBlock.Viewers.TYPE, block, viewers));
     }
 
     /**
@@ -317,7 +316,7 @@ public final class DriveClient {
 
     /** Tells the server its real drive is in {@code state}, with a disc of {@code kind} (null while that is not known). */
     private static void send(BlockPos emulator, Drive state, String text, @Nullable DriveEmulatorBlock.Disc kind) {
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Update(emulator, state, text == null ? "" : text, kind));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Update(emulator, state, text == null ? "" : text, kind));
     }
 
     /**

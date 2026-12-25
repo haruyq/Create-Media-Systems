@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -15,7 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 
 import com.mojang.logging.LogUtils;
-import net.neoforged.fml.loading.FMLPaths;
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.synth.SoundFont;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardSettings;
@@ -24,7 +26,7 @@ import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardSettings.Tone;
 final class KeyboardSoundbank {
     private static final int MAX_BYTES = 192 * 1024 * 1024;
     private static final java.util.concurrent.ExecutorService IO = Executors.newSingleThreadExecutor(task ->
-            Thread.ofPlatform().name("CMS keyboard synth").daemon().unstarted(task));
+            MsThreads.newDaemon("CMS keyboard synth", task));
     // Not on IO: a custom bank that fails waits there for this one.
     private static final CompletableFuture<Bank> DEFAULT = SoundFont.bundled()
             .thenApply(font -> bank(KeyboardSettings.DEFAULT_FONT, font));
@@ -75,7 +77,7 @@ final class KeyboardSoundbank {
     }
 
     static Path directory() {
-        return FMLPaths.CONFIGDIR.get().resolve(MediaSystems.MOD_ID).resolve("soundfonts");
+        return MsPlatform.configDir().resolve(MediaSystems.MOD_ID).resolve("soundfonts");
     }
 
     static List<String> choices() {

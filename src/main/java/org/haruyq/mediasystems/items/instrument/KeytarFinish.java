@@ -1,12 +1,16 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
@@ -19,16 +23,16 @@ public record KeytarFinish(boolean dark, DyeColor blade) {
             Codec.BOOL.optionalFieldOf("dark", false).forGetter(KeytarFinish::dark),
             DyeColor.CODEC.optionalFieldOf("blade", DyeColor.LIGHT_GRAY).forGetter(KeytarFinish::blade)
     ).apply(instance, KeytarFinish::new));
-    public static final StreamCodec<ByteBuf, KeytarFinish> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, KeytarFinish::dark, DyeColor.STREAM_CODEC, KeytarFinish::blade, KeytarFinish::new);
+    public static final PacketCodec<ByteBuf, KeytarFinish> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.BOOL, KeytarFinish::dark, PacketCodecs.DYE_COLOR, KeytarFinish::blade, KeytarFinish::new);
 
     public static KeytarFinish of(ItemStack stack) {
-        return stack.getOrDefault(WearableInstruments.KEYTAR_FINISH.get(), DEFAULT);
+        return MsItemData.getOrDefault(stack, WearableInstruments.KEYTAR_FINISH, DEFAULT);
     }
 
     public void applyTo(ItemStack stack) {
-        if (equals(DEFAULT)) stack.remove(WearableInstruments.KEYTAR_FINISH.get());
-        else stack.set(WearableInstruments.KEYTAR_FINISH.get(), this);
+        if (equals(DEFAULT)) MsItemData.remove(stack, WearableInstruments.KEYTAR_FINISH);
+        else MsItemData.set(stack, WearableInstruments.KEYTAR_FINISH, this);
     }
 
     static boolean accepts(Item material) {

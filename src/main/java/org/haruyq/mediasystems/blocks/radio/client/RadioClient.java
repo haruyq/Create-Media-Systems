@@ -2,8 +2,7 @@ package org.haruyq.mediasystems.blocks.radio.client;
 
 import org.haruyq.mediasystems.blocks.radio.RadioFeature;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class RadioClient {
     /** The paint of a tower's mast: international orange and white, in bands. */
@@ -14,13 +13,13 @@ public final class RadioClient {
     private RadioClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         RadioAudio.register();
         // The bands follow the mast's height in the world, so every tower is striped without a block state for it.
-        modBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(
+        MsClientEvents.onRegisterBlockColors(reg -> reg.register(
                 (state, level, pos, tint) -> pos != null && Math.floorMod(pos.getY(), 2 * BAND) >= BAND ? WHITE : ORANGE,
                 RadioFeature.MAST.get(), RadioFeature.ANTENNA.get()));
-        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, tint) -> ORANGE,
+        MsClientEvents.onRegisterItemColors(reg -> reg.register((stack, tint) -> ORANGE,
                 RadioFeature.MAST_ITEM.get(), RadioFeature.ANTENNA_ITEM.get()));
     }
 }

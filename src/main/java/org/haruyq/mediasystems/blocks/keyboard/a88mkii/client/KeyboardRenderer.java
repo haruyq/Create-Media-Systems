@@ -18,6 +18,7 @@ import org.haruyq.mediasystems.blocks.keyboard.a88mkii.Layout.Control;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.MidiKeyboardBlock;
 import org.haruyq.mediasystems.blocks.keyboard.a88mkii.Panel;
 import org.haruyq.mediasystems.blocks.piano.client.NoteTrailRenderer;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,9 +37,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Draws the keyboard: its body, its 88 keys (those held pressed down), and its pod with every pad, knob, button and
@@ -46,7 +45,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
  * Shaped as the real thing is rather than out of plain boxes: the body's and pads' upper edges are cut back, a black
  * key narrows to its top and slopes down at its front, a knob is round.
  */
-public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardBlock.Entity> {
+public final class KeyboardRenderer implements BoundedBlockEntityRenderer<MidiKeyboardBlock.Entity> {
     /** How near (blocks) the camera is for the lettering to be drawn. */
     private static final double TEXT_RANGE = 10;
     private static final float DECK_BOTTOM = 2.4f, WHITE_TOP = 3.05f, BLACK_TOP = 3.5f;
@@ -59,10 +58,10 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
     private static final int ROUND = 12;
     private static final Panel NEW = new Panel();
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 KeyboardFeature.KEYBOARD_ENTITY.get(), context -> new KeyboardRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, () -> {
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, () -> {
             Minecraft mc = Minecraft.getInstance();
             return new BlockEntityWithoutLevelRenderer(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels()) {
                 @Override
@@ -116,7 +115,7 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
     }
 
     @Override
-    public AABB getRenderBoundingBox(MidiKeyboardBlock.Entity keyboard) {
+    public AABB renderBoundingBox(MidiKeyboardBlock.Entity keyboard) {
         return MidiKeyboardBlock.body(keyboard.getBlockPos(), keyboard.facing()).inflate(.1, 1.85, .1);
     }
 
@@ -207,10 +206,10 @@ public final class KeyboardRenderer implements BlockEntityRenderer<MidiKeyboardB
                     for (int side = 0; side < ROUND; side++) {
                         double from = side * 2 * Math.PI / ROUND, to = (side + 1) * 2 * Math.PI / ROUND;
                         float ca = (float) Math.cos(from), sa = (float) Math.sin(from), cb = (float) Math.cos(to), sb = (float) Math.sin(to);
-                        lit.addVertex(pose.last(), 0, 0.01f, 0).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * ca, 0.01f, glowing * sa).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
-                        lit.addVertex(pose.last(), glowing * cb, 0.01f, glowing * sb).setColor(red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), 0, 0.01f, 0, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * ca, 0.01f, glowing * sa, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * cb, 0.01f, glowing * sb, red, green, blue, 255);
+                        org.haruyq.mediasystems.client.MsVertex.posColor(lit, pose.last(), glowing * cb, 0.01f, glowing * sb, red, green, blue, 255);
                     }
                     Mesh.glow(pose, lit, -0.035f, -crown, 0.035f, -crown * 0.25f, high + 0.01f, PanelLook.WHITE);
                     for (int side = 0; side < ROUND; side++) {

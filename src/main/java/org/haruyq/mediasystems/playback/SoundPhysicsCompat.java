@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.haruyq.mediasystems.audio.SpatialAudioClient;
 import org.haruyq.mediasystems.stream.StreamFeature;
 
+import org.haruyq.mediasystems.platform.MsPlatform;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.AL10;
@@ -19,7 +20,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 
 /**
  * Occlusion through blocks and reverb for CMS's jukebox and speaker streams, via Sound Physics Remastered.
@@ -43,7 +43,7 @@ public final class SoundPhysicsCompat {
     static final int INTERVAL_TICKS = 5;
 
     @Nullable
-    private static final MethodHandle PROCESS_SOUND = ModList.get().isLoaded("sound_physics_remastered") ? find() : null;
+    private static final MethodHandle PROCESS_SOUND = MsPlatform.isModLoaded("sound_physics_remastered") ? find() : null;
     private static volatile boolean failed;
 
     private final AtomicReference<Request> pending = new AtomicReference<>();

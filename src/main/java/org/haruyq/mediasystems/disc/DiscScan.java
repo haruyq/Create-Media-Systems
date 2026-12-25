@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.disc;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -9,11 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntFunction;
 
 import org.haruyq.mediasystems.api.disc.DiscAccess;
+import org.haruyq.mediasystems.platform.MsThreads;
 import org.haruyq.mediasystems.playback.MediaTap;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -41,9 +43,9 @@ final class DiscScan {
     static CompletableFuture<Void> start(DiscSource disc, MediaTap tap) {
         // ponytail: half the processors, so the game the disc is shared from still runs; a client setting if a
         // slow read is felt more than a slow game.
-        int threads = Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 8);
+        int threads = MsMath.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 8);
         CompletableFuture<Void> result = new CompletableFuture<>();
-        Thread.ofPlatform().daemon().name("CMS disc scan").start(() -> {
+        MsThreads.startDaemon("CMS disc scan", () -> {
             try {
                 run(port -> disc.scan(WIDTH, HEIGHT, FPS, threads, port), disc.stdin(), disc.access(), tap, result);
                 result.complete(null);
@@ -61,7 +63,7 @@ final class DiscScan {
     static void run(IntFunction<List<String>> command, byte[] input, DiscAccess access, MediaTap tap,
                     CompletableFuture<Void> result) throws Exception {
         try (ServerSocket pictures = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
-             var io = Executors.newVirtualThreadPerTaskExecutor()) {
+             var io = MsThreads.virtualScope()) {
             Process process;
             try {
                 process = DiscSource.start(command.apply(pictures.getLocalPort()), access);

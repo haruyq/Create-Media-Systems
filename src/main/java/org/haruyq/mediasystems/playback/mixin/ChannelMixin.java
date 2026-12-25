@@ -2,10 +2,10 @@ package org.haruyq.mediasystems.playback.mixin;
 
 import org.haruyq.mediasystems.playback.CmsStream;
 import org.haruyq.mediasystems.playback.DeviceClock;
+import org.haruyq.mediasystems.playback.OpenAlStartDelay;
 import org.haruyq.mediasystems.playback.StreamPump;
 
 import org.lwjgl.openal.AL10;
-import org.lwjgl.openal.SOFTSourceStartDelay;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -69,14 +69,14 @@ abstract class ChannelMixin {
                 || media_systems$startAt > 0 && DeviceClock.now() >= media_systems$startAt)) {
             if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_INITIAL) {
                 // Stop only releases queued buffers after a source has entered PLAYING.
-                SOFTSourceStartDelay.alSourcePlayAtTimeSOFT(source, Long.MAX_VALUE);
+                OpenAlStartDelay.playAtTime(source, Long.MAX_VALUE);
             }
             AL10.alSourceStop(source);
             removeProcessedBuffers();
             attachBufferStream(stream);
         }
         if (media_systems$startAt > 0) {
-            SOFTSourceStartDelay.alSourcePlayAtTimeSOFT(source, media_systems$startAt);
+            OpenAlStartDelay.playAtTime(source, media_systems$startAt);
         } else {
             original.call(source);
         }

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Locale;
 
 import net.minecraft.nbt.CompoundTag;
@@ -243,7 +245,7 @@ public final class PlaybackClock {
 
         public Drain(long settledAt, double owed) {
             this.settledAt = settledAt;
-            this.owed = Math.clamp(owed, 0, .999999);
+            this.owed = MsMath.clamp(owed, 0, .999999);
         }
 
         /** As {@link #save} wrote it, the part owed under {@code owedKey}; settled {@code now} if never. */

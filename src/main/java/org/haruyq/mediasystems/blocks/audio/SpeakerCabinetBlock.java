@@ -29,17 +29,21 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  */
 public final class SpeakerCabinetBlock extends DirectionalBlock implements Wrenchable {
     public static final EnumProperty<Direction.Axis> SPLIT = SpeakerHalfLayerBlock.SPLIT;
+//? if >=1.21 {
     private static final MapCodec<SpeakerCabinetBlock> CODEC = simpleCodec(SpeakerCabinetBlock::new);
+//?}
 
     public SpeakerCabinetBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(SPLIT, Direction.Axis.Z));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<SpeakerCabinetBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -112,12 +116,12 @@ public final class SpeakerCabinetBlock extends DirectionalBlock implements Wrenc
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return turned(state, rotation::rotate);
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return turned(state, mirror::mirror);
     }
 

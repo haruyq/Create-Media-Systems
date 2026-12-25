@@ -16,6 +16,8 @@ import org.haruyq.mediasystems.pedalboard.PedalBlockEntity;
 import org.haruyq.mediasystems.pedalboard.PedalRegistry;
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.pedalboard.PedalboardFeature;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.RegistryEntry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -52,13 +54,30 @@ public final class LegacyMigrationGameTests {
 
     @GameTest(template = "empty")
     public static void allRegistryEntriesResolveFromBothLegacyNamespaces(GameTestHelper helper) {
-        assertAllAliased(helper, MediaSystems.BLOCKS, BuiltInRegistries.BLOCK);
-        assertAllAliased(helper, MediaSystems.ITEMS, BuiltInRegistries.ITEM);
-        assertAllAliased(helper, MediaSystems.BLOCK_ENTITIES, BuiltInRegistries.BLOCK_ENTITY_TYPE);
-        assertAllAliased(helper, MediaSystems.ENTITIES, BuiltInRegistries.ENTITY_TYPE);
-        assertAllAliased(helper, MediaSystems.COMPONENTS, BuiltInRegistries.DATA_COMPONENT_TYPE);
-        assertAllAliased(helper, MediaSystems.SOUNDS, BuiltInRegistries.SOUND_EVENT);
-        assertAllAliased(helper, MediaSystems.ATTACHMENTS, NeoForgeRegistries.ATTACHMENT_TYPES);
+        assertAllAliased(helper, MediaSystems.BLOCKS.getEntries(), BuiltInRegistries.BLOCK);
+        assertAllAliased(helper, MediaSystems.ITEMS.getEntries(), BuiltInRegistries.ITEM);
+        assertAllAliased(helper, MediaSystems.BLOCK_ENTITIES.getEntries(), BuiltInRegistries.BLOCK_ENTITY_TYPE);
+        assertAllAliased(helper, MediaSystems.ENTITIES.getEntries(), BuiltInRegistries.ENTITY_TYPE);
+        for (MsItemData.Key<?> key : MsItemData.allKeys()) {
+            var expected = key.get();
+            String path = key.getId().getPath();
+            for (String legacyNs : MediaSystems.LEGACY_IDS) {
+                ResourceLocation oldId = ResourceLocation.fromNamespaceAndPath(legacyNs, path);
+                helper.assertTrue(BuiltInRegistries.DATA_COMPONENT_TYPE.get(oldId) == expected,
+                        "Component alias failed: " + oldId);
+            }
+        }
+        assertAllAliased(helper, MediaSystems.SOUNDS.getEntries(), BuiltInRegistries.SOUND_EVENT);
+        for (String att : List.of("jukebox_settings", "jukebox_clock", "note_block_locks",
+                "insulation_sheets", "instrument_wear", "source_id")) {
+            var expected = NeoForgeRegistries.ATTACHMENT_TYPES.get(MediaSystems.id(att));
+            helper.assertTrue(expected != null, "Missing attachment: " + att);
+            for (String legacyNs : MediaSystems.LEGACY_IDS) {
+                ResourceLocation oldId = ResourceLocation.fromNamespaceAndPath(legacyNs, att);
+                helper.assertTrue(NeoForgeRegistries.ATTACHMENT_TYPES.get(oldId) == expected,
+                        "Attachment alias failed: " + oldId);
+            }
+        }
 
         // Special legacy aliases across all three namespaces
         for (String ns : List.of("media_systems", "create_media_systems", "disksb")) {
@@ -73,6 +92,21 @@ public final class LegacyMigrationGameTests {
                     "Legacy boss_mt_2 block entity did not resolve to pedal: " + oldMt2Be);
         }
         helper.succeed();
+    }
+
+    private static <T> void assertAllAliased(GameTestHelper helper,
+                                             java.util.Collection<? extends RegistryEntry<? extends T>> entries,
+                                             Registry<T> registry) {
+        for (RegistryEntry<? extends T> holder : entries) {
+            T expected = holder.get();
+            String path = holder.getId().getPath();
+            for (String legacyNs : MediaSystems.LEGACY_IDS) {
+                ResourceLocation oldId = ResourceLocation.fromNamespaceAndPath(legacyNs, path);
+                T resolved = registry.get(oldId);
+                helper.assertTrue(resolved == expected,
+                        "Alias failed for " + registry.key().location() + " " + oldId + " -> expected " + holder.getId());
+            }
+        }
     }
 
     private static <T> void assertAllAliased(GameTestHelper helper, DeferredRegister<T> register, Registry<T> registry) {

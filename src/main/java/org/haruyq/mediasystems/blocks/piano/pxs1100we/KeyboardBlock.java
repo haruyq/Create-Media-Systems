@@ -67,7 +67,9 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     public static final BooleanProperty STAND = BooleanProperty.create("stand"), RACK = BooleanProperty.create("rack");
     public static final BooleanProperty FULL_SIZE = BooleanProperty.create("full_size");
+//? if >=1.21 {
     private static final MapCodec<KeyboardBlock> CODEC = simpleCodec(KeyboardBlock::new);
+//?}
     private static final Map<BlockState, VoxelShape> COLLISION = new java.util.concurrent.ConcurrentHashMap<>();
 
     KeyboardBlock(Properties properties) {
@@ -77,8 +79,10 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
                 .setValue(PART, Part.MAIN).setValue(STAND, true).setValue(RACK, true).setValue(FULL_SIZE, false));
     }
 
+//? if >=1.21 {
     @Override protected MapCodec<KeyboardBlock> codec() { return CODEC; }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+//?}
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -188,7 +192,11 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
     }
 
     @Override
+    //? if >=1.21 {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         var root = root(pos, state);
         if (player instanceof ServerPlayer server && level.getBlockEntity(root) instanceof KeyboardBlockEntity keyboard) {
             var runtime = keyboard.runtime();
@@ -256,6 +264,7 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
+    //? if >=1.21 {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && player.isCreative() && state.getValue(PART) != Part.MAIN) {
@@ -264,9 +273,19 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+    //? } else {
+    /*@Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && state.getValue(PART) != Part.MAIN) {
+            var root = root(pos, state);
+            if (part(level.getBlockState(root), Part.MAIN, state)) level.destroyBlock(root, false);
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+    *///? }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!level.isClientSide && !moved && !next.is(this)) {
             if (state.getValue(PART) == Part.MAIN) {
                 for (var part : parts(state)) {
@@ -294,11 +313,11 @@ public final class KeyboardBlock extends BaseEntityBlock implements Wrenchable, 
                 && part(candidate, candidate.getValue(PART), reference);
     }
 
-    @Override protected BlockState rotate(BlockState state, Rotation rotation) {
+    @Override public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(UP, rotation.rotate(up(state)));
     }
 
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape(state);
     }
 

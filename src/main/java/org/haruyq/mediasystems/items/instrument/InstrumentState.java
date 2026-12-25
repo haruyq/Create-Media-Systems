@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -79,7 +81,7 @@ public final class InstrumentState {
         };
     }
 
-    public int windPitch() { return windKeys.isEmpty() ? -1 : windKeys.getLast(); }
+    public int windPitch() { return windKeys.isEmpty() ? -1 : MsLists.last(windKeys); }
     public int stringPitch(int string) { return strings[string]; }
     public static int openString(int string) { return OPEN_STRINGS[string]; }
     public static int fret(int string, int pitch) { return pitch < 0 ? 0 : pitch - OPEN_STRINGS[string]; }

@@ -1,6 +1,5 @@
 package org.haruyq.mediasystems.blocks.soundproof;
 
-import static org.haruyq.mediasystems.MediaSystems.ATTACHMENTS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
@@ -12,6 +11,10 @@ import org.haruyq.mediasystems.Feature;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
 import org.haruyq.mediasystems.blocks.soundproof.SoundproofDoorBlock.Kind;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsAttachments;
+import org.haruyq.mediasystems.platform.MsCompat;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -32,53 +35,49 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.MsEvents;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What keeps the mod's sounds in a room (see Soundproofing): four doors (see SoundproofDoorBlock.Kind), an acoustic
  * foam panel for walls and ceilings, and an insulation sheet that goes into a wall's own blocks.
  */
 public final class SoundproofFeature implements Feature {
-    public static final DeferredBlock<SoundproofDoorBlock> DOOR = door("soundproof_door", Kind.NORMAL);
-    public static final DeferredItem<BlockItem> DOOR_ITEM = ITEMS.register("soundproof_door",
+    public static final BlockEntry<SoundproofDoorBlock> DOOR = door("soundproof_door", Kind.NORMAL);
+    public static final ItemEntry<BlockItem> DOOR_ITEM = ITEMS.register("soundproof_door",
             () -> new DoubleHighBlockItem(DOOR.get(), new Item.Properties()));
-    public static final DeferredBlock<SoundproofDoorBlock> GLASS_DOOR = door("soundproof_glass_door", Kind.GLASS);
-    public static final DeferredItem<BlockItem> GLASS_DOOR_ITEM = ITEMS.register("soundproof_glass_door",
+    public static final BlockEntry<SoundproofDoorBlock> GLASS_DOOR = door("soundproof_glass_door", Kind.GLASS);
+    public static final ItemEntry<BlockItem> GLASS_DOOR_ITEM = ITEMS.register("soundproof_glass_door",
             () -> new DoubleHighBlockItem(GLASS_DOOR.get(), new Item.Properties()));
-    public static final DeferredBlock<SoundproofDoorBlock> SLIDING_DOOR = door("soundproof_sliding_door", Kind.SLIDING);
-    public static final DeferredItem<BlockItem> SLIDING_DOOR_ITEM = ITEMS.register("soundproof_sliding_door",
+    public static final BlockEntry<SoundproofDoorBlock> SLIDING_DOOR = door("soundproof_sliding_door", Kind.SLIDING);
+    public static final ItemEntry<BlockItem> SLIDING_DOOR_ITEM = ITEMS.register("soundproof_sliding_door",
             () -> new DoubleHighBlockItem(SLIDING_DOOR.get(), new Item.Properties()));
-    public static final DeferredBlock<SoundproofDoorBlock> DOUBLE_DOOR = door("soundproof_double_door", Kind.DOUBLE);
-    public static final DeferredItem<BlockItem> DOUBLE_DOOR_ITEM = ITEMS.register("soundproof_double_door",
+    public static final BlockEntry<SoundproofDoorBlock> DOUBLE_DOOR = door("soundproof_double_door", Kind.DOUBLE);
+    public static final ItemEntry<BlockItem> DOUBLE_DOOR_ITEM = ITEMS.register("soundproof_double_door",
             () -> new SoundproofDoorBlock.DoubleItem(DOUBLE_DOOR.get(), new Item.Properties()));
     public static final Supplier<BlockEntityType<SoundproofDoorBlock.Entity>> DOOR_ENTITY = BLOCK_ENTITIES.register(
             "soundproof_door", () -> BlockEntityType.Builder.of(SoundproofDoorBlock.Entity::new, DOOR.get(),
                     GLASS_DOOR.get(), SLIDING_DOOR.get(), DOUBLE_DOOR.get()).build(null));
-    public static final DeferredBlock<AcousticPanelBlock> PANEL = BLOCKS.register("acoustic_panel",
+    public static final BlockEntry<AcousticPanelBlock> PANEL = BLOCKS.register("acoustic_panel",
             () -> new AcousticPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(.8f)
                     .sound(SoundType.WOOL).noOcclusion()));
-    public static final DeferredItem<BlockItem> PANEL_ITEM = ITEMS.registerSimpleBlockItem(PANEL);
-    public static final DeferredItem<Item> SHEET = ITEMS.register("sound_insulation_sheet",
+    public static final ItemEntry<BlockItem> PANEL_ITEM = ITEMS.registerSimpleBlockItem(PANEL);
+    public static final ItemEntry<Item> SHEET = ITEMS.register("sound_insulation_sheet",
             () -> new Sheet(new Item.Properties()));
     /** The blocks of a chunk with an insulation sheet in them; its clients know them too, to hear by. */
-    public static final Supplier<AttachmentType<Set<BlockPos>>> SHEETS = ATTACHMENTS.register("insulation_sheets",
-            () -> AttachmentType.<Set<BlockPos>>builder(() -> Set.of()).serialize(Soundproofing.SHEETS_CODEC)
-                    .sync(Soundproofing.SHEETS_STREAM_CODEC).build());
+    public static final MsAttachments.Key<Set<BlockPos>> SHEETS = MsAttachments.registerSyncedPersistent(
+            "insulation_sheets", Set::of, Soundproofing.SHEETS_CODEC, Soundproofing.SHEETS_STREAM_CODEC);
 
-    private static DeferredBlock<SoundproofDoorBlock> door(String id, Kind kind) {
+    private static BlockEntry<SoundproofDoorBlock> door(String id, Kind kind) {
         return BLOCKS.register(id, () -> new SoundproofDoorBlock(kind, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL).strength(5).requiresCorrectToolForDrops().noOcclusion()
                 .pushReaction(PushReaction.DESTROY)));
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(SoundproofFeature::changed);
+    public void register() {
+        MsEvents.onNeighborNotify(SoundproofFeature::changed);
     }
 
     /**
@@ -86,11 +85,11 @@ public final class SoundproofFeature implements Feature {
      * block taken without its neighbours being told (as a contraption assembling may) leaves its sheet behind
      * unheard, in the next full block put there.
      */
-    private static void changed(BlockEvent.NeighborNotifyEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && Soundproofing.sheeted(level, event.getPos())
-                && !event.getState().isCollisionShapeFullBlock(level, event.getPos())) {
-            Soundproofing.set(level, event.getPos(), false);
-            Block.popResource(level, event.getPos(), new ItemStack(SHEET.get()));
+    private static void changed(LevelAccessor rawLevel, BlockPos pos, BlockState state) {
+        if (rawLevel instanceof ServerLevel level && Soundproofing.sheeted(level, pos)
+                && !state.isCollisionShapeFullBlock(level, pos)) {
+            Soundproofing.set(level, pos, false);
+            Block.popResource(level, pos, new ItemStack(SHEET.get()));
         }
     }
 
@@ -110,11 +109,11 @@ public final class SoundproofFeature implements Feature {
             if (level instanceof ServerLevel) {
                 Soundproofing.set(level, pos, !has);
                 if (!has) {
-                    context.getItemInHand().consume(1, player);
+                    MsCompat.consume(context.getItemInHand(), 1, player);
                     CmsAdvancements.award(player, CmsEvent.APPLY_SOUND_INSULATION_SHEET);
                 } else if (player == null) {
                     Block.popResource(level, pos, new ItemStack(this));
-                } else if (!player.hasInfiniteMaterials()) {
+                } else if (!MsCompat.isCreative(player)) {
                     player.getInventory().placeItemBackInInventory(new ItemStack(this));
                 }
                 level.playSound(null, pos, has ? SoundEvents.WOOL_BREAK : SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1, 1);

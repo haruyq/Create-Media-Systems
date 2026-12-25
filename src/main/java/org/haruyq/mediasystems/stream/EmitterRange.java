@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
 import java.util.Optional;
 
 import org.haruyq.mediasystems.SableCompat;
@@ -9,8 +13,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -39,7 +41,7 @@ public record EmitterRange(Optional<BoundingBox> area, float volume, int radius)
             Codec.FLOAT.optionalFieldOf("volume", 1f).forGetter(EmitterRange::volume),
             Codec.intRange(0, 2048).optionalFieldOf("radius", 0).forGetter(EmitterRange::radius)
     ).apply(i, EmitterRange::new));
-    public static final StreamCodec<ByteBuf, EmitterRange> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+    public static final PacketCodec<ByteBuf, EmitterRange> STREAM_CODEC = PacketCodecs.fromCodec(CODEC);
 
     public EmitterRange {
         volume = Float.isNaN(volume) ? 1 : Mth.clamp(volume, 0, 1);

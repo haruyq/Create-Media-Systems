@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -57,7 +61,7 @@ final class GuitarInput implements AutoCloseable {
         close();
         int token = generation;
         status = Status.OPENING;
-        Thread.ofPlatform().daemon().name("CMS guitar input").start(() -> {
+        MsThreads.startDaemon("CMS guitar input", () -> {
             synchronized (deviceLock) {
                 if (generation == token) capture(device, channel, token);
             }
@@ -151,7 +155,7 @@ final class GuitarInput implements AutoCloseable {
         int max = 0;
         for (int i = 0, at = selected*2; i < output.length; i++, at += channels*2) {
             short source = (short)((input[at]&255) | input[at+1]<<8);
-            output[i] = (short)Math.clamp(Math.round(source*gain),-32768,32767);
+            output[i] = (short)MsMath.clamp(Math.round(source*gain),-32768,32767);
             max = Math.max(max, Math.abs((int)output[i]));
         }
         return max;
@@ -163,6 +167,6 @@ final class GuitarInput implements AutoCloseable {
         peak = 0;
         var line = openLine;
         openLine = null;
-        if (line != null) Thread.ofPlatform().daemon().name("CMS guitar input close").start(line::close);
+        if (line != null) MsThreads.startDaemon("CMS guitar input close", line::close);
     }
 }

@@ -178,7 +178,7 @@ final class TverResolver {
             JsonObject srcObj = element.getAsJsonObject();
             JsonElement keySystems = srcObj.get("key_systems");
             if (keySystems != null && !keySystems.isJsonNull()
-                    && (!keySystems.isJsonObject() || !keySystems.getAsJsonObject().isEmpty())) {
+                    && (!keySystems.isJsonObject() || keySystems.getAsJsonObject().size() > 0)) {
                 drm = true;
                 continue;
             }

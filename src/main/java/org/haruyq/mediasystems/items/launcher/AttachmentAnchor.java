@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,8 +58,8 @@ public sealed interface AttachmentAnchor {
      */
     record DragonBone(int part, int bone) implements AttachmentAnchor {
         public DragonBone {
-            part = Math.clamp(part, 0, DiscDragonAttachment.PARTS - 1);
-            bone = Math.clamp(bone, -1, DiscDragonAttachment.BONES - 1);
+            part = MsMath.clamp(part, 0, DiscDragonAttachment.PARTS - 1);
+            bone = MsMath.clamp(bone, -1, DiscDragonAttachment.BONES - 1);
         }
         @Override public boolean head() { return part == 0; }
         @Override public Vec3 position(LivingEntity target, Vec3 local, float partial) {

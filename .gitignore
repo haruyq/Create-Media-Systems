@@ -9,7 +9,7 @@ out/
 
 /bin/
 libs/
-/logs/
+logs/
 .yomiyasu/
 /scripts/*
 !/scripts/disc_fixture.ps1

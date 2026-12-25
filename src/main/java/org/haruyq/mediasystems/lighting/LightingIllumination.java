@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsModels;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayDeque;
@@ -16,6 +18,7 @@ import java.util.function.Consumer;
 import org.haruyq.mediasystems.api.lighting.client.FixtureOptics;
 import org.haruyq.mediasystems.lighting.scene.SceneLightEngine;
 import org.jetbrains.annotations.Nullable;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.SurfaceLight;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.client.Workers;
@@ -38,9 +41,11 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
+//? if >=1.21 {
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+//? }
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -95,8 +100,10 @@ public final class LightingIllumination {
     /** Sections and chunk columns whose blocks changed since the last frame (see WorldEvents). */
     private static final LongOpenHashSet DIRTY_SECTIONS = new LongOpenHashSet();
     private static final LongOpenHashSet DIRTY_COLUMNS = new LongOpenHashSet();
+    //? if >=1.21 {
     /** Vertices built on the render thread, in native memory, till uploaded. */
     private static final ByteBufferBuilder SCRATCH = new ByteBufferBuilder(SurfaceLight.FORMAT.getVertexSize() * 4096);
+    //? }
 
     private LightingIllumination() {
     }
@@ -664,7 +671,7 @@ public final class LightingIllumination {
 
     /** Whether anything within {@code reach} blocks of {@code point} (in the world) is in the camera's view now. */
     static boolean inView(Vec3 point, double reach) {
-        var frustum = Minecraft.getInstance().levelRenderer.getFrustum();
+        var frustum = MsModels.currentFrustum();
         return frustum == null || frustum.isVisible(new AABB(point, point).inflate(reach));
     }
 
@@ -962,7 +969,7 @@ public final class LightingIllumination {
         if (depthTex <= 0 || main.width <= 0 || main.height <= 0) {
             return false;
         }
-        boolean stencil = main.isStencilEnabled();
+        boolean stencil = MsModels.isStencilEnabled(main);
         if (accumFbo != 0 && accumWidth == main.width && accumHeight == main.height
                 && accumDepthTex == depthTex && accumStencil == stencil) {
             return true;
@@ -1012,12 +1019,12 @@ public final class LightingIllumination {
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
         RenderSystem.setShader(() -> compositeShader);
         RenderSystem.setShaderTexture(0, accumColorTex);
-        BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        quad.addVertex(-1f, -1f, 0f);
-        quad.addVertex(1f, -1f, 0f);
-        quad.addVertex(1f, 1f, 0f);
-        quad.addVertex(-1f, 1f, 0f);
-        BufferUploader.drawWithShader(quad.buildOrThrow());
+        BufferBuilder quad = org.haruyq.mediasystems.client.MsClientCompat.tesselatorBegin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        org.haruyq.mediasystems.client.MsVertex.pos(quad, -1f, -1f, 0f);
+        org.haruyq.mediasystems.client.MsVertex.pos(quad, 1f, -1f, 0f);
+        org.haruyq.mediasystems.client.MsVertex.pos(quad, 1f, 1f, 0f);
+        org.haruyq.mediasystems.client.MsVertex.pos(quad, -1f, 1f, 0f);
+        org.haruyq.mediasystems.client.MsClientCompat.tesselatorDraw(quad);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -1048,7 +1055,7 @@ public final class LightingIllumination {
             beam.built = beam.at;
             return;
         }
-        MeshData mesh;
+        MsMesh.Built mesh;
         int cells = 0;
         if (beam.resident) {
             if (beam.gpu) {
@@ -1062,14 +1069,25 @@ public final class LightingIllumination {
                 if (quads > 0) {
                     int count = quads * 4;
                     int bytes = count * SurfaceLight.FORMAT.getVertexSize();
+                    //? if >=1.21 {
                     ByteBuffer out = MemoryUtil.memByteBuffer(SCRATCH.reserve(bytes), bytes);
                     for (Face face : beam.faces) {
                         if (face != null) {
                             out.put(face.quadMesh);
                         }
                     }
-                    mesh = new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, quads * 6,
-                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count)));
+                    mesh = new MsMesh.Built(new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, quads * 6,
+                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count))));
+                    //? } else {
+                    /*try (MsMesh.Builder builder = MsMesh.Builder.begin(bytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT)) {
+                        for (Face face : beam.faces) {
+                            if (face != null) {
+                                MsMesh.putPackedSurfaceVertices(builder.buffer(), face.quadMesh);
+                            }
+                        }
+                        mesh = builder.build();
+                    }
+                    *///? }
                 }
             } else {
                 beam.slots = new int[beam.faces.size()];
@@ -1084,14 +1102,25 @@ public final class LightingIllumination {
                 if (cells > 0) {
                     int count = cells * 4;
                     int bytes = count * SurfaceLight.FORMAT.getVertexSize();
+                    //? if >=1.21 {
                     ByteBuffer out = MemoryUtil.memByteBuffer(SCRATCH.reserve(bytes), bytes);
                     for (Face face : beam.faces) {
                         if (face != null) {
                             out.put(face.cellMesh());
                         }
                     }
-                    mesh = new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, cells * 6,
-                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count)));
+                    mesh = new MsMesh.Built(new MeshData(SCRATCH.build(), new MeshData.DrawState(SurfaceLight.FORMAT, count, cells * 6,
+                            VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(count))));
+                    //? } else {
+                    /*try (MsMesh.Builder builder = MsMesh.Builder.begin(bytes, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT)) {
+                        for (Face face : beam.faces) {
+                            if (face != null) {
+                                MsMesh.putPackedSurfaceVertices(builder.buffer(), face.cellMesh());
+                            }
+                        }
+                        mesh = builder.build();
+                    }
+                    *///? }
                 }
             }
         } else {
@@ -1104,7 +1133,7 @@ public final class LightingIllumination {
                 beam.buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
             }
             beam.buffer.bind();
-            beam.buffer.upload(mesh);
+            mesh.uploadTo(beam.buffer);
             VertexBuffer.unbind();
         }
         if (beam.resident && !beam.gpu) {
@@ -1129,7 +1158,8 @@ public final class LightingIllumination {
         beam.built = beam.at;
     }
 
-    private static MeshData movingMesh(Beam beam) {
+    private static MsMesh.Built movingMesh(Beam beam) {
+        //? if >=1.21 {
         BufferBuilder out = new BufferBuilder(SCRATCH, VertexFormat.Mode.QUADS, SurfaceLight.FORMAT);
         for (Face face : beam.faces) {
             if (face == null) {
@@ -1139,11 +1169,29 @@ public final class LightingIllumination {
             int r = face.tint >> 16 & 255, g = face.tint >> 8 & 255, b = face.tint & 255;
             float nx = (float) geometry.normal.x, ny = (float) geometry.normal.y, nz = (float) geometry.normal.z;
             cells(geometry.samples, face.uv, cell -> face.corners(cell % 2, cell / 2) != 0, (point, u, v, cell, corner) ->
-                    out.addVertex((float) point.x, (float) point.y, (float) point.z).setUv(u, v)
-                            .setColor(r, g, b, face.corners(cell % 2, cell / 2) >>> corner * 8 & 255)
-                            .setNormal(nx, ny, nz));
+                    MsMesh.surfaceVertex(out, (float) point.x, (float) point.y, (float) point.z, u, v,
+                            r, g, b, face.corners(cell % 2, cell / 2) >>> corner * 8 & 255, nx, ny, nz));
         }
-        return out.build();
+        MeshData built = out.build();
+        return built == null ? null : new MsMesh.Built(built);
+        //? } else {
+        /*try (MsMesh.Builder builder = MsMesh.Builder.begin(SurfaceLight.FORMAT.getVertexSize() * 1024,
+                VertexFormat.Mode.QUADS, SurfaceLight.FORMAT)) {
+            BufferBuilder out = builder.buffer();
+            for (Face face : beam.faces) {
+                if (face == null) {
+                    continue;
+                }
+                Geometry geometry = face.shown;
+                int r = face.tint >> 16 & 255, g = face.tint >> 8 & 255, b = face.tint & 255;
+                float nx = (float) geometry.normal.x, ny = (float) geometry.normal.y, nz = (float) geometry.normal.z;
+                cells(geometry.samples, face.uv, cell -> face.corners(cell % 2, cell / 2) != 0, (point, u, v, cell, corner) ->
+                        MsMesh.surfaceVertex(out, (float) point.x, (float) point.y, (float) point.z, u, v,
+                                r, g, b, face.corners(cell % 2, cell / 2) >>> corner * 8 & 255, nx, ny, nz));
+            }
+            return builder.build();
+        }
+        *///? }
     }
 
     private static void visibility(Beam beam) {

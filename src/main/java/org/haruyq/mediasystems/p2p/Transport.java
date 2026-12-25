@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -173,10 +175,10 @@ public final class Transport implements AutoCloseable {
         this.listener = listener;
         this.signal = signal;
         this.onClose = onClose;
-        this.thread = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("CMS P2P").factory());
+        this.thread = Executors.newSingleThreadScheduledExecutor(MsThreads.daemonFactory("CMS P2P"));
         LIVE.add(this);
         if (SHUTDOWN_HOOK.compareAndSet(false, true)) {
-            Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().name("CMS P2P shutdown").unstarted(Transport::shutDownAll));
+            Runtime.getRuntime().addShutdownHook(MsThreads.newThread("CMS P2P shutdown", Transport::shutDownAll));
         }
         post(() -> {
             audio = new HeadlessAudioDeviceModule();

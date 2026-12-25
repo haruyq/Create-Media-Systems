@@ -18,9 +18,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Holding right-click on a control of a block and moving it with the crosshair: a hi-fi knob, an equalizer fader. A
@@ -66,13 +64,12 @@ public final class ControlDrag {
      */
     public static void onUse(BooleanSupplier use) {
         if (USES.isEmpty()) {
-            NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
+            MsClientEvents.onInteractionKeyMapping(event -> {
                 if (event.isUseItem() && (held != null || USES.stream().anyMatch(BooleanSupplier::getAsBoolean))) {
-                    event.setCanceled(true);
-                    event.setSwingHand(false);
+                    event.cancel(false);
                 }
             });
-            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+            MsClientEvents.onClientTickPost(ControlDrag::tick);
         }
         USES.add(use);
     }

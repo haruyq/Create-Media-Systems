@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.grand.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,7 +79,7 @@ final class PianoSynth {
             var voice = iterator.next();
             double seconds = releaseSeconds(voice);
             float damping = seconds == 0 ? 1 : (float) Math.exp(-1 / (seconds * rate));
-            double pan = Math.clamp(position.pan() + (voice.note < 0 ? 0 : (voice.note - 64.5) / 44 * .15), -1, 1);
+            double pan = MsMath.clamp(position.pan() + (voice.note < 0 ? 0 : (voice.note - 64.5) / 44 * .15), -1, 1);
             float leftGain = (float) Math.cos((pan + 1) * Math.PI / 4);
             float rightGain = (float) Math.sin((pan + 1) * Math.PI / 4);
             float tone = voice.tone * (position.lidOpen() ? 1 : .66f);

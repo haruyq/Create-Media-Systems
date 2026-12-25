@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -7,8 +13,6 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.haruyq.mediasystems.MediaSystems;
 
@@ -22,10 +26,10 @@ public final class PedalState {
             Codec.INT.listOf().optionalFieldOf("controls", List.of()).forGetter(PedalState::valuesList)
     ).apply(instance, PedalState::fromList));
 
-    public static final StreamCodec<ByteBuf, PedalState> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, PedalState::pedalId,
-            ByteBufCodecs.BOOL, PedalState::enabled,
-            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(32)), PedalState::valuesList,
+    public static final PacketCodec<ByteBuf, PedalState> STREAM_CODEC = PacketCodec.composite(
+            PacketCodecs.RESOURCE_LOCATION, PedalState::pedalId,
+            PacketCodecs.BOOL, PedalState::enabled,
+            PacketCodecs.VAR_INT.apply(PacketCodecs.list(32)), PedalState::valuesList,
             PedalState::fromList);
 
     private final ResourceLocation pedalId;
@@ -89,7 +93,7 @@ public final class PedalState {
         if (index < 0 || index >= values.length) return this;
         PedalSpec spec = PedalRegistry.get(pedalId);
         int clamped = spec != null && index < spec.controls.size()
-                ? spec.controls.get(index).clamp(value) : Math.clamp(value, 0, 100);
+                ? spec.controls.get(index).clamp(value) : MsMath.clamp(value, 0, 100);
         if (values[index] == clamped) return this;
         int[] copy = values.clone();
         copy[index] = clamped;

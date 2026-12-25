@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.stream.MediaSource;
 
 import java.util.ArrayList;
@@ -35,10 +45,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -67,11 +74,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** A hi-fi system of separate units (see Unit) stacked in one block, each placed onto the stack with its own item. */
 public class HifiStackBlock extends HorizontalDirectionalBlock implements EntityBlock, SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<HifiStackBlock> CODEC = simpleCodec(HifiStackBlock::new);
+//?}
     /** Its shape for each height (in half sixteenths) and whether it faces along x. */
     private static final Map<Integer, VoxelShape> SHAPES = new ConcurrentHashMap<>();
 
@@ -80,10 +88,12 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<HifiStackBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -97,12 +107,12 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Drawn unit by unit by its renderer; its model only gives its particles. */
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         float height = level.getBlockEntity(pos) instanceof Entity stack && !stack.units.isEmpty()
                 ? stack.height() : Unit.ROOM;
         boolean alongX = state.getValue(FACING).getAxis() == Direction.Axis.X;
@@ -113,8 +123,11 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
 
     /** Sneaking with an empty hand takes the top unit off; its controls are worked by HifiControls. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
+    //? if >=1.21 {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //?} else {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {*/
+    //?}
         if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
@@ -125,7 +138,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity stack) {
             for (ItemStack item : stack.everything()) {
                 Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), item);
@@ -135,9 +148,13 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    //? if >=1.21 {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    //? } else {
+    /*public ItemStack getCloneItemStack(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) {
+    *///? }
         return level.getBlockEntity(pos) instanceof Entity stack && !stack.units.isEmpty()
-                ? new ItemStack(HifiFeature.hifiUnit(stack.units.getLast())) : ItemStack.EMPTY;
+                ? new ItemStack(HifiFeature.hifiUnit(stack.units.get(stack.units.size() - 1))) : ItemStack.EMPTY;
     }
 
     @Override
@@ -200,7 +217,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
      */
     static final int WARM_UP = 20;
 
-    public static class Entity extends BlockEntity implements VideoSource, Remotable, DeviceInfo, MediaSource.Captured {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements VideoSource, Remotable, DeviceInfo, MediaSource.Captured {
         /** Bottom first. */
         private final List<Unit> units = new ArrayList<>();
         /** The cables plugged in (see Cable#bit). */
@@ -336,9 +353,9 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
             if (units.isEmpty()) {
                 return;
             }
-            Unit unit = units.getLast();
+            Unit unit = units.get(units.size() - 1);
             List<ItemStack> items = contents(unit);
-            units.removeLast();
+            units.remove(units.size() - 1);
             items.forEach(player.getInventory()::placeItemBackInInventory);
             level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1, 0.8f);
             if (units.isEmpty()) {
@@ -581,7 +598,7 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
-            held.consume(1, player);
+            org.haruyq.mediasystems.platform.MsCompat.consume(held, 1, player);
             cables |= cable.bit();
             click(1.3f);
         }
@@ -691,36 +708,36 @@ public class HifiStackBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     /** Client → server: the control {@code control} of the stack at {@code pos} was worked, a knob to {@code value}. */
-    public record Press(BlockPos pos, int control, int value) implements CustomPacketPayload {
-        public static final Type<Press> TYPE = new Type<>(MediaSystems.id("hifi_press"));
-        public static final StreamCodec<ByteBuf, Press> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Press::pos,
-                ByteBufCodecs.VAR_INT, Press::control,
-                ByteBufCodecs.VAR_INT, Press::value,
+    public record Press(BlockPos pos, int control, int value) implements MsPacket {
+        public static final PacketType<Press> TYPE = PacketType.of(MediaSystems.id("hifi_press"), Press.class);
+        public static final PacketCodec<ByteBuf, Press> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Press::pos,
+                PacketCodecs.VAR_INT, Press::control,
+                PacketCodecs.VAR_INT, Press::value,
                 Press::new);
 
         @Override
-        public Type<Press> type() {
+        public PacketType<Press> packetType() {
             return TYPE;
         }
     }
 
     /** Client → server: station {@code index} of the tuner of the stack at {@code pos} is {@code url}. */
-    public record SetStation(BlockPos pos, int index, String url) implements CustomPacketPayload {
-        public static final Type<SetStation> TYPE = new Type<>(MediaSystems.id("hifi_station"));
-        public static final StreamCodec<ByteBuf, SetStation> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetStation::pos,
-                ByteBufCodecs.VAR_INT, SetStation::index,
+    public record SetStation(BlockPos pos, int index, String url) implements MsPacket {
+        public static final PacketType<SetStation> TYPE = PacketType.of(MediaSystems.id("hifi_station"), SetStation.class);
+        public static final PacketCodec<ByteBuf, SetStation> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetStation::pos,
+                PacketCodecs.VAR_INT, SetStation::index,
                 StreamPackets.URL, SetStation::url,
                 SetStation::new);
 
         @Override
-        public Type<SetStation> type() {
+        public PacketType<SetStation> packetType() {
             return TYPE;
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(Press.TYPE, Press.CODEC, (payload, context) -> {
             Entity stack = Reach.blockEntity(context.player(), payload.pos(), Reach.HAND, Entity.class);
             if (stack != null) {

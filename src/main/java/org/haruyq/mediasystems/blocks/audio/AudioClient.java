@@ -24,14 +24,12 @@ import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-
 public final class AudioClient implements ClientFeature {
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         RangeQuillHandler.register();
-        SpeakerSeams.register(modBus);
-        LineMixerClient.register(modBus);
+        SpeakerSeams.register();
+        LineMixerClient.register();
     }
 
     @Override

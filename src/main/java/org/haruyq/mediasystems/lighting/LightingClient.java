@@ -25,19 +25,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-
 /** Stage lighting on this client: the analysis it plays, the console's controls, the renderer, and the console and stage light scenes. */
 public final class LightingClient implements ClientFeature {
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         AnalysisPlayback.register();
         LightingControls.register();
-        LightingRenderer.register(modBus);
+        LightingRenderer.register();
         LightingIllumination.register();
         LightingOcclusion.register();
         LightingRaycast.register();
-        SceneLightEngine.register(modBus);
+        SceneLightEngine.register();
     }
 
     @Override

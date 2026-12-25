@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.audio;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -192,7 +194,7 @@ public final class SpatialStreamFeeder {
 
     private static void ensureThread() {
         if (STARTED.compareAndSet(false, true)) {
-            Thread.ofPlatform().daemon().name("CMS Spatial Stream Feeder").start(() -> {
+            MsThreads.startDaemon("CMS Spatial Stream Feeder", () -> {
                 try {
                     while (true) {
                         if (SESSIONS.isEmpty()) {

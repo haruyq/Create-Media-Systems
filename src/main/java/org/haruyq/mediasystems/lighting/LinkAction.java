@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
 import org.haruyq.mediasystems.Reach;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
@@ -118,11 +120,11 @@ public record LinkAction(Kind kind, @Nullable LightingConsoleBlock.Entity consol
             case PICK -> {
                 Level level = player.level();
                 Link link = Link.to(level, console.getBlockPos());
-                player.getMainHandItem().set(LightingFeature.LIGHTING_TARGET.get(), GlobalPos.of(level.dimension(), link.pos()));
-                player.getMainHandItem().set(LightingFeature.LIGHTING_SOURCE.get(), link.id());
-                player.getMainHandItem().remove(RadioFeature.RADIO_TARGET.get());
-                player.getMainHandItem().remove(DisplayFeature.DISPLAY_SOURCE.get());
-                player.getMainHandItem().remove(DisplayFeature.DISPLAY_TARGET.get());
+                MsItemData.set(player.getMainHandItem(), LightingFeature.LIGHTING_TARGET, GlobalPos.of(level.dimension(), link.pos()));
+                MsItemData.set(player.getMainHandItem(), LightingFeature.LIGHTING_SOURCE, link.id());
+                MsItemData.remove(player.getMainHandItem(), RadioFeature.RADIO_TARGET);
+                MsItemData.remove(player.getMainHandItem(), DisplayFeature.DISPLAY_SOURCE);
+                MsItemData.remove(player.getMainHandItem(), DisplayFeature.DISPLAY_TARGET);
                 console.refreshLinks();
                 CmsAdvancements.award(player, CmsEvent.LIGHTING_DESIGNER);
                 say(player, LightingText.message(LightingText.ON, "picked", groupName()));

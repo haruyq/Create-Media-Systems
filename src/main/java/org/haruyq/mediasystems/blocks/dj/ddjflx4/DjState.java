@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.dj.ddjflx4;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -58,11 +60,11 @@ public final class DjState {
                     in.get(text);
                     texts[i] = new String(text, StandardCharsets.UTF_8);
                 }
-                int[] beats = new int[Math.clamp(in.getInt(), 0, MAX_BEATS)];
+                int[] beats = new int[MsMath.clamp(in.getInt(), 0, MAX_BEATS)];
                 for (int i = 0; i < beats.length; i++) {
                     beats[i] = in.getInt();
                 }
-                short[] wave = new short[Math.clamp(in.getInt(), 0, MAX_COLUMNS)];
+                short[] wave = new short[MsMath.clamp(in.getInt(), 0, MAX_COLUMNS)];
                 for (int i = 0; i < wave.length; i++) {
                     wave[i] = in.getShort();
                 }
@@ -129,14 +131,14 @@ public final class DjState {
         try {
             ByteBuffer in = ByteBuffer.wrap(bytes);
             for (int slot = 0; slot < controls.length; slot++) {
-                controls[slot] = (short) Math.clamp(in.getShort(), 0, Control.FULL);
+                controls[slot] = (short) MsMath.clamp(in.getShort(), 0, Control.FULL);
             }
             lamps = in.getInt();
             for (int deck = 0; deck < 2; deck++) {
                 padMode[deck] = PadMode.values()[in.get() & 7];
                 track[deck] = in.getInt();
                 position[deck] = finite(in.getFloat());
-                rate[deck] = Math.clamp(finite(in.getFloat()), -4, 4);
+                rate[deck] = MsMath.clamp(finite(in.getFloat()), -4, 4);
                 bpm[deck] = finite(in.getFloat());
             }
             flags = in.get() & 255;
@@ -160,7 +162,7 @@ public final class DjState {
             return nominal;
         }
         // ponytail: a spin faster than 8 reads as a jump; it is then told by its place alone, tick by tick.
-        return Math.abs(speed) > 8 ? before : (float) Math.clamp(speed, -4, 4);
+        return Math.abs(speed) > 8 ? before : (float) MsMath.clamp(speed, -4, 4);
     }
 
     private static float finite(float value) {
@@ -227,7 +229,7 @@ public final class DjState {
         Control control = Control.ofSlot(slot);
         int deck = slot & 1;
         boolean pressed = value != 0 && controls[slot] == 0;
-        controls[slot] = (short) Math.clamp(value, 0, Control.FULL);
+        controls[slot] = (short) MsMath.clamp(value, 0, Control.FULL);
         if (!pressed || control.kind != Control.Kind.BUTTON) {
             return;
         }

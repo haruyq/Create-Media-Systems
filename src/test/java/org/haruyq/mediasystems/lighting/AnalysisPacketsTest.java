@@ -12,7 +12,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.StreamCodec;
+import org.haruyq.mediasystems.platform.PacketCodec;
 
 class AnalysisPacketsTest {
     private static final UUID SOURCE = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -47,7 +47,7 @@ class AnalysisPacketsTest {
         assertThrows(DecoderException.class, () -> AnalysisPackets.Upload.CODEC.decode(buf));
     }
 
-    private static <T> T roundTrip(StreamCodec<ByteBuf, T> codec, T value) {
+    private static <T> T roundTrip(PacketCodec<ByteBuf, T> codec, T value) {
         ByteBuf buf = Unpooled.buffer();
         codec.encode(buf, value);
         return codec.decode(buf);

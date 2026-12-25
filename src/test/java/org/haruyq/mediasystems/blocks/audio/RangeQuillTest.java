@@ -11,7 +11,6 @@ import org.haruyq.mediasystems.stream.EmitterRange;
 import org.junit.jupiter.api.Test;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.level.block.Blocks;
@@ -25,12 +24,11 @@ class RangeQuillTest {
         CompoundTag saved = new CompoundTag();
         saved.put("area", new IntArrayTag(new int[] {100, 60, 90, 110, 70, 110}));
         saved.putFloat("volume", 0.5f);
-        EmitterRange settings = RangeQuill.JUKEBOX_SERIALIZER.read(
-                new JukeboxBlockEntity(at, Blocks.JUKEBOX.defaultBlockState()), saved, RegistryAccess.EMPTY);
+        EmitterRange settings = RangeQuill.readJukeboxRange(
+                new JukeboxBlockEntity(at, Blocks.JUKEBOX.defaultBlockState()), saved);
         assertEquals(Optional.of(new BoundingBox(0, -4, -10, 10, 6, 10)), settings.area());
         assertEquals(0.5f, settings.volume());
-        assertEquals(settings, RangeQuill.JUKEBOX_SERIALIZER.read(null,
-                RangeQuill.JUKEBOX_SERIALIZER.write(settings, RegistryAccess.EMPTY), RegistryAccess.EMPTY));
+        assertEquals(settings, RangeQuill.readJukeboxRange(null, RangeQuill.writeJukeboxRange(settings)));
     }
 
     @Test

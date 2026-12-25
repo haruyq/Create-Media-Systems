@@ -1,5 +1,11 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -16,9 +22,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Client side of the lighting analysis (see AnalysisCoordinator): follows each source's session, and while this
@@ -142,7 +146,7 @@ public final class AnalysisPlayback {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(AnalysisPlayback::tick);
         WorldEvents.onLevelChanged(AnalysisPlayback::clear);
     }
 
@@ -184,13 +188,13 @@ public final class AnalysisPlayback {
         }
         boolean accepted = playback.timeline(batch.track()).add(batch.frames(), batch.prepared());
         if (accepted && !batch.prepared() && !batch.frames().isEmpty()) {
-            long lag = playback.samplePosition() - batch.frames().getLast().millis();
+            long lag = playback.samplePosition() - MsLists.last(batch.frames()).millis();
             playback.lagMillis = lag >= 0 && lag <= AnalysisDelay.MAX_MILLIS ? (int) lag : -1;
             playback.lagAt = System.nanoTime();
         }
         if (accepted && batch.prepared() && !batch.frames().isEmpty()) {
-            PacketDistributor.sendToServer(new AnalysisPackets.Received(batch.source(), batch.session(), batch.track(),
-                    batch.frames().getLast().millis()));
+            MsNetwork.sendToServer(new AnalysisPackets.Received(batch.source(), batch.session(), batch.track(),
+                    MsLists.last(batch.frames()).millis()));
         }
     }
 
@@ -236,7 +240,7 @@ public final class AnalysisPlayback {
             long position = playback.position();
             AnalysisTimeline timeline = playback.timeline();
             if (now - playback.statusAt >= AnalysisSession.STATUS_NANOS) {
-                PacketDistributor.sendToServer(new AnalysisPackets.Status(state.source(), state.session(), ready, position,
+                MsNetwork.sendToServer(new AnalysisPackets.Status(state.source(), state.session(), ready, position,
                         now - playback.lagAt < 2_000_000_000L ? playback.lagMillis : -1, now, playback.sharedClock.upstreamMillis()));
                 playback.statusAt = now;
             }
@@ -246,7 +250,7 @@ public final class AnalysisPlayback {
             prepare(playback, now);
             if (playback.pending != null) {
                 if (now - playback.sentAt >= RESEND_NANOS) {
-                    PacketDistributor.sendToServer(playback.pending);
+                    MsNetwork.sendToServer(playback.pending);
                     playback.sentAt = now;
                 }
             } else if (now - playback.sentAt >= 100_000_000L && level.getGameTime() % 4 < 2 && uploadPrepared(playback)) {
@@ -268,7 +272,7 @@ public final class AnalysisPlayback {
                         frame = frame.phase(phase);
                     }
                     playback.previous = frame;
-                    PacketDistributor.sendToServer(new AnalysisPackets.Upload(state.source(), state.session(), state.generation(),
+                    MsNetwork.sendToServer(new AnalysisPackets.Upload(state.source(), state.session(), state.generation(),
                             ++playback.liveSequence, state.track(), false, List.of(frame)));
                 }
             }
@@ -341,7 +345,7 @@ public final class AnalysisPlayback {
         AnalysisPackets.State state = playback.state;
         playback.pending = new AnalysisPackets.Upload(state.source(), state.session(), state.generation(),
                 ++playback.sequence, track, prepared, List.copyOf(frames));
-        PacketDistributor.sendToServer(playback.pending);
+        MsNetwork.sendToServer(playback.pending);
     }
 
     @Nullable
@@ -371,7 +375,7 @@ public final class AnalysisPlayback {
         double phase = audio == null ? Double.NaN : audio.phaseAt(audioAt);
         // How fast the phase runs till the next tick: as the timeline has it a tick on.
         double ahead = Double.isFinite(phase) ? audio.phaseAt(audioAt + PHASE_STEP_MILLIS) : Double.NaN;
-        double speed = Double.isFinite(ahead) ? Math.clamp((ahead - phase) * 1000 / PHASE_STEP_MILLIS, 0, 2) : 1;
+        double speed = Double.isFinite(ahead) ? MsMath.clamp((ahead - phase) * 1000 / PHASE_STEP_MILLIS, 0, 2) : 1;
         if (!Double.isFinite(phase) && audio != null) {
             phase = audioAt / 1000.0;
         }

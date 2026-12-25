@@ -30,7 +30,9 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;
     public static final EnumProperty<CubeSpeakerBlock.Grille> GRILLE = EnumProperty.create("grille",
             CubeSpeakerBlock.Grille.class, CubeSpeakerBlock.Grille.FRAMED, CubeSpeakerBlock.Grille.PANEL);
+//? if >=1.21 {
     private static final MapCodec<SpeakerLayerBlock> CODEC = simpleCodec(SpeakerLayerBlock::new);
+//?}
     private final Map<BlockState, VoxelShape> shapes;
 
     public SpeakerLayerBlock(Properties properties) {
@@ -39,10 +41,12 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
         shapes = getShapeForEachState(state -> against(state.getValue(FACING), 2 * state.getValue(LAYERS), null, 0, 16));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<SpeakerLayerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -51,7 +55,7 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
     }
 
@@ -62,7 +66,7 @@ public final class SpeakerLayerBlock extends SpeakerShapeBlock {
     }
 
     @Override
-    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         return context.getItemInHand().is(asItem()) && state.getValue(LAYERS) < 8
                 && context.getClickedFace() == state.getValue(FACING);
     }

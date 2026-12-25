@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.api.audio.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Objects;
 
 import org.haruyq.mediasystems.audio.AcousticMaterialRegistry;
@@ -40,13 +42,13 @@ public final class AcousticMaterials {
             float scattering
     ) {
         public Material {
-            absorbLow = Math.clamp(absorbLow, 0.01f, 0.99f);
-            absorbMid = Math.clamp(absorbMid, 0.01f, 0.99f);
-            absorbHigh = Math.clamp(absorbHigh, 0.01f, 0.99f);
-            transmissionDbLow = Math.clamp(transmissionDbLow, 0f, 60f);
-            transmissionDbMid = Math.clamp(transmissionDbMid, 0f, 60f);
-            transmissionDbHigh = Math.clamp(transmissionDbHigh, 0f, 60f);
-            scattering = Math.clamp(scattering, 0f, 1f);
+            absorbLow = MsMath.clamp(absorbLow, 0.01f, 0.99f);
+            absorbMid = MsMath.clamp(absorbMid, 0.01f, 0.99f);
+            absorbHigh = MsMath.clamp(absorbHigh, 0.01f, 0.99f);
+            transmissionDbLow = MsMath.clamp(transmissionDbLow, 0f, 60f);
+            transmissionDbMid = MsMath.clamp(transmissionDbMid, 0f, 60f);
+            transmissionDbHigh = MsMath.clamp(transmissionDbHigh, 0f, 60f);
+            scattering = MsMath.clamp(scattering, 0f, 1f);
         }
 
         public static final Material STONE = new Material(0.03f, 0.04f, 0.06f, 16f, 24f, 34f, 0.25f);

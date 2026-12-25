@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Locale;
 
 import net.minecraft.client.Minecraft;
@@ -38,7 +40,7 @@ public final class DevicePanel {
     /** A gauge from (x0, y0) to (x1, y1), {@code fraction} (0..1) of it filled from the left. */
     public static void gauge(GuiGraphics g, int x0, int y0, int x1, int y1, float fraction, int track, int fill) {
         g.fill(x0, y0, x1, y1, track);
-        g.fill(x0, y0, x0 + Math.round((x1 - x0) * Math.clamp(fraction, 0, 1)), y1, fill);
+        g.fill(x0, y0, x0 + Math.round((x1 - x0) * MsMath.clamp(fraction, 0, 1)), y1, fill);
     }
 
     /** {@code fraction} (0..1) as a whole percentage, "57%". */

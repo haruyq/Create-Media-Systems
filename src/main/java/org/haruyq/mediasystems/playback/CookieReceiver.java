@@ -44,9 +44,9 @@ final class CookieReceiver {
             return;
         }
         server.createContext(PATH, CookieReceiver::handle);
-        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.setExecutor(org.haruyq.mediasystems.platform.MsThreads.newVirtualExecutor());
         // Started from a daemon thread, so its dispatcher is one too and doesn't hold the game open.
-        Thread.ofPlatform().daemon().name("CMS cookie receiver").start(server::start);
+        org.haruyq.mediasystems.platform.MsThreads.startDaemon("CMS cookie receiver", server::start);
     }
 
     private static void handle(HttpExchange exchange) throws IOException {

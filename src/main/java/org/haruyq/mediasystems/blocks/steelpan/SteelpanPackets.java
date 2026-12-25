@@ -1,20 +1,25 @@
 package org.haruyq.mediasystems.blocks.steelpan;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.NoteRate;
 import org.haruyq.mediasystems.Reach;
@@ -43,8 +48,8 @@ public final class SteelpanPackets {
     }
 
     public record Target(int carrier, BlockPos pos) {
-        static final StreamCodec<ByteBuf, Target> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Target::carrier, BlockPos.STREAM_CODEC, Target::pos, Target::new);
+        static final PacketCodec<ByteBuf, Target> CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_INT, Target::carrier, PacketCodecs.BLOCK_POS, Target::pos, Target::new);
 
         public Target {
             pos = pos.immutable();
@@ -76,31 +81,31 @@ public final class SteelpanPackets {
         }
     }
 
-    private record Open(Target target) implements CustomPacketPayload {
-        private static final Type<Open> TYPE = new Type<>(MediaSystems.id("steelpan_open"));
-        private static final StreamCodec<ByteBuf, Open> CODEC = Target.CODEC.map(Open::new, Open::target);
+    private record Open(Target target) implements MsPacket {
+        private static final PacketType<Open> TYPE = PacketType.of(MediaSystems.id("steelpan_open"), Open.class);
+        private static final PacketCodec<ByteBuf, Open> CODEC = Target.CODEC.map(Open::new, Open::target);
 
-        @Override public Type<Open> type() { return TYPE; }
+        @Override public PacketType<Open> packetType() { return TYPE; }
     }
 
-    public record Play(Target target, int midi, int velocity) implements CustomPacketPayload {
-        private static final Type<Play> TYPE = new Type<>(MediaSystems.id("steelpan_play"));
-        private static final StreamCodec<ByteBuf, Play> CODEC = StreamCodec.composite(
-                Target.CODEC, Play::target, ByteBufCodecs.VAR_INT, Play::midi, ByteBufCodecs.VAR_INT, Play::velocity, Play::new);
+    public record Play(Target target, int midi, int velocity) implements MsPacket {
+        private static final PacketType<Play> TYPE = PacketType.of(MediaSystems.id("steelpan_play"), Play.class);
+        private static final PacketCodec<ByteBuf, Play> CODEC = PacketCodec.composite(
+                Target.CODEC, Play::target, PacketCodecs.VAR_INT, Play::midi, PacketCodecs.VAR_INT, Play::velocity, Play::new);
 
-        @Override public Type<Play> type() { return TYPE; }
+        @Override public PacketType<Play> packetType() { return TYPE; }
     }
 
-    public record Strike(Target target, int midi, int velocity, boolean left) implements CustomPacketPayload {
-        private static final Type<Strike> TYPE = new Type<>(MediaSystems.id("steelpan_strike"));
-        static final StreamCodec<ByteBuf, Strike> CODEC = StreamCodec.composite(
-                Target.CODEC, Strike::target, ByteBufCodecs.VAR_INT, Strike::midi,
-                ByteBufCodecs.VAR_INT, Strike::velocity, ByteBufCodecs.BOOL, Strike::left, Strike::new);
+    public record Strike(Target target, int midi, int velocity, boolean left) implements MsPacket {
+        private static final PacketType<Strike> TYPE = PacketType.of(MediaSystems.id("steelpan_strike"), Strike.class);
+        static final PacketCodec<ByteBuf, Strike> CODEC = PacketCodec.composite(
+                Target.CODEC, Strike::target, PacketCodecs.VAR_INT, Strike::midi,
+                PacketCodecs.VAR_INT, Strike::velocity, PacketCodecs.BOOL, Strike::left, Strike::new);
 
-        @Override public Type<Strike> type() { return TYPE; }
+        @Override public PacketType<Strike> packetType() { return TYPE; }
     }
 
-    static void register(PayloadRegistrar registrar) {
+    static void register(MsNetwork.Registrar registrar) {
         registrar.playToClient(Open.TYPE, Open.CODEC, (packet, context) -> {
             if (client != null) client.open(packet.target());
         });
@@ -108,7 +113,8 @@ public final class SteelpanPackets {
             if (client != null && valid(packet.midi(), packet.velocity())) client.strike(packet);
         });
         registrar.playToServer(Play.TYPE, Play.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) play(player, packet);
+            ServerPlayer player = context.player();
+            if (player != null) play(player, packet);
         });
     }
 
@@ -117,7 +123,7 @@ public final class SteelpanPackets {
         var input = INPUTS.computeIfAbsent(player, ignored -> new PlayerInput());
         input.target = target;
         input.level = player.serverLevel();
-        PacketDistributor.sendToPlayer(player, new Open(target));
+        MsNetwork.sendToPlayer(player, new Open(target));
     }
 
     private static void play(ServerPlayer player, Play packet) {
@@ -157,7 +163,7 @@ public final class SteelpanPackets {
         if (origin == null) return;
         for (var player : level.players()) {
             if (SableCompat.eye(player, 1).distanceToSqr(origin) <= HEARING_RANGE * HEARING_RANGE) {
-                PacketDistributor.sendToPlayer(player, strike);
+                MsNetwork.sendToPlayer(player, strike);
             }
         }
     }

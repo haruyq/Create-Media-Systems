@@ -239,7 +239,7 @@ class TransportTest {
                 Thread.sleep(10);
             }
             assertFalse(widths.isEmpty(), "no picture reached the viewer " + said);
-            assertEquals(32, widths.getFirst());
+            assertEquals(32, widths.get(0));
             assertTrue(loud[0] > 0, "no sound reached the viewer " + said);
             assertEquals(2, channels[0], "the sound stays stereo");
         } finally {

@@ -22,7 +22,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -40,7 +42,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.SilentAssemblyRemoval {
+//? if >=1.21 {
     private static final MapCodec<HifiSpeakerBlock> CODEC = simpleCodec(HifiSpeakerBlock::new);
+//?}
     private static final VoxelShape ALONG_Z = Shapes.or(Block.box(2.5, 0, 3, 13.5, 1, 13), Block.box(3.5, 1, 4, 12.5, 16, 12));
     private static final VoxelShape ALONG_X = Shapes.or(Block.box(3, 0, 2.5, 13, 1, 13.5), Block.box(4, 1, 3.5, 12, 16, 12.5));
 
@@ -48,10 +52,12 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
         super(properties);
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<? extends SpeakerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -68,10 +74,11 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(FACING).getAxis() == Direction.Axis.X ? ALONG_X : ALONG_Z;
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -87,6 +94,24 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
+        return unplugInteraction(level, pos, player);
+    }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.is(HifiFeature.HIFI_CABLE.get())) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof Entity speaker) {
+                speaker.connect((ServerPlayer) player, stack);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return unplugInteraction(level, pos, player);
+    }*/
+    //?}
+
+    private InteractionResult unplugInteraction(Level level, BlockPos pos, Player player) {
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof Entity speaker) || speaker.source().isEmpty()) {
             return InteractionResult.PASS;
         }
@@ -97,7 +122,7 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity speaker && speaker.cabled) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(HifiFeature.HIFI_CABLE.get()));
         }
@@ -140,7 +165,7 @@ public class HifiSpeakerBlock extends SpeakerBlock implements SableCompat.Silent
                 return;
             }
             if (!cabled) {
-                cable.consume(1, player);
+                org.haruyq.mediasystems.platform.MsCompat.consume(cable, 1, player);
                 cabled = true;
             }
             configure(level, from.stack().pos(), 1, from.channel());

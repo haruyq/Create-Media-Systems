@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.keytar.client;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.InputStreamReader;
@@ -58,8 +60,8 @@ class KeytarWearTest {
         for (boolean front : new boolean[] {false, true}) {
             var pose = KeytarWear.hang(rig, front ? 1 : 0, 0);
             var route = front ? rig.frontStrap() : rig.backStrap();
-            assertEquals(0, pose.transformPosition(rig.tailPin(), new Vector3f()).distance(new Vector3f(route.getFirst())), .05f);
-            assertEquals(0, pose.transformPosition(rig.neckPin(), new Vector3f()).distance(new Vector3f(route.getLast())), .05f);
+            assertEquals(0, pose.transformPosition(rig.tailPin(), new Vector3f()).distance(new Vector3f(route.get(0))), .05f);
+            assertEquals(0, pose.transformPosition(rig.neckPin(), new Vector3f()).distance(new Vector3f(MsLists.last(route))), .05f);
         }
     }
 }

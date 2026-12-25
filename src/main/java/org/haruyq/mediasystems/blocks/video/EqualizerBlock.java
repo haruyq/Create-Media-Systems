@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.blocks.video;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -21,10 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
@@ -38,7 +45,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Turns bands of a Blu-ray player's video's sound up or down, for everyone, with the three faders on its top, facing
@@ -46,7 +52,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * one splits each of those bands in two, taking the lower half as BASS, Low-Mid and Hi-Mid.
  */
 public class EqualizerBlock extends HorizontalDirectionalBlock implements EntityBlock {
+//? if >=1.21 {
     private static final MapCodec<EqualizerBlock> CODEC = simpleCodec(EqualizerBlock::new);
+//?}
     public static final int FADERS = 3;
 
     public EqualizerBlock(Properties properties) {
@@ -54,10 +62,12 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<EqualizerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -170,7 +180,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         }
     }
 
-    public static class Entity extends BlockEntity implements DeviceInfo {
+    public static class Entity extends org.haruyq.mediasystems.CompatBlockEntity implements DeviceInfo {
         /** How much each fader raises its band (dB; lowers if negative). */
         private final float[] gains = new float[FADERS];
 
@@ -206,7 +216,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
             tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
             for (int fader = FADERS - 1; fader >= 0; fader--) {
                 Band band = band(fader);
-                tooltip.add(Component.literal("     " + band.label + "  " + db(gains[fader])).withColor(band.color));
+                tooltip.add(org.haruyq.mediasystems.platform.MsCompat.withColor(Component.literal("     " + band.label + "  " + db(gains[fader])), band.color));
             }
             return true;
         }
@@ -240,16 +250,16 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     /** Client → server: the gain (dB) of fader {@code fader} of the equalizer at {@code equalizer}, once let go. */
-    public record SetEqualizer(BlockPos equalizer, int fader, float gain) implements CustomPacketPayload {
-        public static final Type<SetEqualizer> TYPE = new Type<>(MediaSystems.id("set_equalizer"));
-        public static final StreamCodec<ByteBuf, SetEqualizer> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SetEqualizer::equalizer,
-                ByteBufCodecs.VAR_INT, SetEqualizer::fader,
-                ByteBufCodecs.FLOAT, SetEqualizer::gain,
+    public record SetEqualizer(BlockPos equalizer, int fader, float gain) implements MsPacket {
+        public static final PacketType<SetEqualizer> TYPE = PacketType.of(MediaSystems.id("set_equalizer"), SetEqualizer.class);
+        public static final PacketCodec<ByteBuf, SetEqualizer> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, SetEqualizer::equalizer,
+                PacketCodecs.VAR_INT, SetEqualizer::fader,
+                PacketCodecs.FLOAT, SetEqualizer::gain,
                 SetEqualizer::new);
 
         @Override
-        public Type<SetEqualizer> type() {
+        public PacketType<SetEqualizer> packetType() {
             return TYPE;
         }
     }
@@ -264,7 +274,7 @@ public class EqualizerBlock extends HorizontalDirectionalBlock implements Entity
         }
     }
 
-    public static void registerPayloads(PayloadRegistrar registrar) {
+    public static void registerPayloads(MsNetwork.Registrar registrar) {
         registrar.playToServer(SetEqualizer.TYPE, SetEqualizer.CODEC,
                 (payload, context) -> setEqualizer(context.player(), payload));
     }

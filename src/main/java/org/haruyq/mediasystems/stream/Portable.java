@@ -1,16 +1,22 @@
 package org.haruyq.mediasystems.stream;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.UUID;
 
 import org.haruyq.mediasystems.MediaSystems;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * A source that plays wherever it is carried or flies (a launched disc, a PartyBox), on a clock of its own
@@ -31,20 +37,20 @@ public interface Portable {
      * Client → server: the portable known by {@code id} (an entity's UUID) plays a track
      * {@code seconds} long, as of {@code revision} of its clock.
      */
-    record Length(UUID id, int revision, double seconds) implements CustomPacketPayload {
-        public static final Type<Length> TYPE = new Type<>(MediaSystems.id("portable_length"));
-        public static final StreamCodec<ByteBuf, Length> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, Length::id,
-                ByteBufCodecs.VAR_INT, Length::revision,
-                ByteBufCodecs.DOUBLE, Length::seconds,
+    record Length(UUID id, int revision, double seconds) implements MsPacket {
+        public static final PacketType<Length> TYPE = PacketType.of(MediaSystems.id("portable_length"), Length.class);
+        public static final PacketCodec<ByteBuf, Length> CODEC = PacketCodec.composite(
+                PacketCodecs.UUID, Length::id,
+                PacketCodecs.VAR_INT, Length::revision,
+                PacketCodecs.DOUBLE, Length::seconds,
                 Length::new);
 
         @Override
-        public Type<Length> type() {
+        public PacketType<Length> packetType() {
             return TYPE;
         }
 
-        static void register(PayloadRegistrar registrar) {
+        static void register(MsNetwork.Registrar registrar) {
             registrar.playToServer(TYPE, CODEC, (payload, context) -> payload.tell((ServerPlayer) context.player()));
         }
 

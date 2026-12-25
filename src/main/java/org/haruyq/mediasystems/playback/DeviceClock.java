@@ -89,7 +89,7 @@ public final class DeviceClock {
         }
         long device = ALC10.alcGetContextsDevice(context);
         var al = AL.getCapabilities();
-        return al.AL_SOFT_source_start_delay && al.AL_SOFT_source_latency
+        return OpenAlStartDelay.isSupported() && al.AL_SOFT_source_latency
                 && ALC10.alcIsExtensionPresent(device, "ALC_SOFT_device_clock") ? device : 0;
     }
 }

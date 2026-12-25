@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.instrument.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -256,7 +258,7 @@ public final class InstrumentAnimation {
     private static float ring(double age, float strength, int string) {
         if (age < 0 || age > 1.45) return 0;
         // Slow down the visual oscillation to keep it visible at game frame rates.
-        return (float)(.0032 * strength * Math.exp(-age / .26) * Math.cos(age * Math.TAU * (17 + string * .8)));
+        return (float)(.0032 * strength * Math.exp(-age / .26) * Math.cos(age * Math.PI * 2.0 * (17 + string * .8)));
     }
 
     private static float pick(double age, boolean down) {
@@ -270,7 +272,7 @@ public final class InstrumentAnimation {
         return t * t * (3 - 2 * t);
     }
 
-    static float clamp(float value) { return Float.isFinite(value) ? Math.clamp(value, 0, 1) : 0; }
+    static float clamp(float value) { return Float.isFinite(value) ? MsMath.clamp(value, 0, 1) : 0; }
 
     private static final class Channel {
         float from, target;

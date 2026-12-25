@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.p2p;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
@@ -41,7 +43,8 @@ import dev.onvoid.webrtc.media.audio.HeadlessAudioDeviceModule;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.haruyq.mediasystems.platform.MsPacket;
+import org.haruyq.mediasystems.platform.PacketCodec;
 
 /**
  * Exhaustive local P2P verification: STUN validation against real native WebRTC, multi-viewer sessions,
@@ -175,50 +178,50 @@ class P2pComprehensiveTest {
 
     @Test
     void enforcesRoomAndViewerCapacityLimits() {
-        List<List<CustomPacketPayload>> hosts = new ArrayList<>();
+        List<List<MsPacket>> hosts = new ArrayList<>();
         for (int i = 0; i < P2p.MAX_ROOMS; i++) {
             UUID id = new UUID(1, i + 1);
-            List<CustomPacketPayload> out = new ArrayList<>();
+            List<MsPacket> out = new ArrayList<>();
             hosts.add(out);
             P2p.request(player(id, out), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-            assertInstanceOf(P2p.Session.class, out.getLast(), "room " + i + " should open");
+            assertInstanceOf(P2p.Session.class, MsLists.last(out), "room " + i + " should open");
         }
         UUID overflowHost = new UUID(1, 999);
-        List<CustomPacketPayload> overflowOut = new ArrayList<>();
+        List<MsPacket> overflowOut = new ArrayList<>();
         P2p.request(player(overflowHost, overflowOut), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-        assertInstanceOf(P2p.Notice.class, overflowOut.getLast(), "65th room must fail with Notice");
+        assertInstanceOf(P2p.Notice.class, MsLists.last(overflowOut), "65th room must fail with Notice");
 
         UUID firstHost = new UUID(1, 1);
         P2p.request(player(firstHost, hosts.get(0)), new P2p.Request(P2p.Action.HOST, 2, ""), null);
-        assertInstanceOf(P2p.Session.class, hosts.get(0).getLast(), "re-hosting at MAX_ROOMS must succeed");
+        assertInstanceOf(P2p.Session.class, MsLists.last(hosts.get(0)), "re-hosting at MAX_ROOMS must succeed");
 
         for (int i = 0; i < P2p.MAX_VIEWERS; i++) {
             UUID viewer = new UUID(2, i + 1);
-            List<CustomPacketPayload> out = new ArrayList<>();
+            List<MsPacket> out = new ArrayList<>();
             P2p.request(player(viewer, out), new P2p.Request(P2p.Action.JOIN, 1, "Host"), firstHost);
-            assertInstanceOf(P2p.Session.class, out.getLast(), "viewer " + i + " should join");
+            assertInstanceOf(P2p.Session.class, MsLists.last(out), "viewer " + i + " should join");
         }
         UUID extraViewer = new UUID(2, 999);
-        List<CustomPacketPayload> extraOut = new ArrayList<>();
+        List<MsPacket> extraOut = new ArrayList<>();
         P2p.request(player(extraViewer, extraOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), firstHost);
-        assertInstanceOf(P2p.Notice.class, extraOut.getLast(), "17th viewer must fail with Notice");
+        assertInstanceOf(P2p.Notice.class, MsLists.last(extraOut), "17th viewer must fail with Notice");
 
         UUID existingViewer = new UUID(2, 1);
-        List<CustomPacketPayload> rejoinOut = new ArrayList<>();
+        List<MsPacket> rejoinOut = new ArrayList<>();
         P2p.request(player(existingViewer, rejoinOut), new P2p.Request(P2p.Action.JOIN, 2, "Host"), firstHost);
-        assertInstanceOf(P2p.Session.class, rejoinOut.getLast(), "existing viewer rejoining full room must succeed");
+        assertInstanceOf(P2p.Session.class, MsLists.last(rejoinOut), "existing viewer rejoining full room must succeed");
     }
 
     @Test
     void sequentialViewerChurnDoesNotTriggerHostRateLimit() {
-        List<CustomPacketPayload> hostOut = new ArrayList<>();
+        List<MsPacket> hostOut = new ArrayList<>();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-        long sid = ((P2p.Session) hostOut.getLast()).session().sessionId();
+        long sid = ((P2p.Session) MsLists.last(hostOut)).session().sessionId();
         P2p.ready(HOST, new P2p.Ready(sid, HOST));
 
         for (int i = 0; i < 4; i++) {
             UUID v = new UUID(3, i + 1);
-            List<CustomPacketPayload> vOut = new ArrayList<>();
+            List<MsPacket> vOut = new ArrayList<>();
             P2p.request(player(v, vOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
             P2p.ready(v, new P2p.Ready(sid, HOST));
             P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, v, P2p.SignalKind.OFFER, "v=0\r\n", "", 0));
@@ -235,21 +238,21 @@ class P2pComprehensiveTest {
 
     @Test
     void hostRateLimitStillKicksAbusiveHostSpammingOneViewerOrFakeTargets() {
-        List<CustomPacketPayload> hostOut = new ArrayList<>();
+        List<MsPacket> hostOut = new ArrayList<>();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-        long sid = ((P2p.Session) hostOut.getLast()).session().sessionId();
+        long sid = ((P2p.Session) MsLists.last(hostOut)).session().sessionId();
         P2p.ready(HOST, new P2p.Ready(sid, HOST));
 
         for (int i = 0; i <= P2p.RATE_MESSAGES; i++) {
             P2p.signal(HOST, new P2p.ClientSignal(sid, HOST, UUID.randomUUID(), P2p.SignalKind.ICE, HOST_CAND, "0", 0));
         }
-        assertInstanceOf(P2p.Closed.class, hostOut.getLast(), "host spamming fake targets must be closed");
+        assertInstanceOf(P2p.Closed.class, MsLists.last(hostOut), "host spamming fake targets must be closed");
 
         // Also test spamming a single viewer past RATE_MESSAGES even when multiple viewers are present.
         hostOut.clear();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, 2, ""), null);
-        long sid2 = ((P2p.Session) hostOut.getLast()).session().sessionId();
-        List<CustomPacketPayload> v1Out = new ArrayList<>(), v2Out = new ArrayList<>();
+        long sid2 = ((P2p.Session) MsLists.last(hostOut)).session().sessionId();
+        List<MsPacket> v1Out = new ArrayList<>(), v2Out = new ArrayList<>();
         P2p.request(player(VIEWER_A, v1Out), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
         P2p.request(player(VIEWER_B, v2Out), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
         P2p.ready(HOST, new P2p.Ready(sid2, HOST));
@@ -258,15 +261,15 @@ class P2pComprehensiveTest {
         for (int i = 0; i <= P2p.RATE_MESSAGES; i++) {
             P2p.signal(HOST, new P2p.ClientSignal(sid2, HOST, VIEWER_A, P2p.SignalKind.ICE, HOST_CAND, "0", 0));
         }
-        assertInstanceOf(P2p.Closed.class, hostOut.getLast(), "host spamming one viewer must still be closed");
+        assertInstanceOf(P2p.Closed.class, MsLists.last(hostOut), "host spamming one viewer must still be closed");
     }
 
     @Test
     void rateLimitEnforcesByteCapAndResetsWindow() {
-        List<CustomPacketPayload> hostOut = new ArrayList<>();
-        List<CustomPacketPayload> viewerOut = new ArrayList<>();
+        List<MsPacket> hostOut = new ArrayList<>();
+        List<MsPacket> viewerOut = new ArrayList<>();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, 1, ""), null);
-        long sid = ((P2p.Session) hostOut.getLast()).session().sessionId();
+        long sid = ((P2p.Session) MsLists.last(hostOut)).session().sessionId();
         P2p.request(player(VIEWER_A, viewerOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
         P2p.ready(HOST, new P2p.Ready(sid, HOST));
         P2p.ready(VIEWER_A, new P2p.Ready(sid, HOST));
@@ -288,12 +291,12 @@ class P2pComprehensiveTest {
         for (int i = 0; i < 4; i++) {
             P2p.signal(VIEWER_A, new P2p.ClientSignal(sid, HOST, HOST, P2p.SignalKind.ANSWER, bigSdp, "", 0));
         }
-        assertInstanceOf(P2p.Closed.class, viewerOut.getLast(), "viewer exceeding byte cap must be removed");
+        assertInstanceOf(P2p.Closed.class, MsLists.last(viewerOut), "viewer exceeding byte cap must be removed");
     }
 
     @Test
     void concurrentRequestsAndCooldownDoNotLeakZombieServerRoom() throws Exception {
-        List<CustomPacketPayload> c2s = new CopyOnWriteArrayList<>();
+        List<MsPacket> c2s = new CopyOnWriteArrayList<>();
         AtomicInteger opens = new AtomicInteger();
         P2pClient.game = Runnable::run;
         P2pClient.server = c2s::add;
@@ -304,14 +307,14 @@ class P2pComprehensiveTest {
         P2pClient.logout();
 
         P2pClient.request(P2p.Action.HOST, HOST, "");
-        int req1 = ((P2p.Request) c2s.getLast()).id();
+        int req1 = ((P2p.Request) MsLists.last(c2s)).id();
         P2pClient.request(P2p.Action.HOST, HOST, "");
-        int req2 = ((P2p.Request) c2s.getLast()).id();
+        int req2 = ((P2p.Request) MsLists.last(c2s)).id();
         assertTrue(P2pClient.active(HOST));
 
-        List<CustomPacketPayload> hostOut = new ArrayList<>();
+        List<MsPacket> hostOut = new ArrayList<>();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, req1, ""), null);
-        P2p.Session session1 = (P2p.Session) hostOut.getLast();
+        P2p.Session session1 = (P2p.Session) MsLists.last(hostOut);
 
         P2pClient.session(session1);
         await(() -> opens.get() == 1 && c2s.stream().anyMatch(p -> p instanceof P2p.Request r && r.action() == P2p.Action.LEAVE && r.id() == req1),
@@ -319,20 +322,20 @@ class P2pComprehensiveTest {
         P2pClient.notice(Component.literal("cooldown"), req2);
         assertFalse(P2pClient.active(HOST), "seat must be inactive once session1 failed and req2 was refused");
 
-        for (CustomPacketPayload p : c2s) {
+        for (MsPacket p : c2s) {
             if (p instanceof P2p.Request r && r.action() == P2p.Action.LEAVE) {
                 P2p.leave(HOST, r.id());
             }
         }
-        List<CustomPacketPayload> viewerOut = new ArrayList<>();
+        List<MsPacket> viewerOut = new ArrayList<>();
         P2p.request(player(VIEWER_A, viewerOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
-        assertInstanceOf(P2p.Notice.class, viewerOut.getLast(),
+        assertInstanceOf(P2p.Notice.class, MsLists.last(viewerOut),
                 "server must not keep a zombie room after Session(1) + Notice(2)");
     }
 
     @Test
     void leaveWithMultipleInFlightRequestsFreesTheAcceptedOne() {
-        List<CustomPacketPayload> c2s = new CopyOnWriteArrayList<>();
+        List<MsPacket> c2s = new CopyOnWriteArrayList<>();
         P2pClient.game = Runnable::run;
         P2pClient.server = c2s::add;
         P2pClient.open = (session, listener, signal) -> {
@@ -341,37 +344,37 @@ class P2pComprehensiveTest {
         P2pClient.logout();
 
         P2pClient.request(P2p.Action.HOST, HOST, "");
-        int req1 = ((P2p.Request) c2s.getLast()).id();
+        int req1 = ((P2p.Request) MsLists.last(c2s)).id();
         P2pClient.request(P2p.Action.HOST, HOST, "");
 
-        List<CustomPacketPayload> hostOut = new ArrayList<>();
+        List<MsPacket> hostOut = new ArrayList<>();
         P2p.request(player(HOST, hostOut), new P2p.Request(P2p.Action.HOST, req1, ""), null);
 
         c2s.clear();
         P2pClient.leave();
         assertFalse(P2pClient.active(HOST));
-        for (CustomPacketPayload p : c2s) {
+        for (MsPacket p : c2s) {
             if (p instanceof P2p.Request r && r.action() == P2p.Action.LEAVE) {
                 P2p.leave(HOST, r.id());
             }
         }
 
-        List<CustomPacketPayload> viewerOut = new ArrayList<>();
+        List<MsPacket> viewerOut = new ArrayList<>();
         P2p.request(player(VIEWER_A, viewerOut), new P2p.Request(P2p.Action.JOIN, 1, "Host"), HOST);
-        assertInstanceOf(P2p.Notice.class, viewerOut.getLast(),
+        assertInstanceOf(P2p.Notice.class, MsLists.last(viewerOut),
                 "leave() must send LEAVE for earlier in-flight request " + req1 + " too; sent=" + c2s);
     }
 
     @Test
     void noticeMarksSeatInactiveImmediatelySoCallersFailFast() {
-        List<CustomPacketPayload> c2s = new CopyOnWriteArrayList<>();
+        List<MsPacket> c2s = new CopyOnWriteArrayList<>();
         P2pClient.game = Runnable::run;
         P2pClient.server = c2s::add;
         P2pClient.logout();
 
         assertFalse(P2pClient.active(HOST));
         P2pClient.request(P2p.Action.JOIN, HOST, "Host");
-        int req = ((P2p.Request) c2s.getLast()).id();
+        int req = ((P2p.Request) MsLists.last(c2s)).id();
         assertTrue(P2pClient.active(HOST));
         P2pClient.notice(Component.literal("no room"), req);
         assertFalse(P2pClient.active(HOST), "refused request must deactivate seat immediately");
@@ -488,7 +491,7 @@ class P2pComprehensiveTest {
             peers[1].peers(List.of());
             peers[0].peers(List.of(VIEWER_A));
             await(() -> peers[0].connected().equals(List.of(VIEWER_A)) && peers[1].connected().equals(List.of(HOST)), 15_000, log);
-            await(() -> peers[0].links().getFirst().measured(), 10_000, log);
+            await(() -> peers[0].links().get(0).measured(), 10_000, log);
 
             // Argument bounds checks
             assertThrows(IllegalArgumentException.class, () -> peers[0].send(new byte[Transport.MAX_PAYLOAD + 1]));
@@ -631,10 +634,10 @@ class P2pComprehensiveTest {
             rng.nextBytes(fakeSegments[i]);
         }
 
+        HttpClient http = HttpClient.newHttpClient();
         try (DiscStream hostStream = streams[0] = new DiscStream(hostT, sourceId, dummySource, log::add);
              DiscStream viewA = streams[1] = new DiscStream(vAT, sourceId, null, log::add);
-             DiscStream viewB = streams[2] = new DiscStream(vBT, sourceId, null, log::add);
-             HttpClient http = HttpClient.newHttpClient()) {
+             DiscStream viewB = streams[2] = new DiscStream(vBT, sourceId, null, log::add)) {
             seedSegments(hostStream, fakeSegments);
             await(() -> hostT.connected().size() == 2 && vAT.connected().equals(List.of(HOST)) && vBT.connected().equals(List.of(HOST)),
                     20_000, log);
@@ -668,6 +671,7 @@ class P2pComprehensiveTest {
             assertTrue(vAT.received() >= fakeSegments[0].length + fakeSegments[1].length + fakeSegments[2].length);
             assertTrue(vBT.received() >= fakeSegments[0].length + fakeSegments[4].length + fakeSegments[5].length);
         } finally {
+            org.haruyq.mediasystems.platform.MsThreads.closeHttpClient(http);
             vAT.close();
             vBT.close();
             hostT.close();
@@ -916,7 +920,7 @@ class P2pComprehensiveTest {
                     && bHost.connected().equals(List.of(HOST))
                     && bViewA.connected().equals(List.of(HOST))
                     && aViewB.connected().equals(List.of(VIEWER_A)), 20_000, log);
-            await(() -> aHost.links().getFirst().measured() && bHost.links().getFirst().measured(), 10_000, log);
+            await(() -> aHost.links().get(0).measured() && bHost.links().get(0).measured(), 10_000, log);
 
             byte[] msgAB = "hello from A to B".getBytes();
             byte[] msgBA = "hello from B to A".getBytes();
@@ -966,7 +970,7 @@ class P2pComprehensiveTest {
             peers[0].peers(List.of(VIEWER_A));
             await(() -> peers[0].connected().equals(List.of(VIEWER_A))
                     && peers[1].connected().equals(List.of(HOST)), 20_000, log);
-            await(() -> peers[0].links().getFirst().measured(), 10_000, log);
+            await(() -> peers[0].links().get(0).measured(), 10_000, log);
             byte[] msg = ("stun-test-" + stuns).getBytes();
             assertTrue(peers[0].send(msg));
             await(() -> { synchronized (got) { return got.size() == msg.length; } }, 5_000, log);
@@ -1026,7 +1030,7 @@ class P2pComprehensiveTest {
         });
     }
 
-    private static void routeMutual(UUID self, CustomPacketPayload payload, Map<String, Transport> map) {
+    private static void routeMutual(UUID self, MsPacket payload, Map<String, Transport> map) {
         if (payload instanceof P2p.Peers p) {
             Transport t = map.get(self + ":" + p.hostId());
             if (t != null) t.peers(p.viewers());
@@ -1047,7 +1051,7 @@ class P2pComprehensiveTest {
         return t;
     }
 
-    private static <T> T roundTrip(net.minecraft.network.codec.StreamCodec<ByteBuf, T> codec, T value) {
+    private static <T> T roundTrip(PacketCodec<ByteBuf, T> codec, T value) {
         ByteBuf buf = Unpooled.buffer();
         codec.encode(buf, value);
         T decoded = codec.decode(buf);
@@ -1055,7 +1059,7 @@ class P2pComprehensiveTest {
         return decoded;
     }
 
-    private static P2p.Player player(UUID id, List<CustomPacketPayload> sent) {
+    private static P2p.Player player(UUID id, List<MsPacket> sent) {
         return new P2p.Player(id, () -> false, sent::add);
     }
 

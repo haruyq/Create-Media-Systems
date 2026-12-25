@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.net.URI;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -43,13 +47,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import net.minecraft.client.resources.sounds.SoundInstance;
 
 /**
  * The streams playing on this computer, one per {@link Slot}: one side of a source's track (see Side), one moving
@@ -512,7 +511,7 @@ public final class ClientStreams {
     private ClientStreams() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         AudioClipClient.register();
         StreamPackets.client(new StreamPackets.Client() {
             @Override
@@ -549,7 +548,7 @@ public final class ClientStreams {
                 if (mc != null && mc.getConnection() != null) {
                     mc.execute(() -> {
                         if (mc.getConnection() != null) {
-                            PacketDistributor.sendToServer(new TitleCache.Query(url));
+                            MsNetwork.sendToServer(new TitleCache.Query(url));
                         }
                     });
                 }
@@ -563,7 +562,7 @@ public final class ClientStreams {
                             ? duration.floatValue() : 0f;
                     mc.execute(() -> {
                         if (mc.getConnection() != null) {
-                            PacketDistributor.sendToServer(new TitleCache.Report(url, title, seconds));
+                            MsNetwork.sendToServer(new TitleCache.Report(url, title, seconds));
                         }
                     });
                 }
@@ -571,7 +570,7 @@ public final class ClientStreams {
 
             @Override
             public void resolve(String url) {
-                Thread.ofVirtual().name("CMS title lookup").start(() -> {
+                org.haruyq.mediasystems.platform.MsThreads.startVirtual("CMS title lookup", () -> {
                     try {
                         TITLE_LOOKUPS.acquire();
                         try {
@@ -602,9 +601,9 @@ public final class ClientStreams {
                 });
             }
         });
-        modBus.addListener((FMLClientSetupEvent event) -> {
+        MsClientEvents.onClientSetup(() -> {
             // Loading Vlc downloads it the first time, so its class is first touched on a thread of its own.
-            Thread.ofPlatform().daemon().name("CMS VLC loader").start(Vlc::preload);
+            MsThreads.startDaemon("CMS VLC loader", Vlc::preload);
             Tools.preload();
             if (ClientConfig.YOUTUBE_COOKIES.get()) {
                 CookieReceiver.start();
@@ -615,9 +614,9 @@ public final class ClientStreams {
                 LogUtils.getLogger().info("Sound Physics Remastered found: CMS streams get occlusion and reverb");
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> Streams.clearClientTitles());
-        NeoForge.EVENT_BUS.addListener(ClientStreams::muteVanillaJukeboxSound);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> {
+        MsClientEvents.onClientLoggingOut(Streams::clearClientTitles);
+        MsClientEvents.onPlaySound(ClientStreams::muteVanillaJukeboxSound);
+        MsClientEvents.onClientTickPre(() -> {
             GROUPS.forEach((side, group) -> {
                 group.update();
                 if (group.slot.spatialSession == null) {
@@ -629,7 +628,7 @@ public final class ClientStreams {
             }
         });
         // Every playback here plays through the tone of what shows or plays it here now (see Playback#equalize).
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+        MsClientEvents.onClientTickPost(() -> {
             var level = Minecraft.getInstance().level;
             if (level != null) {
                 for (NativeAudio.Playback playback : NativeAudio.playbacks()) {
@@ -640,9 +639,9 @@ public final class ClientStreams {
                 }
             }
         });
-        NeoForge.EVENT_BUS.addListener(ClientStreams::releaseFinished);
-        NeoForge.EVENT_BUS.addListener(ClientStreams::resolveNext);
-        NeoForge.EVENT_BUS.addListener(ClientStreams::reportDownloads);
+        MsClientEvents.onClientTickPost(ClientStreams::releaseFinished);
+        MsClientEvents.onClientTickPost(ClientStreams::resolveNext);
+        MsClientEvents.onClientTickPost(ClientStreams::reportDownloads);
     }
 
     /**
@@ -684,7 +683,7 @@ public final class ClientStreams {
                 // Through any one of its emitters: the server tells the source's listeners, not each emitter's.
                 seconds -> Minecraft.getInstance().execute(() -> {
                     LogUtils.getLogger().info("CMS stream {} loaded, {}s long (0: unknown)", side, seconds);
-                    fresh.emitters.keySet().stream().findFirst().ifPresent(at -> PacketDistributor.sendToServer(
+                    fresh.emitters.keySet().stream().findFirst().ifPresent(at -> MsNetwork.sendToServer(
                             new StreamPackets.Started(new StreamPackets.Target.Block(at, side.source()), (float) seconds)));
                 })).from(side.source(), payload.load(), payload.video().orElse(null));
         if (side.profile().outdoor()) {
@@ -763,7 +762,7 @@ public final class ClientStreams {
      * already: it then starts without waiting on yt-dlp, which takes its own time on every computer, and the
      * listeners all have it loaded about as soon as each other (see Streams#tick).
      */
-    private static void resolveNext(ClientTickEvent.Post event) {
+    private static void resolveNext() {
         var level = Minecraft.getInstance().level;
         if (level == null || level.getGameTime() % 20 != 0) {
             return;
@@ -786,7 +785,7 @@ public final class ClientStreams {
      * its listeners' average while any of them waits. Every second, not only on a change, as the server forgets what
      * it was told whenever a track starts over.
      */
-    private static void reportDownloads(ClientTickEvent.Post event) {
+    private static void reportDownloads() {
         var level = Minecraft.getInstance().level;
         if (level == null || level.getGameTime() % 20 != 0) {
             return;
@@ -802,13 +801,13 @@ public final class ClientStreams {
             NativeAudio.Progress progress = playback == null ? null : playback.progress();
             double downloaded = progress != null && !progress.loading() ? 1
                     : Math.max(0, MediaSources.downloaded(sound.track(), video));
-            PacketDistributor.sendToServer(new StreamPackets.DownloadedAtBlock(video.player(), sound.track(),
+            MsNetwork.sendToServer(new StreamPackets.DownloadedAtBlock(video.player(), sound.track(),
                     (float) downloaded));
         }
     }
 
     /** Covers every way a sound ends (stopped, finished, culled, disconnect), including before it started. */
-    private static void releaseFinished(ClientTickEvent.Post event) {
+    private static void releaseFinished() {
         var sounds = Minecraft.getInstance().getSoundManager();
         for (Slot slot : List.copyOf(PLAYING)) {
             StreamSound sound = slot.sound;
@@ -891,10 +890,8 @@ public final class ClientStreams {
     }
 
     /** The vanilla jukebox also plays the custom song's placeholder event; only our stream should be heard. */
-    private static void muteVanillaJukeboxSound(PlaySoundEvent event) {
-        if (event.getSound() != null && !(event.getSound() instanceof StreamSound)
-                && event.getSound().getLocation().equals(StreamFeature.STREAM.getId())) {
-            event.setSound(null);
-        }
+    private static boolean muteVanillaJukeboxSound(SoundInstance sound) {
+        return sound != null && !(sound instanceof StreamSound)
+                && sound.getLocation().equals(StreamFeature.STREAM.getId());
     }
 }

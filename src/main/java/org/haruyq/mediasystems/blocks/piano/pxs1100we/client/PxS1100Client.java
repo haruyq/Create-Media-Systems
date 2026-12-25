@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,11 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.mediasystems.blocks.piano.client.NoteTrails;
@@ -164,12 +162,12 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
     private PxS1100Client() {}
 
     @Override
-    public void register(IEventBus bus) {
+    public void register() {
         KeyboardPackets.client(this);
-        KeyboardRenderer.register(bus);
+        KeyboardRenderer.register();
         WorldEvents.onLevelChanged(this::clear);
-        NeoForge.EVENT_BUS.addListener(this::tick);
-        NeoForge.EVENT_BUS.addListener(this::scrollKnob);
+        MsClientEvents.onClientTickPost(this::tick);
+        MsClientEvents.onMouseScroll(this::scrollKnob);
     }
 
     @Override
@@ -240,7 +238,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
             instrument.play(instrument.token, instrument.color, instrument.voices.computeIfAbsent(instrument.token, token -> new Voice()),
                     events, false);
             for (int i = 0; i < events.size(); i += KeyboardPackets.BATCH) {
-                connection.send(new KeyboardPackets.Play(instrument.target, instrument.token,
+                MsNetwork.sendToServer(new KeyboardPackets.Play(instrument.target, instrument.token,
                         List.copyOf(events.subList(i, Math.min(i + KeyboardPackets.BATCH, events.size())))));
             }
         }
@@ -251,7 +249,7 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
             if (local != instrument) return;
             var connection = Minecraft.getInstance().getConnection();
             if (connection != null) {
-                connection.send(new KeyboardPackets.Command(instrument.target, instrument.token, action.ordinal(), first, second, text));
+                MsNetwork.sendToServer(new KeyboardPackets.Command(instrument.target, instrument.token, action.ordinal(), first, second, text));
             }
             if (action == Action.CLOSE) {
                 local = null;
@@ -260,20 +258,20 @@ public final class PxS1100Client implements ClientFeature, KeyboardPackets.Clien
         }
     }
 
-    private void scrollKnob(InputEvent.MouseScrollingEvent event) {
+    private boolean scrollKnob(double deltaY) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.screen != null || !(mc.hitResult instanceof BlockHitResult hit)
-                || hit.getType() != HitResult.Type.BLOCK || event.getScrollDeltaY() == 0) return;
+                || hit.getType() != HitResult.Type.BLOCK || deltaY == 0) return false;
         var state = mc.level.getBlockState(hit.getBlockPos());
-        if (!state.is(PxS1100Feature.BLOCK.get())) return;
+        if (!state.is(PxS1100Feature.BLOCK.get())) return false;
         var target = Target.placed(KeyboardBlock.root(hit.getBlockPos(), state));
-        if (!KeyboardBlock.onKnob(mc.level, hit, target)) return;
-        int direction = event.getScrollDeltaY() > 0 ? 1 : -1;
-        PacketDistributor.sendToServer(new KeyboardPackets.Command(target, 0, Action.WHEEL.ordinal(), direction, 0, ""));
-        event.setCanceled(true);
+        if (!KeyboardBlock.onKnob(mc.level, hit, target)) return false;
+        int direction = deltaY > 0 ? 1 : -1;
+        MsNetwork.sendToServer(new KeyboardPackets.Command(target, 0, Action.WHEEL.ordinal(), direction, 0, ""));
+        return true;
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         PxS1100Ponder.tick(mc);
         if (mc.level == null) return;

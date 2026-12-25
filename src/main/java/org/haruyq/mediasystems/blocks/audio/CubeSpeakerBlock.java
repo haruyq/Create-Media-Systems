@@ -26,17 +26,21 @@ public final class CubeSpeakerBlock extends SpeakerBlock {
     }
 
     public static final EnumProperty<Grille> GRILLE = EnumProperty.create("grille", Grille.class);
+//? if >=1.21 {
     private static final MapCodec<CubeSpeakerBlock> CODEC = simpleCodec(CubeSpeakerBlock::new);
+//?}
 
     public CubeSpeakerBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(GRILLE, Grille.NONE));
     }
 
+//? if >=1.21 {
     @Override
     protected MapCodec<CubeSpeakerBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

@@ -1,8 +1,9 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.UUID;
@@ -12,54 +13,53 @@ import org.haruyq.mediasystems.Feature;
 
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 /** Stage lights, strip lights and laser projectors, the lighting console that drives them, and the LED tuning wrench that links them. */
 public final class LightingFeature implements Feature {
-    public static final DeferredBlock<StageLightBlock> STAGE_LIGHT = BLOCKS.register("stage_light",
+    public static final BlockEntry<StageLightBlock> STAGE_LIGHT = BLOCKS.register("stage_light",
             () -> new StageLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
-    public static final DeferredItem<?> STAGE_LIGHT_ITEM = ITEMS.registerSimpleBlockItem("stage_light", STAGE_LIGHT);
-    public static final DeferredBlock<StageLightBlock> LASER_PROJECTOR = BLOCKS.register("laser_projector",
+    public static final ItemEntry<?> STAGE_LIGHT_ITEM = ITEMS.registerSimpleBlockItem("stage_light", STAGE_LIGHT);
+    public static final BlockEntry<StageLightBlock> LASER_PROJECTOR = BLOCKS.register("laser_projector",
             () -> new StageLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion(),
                     StageLightBlock.Spec.LASER));
-    public static final DeferredItem<?> LASER_PROJECTOR_ITEM = ITEMS.registerSimpleBlockItem("laser_projector", LASER_PROJECTOR);
-    public static final DeferredBlock<StageLightBlock> STRIP_LIGHT = BLOCKS.register("strip_light",
+    public static final ItemEntry<?> LASER_PROJECTOR_ITEM = ITEMS.registerSimpleBlockItem("laser_projector", LASER_PROJECTOR);
+    public static final BlockEntry<StageLightBlock> STRIP_LIGHT = BLOCKS.register("strip_light",
             () -> new StageLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion(),
                     StageLightBlock.Spec.STRIP));
-    public static final DeferredItem<?> STRIP_LIGHT_ITEM = ITEMS.registerSimpleBlockItem("strip_light", STRIP_LIGHT);
+    public static final ItemEntry<?> STRIP_LIGHT_ITEM = ITEMS.registerSimpleBlockItem("strip_light", STRIP_LIGHT);
     public static final Supplier<BlockEntityType<StageLightBlock.Entity>> STAGE_LIGHT_ENTITY = BLOCK_ENTITIES.register(
             "stage_light", () -> BlockEntityType.Builder.of(StageLightBlock.Entity::new, STAGE_LIGHT.get(),
                     LASER_PROJECTOR.get(), STRIP_LIGHT.get()).build(null));
-    public static final DeferredBlock<LightingConsoleBlock> LIGHTING_CONSOLE = BLOCKS.register("lighting_console",
+    public static final BlockEntry<LightingConsoleBlock> LIGHTING_CONSOLE = BLOCKS.register("lighting_console",
             () -> new LightingConsoleBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
-    public static final DeferredItem<?> LIGHTING_CONSOLE_ITEM = ITEMS.registerSimpleBlockItem("lighting_console", LIGHTING_CONSOLE);
-    public static final DeferredBlock<LightingMonitorBlock> LIGHTING_MONITOR = BLOCKS.register("lighting_monitor",
+    public static final ItemEntry<?> LIGHTING_CONSOLE_ITEM = ITEMS.registerSimpleBlockItem("lighting_console", LIGHTING_CONSOLE);
+    public static final BlockEntry<LightingMonitorBlock> LIGHTING_MONITOR = BLOCKS.register("lighting_monitor",
             () -> new LightingMonitorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
-    public static final DeferredItem<?> LIGHTING_MONITOR_ITEM = ITEMS.registerSimpleBlockItem("lighting_monitor", LIGHTING_MONITOR);
+    public static final ItemEntry<?> LIGHTING_MONITOR_ITEM = ITEMS.registerSimpleBlockItem("lighting_monitor", LIGHTING_MONITOR);
     public static final Supplier<BlockEntityType<LightingConsoleBlock.Entity>> LIGHTING_CONSOLE_ENTITY = BLOCK_ENTITIES.register(
             "lighting_console", () -> BlockEntityType.Builder.of(LightingConsoleBlock.Entity::new, LIGHTING_CONSOLE.get()).build(null));
-    public static final Supplier<DataComponentType<GlobalPos>> LIGHTING_TARGET = COMPONENTS.registerComponentType(
-            "lighting_target", b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
-    public static final Supplier<DataComponentType<UUID>> LIGHTING_SOURCE = COMPONENTS.registerComponentType(
-            "lighting_source", b -> b.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
-    public static final DeferredItem<LightingLinkItem> LIGHTING_LINK = ITEMS.register("lighting_link",
+    public static final MsItemData.Key<GlobalPos> LIGHTING_TARGET = MsItemData.register(
+            "lighting_target", GlobalPos.CODEC, PacketCodecs.GLOBAL_POS);
+    public static final MsItemData.Key<UUID> LIGHTING_SOURCE = MsItemData.register(
+            "lighting_source", UUIDUtil.CODEC, PacketCodecs.UUID);
+    public static final ItemEntry<LightingLinkItem> LIGHTING_LINK = ITEMS.register("lighting_link",
             () -> new LightingLinkItem(new Item.Properties().stacksTo(1)));
 
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         AnalysisCoordinator.register();
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         LightingPackets.register(registrar);
         AnalysisPackets.register(registrar);
     }

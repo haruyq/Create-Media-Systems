@@ -17,7 +17,9 @@ import org.haruyq.mediasystems.blocks.turntable.atlpa2.TurntableBlock;
 import org.haruyq.mediasystems.blocks.turntable.atlpa2.TurntableFeature;
 import org.haruyq.mediasystems.client.BlockMeshCache;
 import org.haruyq.mediasystems.client.IrisCompat;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.client.ItemRenderers;
+import org.haruyq.mediasystems.client.MsMesh;
 import org.haruyq.mediasystems.client.WorldEvents;
 
 import org.joml.Matrix4fStack;
@@ -29,7 +31,6 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -63,14 +64,10 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
+import org.haruyq.mediasystems.platform.MsModels;
+import org.haruyq.mediasystems.platform.MsPlatform;
 
 /**
  * Draws the whole turntable, as a block and as an item: its deck, and on it the record turning, the arm swung and
@@ -83,7 +80,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * ones, then those seen from outside. The game does not sort what is translucent here and a face drawn hides what is
  * drawn behind it afterwards, so drawn the other way round the far edges of the plinth would not show through it.
  */
-public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlock.Entity> {
+public final class TurntableRenderer implements BoundedBlockEntityRenderer<TurntableBlock.Entity> {
     private static final ResourceLocation TEXTURE = MediaSystems.id("block/turntable/at_lpa2"),
             VINYL = MediaSystems.id("block/turntable/record"), LABEL = MediaSystems.id("block/turntable/record_label");
     private static final int SEGMENTS = 128, WHITE = 0xFFFFFFFF;
@@ -153,16 +150,25 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
             size += 8;
         }
 
-        void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int overlay) {
+        void draw(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int overlay) {
             draw(pose, out, sprite, WHITE, light, overlay);
         }
 
-        void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int color, int light, int overlay) {
+        void draw(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, int color, int light, int overlay) {
             float[] d = data;
             for (int i = 0; i < size; i += 8) {
-                out.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(color).setUv(sprite.getU(d[i + 3]), sprite.getV(d[i + 4]))
-                        .setOverlay(overlay).setLight(light).setNormal(pose, d[i + 5], d[i + 6], d[i + 7]);
+                org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormalArgb(out, pose.pose(), pose.normal(),
+                        d[i], d[i + 1], d[i + 2], color,
+                        org.haruyq.mediasystems.client.MsVertex.spriteU(sprite, d[i + 3]),
+                        org.haruyq.mediasystems.client.MsVertex.spriteV(sprite, d[i + 4]),
+                        overlay, light, d[i + 5], d[i + 6], d[i + 7]);
             }
+        }
+    }
+
+    private record PoseCopy(org.joml.Matrix4f pose, org.joml.Matrix3f normal) {
+        static PoseCopy of(PoseStack.Pose p) {
+            return new PoseCopy(new org.joml.Matrix4f(p.pose()), new org.joml.Matrix3f(p.normal()));
         }
     }
 
@@ -217,8 +223,8 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                     .setLightmapState(RenderStateShard.LIGHTMAP)
                     .setOverlayState(RenderStateShard.OVERLAY)
                     .createCompositeState(true));
-    private static final MultiBufferSource.BufferSource FAR = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
-    private static final MultiBufferSource.BufferSource NEAR = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+    private static final MultiBufferSource.BufferSource FAR = MsMesh.immediate(1536);
+    private static final MultiBufferSource.BufferSource NEAR = MsMesh.immediate(1536);
     private static TextureTarget behind;
     private static boolean clearPending;
     /**
@@ -233,56 +239,49 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     /** A vertex colour that tells the shader how thick (sixteenths) the sheet behind a face is; white is not at all. */
     private static final int PLINTH_THICK = thick(PLINTH_TOP - PLINTH_BOTTOM), PLATTER_THICK = thick(PLATTER_TOP - PLATTER_BOTTOM);
 
-    static void register(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> {
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), MediaSystems.id("acrylic"),
-                        DefaultVertexFormat.NEW_ENTITY), loaded -> acrylicShader = loaded);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        });
+    static void register() {
+        MsClientEvents.onRegisterShaders(shaders ->
+                shaders.register(MediaSystems.id("acrylic"), DefaultVertexFormat.NEW_ENTITY,
+                        loaded -> acrylicShader = loaded));
         // The last to draw at this stage, as the vanilla sheet is: after displays' pictures and stage lights' beams
         // (LightingRenderer listens at the lowest priority too, and LightingClient registers before TurntableClient).
         // With Iris, over the finished frame, as displays' pictures and those beams are under a shader pack
         // (ScreenLight), the world's depth being still there: a pack draws the world with its own shaders alone, and
         // even with none Iris holds back what block entities draw until translucent terrain, which the clear parts'
         // depth would then hide (see DisplayRenderer.PICTURES).
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (clearPending && event.getStage() == (IrisCompat.loaded()
-                    ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)) {
+        MsClientEvents.RenderStage clearStage = IrisCompat.loaded()
+                ? MsClientEvents.RenderStage.AFTER_LEVEL : MsClientEvents.RenderStage.AFTER_BLOCK_ENTITIES;
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, clearStage, event -> {
+            if (clearPending) {
                 clearPending = false;
                 // After the level, the level's matrices are no longer the ones set.
                 RenderSystem.backupProjectionMatrix();
-                RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-                Matrix4fStack view = RenderSystem.getModelViewStack();
-                view.pushMatrix();
-                view.set(event.getModelViewMatrix());
-                RenderSystem.applyModelViewMatrix();
+                RenderSystem.setProjectionMatrix(event.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+                org.haruyq.mediasystems.client.MsClientCompat.pushModelView(event.modelViewMatrix());
                 Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
                 // What other block entities drew last waits in the game's buffers still: a sign's text, a head.
                 Minecraft.getInstance().renderBuffers().bufferSource().endLastBatch();
                 ClientLevel level = Minecraft.getInstance().level;
-                survey(level, event.getCamera().getBlockPosition());
+                survey(level, event.camera().getBlockPosition());
                 RenderSystem.setShaderTexture(5, around.getId());
-                Vec3 eye = event.getCamera().getPosition();
+                Vec3 eye = event.camera().getPosition();
                 acrylicShader.safeGetUniform("Eye").set((float) Mth.positiveModulo(eye.x, SIDE),
                         (float) Mth.positiveModulo(eye.y, SIDE), (float) Mth.positiveModulo(eye.z, SIDE));
                 // As LevelRenderer.renderSky turns the sun: overhead at noon, in the east (x) in the morning.
-                float turn = level.getSunAngle(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+                float turn = level.getSunAngle(event.partialTick(false));
                 acrylicShader.safeGetUniform("Sun").set(-Mth.sin(turn), Mth.cos(turn), 0f,
                         level.effects().skyType() != DimensionSpecialEffects.SkyType.NORMAL ? 0
                                 : 1 - level.getRainLevel(1));
                 FAR.endBatch();
                 RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
                 // A depth blit needs both targets' depth formats alike, and another mod can give the main one a stencil.
-                if (behind == null || behind.isStencilEnabled() != main.isStencilEnabled()) {
+                if (behind == null || MsModels.isStencilEnabled(behind) != MsModels.isStencilEnabled(main)) {
                     if (behind != null) {
                         behind.destroyBuffers();
                     }
                     behind = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-                    if (main.isStencilEnabled()) {
-                        behind.enableStencil();
+                    if (MsModels.isStencilEnabled(main)) {
+                        MsModels.enableStencil(behind);
                     }
                 } else if (behind.width != main.width || behind.height != main.height) {
                     behind.resize(main.width, main.height, Minecraft.ON_OSX);
@@ -295,14 +294,13 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                 RenderSystem.setShaderTexture(3, behind.getColorTextureId());
                 RenderSystem.setShaderTexture(4, behind.getDepthTextureId());
                 NEAR.endBatch();
-                view.popMatrix();
-                RenderSystem.applyModelViewMatrix();
+                org.haruyq.mediasystems.client.MsClientCompat.popModelView();
                 RenderSystem.restoreProjectionMatrix();
             }
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(
+        MsClientEvents.onRegisterRenderers(reg -> reg.registerBlockEntity(
                 TurntableFeature.ENTITY.get(), context -> new TurntableRenderer()));
-        modBus.addListener((RegisterClientExtensionsEvent event) -> ItemRenderers.register(event, Item::new,
+        MsClientEvents.onRegisterItemRenderers(reg -> ItemRenderers.register(reg, Item::new,
                 TurntableFeature.ITEM.get()));
     }
 
@@ -335,7 +333,8 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                     int cell;
                     if (state.isSolidRender(level, at)) {
                         int color = state.getMapColor(level, at).col;
-                        cell = 128 + 8 * state.getLightEmission(level, at) << 24 | (color & 0xFF) << 16 | color & 0xFF00
+                        int emission = Math.max(state.getLightEmission(), MsPlatform.getDynamicBlockLight(level, at));
+                    cell = 128 + 8 * emission << 24 | (color & 0xFF) << 16 | color & 0xFF00
                                 | color >> 16 & 0xFF;
                     } else {
                         cell = level.getBrightness(LightLayer.SKY, at) * 17 << 8 | level.getBrightness(LightLayer.BLOCK, at) * 17;
@@ -349,7 +348,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
 
     /** Its open cover stands up into the block above. */
     @Override
-    public AABB getRenderBoundingBox(TurntableBlock.Entity turntable) {
+    public AABB renderBoundingBox(TurntableBlock.Entity turntable) {
         return new AABB(turntable.getBlockPos()).expandTowards(0, 1, 0).inflate(.2);
     }
 
@@ -379,7 +378,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
         boolean world = nearAcrylic && !(IrisCompat.loaded() && veiled(turntable));
         boolean spinning = turntable.power() && !record.isEmpty();
         if (BlockMeshCache.canCache(turntable, buffers)) {
-            int recordHash = record.isEmpty() ? 0 : ItemStack.hashItemAndComponents(record);
+            int recordHash = org.haruyq.mediasystems.platform.MsCompat.hashItemStack(record);
             if (!spinning) {
                 long h = BlockMeshCache.hashInit();
                 h = BlockMeshCache.hashInt(h, facing.ordinal());
@@ -435,7 +434,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                     p.pushPose();
                     p.scale(1 / 16f, 1 / 16f, 1 / 16f);
                     p.translate(-CENTER_X, 0, -CENTER_Z);
-                    record(p.last(), b.getBuffer(Sheets.cutoutBlockSheet()), record, light, overlay);
+                    record(PoseCopy.of(p.last()), b.getBuffer(Sheets.cutoutBlockSheet()), record, light, overlay);
                     p.popPose();
                 });
                 pose.popPose();
@@ -487,7 +486,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
             if (BlockGetter.traverseBlocks(eye, to, turntable.getLevel(), (level, at) -> {
                 BlockState state = level.getBlockState(at);
                 return !state.getFluidState().isEmpty()
-                        || ItemBlockRenderTypes.getRenderLayers(state).contains(RenderType.translucent()) ? true : null;
+                        || MsModels.isTranslucent(state) ? true : null;
             }, level -> null) != null) {
                 return true;
             }
@@ -526,9 +525,9 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
                                   float platter, float arm, float lift, float lever, float cover, int lamps) {
         pose.pushPose();
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        PoseStack.Pose deck = pose.last().copy();
-        PoseStack.Pose turning = drawRecord && !record.isEmpty() ? turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter) : null;
-        PoseStack.Pose swung = null;
+        PoseCopy deck = PoseCopy.of(pose.last());
+        PoseCopy turning = drawRecord && !record.isEmpty() ? turned(pose, CENTER_X, 0, CENTER_Z, Axis.YP, -platter) : null;
+        PoseCopy swung = null;
         if (drawDeck) {
             // The arm swings about its pillar, and its head rises about the pivot's crossways axis.
             pose.pushPose();
@@ -536,11 +535,11 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
             pose.mulPose(Axis.YP.rotationDegrees(-arm));
             pose.mulPose(Axis.XP.rotationDegrees(-LIFT_DEGREES * lift));
             pose.translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z);
-            swung = pose.last().copy();
+            swung = PoseCopy.of(pose.last());
             pose.popPose();
         }
-        PoseStack.Pose raised = drawDeck ? turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever) : null;
-        PoseStack.Pose opened = (drawDeck || drawClear) ? turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover) : null;
+        PoseCopy raised = drawDeck ? turned(pose, 0, CUE_Y, CUE_Z, Axis.XP, -CUE_DEGREES * lever) : null;
+        PoseCopy opened = (drawDeck || drawClear) ? turned(pose, 0, HINGE_Y, HINGE_Z, Axis.XP, -COVER_DEGREES * cover) : null;
         pose.popPose();
 
         TextureAtlasSprite sprite = sprite(TEXTURE);
@@ -583,12 +582,12 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     }
 
     /** {@code pose} turned {@code degrees} about {@code axis} through the point (sixteenths). */
-    private static PoseStack.Pose turned(PoseStack pose, double x, double y, double z, Axis axis, float degrees) {
+    private static PoseCopy turned(PoseStack pose, double x, double y, double z, Axis axis, float degrees) {
         pose.pushPose();
         pose.translate(x, y, z);
         pose.mulPose(axis.rotationDegrees(degrees));
         pose.translate(-x, -y, -z);
-        PoseStack.Pose turned = pose.last().copy();
+        PoseCopy turned = PoseCopy.of(pose.last());
         pose.popPose();
         return turned;
     }
@@ -926,9 +925,9 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
     }
 
     /** The record, both its sides: the vinyl round its label, and the label in its disc's colours. */
-    private static void record(PoseStack.Pose pose, VertexConsumer out, ItemStack disc, int light, int overlay) {
+    private static void record(PoseCopy pose, VertexConsumer out, ItemStack disc, int light, int overlay) {
         Minecraft mc = Minecraft.getInstance();
-        TextureAtlasSprite picture = mc.getItemRenderer().getModel(disc, mc.level, null, 0).getParticleIcon(ModelData.EMPTY);
+        TextureAtlasSprite picture = MsModels.getParticleIcon(mc.getItemRenderer().getModel(disc, mc.level, null, 0));
         int[] label = LABELS.computeIfAbsent(picture.contents().name(), name -> labelColours(picture));
         TextureAtlasSprite vinyl = sprite(VINYL), paper = sprite(LABEL);
         float r = (float) RECORD_RADIUS, l = LABEL_RADIUS;
@@ -946,7 +945,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
      * bright colours there, or a cream label with a darker ring if it has none.
      */
     private static int[] labelColours(TextureAtlasSprite picture) {
-        var image = picture.contents().getOriginalImage();
+        var image = MsModels.getOriginalImage(picture.contents());
         int w = picture.contents().width(), h = picture.contents().height();
         Map<Integer, Integer> counts = new HashMap<>();
         for (int y = h * 5 / 16; y < h * 10 / 16; y++) {
@@ -961,7 +960,7 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
         }
         List<Integer> colours = new ArrayList<>(counts.keySet());
         colours.sort(Comparator.comparing(counts::get).reversed());
-        int first = colours.isEmpty() ? 0xE8DCC0 : colours.getFirst();
+        int first = colours.isEmpty() ? 0xE8DCC0 : colours.get(0);
         int second = colours.size() > 1 ? colours.get(1) : first >> 1 & 0x7F7F7F;
         return new int[] {first | 0xFF000000, second | 0xFF000000};
     }
@@ -975,16 +974,18 @@ public final class TurntableRenderer implements BlockEntityRenderer<TurntableBlo
      * ({@code up} 1) or down. Its texture is the whole of {@code sprite} about its middle, {@code uvPerRadius} of it
      * per sixteenth out.
      */
-    private static void ring(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, float uvPerRadius,
+    private static void ring(PoseCopy pose, VertexConsumer out, TextureAtlasSprite sprite, float uvPerRadius,
                              float r0, float r1, float y, int up, int colour, int light, int overlay) {
         for (int i = 0; i < SEGMENTS; i++) {
             int a = up > 0 ? i + 1 : i, b = up > 0 ? i : i + 1;
             for (int corner = 0; corner < 4; corner++) {
                 int at = corner < 2 ? a : b;
                 float radius = corner == 0 || corner == 3 ? r0 : r1, x = COS[at] * radius, z = SIN[at] * radius;
-                out.addVertex(pose, CX + x, y, CZ + z).setColor(colour)
-                        .setUv(sprite.getU(.5f + x * uvPerRadius), sprite.getV(.5f + z * uvPerRadius))
-                        .setOverlay(overlay).setLight(light).setNormal(pose, 0, up, 0);
+                org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormalArgb(out, pose.pose(), pose.normal(),
+                        CX + x, y, CZ + z, colour,
+                        org.haruyq.mediasystems.client.MsVertex.spriteU(sprite, .5f + x * uvPerRadius),
+                        org.haruyq.mediasystems.client.MsVertex.spriteV(sprite, .5f + z * uvPerRadius),
+                        overlay, light, 0, up, 0);
             }
         }
     }

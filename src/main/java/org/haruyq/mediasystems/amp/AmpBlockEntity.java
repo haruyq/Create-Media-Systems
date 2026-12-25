@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * Persists knobs, channel selection, custom NAM/IR overrides, and also relays CMS {@link LiveSource}
  * speaker links when patched via LINE OUT to a mixer or speaker.
  */
-public final class AmpBlockEntity extends BlockEntity implements LiveSource {
+public final class AmpBlockEntity extends org.haruyq.mediasystems.CompatBlockEntity implements LiveSource {
     private AmpState ampState;
     private final LiveOutputTracker outputs = new LiveOutputTracker();
 

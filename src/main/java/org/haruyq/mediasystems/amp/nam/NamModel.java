@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.amp.nam;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 /**
  * Immutable parsed Neural Amp Modeler (.nam) model template.
  * Audio threads instantiate lightweight stateful {@link Instance}s via {@link #createInstance(int)}
@@ -23,7 +25,7 @@ public interface NamModel {
         public float loudnessNormalizationGain() {
             if (!hasLoudness || !Double.isFinite(loudnessDb)) return 1.0f;
             // Standard NAM target loudness is -18 dB LUFS/RMS; clamp to a safe range so broken metadata can't explode.
-            double db = Math.clamp(-18.0 - loudnessDb, -24.0, 24.0);
+            double db = MsMath.clamp(-18.0 - loudnessDb, -24.0, 24.0);
             return (float) Math.pow(10.0, db / 20.0);
         }
     }

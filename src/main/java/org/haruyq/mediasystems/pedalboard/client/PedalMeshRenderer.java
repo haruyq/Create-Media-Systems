@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.client;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -13,7 +15,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.mesh.Mesh;
 import org.haruyq.mediasystems.pedalboard.BoardGeometry;
@@ -85,18 +87,18 @@ public final class PedalMeshRenderer {
     public static final List<ModelResourceLocation> COMPACT_PARTS = collectCompactParts();
 
     private static ModelResourceLocation mt2Part(String name) {
-        return ModelResourceLocation.standalone(MediaSystems.id("block/metal_zone/" + name));
+        return MsModels.standalone(MediaSystems.id("block/metal_zone/" + name));
     }
 
     private static CompactObjParts compactParts(String dir, boolean hasKnobs, boolean hasSmallKnob) {
         String p = "block/compact_pedal/" + dir + "/";
         return new CompactObjParts(
-                ModelResourceLocation.standalone(MediaSystems.id(p + "body")),
-                ModelResourceLocation.standalone(MediaSystems.id(p + "tread")),
-                hasKnobs ? ModelResourceLocation.standalone(MediaSystems.id(p + "knob")) : null,
-                hasSmallKnob ? ModelResourceLocation.standalone(MediaSystems.id(p + "knob_small")) : null,
-                ModelResourceLocation.standalone(MediaSystems.id(p + "check_on")),
-                ModelResourceLocation.standalone(MediaSystems.id(p + "check_off")));
+                MsModels.standalone(MediaSystems.id(p + "body")),
+                MsModels.standalone(MediaSystems.id(p + "tread")),
+                hasKnobs ? MsModels.standalone(MediaSystems.id(p + "knob")) : null,
+                hasSmallKnob ? MsModels.standalone(MediaSystems.id(p + "knob_small")) : null,
+                MsModels.standalone(MediaSystems.id(p + "check_on")),
+                MsModels.standalone(MediaSystems.id(p + "check_off")));
     }
 
     private static List<ModelResourceLocation> collectCompactParts() {
@@ -114,8 +116,8 @@ public final class PedalMeshRenderer {
 
     private static PsuObjParts psuParts(String variant) {
         return new PsuObjParts(
-                ModelResourceLocation.standalone(MediaSystems.id("block/power_supply/" + variant + "/body")),
-                ModelResourceLocation.standalone(MediaSystems.id("block/power_supply/" + variant + "/leds")));
+                MsModels.standalone(MediaSystems.id("block/power_supply/" + variant + "/body")),
+                MsModels.standalone(MediaSystems.id("block/power_supply/" + variant + "/leds")));
     }
 
     private PedalMeshRenderer() {
@@ -220,8 +222,8 @@ public final class PedalMeshRenderer {
 
     private static void renderObjPart(ModelResourceLocation id, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         var mc = Minecraft.getInstance();
-        mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()),
-                null, mc.getModelManager().getModel(id), 1, 1, 1, light, overlay, ModelData.EMPTY, null);
+        MsModels.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()),
+                null, mc.getModelManager().getModel(id), 1, 1, 1, light, overlay);
     }
 
     private static void drawBossCompact(PoseStack pose, VertexConsumer solid, MultiBufferSource buffers,
@@ -325,7 +327,7 @@ public final class PedalMeshRenderer {
         int centerIdx = bars / 2;
         int activeBar = -1;
         if (powered && reading != null) {
-            activeBar = Math.clamp(Math.round(centerIdx + reading.cents() / 7f), 0, bars - 1);
+            activeBar = MsMath.clamp(Math.round(centerIdx + reading.cents() / 7f), 0, bars - 1);
         }
         // Unlit LED arc segments along the exact curved dark meter track of tu_3/controls.png
         VertexConsumer solid = buffers.getBuffer(Mesh.solid());
@@ -590,7 +592,7 @@ public final class PedalMeshRenderer {
     public static float pressTravel(long pressed, long now) {
         if (pressed == 0) return 0;
         double elapsed = (now - pressed) / 1e9;
-        float travel = Math.clamp((float) Math.min(elapsed / .030, (0.158 - elapsed) / .128), 0f, 1f);
+        float travel = MsMath.clamp((float) Math.min(elapsed / .030, (0.158 - elapsed) / .128), 0f, 1f);
         return travel * travel * (3f - 2f * travel);
     }
 
@@ -621,15 +623,15 @@ public final class PedalMeshRenderer {
                                   float ax, float ay, float az, float bx, float by, float bz,
                                   float cx, float cy, float cz, float dx, float dy, float dz,
                                   float nx, float ny, float nz, int r, int g, int b, int a, float u, float w, int light) {
-        v.addVertex(p.last(), ax, ay, az).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+        org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), ax, ay, az, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         if (Mesh.reversed(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz)) {
-            v.addVertex(p.last(), dx, dy, dz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), cx, cy, cz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), bx, by, bz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), dx, dy, dz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), cx, cy, cz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), bx, by, bz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         } else {
-            v.addVertex(p.last(), bx, by, bz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), cx, cy, cz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-            v.addVertex(p.last(), dx, dy, dz).setColor(r, g, b, a).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), bx, by, bz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), cx, cy, cz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+            org.haruyq.mediasystems.client.MsVertex.posColorUvOverlayLightNormal(v, p.last(), dx, dy, dz, r, g, b, a, u, w, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
         }
     }
 }

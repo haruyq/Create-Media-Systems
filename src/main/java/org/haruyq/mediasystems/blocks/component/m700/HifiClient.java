@@ -25,13 +25,11 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-
 public final class HifiClient implements ClientFeature {
     @Override
-    public void register(IEventBus modBus) {
+    public void register() {
         HifiControls.register();
-        HifiRenderer.register(modBus);
+        HifiRenderer.register();
     }
 
     @Override

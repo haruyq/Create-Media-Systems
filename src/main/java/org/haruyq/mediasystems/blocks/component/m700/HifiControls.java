@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import org.haruyq.mediasystems.client.ControlDrag;
 import org.haruyq.mediasystems.client.TextPromptScreen;
 import org.haruyq.mediasystems.stream.UrlPolicy;
@@ -14,9 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 public final class HifiControls {
     /** How far across the stack (sixteenths) the crosshair goes to turn a knob all the way. */
@@ -37,7 +37,7 @@ public final class HifiControls {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        MsClientEvents.onClientTickPost(HifiControls::tick);
         ControlDrag.onUse(HifiControls::press);
     }
 
@@ -111,11 +111,11 @@ public final class HifiControls {
         if (control.unit == Unit.TUNER && control.kind == Control.Kind.BUTTON && stack.live(Unit.TUNER)
                 && (stack.tuner().station == control.index || stack.tuner().station(control.index).isEmpty())) {
             TextPromptScreen.open("media_systems.screen.station", stack.tuner().station(control.index),
-                    UrlPolicy.MAX_LENGTH, url -> PacketDistributor.sendToServer(
+                    UrlPolicy.MAX_LENGTH, url -> MsNetwork.sendToServer(
                             new HifiStackBlock.SetStation(pos, control.index, url)));
             return true;
         }
-        PacketDistributor.sendToServer(new HifiStackBlock.Press(pos, control.ordinal(), stack.knob(control)));
+        MsNetwork.sendToServer(new HifiStackBlock.Press(pos, control.ordinal(), stack.knob(control)));
         return true;
     }
 
@@ -164,7 +164,7 @@ public final class HifiControls {
             int value = stack.knob(control);
             if (value != sent && now) {
                 sent = value;
-                PacketDistributor.sendToServer(new HifiStackBlock.Press(pos, control.ordinal(), value));
+                MsNetwork.sendToServer(new HifiStackBlock.Press(pos, control.ordinal(), value));
             }
             Minecraft.getInstance().gui.setOverlayMessage(Component.empty().append(control.label()).append("  " + value + "%"), false);
         }

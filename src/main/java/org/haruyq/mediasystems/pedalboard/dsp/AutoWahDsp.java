@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -39,7 +41,7 @@ public final class AutoWahDsp implements PedalDsp {
         envelope += (mono - envelope) * (mono > envelope ? ATTACK : release);
 
         if ((update++ & 15) == 0) {
-            double open = Math.clamp(envelope * (3.2 + 7.5 * sens), 0, 1);
+            double open = MsMath.clamp(envelope * (3.2 + 7.5 * sens), 0, 1);
             double baseHz = 210 + 110 * range;
             double center = baseHz * Math.pow(5.4 + 2.6 * range, open);
             double q = 1.35 + 3.0 * res;

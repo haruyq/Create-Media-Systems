@@ -1,5 +1,10 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
+import org.haruyq.mediasystems.platform.MsCompat;
+import org.haruyq.mediasystems.platform.MsItemData;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.advancement.CmsAdvancements;
 import org.haruyq.mediasystems.advancement.CmsEvent;
 import org.haruyq.mediasystems.items.power.BatteryItem;
@@ -68,11 +73,19 @@ public final class PartyBoxEntity extends Entity implements Portable {
         super(type, level);
         inventory.addListener(container -> syncInventory());
     }
+    //? if >=1.21 {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(DISC, ItemStack.EMPTY); b.define(BATTERY, ItemStack.EMPTY); b.define(ENERGY, 0); b.define(REVISION, 0);
         b.define(PLAYING, false); b.define(START, 0L); b.define(OFFSET, 0L); b.define(TRACK, 0); b.define(LENGTH, -1f);
         b.define(PULLER, Optional.empty());
     }
+    //? } else {
+    /*@Override protected void defineSynchedData() {
+        entityData.define(DISC, ItemStack.EMPTY); entityData.define(BATTERY, ItemStack.EMPTY); entityData.define(ENERGY, 0); entityData.define(REVISION, 0);
+        entityData.define(PLAYING, false); entityData.define(START, 0L); entityData.define(OFFSET, 0L); entityData.define(TRACK, 0); entityData.define(LENGTH, -1f);
+        entityData.define(PULLER, Optional.empty());
+    }
+    *///? }
     public ItemStack disc() { return entityData.get(DISC); }
     public ItemStack battery() { return entityData.get(BATTERY); }
     public int energy() { return entityData.get(ENERGY); }
@@ -184,14 +197,33 @@ public final class PartyBoxEntity extends Entity implements Portable {
         }
         return true;
     }
+    //? if >=1.21 {
     @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=Math.clamp(steps,1,2);
+        targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=MsMath.clamp(steps,1,2);
     }
+    //? } else {
+    /*@Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        targetX=x; targetY=y; targetZ=z; targetYaw=yaw; lerpSteps=MsMath.clamp(steps,1,2);
+    }
+    *///? }
     @Override public void tick() {
         super.tick(); previousWheelTravel=wheelTravel; previousLean=lean;
         if (level().isClientSide) {
             double ox=getX(), oz=getZ();
-            if (lerpSteps > 0) lerpPositionAndRotationStep(lerpSteps--, targetX, targetY, targetZ, targetYaw, 0);
+            if (lerpSteps > 0) {
+                //? if >=1.21 {
+                lerpPositionAndRotationStep(lerpSteps--, targetX, targetY, targetZ, targetYaw, 0);
+                //? } else {
+                /*double nx = getX() + (targetX - getX()) / lerpSteps;
+                double ny = getY() + (targetY - getY()) / lerpSteps;
+                double nz = getZ() + (targetZ - getZ()) / lerpSteps;
+                float dy = net.minecraft.util.Mth.wrapDegrees(targetYaw - getYRot());
+                setYRot(getYRot() + dy / lerpSteps);
+                lerpSteps--;
+                setPos(nx, ny, nz);
+                setRot(getYRot(), 0);
+                *///? }
+            }
             wheelTravel += (float) Math.hypot(getX()-ox, getZ()-oz);
             lean += ((puller().isPresent() ? 19 : 0) - lean) * .25f;
             return;
@@ -260,23 +292,23 @@ public final class PartyBoxEntity extends Entity implements Portable {
         ItemStack item = new ItemStack(PartyBoxFeature.PARTYBOX.get());
         CompoundTag tag = new CompoundTag(); writeContents(tag);
         tag.putLong("Offset", positionTicks()); tag.putBoolean("Playing", false);
-        item.set(PartyBoxFeature.PARTYBOX_STATE.get(), tag);
+        MsItemData.set(item, PartyBoxFeature.PARTYBOX_STATE, tag);
         return item;
     }
     public void loadPortable(CompoundTag tag) { if (tag != null) readContents(tag, false); }
     private void writeContents(CompoundTag tag) {
         settlePower();
-        tag.put("Disc", inventory.getItem(0).saveOptional(registryAccess()));
-        tag.put("Battery", inventory.getItem(1).saveOptional(registryAccess()));
+        tag.put("Disc", MsCompat.saveItem(inventory.getItem(0), level().registryAccess()));
+        tag.put("Battery", MsCompat.saveItem(inventory.getItem(1), level().registryAccess()));
         tag.putInt("Energy", energy());
         clock().save(tag); tag.putInt("Track", track()); drain.save(tag, "PowerFraction");
     }
     private void readContents(CompoundTag tag, boolean world) {
-        ItemStack loadedBattery = ItemStack.parseOptional(registryAccess(), tag.getCompound("Battery"));
+        ItemStack loadedBattery = MsCompat.loadItem(tag.getCompound("Battery"), level().registryAccess());
         int loadedEnergy = Math.min(ChargeableItem.energy(loadedBattery), Math.max(0, tag.getInt("Energy")));
         if (loadedEnergy <= 0) loadedBattery = ItemStack.EMPTY;
         changing=true;
-        inventory.setItem(0, ItemStack.parseOptional(registryAccess(), tag.getCompound("Disc")));
+        inventory.setItem(0, MsCompat.loadItem(tag.getCompound("Disc"), level().registryAccess()));
         inventory.setItem(1, loadedBattery);
         changing=false;
         entityData.set(DISC, inventory.getItem(0).copy()); entityData.set(BATTERY, inventory.getItem(1).copy());

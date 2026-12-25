@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.items.launcher;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -25,7 +27,7 @@ public final class DiscHitZones {
         Pose pose=target.getPose();
         if(pose==Pose.SWIMMING || pose==Pose.FALL_FLYING || pose==Pose.SPIN_ATTACK || pose==Pose.SLEEPING)return Optional.empty();
         var body=target.getBoundingBox();
-        double half=Math.min(.38,target.getBbWidth()*.48),height=Math.clamp(target.getBbHeight()*.15,.12,.34);
+        double half=Math.min(.38,target.getBbWidth()*.48),height=MsMath.clamp(target.getBbHeight()*.15,.12,.34);
         return Optional.of(new AABB(target.getX()-half,target.getEyeY()-height,target.getZ()-half,
                 target.getX()+half,Math.min(body.maxY,target.getEyeY()+height),target.getZ()+half));
     }

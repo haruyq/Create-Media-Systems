@@ -1,5 +1,15 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.PacketType;
+
+import org.haruyq.mediasystems.platform.MsPacket;
+
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.Comparator;
 import java.util.Locale;
 
@@ -20,12 +30,8 @@ import org.jetbrains.annotations.Nullable;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class LightingPackets {
     /** The most a Change's index may be: a colour slot's channel is the largest (COLORS * 3). */
@@ -444,19 +450,19 @@ public final class LightingPackets {
     }
 
     public record Change(BlockPos console, int group, int control, int index, float value, float other)
-            implements CustomPacketPayload {
-        public static final Type<Change> TYPE = new Type<>(MediaSystems.id("lighting_change"));
-        public static final StreamCodec<ByteBuf, Change> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Change::console, ByteBufCodecs.VAR_INT, Change::group,
-                ByteBufCodecs.VAR_INT, Change::control, ByteBufCodecs.VAR_INT, Change::index,
-                ByteBufCodecs.FLOAT, Change::value, ByteBufCodecs.FLOAT, Change::other, Change::new);
+            implements MsPacket {
+        public static final PacketType<Change> TYPE = PacketType.of(MediaSystems.id("lighting_change"), Change.class);
+        public static final PacketCodec<ByteBuf, Change> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Change::console, PacketCodecs.VAR_INT, Change::group,
+                PacketCodecs.VAR_INT, Change::control, PacketCodecs.VAR_INT, Change::index,
+                PacketCodecs.FLOAT, Change::value, PacketCodecs.FLOAT, Change::other, Change::new);
 
         public Change(BlockPos console, int group, Control control, int index, float value, float other) {
             this(console, group, control.id, index, value, other);
         }
 
         @Override
-        public Type<Change> type() {
+        public PacketType<Change> packetType() {
             return TYPE;
         }
     }
@@ -477,28 +483,28 @@ public final class LightingPackets {
         return true;
     }
 
-    public record Fixture(BlockPos light, int action, int value) implements CustomPacketPayload {
-        public static final Type<Fixture> TYPE = new Type<>(MediaSystems.id("lighting_fixture"));
-        public static final StreamCodec<ByteBuf, Fixture> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Fixture::light, ByteBufCodecs.VAR_INT, Fixture::action,
-                ByteBufCodecs.VAR_INT, Fixture::value, Fixture::new);
+    public record Fixture(BlockPos light, int action, int value) implements MsPacket {
+        public static final PacketType<Fixture> TYPE = PacketType.of(MediaSystems.id("lighting_fixture"), Fixture.class);
+        public static final PacketCodec<ByteBuf, Fixture> CODEC = PacketCodec.composite(
+                PacketCodecs.BLOCK_POS, Fixture::light, PacketCodecs.VAR_INT, Fixture::action,
+                PacketCodecs.VAR_INT, Fixture::value, Fixture::new);
 
         public Fixture(BlockPos light, FixtureAction action, int value) {
             this(light, action.ordinal(), value);
         }
 
         @Override
-        public Type<Fixture> type() {
+        public PacketType<Fixture> packetType() {
             return TYPE;
         }
     }
 
-    public record Link(BlockPos target) implements CustomPacketPayload {
-        public static final Type<Link> TYPE = new Type<>(MediaSystems.id("lighting_link"));
-        public static final StreamCodec<ByteBuf, Link> CODEC = BlockPos.STREAM_CODEC.map(Link::new, Link::target);
+    public record Link(BlockPos target) implements MsPacket {
+        public static final PacketType<Link> TYPE = PacketType.of(MediaSystems.id("lighting_link"), Link.class);
+        public static final PacketCodec<ByteBuf, Link> CODEC = PacketCodecs.BLOCK_POS.map(Link::new, Link::target);
 
         @Override
-        public Type<Link> type() {
+        public PacketType<Link> packetType() {
             return TYPE;
         }
     }
@@ -508,7 +514,7 @@ public final class LightingPackets {
                 && (player.getMainHandItem().isEmpty() || player.getMainHandItem().is(LightingFeature.LIGHTING_LINK.get()));
     }
 
-    public static void register(PayloadRegistrar registrar) {
+    public static void register(MsNetwork.Registrar registrar) {
         registrar.playToServer(Change.TYPE, Change.CODEC, (change, context) -> {
             Player player = context.player();
             LightingConsoleBlock.Entity entity = Reach.blockEntity(player, change.console, Reach.HAND,

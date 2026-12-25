@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.broadcast.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -8,9 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 import org.haruyq.mediasystems.SableCompat;
 import org.haruyq.mediasystems.blocks.broadcast.BroadcastOcclusion;
 import org.haruyq.mediasystems.blocks.broadcast.MovingBroadcastPackets;
@@ -31,7 +33,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
     static void register() {
         var audio = new MovingBroadcastAudio();
         MovingBroadcastPackets.client(audio);
-        NeoForge.EVENT_BUS.addListener(audio::tick);
+        MsClientEvents.onClientTickPost(audio::tick);
     }
 
     @Override
@@ -72,7 +74,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
         if (playing != null) playing.slot.stop();
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    private void tick() {
         var mc = Minecraft.getInstance();
         stations.values().removeIf(playing -> {
             if (mc.level != playing.level) {
@@ -129,7 +131,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
             var spec = new StreamSpec(signal.url(), positionSeconds(), play.channel(), SoundSource.RECORDS, emitter,
                     length -> Minecraft.getInstance().execute(() -> {
                         if (present() && Minecraft.getInstance().level == level) {
-                            PacketDistributor.sendToServer(new StreamPackets.Started(
+                            MsNetwork.sendToServer(new StreamPackets.Started(
                                     new StreamPackets.Target.Mobile(play.id()), (float) length));
                         }
                     })).decorated(audio -> BroadcastAudioStream.wrap(audio, play.profile(), () -> path));
@@ -146,7 +148,7 @@ final class MovingBroadcastAudio implements MovingBroadcastPackets.Client {
             if (SableCompat.containing(level, frame.head()) != null) {
                 current = Frame.at(-1, frame.head(), local -> SableCompat.toRenderWorld(level, frame.head(), local));
             } else {
-                double blend = Math.clamp((level.getGameTime() - receivedAt) / (double) Streams.RELAY_TICKS, 0, 1);
+                double blend = MsMath.clamp((level.getGameTime() - receivedAt) / (double) Streams.RELAY_TICKS, 0, 1);
                 Vec3 at = before.origin().lerp(frame.origin(), blend);
                 current = new Frame(frame.contraption(), frame.head(), at, frame.east(), frame.up());
             }

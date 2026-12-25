@@ -1,5 +1,8 @@
 package org.haruyq.mediasystems.blocks.keyboard.a88mkii.client;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+import org.haruyq.mediasystems.platform.MsPacket;
+
 import org.haruyq.mediasystems.client.PonderScenes;
 
 import java.util.UUID;
@@ -34,15 +37,12 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * The keyboards on a client: what they sound like (see {@link KeyboardAudio}), and this client's player at one of
@@ -87,9 +87,9 @@ public final class KeyboardClient implements ClientFeature {
     }
 
     @Override
-    public void register(IEventBus modBus) {
-        KeyboardRenderer.register(modBus);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+    public void register() {
+        KeyboardRenderer.register();
+        MsClientEvents.onClientTickPost(KeyboardClient::tick);
         ControlDrag.onUse(KeyboardClient::use);
         WorldEvents.onLevelChanged(KeyboardAudio::clear);
     }
@@ -161,10 +161,9 @@ public final class KeyboardClient implements ClientFeature {
     }
 
     /** To the server, from any thread; nothing once the connection is gone. */
-    private static void tell(CustomPacketPayload payload) {
-        ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        if (connection != null) {
-            connection.send(payload);
+    private static void tell(MsPacket payload) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            MsNetwork.sendToServer(payload);
         }
     }
 
@@ -242,7 +241,7 @@ public final class KeyboardClient implements ClientFeature {
         MidiKeyboardBlock.Entity aimed = null;
         for (MidiKeyboardBlock.Entity keyboard : KeyboardAudio.near().values()) {
             ControlDrag.Look look = ControlDrag.look(keyboard.getBlockPos());
-            Vec3 reach = look.eye().add(look.along().scale(mc.player.blockInteractionRange()));
+            Vec3 reach = look.eye().add(look.along().scale(org.haruyq.mediasystems.platform.MsCompat.blockInteractionRange(mc.player)));
             double distance = MidiKeyboardBlock.body(keyboard.getBlockPos(), keyboard.facing()).clip(look.eye(), reach)
                     .map(hit -> hit.distanceTo(look.eye())).orElse(Double.MAX_VALUE);
             if (distance < nearest) {

@@ -24,13 +24,11 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.CompositeModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsModels;
 import org.haruyq.mediasystems.MediaSystems;
 import org.haruyq.mediasystems.client.BlockMeshCache;
+import org.haruyq.mediasystems.client.BoundedBlockEntityRenderer;
 import org.haruyq.mediasystems.blocks.piano.client.KeyMotion;
 import org.haruyq.mediasystems.blocks.piano.grand.PianoEvent;
 import org.haruyq.mediasystems.blocks.piano.pxs1100we.KeyboardBlock;
@@ -44,7 +42,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.jetbrains.annotations.Nullable;
 
-final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity> {
+final class KeyboardRenderer implements BoundedBlockEntityRenderer<KeyboardBlockEntity> {
     private static final KeyboardLayout MODEL = KeyboardLayout.PX;
     private static final List<String> LEDS = List.of("power", "function", "sound_mode", "metronome", "play", "rec",
             "grand_piano", "elec_piano");
@@ -54,18 +52,18 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
     private BakedModel staticKeys;
     private List<List<BakedQuad>> restingQuads = List.of();
 
-    static void register(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(PxS1100Feature.ENTITY.get(), context -> new KeyboardRenderer()));
-        bus.addListener((ModelEvent.RegisterAdditional event) -> {
+    static void register() {
+        MsClientEvents.onRegisterRenderers(reg ->
+                reg.registerBlockEntity(PxS1100Feature.ENTITY.get(), context -> new KeyboardRenderer()));
+        MsClientEvents.onRegisterAdditionalModels(reg -> {
             var names = new HashSet<>(List.of("stand", "body", "body_tabletop", "full", "full_tabletop",
                     "keys_static", "volume_knob", "power_button", "music_stand", "pedal"));
             MODEL.keys.forEach(key -> names.add(key.model()));
             LEDS.forEach(led -> names.add("led_" + led));
             for (String name : names) {
                 var model = MODELS.computeIfAbsent(name,
-                        part -> ModelResourceLocation.standalone(MediaSystems.id("block/piano/pxs1100we/" + part)));
-                event.register(model);
+                        part -> MsModels.standalone(MediaSystems.id("block/piano/pxs1100we/" + part)));
+                reg.accept(model);
             }
         });
     }
@@ -143,7 +141,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             float units = state.getValue(KeyboardBlock.FULL_SIZE) ? 1 / MODEL.fullScale : 1;
             NoteTrailRenderer.world(pose, buffers, instrument.trails.visible(renderTime), units, note -> {
                 var key = MODEL.keys.get(note - KeyboardLayout.FIRST);
-                var hit = key.hits().getFirst();
+                var hit = key.hits().get(0);
                 return new NoteTrailRenderer.Key((float) ((hit.minX() + hit.maxX()) / 2), (float) hit.y(),
                         (float) ((hit.minZ() + hit.maxZ()) / 2), (float) (hit.maxX() - hit.minX()));
             });
@@ -229,7 +227,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
             float amount = demo == null ? motion.travel(key.note(), now) : demo.travel(key.note());
             if (amount == 0 && !restingQuads.isEmpty()) {
                 for (var quad : restingQuads.get(i)) {
-                    out.putBulkData(pose.last(), quad, 1, 1, 1, 1, light, overlay);
+                    org.haruyq.mediasystems.client.MsVertex.putBulkData(out, pose.last(), quad, 1, 1, 1, 1, light, overlay);
                 }
                 continue;
             }
@@ -249,9 +247,8 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         if (model == staticKeys) return;
         staticKeys = model;
         restingQuads = List.of();
-        if (!(model instanceof CompositeModel.Baked parts)) return;
-        var white = parts.getPart("solid");
-        var black = parts.getPart("black_keys");
+        var white = MsModels.getCompositePart(model, "solid");
+        var black = MsModels.getCompositePart(model, "black_keys");
         if (white == null || black == null) return;
         var slices = new ArrayList<List<BakedQuad>>(MODEL.keys.size());
         var whites = MODEL.keys.stream().filter(key -> !key.black()).toList();
@@ -261,7 +258,7 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
         indexKeys(black, blacks, byNote);
         for (var key : MODEL.keys) {
             var quads = byNote.get(key.note());
-            int expected = model(key.model()).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null).size();
+            int expected = MsModels.getQuads(model(key.model()), null, null, RandomSource.create(42)).size();
             if (quads.size() != expected) return;
             slices.add(List.copyOf(quads));
         }
@@ -270,14 +267,14 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
 
     private static void indexKeys(BakedModel part, List<KeyboardLayout.Key> keys, Map<Integer, List<BakedQuad>> byNote) {
         keys.forEach(key -> byNote.put(key.note(), new ArrayList<>()));
-        var quads = part.getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null);
+        var quads = MsModels.getQuads(part, null, null, RandomSource.create(42));
         int stride = DefaultVertexFormat.BLOCK.getVertexSize() / Integer.BYTES;
         for (var quad : quads) {
             var vertices = quad.getVertices();
             float x = 0;
             for (int at = 0; at < vertices.length; at += stride) x += Float.intBitsToFloat(vertices[at]);
             x /= vertices.length / stride;
-            var nearest = keys.getFirst();
+            var nearest = keys.get(0);
             for (var key : keys) {
                 if (Math.abs(x - key.pivot().x) < Math.abs(x - nearest.pivot().x)) nearest = key;
             }
@@ -290,11 +287,10 @@ final class KeyboardRenderer implements BlockEntityRenderer<KeyboardBlockEntity>
     }
 
     private static void draw(String name, PoseStack pose, VertexConsumer out, int light, int overlay) {
-        var mc = Minecraft.getInstance();
-        mc.getItemRenderer().renderModelLists(model(name), ItemStack.EMPTY, light, overlay, pose, out);
+        MsModels.renderModelLists(model(name), ItemStack.EMPTY, light, overlay, pose, out);
     }
 
-    @Override public AABB getRenderBoundingBox(KeyboardBlockEntity keyboard) {
+    @Override public AABB renderBoundingBox(KeyboardBlockEntity keyboard) {
         var pos = keyboard.getBlockPos();
         var state = keyboard.state();
         var bounds = new AABB(pos);

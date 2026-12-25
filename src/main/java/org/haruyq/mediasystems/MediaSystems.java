@@ -2,9 +2,18 @@ package org.haruyq.mediasystems;
 
 import java.util.List;
 
+import org.haruyq.mediasystems.platform.MsBlockRegistry;
+import org.haruyq.mediasystems.platform.MsCompat;
+import org.haruyq.mediasystems.platform.MsEvents;
+import org.haruyq.mediasystems.platform.MsItemRegistry;
+import org.haruyq.mediasystems.platform.MsNetwork;
+import org.haruyq.mediasystems.platform.MsPlatform;
+import org.haruyq.mediasystems.platform.MsRegistry;
 import org.jetbrains.annotations.Nullable;
 
+//? if >=1.21 {
 import net.minecraft.advancements.CriterionTrigger;
+//?}
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -13,15 +22,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class MediaSystems {
     public static final String MOD_ID = "media_systems";
@@ -36,53 +36,42 @@ public final class MediaSystems {
     /** Bumped for incompatible payload or block-state changes. */
     private static final String PROTOCOL = "36";
 
-    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
-    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MOD_ID);
-    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
-    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
-    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
-    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
-    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
-            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
-    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
-    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-            DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
-    public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
-            DeferredRegister.create(Registries.TRIGGER_TYPE, MOD_ID);
+    public static final MsRegistry<EntityType<?>> ENTITIES = MsRegistry.create(Registries.ENTITY_TYPE, MOD_ID);
+    public static final MsRegistry<SoundEvent> SOUNDS = MsRegistry.create(Registries.SOUND_EVENT, MOD_ID);
+    public static final MsBlockRegistry BLOCKS = MsBlockRegistry.create(MOD_ID);
+    public static final MsItemRegistry ITEMS = MsItemRegistry.create(MOD_ID);
+    public static final MsRegistry<BlockEntityType<?>> BLOCK_ENTITIES =
+            MsRegistry.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    public static final MsRegistry<CreativeModeTab> TABS = MsRegistry.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final MsRegistry<MenuType<?>> MENUS = MsRegistry.create(Registries.MENU, MOD_ID);
+    public static final MsRegistry<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            MsRegistry.create(Registries.RECIPE_SERIALIZER, MOD_ID);
+    //? if >=1.21 {
+    public static final MsRegistry<CriterionTrigger<?>> TRIGGERS =
+            MsRegistry.create(Registries.TRIGGER_TYPE, MOD_ID);
+    //?}
 
     private MediaSystems() {
     }
 
-    public static void register(IEventBus modBus, ModContainer container, List<? extends Feature> features) {
-        features.forEach(feature -> feature.register(modBus));
-        ServerConfig.register(modBus, container);
+    public static void register(List<? extends Feature> features) {
+        features.forEach(Feature::register);
+        ServerConfig.register();
         // Worlds from create_media_systems (1.x) and disksb (0.x) keep all blocks, items, entities, components, and data.
-        List<DeferredRegister<?>> allRegisters = List.of(SOUNDS, ENTITIES, COMPONENTS, BLOCKS, ITEMS, BLOCK_ENTITIES,
-                MENUS, RECIPE_SERIALIZERS, TRIGGERS, ATTACHMENTS, TABS);
-        for (DeferredRegister<?> register : allRegisters) {
-            for (DeferredHolder<?, ?> entry : register.getEntries()) {
-                for (String legacyNs : LEGACY_IDS) {
-                    register.addAlias(ResourceLocation.fromNamespaceAndPath(legacyNs, entry.getId().getPath()), entry.getId());
-                }
-            }
-            register.register(modBus);
-        }
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WorldMigration::onServerAboutToStart);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
-            var registrar = event.registrar(PROTOCOL);
+        MsPlatform.finishRegistration(LEGACY_IDS);
+        MsEvents.onServerAboutToStart(MsEvents.Priority.HIGHEST, WorldMigration::onServerAboutToStart);
+        MsNetwork.registerPayloads(PROTOCOL, registrar -> {
             ServerConfig.registerPayloads(registrar);
             features.forEach(feature -> feature.registerPayloads(registrar));
         });
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        return MsCompat.id(MOD_ID, path);
     }
 
     public static ResourceLocation legacyId(String path) {
-        return ResourceLocation.fromNamespaceAndPath(LEGACY_ID, path);
+        return MsCompat.id(LEGACY_ID, path);
     }
 
     /** Rewrites a legacy {@code create_media_systems:} or {@code disksb:} resource location to {@code media_systems:}. */

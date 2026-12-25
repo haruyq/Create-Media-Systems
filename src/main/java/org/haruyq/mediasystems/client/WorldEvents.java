@@ -7,10 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+import org.haruyq.mediasystems.platform.MsClientEvents;
+import org.haruyq.mediasystems.platform.MsEvents;
 
 /**
  * What changes in the client's world, as the level renderer hears of it (mixin/LevelRendererMixin), for whatever keeps
@@ -50,18 +48,11 @@ public final class WorldEvents {
     /** Adds its listener, once, from the client's setup. */
     public static void register() {
         // Last of all that is drawn after the level, so everything drawn this frame has been.
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                frame++;
-                FRAMES.forEach(Runnable::run);
-            }
+        MsClientEvents.onRenderLevelStage(MsEvents.Priority.LOWEST, MsClientEvents.RenderStage.AFTER_LEVEL, event -> {
+            frame++;
+            FRAMES.forEach(Runnable::run);
         });
-        NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload event) -> {
-            if (event.getLevel().isClientSide()) {
-                ChunkPos pos = event.getChunk().getPos();
-                UNLOADED.forEach(listener -> listener.changed(pos.x, pos.z));
-            }
-        });
+        MsClientEvents.onClientChunkUnload(pos -> UNLOADED.forEach(listener -> listener.changed(pos.x, pos.z)));
     }
 
     public static void onBlocksChanged(BlocksChanged listener) {

@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,11 +26,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /**
  * Plays the music emitters near this listener (see MusicEmitter): the nearest of each kind, up to its cap, each from
@@ -68,11 +66,11 @@ public final class EmitterAudioManager {
     private EmitterAudioManager() {
     }
 
-    public static void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(EmitterAudioManager::tick);
+    public static void register() {
+        MsClientEvents.onClientTickPost(EmitterAudioManager::tick);
         // A reload or device change destroys the old OpenAL channels: forget them, so the emitters near are found and
         // lined up with their clocks again.
-        modBus.addListener((SoundEngineLoadEvent event) -> Minecraft.getInstance().execute(EmitterAudioManager::stopAll));
+        MsClientEvents.onSoundEngineLoad(() -> Minecraft.getInstance().execute(EmitterAudioManager::stopAll));
     }
 
     /** Adds the emitters of one kind (launched discs, PartyBoxes) that {@code finder} finds near a camera. */
@@ -92,7 +90,7 @@ public final class EmitterAudioManager {
         return sound instanceof EmitterRecordSound;
     }
 
-    private static void tick(ClientTickEvent.Post event) {
+    private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         Entity ear = mc.getCameraEntity();
         if (mc.level == null || mc.player == null || ear == null) {
@@ -159,8 +157,8 @@ public final class EmitterAudioManager {
             slot.play(new StreamSound(spec));
             return new Playing(emitter, revision, ticks, slot, null);
         }
-        return MediaItem.song(media, mc.level.registryAccess()).map(song -> {
-            var record = new EmitterRecordSound(emitter, revision, song.value().soundEvent().value());
+        return MediaItem.songSound(media, mc.level.registryAccess()).map(sound -> {
+            var record = new EmitterRecordSound(emitter, revision, sound);
             mc.getSoundManager().play(record);
             return new Playing(emitter, revision, ticks, null, record);
         }).orElse(null);
@@ -171,7 +169,7 @@ public final class EmitterAudioManager {
         if (Double.isFinite(seconds) && seconds > 0) {
             mc.execute(() -> {
                 if (mc.getConnection() != null && emitter.present() && emitter.revision() == revision) {
-                    PacketDistributor.sendToServer(new Portable.Length(emitter.id(), revision, seconds));
+                    MsNetwork.sendToServer(new Portable.Length(emitter.id(), revision, seconds));
                 }
             });
         }

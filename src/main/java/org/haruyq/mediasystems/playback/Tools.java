@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -55,7 +57,7 @@ final class Tools {
 
     /** Fetches or updates them now, off the thread that would first need them. */
     static void preload() {
-        Thread.ofPlatform().daemon().name("CMS tools").start(() -> {
+        MsThreads.startDaemon("CMS tools", () -> {
             try {
                 ensure();
             } catch (IOException e) {

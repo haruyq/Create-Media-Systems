@@ -1,5 +1,13 @@
 package org.haruyq.mediasystems.pedalboard;
 
+import org.haruyq.mediasystems.platform.PacketCodecs;
+
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -10,8 +18,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -38,25 +44,25 @@ public record PedalNetworkSnapshot(
     public static final PedalNetworkSnapshot EMPTY = new PedalNetworkSnapshot(List.of(), List.of(), List.of());
     private static final int MAX_CHAIN_HOPS = 64;
 
-    private static final StreamCodec<ByteBuf, Vec3> VEC3_CODEC = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, Vec3::x,
-            ByteBufCodecs.DOUBLE, Vec3::y,
-            ByteBufCodecs.DOUBLE, Vec3::z,
+    private static final PacketCodec<ByteBuf, Vec3> VEC3_CODEC = PacketCodec.composite(
+            PacketCodecs.DOUBLE, Vec3::x,
+            PacketCodecs.DOUBLE, Vec3::y,
+            PacketCodecs.DOUBLE, Vec3::z,
             Vec3::new);
 
-    private static final StreamCodec<ByteBuf, LiveOutputTracker.Output> OUTPUT_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, LiveOutputTracker.Output::pos,
+    private static final PacketCodec<ByteBuf, LiveOutputTracker.Output> OUTPUT_CODEC = PacketCodec.composite(
+            PacketCodecs.BLOCK_POS, LiveOutputTracker.Output::pos,
             VEC3_CODEC, LiveOutputTracker.Output::origin,
-            ByteBufCodecs.optional(VEC3_CODEC), LiveOutputTracker.Output::aim,
+            PacketCodecs.optional(VEC3_CODEC), LiveOutputTracker.Output::aim,
             Streams.Channel.CODEC, LiveOutputTracker.Output::channel,
-            ByteBufCodecs.FLOAT, LiveOutputTracker.Output::volume,
+            PacketCodecs.FLOAT, LiveOutputTracker.Output::volume,
             LiveOutputTracker.Output::new);
 
     /** A physical cable connecting two jacks across blocks in the world. */
     public record WorldCable(int id, PedalCableItem.Kind kind, CableColor color, JackAddress from, JackAddress to) {
-        public static final StreamCodec<ByteBuf, WorldCable> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, WorldCable::id,
-                ByteBufCodecs.idMapper(i -> PedalCableItem.Kind.values()[Math.clamp(i, 0, PedalCableItem.Kind.values().length - 1)], Enum::ordinal),
+        public static final PacketCodec<ByteBuf, WorldCable> STREAM_CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_INT, WorldCable::id,
+                PacketCodecs.idMapper(i -> PedalCableItem.Kind.values()[MsMath.clamp(i, 0, PedalCableItem.Kind.values().length - 1)], Enum::ordinal),
                 WorldCable::kind,
                 CableColor.STREAM_CODEC, WorldCable::color,
                 JackAddress.STREAM_CODEC, WorldCable::from,
@@ -87,7 +93,7 @@ public record PedalNetworkSnapshot(
         }
 
         public static WorldCable load(CompoundTag tag) {
-            int kindIdx = Math.clamp(tag.getInt("Kind"), 0, PedalCableItem.Kind.values().length - 1);
+            int kindIdx = MsMath.clamp(tag.getInt("Kind"), 0, PedalCableItem.Kind.values().length - 1);
             return new WorldCable(
                     tag.getInt("Id"),
                     PedalCableItem.Kind.values()[kindIdx],
@@ -99,8 +105,8 @@ public record PedalNetworkSnapshot(
 
     /** A shield cable plugged into an AUDIO_IN jack with its loose 1/4" plug resting on the floor, ready to grab. */
     public record WaitingCable(int id, CableColor color, JackAddress anchor, Vec3 restPos) {
-        public static final StreamCodec<ByteBuf, WaitingCable> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, WaitingCable::id,
+        public static final PacketCodec<ByteBuf, WaitingCable> STREAM_CODEC = PacketCodec.composite(
+                PacketCodecs.VAR_INT, WaitingCable::id,
                 CableColor.STREAM_CODEC, WaitingCable::color,
                 JackAddress.STREAM_CODEC, WaitingCable::anchor,
                 VEC3_CODEC, WaitingCable::restPos,
@@ -129,12 +135,12 @@ public record PedalNetworkSnapshot(
     /** A live shield connection from a player's held instrument to an AUDIO_IN jack. */
     public record InstrumentLink(UUID playerId, CableColor color, JackAddress target, Vec3 fallbackRestPos,
                                  List<LiveOutputTracker.Output> directOutputs) {
-        public static final StreamCodec<ByteBuf, InstrumentLink> STREAM_CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, InstrumentLink::playerId,
+        public static final PacketCodec<ByteBuf, InstrumentLink> STREAM_CODEC = PacketCodec.composite(
+                PacketCodecs.UUID, InstrumentLink::playerId,
                 CableColor.STREAM_CODEC, InstrumentLink::color,
                 JackAddress.STREAM_CODEC, InstrumentLink::target,
                 VEC3_CODEC, InstrumentLink::fallbackRestPos,
-                OUTPUT_CODEC.apply(ByteBufCodecs.list(32)), InstrumentLink::directOutputs,
+                OUTPUT_CODEC.apply(PacketCodecs.list(32)), InstrumentLink::directOutputs,
                 InstrumentLink::new);
 
         public InstrumentLink {
@@ -165,10 +171,10 @@ public record PedalNetworkSnapshot(
         }
     }
 
-    public static final StreamCodec<ByteBuf, PedalNetworkSnapshot> STREAM_CODEC = StreamCodec.composite(
-            WorldCable.STREAM_CODEC.apply(ByteBufCodecs.list(512)), PedalNetworkSnapshot::cables,
-            WaitingCable.STREAM_CODEC.apply(ByteBufCodecs.list(256)), PedalNetworkSnapshot::waiting,
-            InstrumentLink.STREAM_CODEC.apply(ByteBufCodecs.list(128)), PedalNetworkSnapshot::instruments,
+    public static final PacketCodec<ByteBuf, PedalNetworkSnapshot> STREAM_CODEC = PacketCodec.composite(
+            WorldCable.STREAM_CODEC.apply(PacketCodecs.list(512)), PedalNetworkSnapshot::cables,
+            WaitingCable.STREAM_CODEC.apply(PacketCodecs.list(256)), PedalNetworkSnapshot::waiting,
+            InstrumentLink.STREAM_CODEC.apply(PacketCodecs.list(128)), PedalNetworkSnapshot::instruments,
             PedalNetworkSnapshot::new);
 
     public PedalNetworkSnapshot {
@@ -483,7 +489,7 @@ public record PedalNetworkSnapshot(
         if (ch < 0 || ch >= mixer.channels()) return List.of();
         var row = mixer.row();
         if (row.isEmpty()) return List.of();
-        float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(row.getLast().fader(LineMixerBlock.MASTER));
+        float gain = LineMixerBlock.gain(mixer.fader(ch)) * LineMixerBlock.gain(MsLists.last(row).fader(LineMixerBlock.MASTER));
         if (gain <= 0f) return List.of();
         Set<BlockPos> mixerPositions = new HashSet<>();
         for (var unit : row) mixerPositions.add(unit.getBlockPos());

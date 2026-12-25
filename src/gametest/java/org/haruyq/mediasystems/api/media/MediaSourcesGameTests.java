@@ -43,7 +43,7 @@ public final class MediaSourcesGameTests {
         display.relay(level);
         List<MediaSources.Screen> screens = MediaSources.screens(level, source);
         h.assertTrue(screens.size() == 1, "Its one display shows it: " + screens);
-        MediaSources.Screen screen = screens.getFirst();
+        MediaSources.Screen screen = screens.get(0);
         // Facing north, its panel runs west from its anchor block's east edge: its middle is two blocks west of
         // that edge and one up, on the panel's front.
         Vec3 middle = new Vec3(anchor.getX() + 1 - 2, anchor.getY() + 1, anchor.getZ() + 1 - DisplayBlock.DEPTH);

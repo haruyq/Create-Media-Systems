@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.playback;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -199,7 +201,7 @@ public final class YtDlp {
             if (list == null) {
                 out.add(row);
             } else {
-                List<String> taken = list.subList(0, Math.clamp(room, 0, list.size()));
+                List<String> taken = list.subList(0, MsMath.clamp(room, 0, list.size()));
                 out.addAll(taken);
                 room -= taken.size();
             }
@@ -296,7 +298,7 @@ public final class YtDlp {
             parts.add(info);
         }
         JsonObject video = parts.stream().filter(part -> !"none".equals(NativeMedia.text(part, "vcodec", "none")))
-                .findFirst().orElse(parts.getFirst());
+                .findFirst().orElse(parts.get(0));
         JsonObject audio = parts.size() > 1 ? parts.stream().filter(part -> part != video).findFirst().orElseThrow()
                 : null;
         if (audio != null && !live && protocol(video).equals("https") && protocol(audio).equals("https")
@@ -325,7 +327,7 @@ public final class YtDlp {
                 options.add(":adaptive-maxheight=" + maxHeight);
             }
         } else {
-            media = NativeMedia.origin(tracks.getFirst());
+            media = NativeMedia.origin(tracks.get(0));
             if (audio != null) {
                 options.add(":input-slave=" + NativeMedia.origin(tracks.get(1)).toASCIIString());
             }

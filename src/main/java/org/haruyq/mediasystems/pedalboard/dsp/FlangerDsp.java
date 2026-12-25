@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.pedalboard.dsp;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import org.haruyq.mediasystems.pedalboard.PedalState;
 import org.haruyq.mediasystems.playback.Pcm;
 
@@ -65,8 +67,8 @@ public final class FlangerDsp implements PedalDsp {
         // Classic 50/50 dry+wet flanger comb cancellation with gentle headroom limiter
         double outL = 0.58 * stereo[0] + 0.58 * wetL;
         double outR = 0.58 * stereo[1] + 0.58 * wetR;
-        stereo[0] = Math.clamp(outL, -0.96, 0.96);
-        stereo[1] = Math.clamp(outR, -0.96, 0.96);
+        stereo[0] = MsMath.clamp(outL, -0.96, 0.96);
+        stereo[1] = MsMath.clamp(outR, -0.96, 0.96);
     }
 
     private double tap(double[] buf, double seconds) {

@@ -1,7 +1,10 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.PacketCodec;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * How far behind its track live frames are played (ms): {@code from}, turning to {@code to} over RAMP from
@@ -13,12 +16,12 @@ public record AnalysisDelay(int from, int to, long start) {
     public static final int MAX_MILLIS = 2000;
     /** How long a change of delay takes (ms), and how long one stands before the next. */
     static final int RAMP_MILLIS = 2000;
-    public static final StreamCodec<ByteBuf, AnalysisDelay> CODEC = StreamCodec.of(
+    public static final PacketCodec<ByteBuf, AnalysisDelay> CODEC = PacketCodec.of(
             (buf, delay) -> buf.writeInt(delay.from).writeInt(delay.to).writeLong(delay.start),
             buf -> new AnalysisDelay(buf.readInt(), buf.readInt(), buf.readLong()));
 
     public double at(long millis) {
-        double amount = Math.clamp((millis - start) / (double) RAMP_MILLIS, 0, 1);
+        double amount = MsMath.clamp((millis - start) / (double) RAMP_MILLIS, 0, 1);
         return from + (to - from) * amount;
     }
 

@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsLists;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,11 +25,8 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.haruyq.mediasystems.platform.MsEvents;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Server side of the lighting analysis: a session per source a console follows, whose owner (one of its listeners,
@@ -43,8 +44,8 @@ public final class AnalysisCoordinator {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> LEVELS.clear());
+        MsEvents.onServerTickPost(server -> tick());
+        MsEvents.onServerStopped(server -> LEVELS.clear());
     }
 
     private static final class Audience {
@@ -204,7 +205,7 @@ public final class AnalysisCoordinator {
                     session.active = false;
                     for (ServerPlayer player : level.players()) {
                         if (session.audience.containsKey(player.getUUID())) {
-                            PacketDistributor.sendToPlayer(player, session.state());
+                            MsNetwork.sendToPlayer(player, session.state());
                         }
                     }
                     levelEntry.getValue().remove(session.source);
@@ -235,7 +236,7 @@ public final class AnalysisCoordinator {
                     boolean joined = !session.audience.containsKey(player.getUUID());
                     Audience audience = session.audience.computeIfAbsent(player.getUUID(), ignored -> new Audience());
                     if (joined || changed || level.getGameTime() - session.sentAt >= AnalysisSession.STATE_TICKS) {
-                        PacketDistributor.sendToPlayer(player, session.state());
+                        MsNetwork.sendToPlayer(player, session.state());
                     }
                     if (session.active && batches.getOrDefault(player.getUUID(), 0) < 2 && replay(player, session, audience)) {
                         batches.merge(player.getUUID(), 1, Integer::sum);
@@ -254,7 +255,7 @@ public final class AnalysisCoordinator {
         if (audience.pending != null) {
             long now = System.nanoTime();
             if (now - audience.pendingAt > RESEND_NANOS) {
-                PacketDistributor.sendToPlayer(player, audience.pending);
+                MsNetwork.sendToPlayer(player, audience.pending);
                 audience.pendingAt = now;
                 return true;
             }
@@ -270,7 +271,7 @@ public final class AnalysisCoordinator {
             if (!frames.isEmpty()) {
                 audience.pending = new AnalysisPackets.Batch(session.source, session.id, track, true, frames);
                 audience.pendingAt = System.nanoTime();
-                PacketDistributor.sendToPlayer(player, audience.pending);
+                MsNetwork.sendToPlayer(player, audience.pending);
                 return true;
             }
         }
@@ -282,7 +283,7 @@ public final class AnalysisCoordinator {
         Audience audience = session == null ? null : session.audience.get(player.getUUID());
         AnalysisPackets.Batch pending = audience == null ? null : audience.pending;
         if (pending != null && pending.track().equals(received.track())
-                && pending.frames().getLast().millis() == received.millis()) {
+                && MsLists.last(pending.frames()).millis() == received.millis()) {
             audience.sent.put(received.track(), received.millis());
             audience.pending = null;
         }
@@ -328,7 +329,7 @@ public final class AnalysisCoordinator {
             session.ready.remove(id);
         }
         if (audience != null && status.clientSentNanos() != 0) {
-            PacketDistributor.sendToPlayer(player, new AnalysisPackets.Clock(session.source, session.id,
+            MsNetwork.sendToPlayer(player, new AnalysisPackets.Clock(session.source, session.id,
                     status.clientSentNanos(), session.clockAt == 0 ? -1 : session.position()));
         }
     }
@@ -338,7 +339,7 @@ public final class AnalysisCoordinator {
         long tick = player.level().getGameTime();
         if (upload.prepared() && session != null && player.getUUID().equals(session.lease.owner)
                 && upload.generation() == session.lease.generation && upload.sequence() == session.lease.sequence) {
-            PacketDistributor.sendToPlayer(player, new AnalysisPackets.Accepted(session.source, session.id,
+            MsNetwork.sendToPlayer(player, new AnalysisPackets.Accepted(session.source, session.id,
                     session.lease.generation, upload.sequence()));
             return;
         }
@@ -357,7 +358,7 @@ public final class AnalysisCoordinator {
         session.lease.accepted(upload.sequence(), upload.prepared(), System.nanoTime() / 1_000_000);
         if (upload.prepared()) {
             session.receivedAt = tick;
-            PacketDistributor.sendToPlayer(player, new AnalysisPackets.Accepted(session.source, session.id,
+            MsNetwork.sendToPlayer(player, new AnalysisPackets.Accepted(session.source, session.id,
                     session.lease.generation, upload.sequence()));
         } else {
             session.liveTokens--;
@@ -365,7 +366,7 @@ public final class AnalysisCoordinator {
         if (!upload.prepared()) {
             for (ServerPlayer listener : player.serverLevel().players()) {
                 if (session.audience.containsKey(listener.getUUID())) {
-                    PacketDistributor.sendToPlayer(listener, new AnalysisPackets.Batch(session.source, session.id,
+                    MsNetwork.sendToPlayer(listener, new AnalysisPackets.Batch(session.source, session.id,
                             session.track, false, upload.frames()));
                 }
             }

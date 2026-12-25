@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we;
 
+import org.haruyq.mediasystems.platform.MsMath;
+
 import net.minecraft.nbt.CompoundTag;
 
 public final class KeyboardSettings {
@@ -8,8 +10,8 @@ public final class KeyboardSettings {
 
     public record Tone(int bank, int program) {
         public Tone {
-            bank = Math.clamp(bank, 0, 16383);
-            program = Math.clamp(program, 0, 127);
+            bank = MsMath.clamp(bank, 0, 16383);
+            program = MsMath.clamp(program, 0, 127);
         }
         public static Tone fromMidiBank(int bank, int program) {
             return new Tone(bank >>> 7 == 120 ? DRUM_BANK : bank, program);
@@ -41,15 +43,15 @@ public final class KeyboardSettings {
         s.lower = Tone.from(v[2]);
         s.layered = v[3] != 0;
         s.split = v[4] != 0;
-        s.volume = Math.clamp(v[5], 0, 127);
-        s.splitKey = Math.clamp(v[6], 22, 108);
-        s.transpose = Math.clamp(v[7], -36, 36);
-        s.touch = Math.clamp(v[8], 0, 4);
-        s.reverb = Math.clamp(v[9], 0, 127);
-        s.chorus = Math.clamp(v[10], 0, 127);
-        s.bpm = Math.clamp(v[11], 20, 300);
-        s.beats = Math.clamp(v[12], 1, 12);
-        s.polyphony = Math.clamp(v[13], 32, 256);
+        s.volume = MsMath.clamp(v[5], 0, 127);
+        s.splitKey = MsMath.clamp(v[6], 22, 108);
+        s.transpose = MsMath.clamp(v[7], -36, 36);
+        s.touch = MsMath.clamp(v[8], 0, 4);
+        s.reverb = MsMath.clamp(v[9], 0, 127);
+        s.chorus = MsMath.clamp(v[10], 0, 127);
+        s.bpm = MsMath.clamp(v[11], 20, 300);
+        s.beats = MsMath.clamp(v[12], 1, 12);
+        s.polyphony = MsMath.clamp(v[13], 32, 256);
         return s;
     }
 

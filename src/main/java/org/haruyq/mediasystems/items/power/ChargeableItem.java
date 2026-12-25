@@ -1,7 +1,11 @@
 package org.haruyq.mediasystems.items.power;
 
+import org.haruyq.mediasystems.platform.MsItemData;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
+import org.haruyq.mediasystems.platform.MsEnergyStorage;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * An item that keeps FE in its {@link PowerFeature#ENERGY} component, up to its capacity. External FE chargers only
@@ -13,12 +17,12 @@ public interface ChargeableItem {
 
     static int energy(ItemStack stack) {
         return stack.getItem() instanceof ChargeableItem item
-                ? Math.clamp(stack.getOrDefault(PowerFeature.ENERGY.get(), item.capacity()), 0, item.capacity()) : 0;
+                ? MsMath.clamp(MsItemData.getOrDefault(stack, PowerFeature.ENERGY, item.capacity()), 0, item.capacity()) : 0;
     }
 
     static void setEnergy(ItemStack stack, int energy) {
         if (stack.getItem() instanceof ChargeableItem item) {
-            stack.set(PowerFeature.ENERGY.get(), Math.clamp(energy, 0, item.capacity()));
+            MsItemData.set(stack, PowerFeature.ENERGY, MsMath.clamp(energy, 0, item.capacity()));
         }
     }
 
@@ -32,8 +36,8 @@ public interface ChargeableItem {
     }
 
     /** {@code stack} as receive-only FE storage: simulating changes nothing, and nothing can be drawn out. */
-    static IEnergyStorage storage(ItemStack stack) {
-        return new IEnergyStorage() {
+    static MsEnergyStorage storage(ItemStack stack) {
+        return new MsEnergyStorage() {
             @Override public int receiveEnergy(int max, boolean simulate) {
                 int accepted = Math.min(Math.max(0, max), getMaxEnergyStored() - getEnergyStored());
                 if (!simulate && accepted > 0) setEnergy(stack, getEnergyStored() + accepted);

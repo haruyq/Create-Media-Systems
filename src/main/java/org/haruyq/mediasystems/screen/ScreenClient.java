@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.screen;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
+import org.haruyq.mediasystems.platform.MsThreads;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -19,11 +23,7 @@ import dev.onvoid.webrtc.media.video.VideoTrackSink;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /** This client's side of screen sharing: its own share (see ScreenShare) and how it plays the others'. Game thread. */
 public final class ScreenClient {
@@ -35,11 +35,11 @@ public final class ScreenClient {
     private ScreenClient() {
     }
 
-    public static void register(IEventBus modBus) {
+    public static void register() {
         ScreenPlayer.opens(ScreenClient::open);
-        ScreenMonitor.register(modBus);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+        ScreenMonitor.register();
+        MsClientEvents.onClientTickPost(ScreenClient::tick);
+        MsClientEvents.onClientLoggingOut(() -> {
             ScreenShare.stopCurrent();
             server = null;
         });
@@ -99,7 +99,7 @@ public final class ScreenClient {
         }
         server = pos.immutable();
         what = name(settings.source());
-        Thread.ofPlatform().daemon().name("CMS screen share setup").start(() -> {
+        MsThreads.startDaemon("CMS screen share setup", () -> {
             try {
                 ScreenShare share = ScreenShare.start(me, settings);
                 mc.execute(() -> {
@@ -121,7 +121,7 @@ public final class ScreenClient {
         }
         what = name(settings.source());
         send(server, share.url.toString(), what);
-        Thread.ofPlatform().daemon().name("CMS screen share setup").start(() -> share.change(settings));
+        MsThreads.startDaemon("CMS screen share setup", () -> share.change(settings));
     }
 
     static void stop() {
@@ -138,7 +138,7 @@ public final class ScreenClient {
     }
 
     private static void send(BlockPos pos, String link, String shows) {
-        PacketDistributor.sendToServer(new ScreenServerBlock.Update(pos, link, shows));
+        MsNetwork.sendToServer(new ScreenServerBlock.Update(pos, link, shows));
     }
 
     /** Once a second while sharing: how each viewer's connection does, for the server's goggle tooltip. */
@@ -161,7 +161,7 @@ public final class ScreenClient {
         List<DriveEmulatorBlock.Viewer> viewers = transport.links().stream().limit(64)
                 .map(link -> new DriveEmulatorBlock.Viewer(link.peer(), link.open() && link.measured(),
                         (int) Math.max(0, link.rttNanos() / 1_000_000), (int) (link.bps() / 1000))).toList();
-        PacketDistributor.sendToServer(new DriveEmulatorBlock.Viewers(ScreenServerBlock.VIEWERS, server, viewers));
+        MsNetwork.sendToServer(new DriveEmulatorBlock.Viewers(ScreenServerBlock.VIEWERS, server, viewers));
     }
 
     /** Every tick of every server here: one that says it shares this player's screen, which it no longer does, is told. */

@@ -1,36 +1,34 @@
 package org.haruyq.mediasystems.items.partybox.stage320;
 
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.ENTITIES;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 import static org.haruyq.mediasystems.MediaSystems.MOD_ID;
 
-import java.util.function.Supplier;
-
 import org.haruyq.mediasystems.Feature;
+import org.haruyq.mediasystems.platform.ItemEntry;
+import org.haruyq.mediasystems.platform.MsItemData;
+import org.haruyq.mediasystems.platform.PacketCodecs;
+import org.haruyq.mediasystems.platform.RegistryEntry;
 
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
 
 public final class PartyBoxFeature implements Feature {
-    public static final Supplier<DataComponentType<CompoundTag>> PARTYBOX_STATE = COMPONENTS.registerComponentType(
-            "partybox_state", b -> b.persistent(CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
-    public static final DeferredItem<PartyBoxItem> PARTYBOX = ITEMS.register("partybox_stage_320",
+    public static final MsItemData.Key<CompoundTag> PARTYBOX_STATE = MsItemData.register(
+            "partybox_state", CompoundTag.CODEC, PacketCodecs.COMPOUND_TAG);
+    public static final ItemEntry<PartyBoxItem> PARTYBOX = ITEMS.register("partybox_stage_320",
             () -> new PartyBoxItem(new Item.Properties().rarity(Rarity.RARE)));
-    public static final DeferredHolder<EntityType<?>, EntityType<PartyBoxEntity>> PARTYBOX_ENTITY =
+    public static final RegistryEntry<EntityType<PartyBoxEntity>> PARTYBOX_ENTITY =
             ENTITIES.register("partybox_stage_320", () -> EntityType.Builder.<PartyBoxEntity>of(
                     PartyBoxEntity::new, MobCategory.MISC).sized(.40f, .69f)
                     .clientTrackingRange(10).updateInterval(1).build(MOD_ID + ":partybox_stage_320"));
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
     }
 }

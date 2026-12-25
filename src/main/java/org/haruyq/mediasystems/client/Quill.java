@@ -19,9 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import org.haruyq.mediasystems.platform.MsClientEvents;
 
 /** What the range quill and the Tuning Wrench work alike: when, with which input, on what, and what they say. */
 public final class Quill {
@@ -46,17 +44,10 @@ public final class Quill {
      * {@code rightClick}; either returns true to keep that input from the game.
      */
     public static void listen(Runnable tick, DoublePredicate scroll, BooleanSupplier rightClick) {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick.run());
-        NeoForge.EVENT_BUS.addListener((InputEvent.MouseScrollingEvent event) -> {
-            if (scroll.test(event.getScrollDeltaY())) {
-                event.setCanceled(true);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((InputEvent.MouseButton.Pre event) -> {
-            if (event.getButton() == 1 && event.getAction() != 0 && rightClick.getAsBoolean()) {
-                event.setCanceled(true);
-            }
-        });
+        MsClientEvents.onClientTickPost(tick);
+        MsClientEvents.onMouseScroll(scroll);
+        MsClientEvents.onMouseButtonPre((button, action, modifiers) ->
+                button == 1 && action != 0 && rightClick.getAsBoolean());
     }
 
     public static boolean held(Item quill) {

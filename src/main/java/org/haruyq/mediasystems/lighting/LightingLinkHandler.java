@@ -1,5 +1,7 @@
 package org.haruyq.mediasystems.lighting;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import java.util.List;
 
 import org.haruyq.mediasystems.Reach;
@@ -19,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The lighting link's controls, like the range quill's: right-click a lighting console to pick it, then
@@ -50,7 +51,7 @@ final class LightingLinkHandler {
         if (!isActive() || hovered == null) {
             return false;
         }
-        PacketDistributor.sendToServer(new LightingPackets.Link(hovered));
+        MsNetwork.sendToServer(new LightingPackets.Link(hovered));
         return true;
     }
 

@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.haruyq.mediasystems.platform.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "media_systems.refmap.json",
+  "mixins": [],
+  "client": [
+    "ForgeBlockEntityRenderDispatcherMixin",
+    "ForgeItemMixin",
+    "ForgeItemRendererAccessor",
+    "ForgeLevelRendererAccessor",
+    "ForgeLivingEntityRendererAccessor",
+    "ForgeSpriteContentsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

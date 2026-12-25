@@ -1,5 +1,9 @@
 package org.haruyq.mediasystems.blocks.piano.pxs1100we.client;
 
+import org.haruyq.mediasystems.platform.MsLists;
+
+import org.haruyq.mediasystems.platform.MsMath;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -297,7 +301,7 @@ final class KeyboardScreen extends KeysScreen {
     private int rowHeight() { return lineHeight() * 3 / 2; }
     private int rows() { return Math.max(1, (list()[3] - list()[1]) / rowHeight()); }
     private void page(int direction) { scrollTones(direction * rows(), tones().size()); }
-    private void scrollTones(int amount, int count) { toneScroll = Math.clamp(toneScroll + amount, 0, Math.max(0, count - rows())); }
+    private void scrollTones(int amount, int count) { toneScroll = MsMath.clamp(toneScroll + amount, 0, Math.max(0, count - rows())); }
     private void pick(Tone tone) {
         KeyboardToneHistory.get().used(bankName(), tone);
         client.command(instrument, role == 1 ? Action.LAYER : role == 2 ? Action.LOWER : Action.MAIN, tone.bank(), tone.program(), "");
@@ -493,13 +497,18 @@ final class KeyboardScreen extends KeysScreen {
         }
         return super.mouseReleased(x, y, button);
     }
+    //? if >=1.21 {
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (hidden || vertical == 0) return super.mouseScrolled(x, y, horizontal, vertical);
+    //? } else {
+    /*@Override public boolean mouseScrolled(double x, double y, double vertical) {
+        if (hidden || vertical == 0) return super.mouseScrolled(x, y, vertical);
+    *///? }
         if ("volume_knob".equals(panelAt(x * pixel, y * pixel))) {
             knobSent = settings().volume;
             volume(knobSent + (vertical > 0 ? 4 : -4));
         } else if (y * pixel >= keysY - felt) {
-            firstWhite = Math.clamp(firstWhite + (vertical > 0 ? -4 : 4), 0, Layout.WHITE_KEYS - whites());
+            firstWhite = MsMath.clamp(firstWhite + (vertical > 0 ? -4 : 4), 0, Layout.WHITE_KEYS - whites());
         } else if (tab == Tab.TONES) {
             scrollTones(vertical > 0 ? -3 : 3, tones().size());
         }
@@ -513,20 +522,20 @@ final class KeyboardScreen extends KeysScreen {
         boolean held = next >= 0 && (pcHolds(next) || hardwareHeld[next]);
         mouseNote = next;
         release(previous);
-        if (next >= 0 && !held) note(KeyboardMidi.note(next, Math.clamp(
+        if (next >= 0 && !held) note(KeyboardMidi.note(next, MsMath.clamp(
                 20 + (int) (107 * (y - keysY) / (keysHeight * (Layout.black(next) ? Layout.BLACK_LENGTH : 1))), 20, 127)));
     }
 
     private void zoom(int amount) {
         int center = firstWhite + whites() / 2;
         zoom = amount;
-        firstWhite = Math.clamp(center - whites() / 2, 0, Layout.WHITE_KEYS - whites());
+        firstWhite = MsMath.clamp(center - whites() / 2, 0, Layout.WHITE_KEYS - whites());
     }
     private int whites() { return Layout.WHITE_KEYS / zoom; }
 
     /** Asks for the volume {@code value}, once. */
     private void volume(int value) {
-        int next = Math.clamp(value, 0, 127);
+        int next = MsMath.clamp(value, 0, 127);
         if (next != knobSent) action(Action.VOLUME, knobSent = next);
     }
 
@@ -537,7 +546,7 @@ final class KeyboardScreen extends KeysScreen {
      */
     private int[] onPanel(double minX, double maxX, double minZ, double maxZ) {
         var keys = KeyboardLayout.PX.keys;
-        double bass = keys.getFirst().hits().getFirst().maxX(), wide = bass - keys.getLast().hits().getFirst().minX();
+        double bass = keys.get(0).hits().get(0).maxX(), wide = bass - MsLists.last(keys).hits().get(0).minX();
         double back = KeyboardLayout.PX.body.maxZ;
         double left = (bass - maxX) / wide, right = (bass - minX) / wide, up = (back - maxZ) / PANEL_DEPTH, down = (back - minZ) / PANEL_DEPTH;
         int top = keysY - deck, high = deck - felt;

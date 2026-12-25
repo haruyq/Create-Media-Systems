@@ -1,8 +1,9 @@
 package org.haruyq.mediasystems.blocks.component.m700;
 
+import org.haruyq.mediasystems.platform.MsNetwork;
+
 import static org.haruyq.mediasystems.MediaSystems.BLOCKS;
 import static org.haruyq.mediasystems.MediaSystems.BLOCK_ENTITIES;
-import static org.haruyq.mediasystems.MediaSystems.COMPONENTS;
 import static org.haruyq.mediasystems.MediaSystems.ITEMS;
 
 import java.util.Collection;
@@ -12,23 +13,22 @@ import java.util.function.Supplier;
 
 import org.haruyq.mediasystems.Feature;
 
-import net.minecraft.core.component.DataComponentType;
+import org.haruyq.mediasystems.platform.MsItemData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import org.haruyq.mediasystems.platform.BlockEntry;
+import org.haruyq.mediasystems.platform.ItemEntry;
 
 public final class HifiFeature implements Feature {
     /** A hi-fi system's units, stacked in one block; each unit has its own item (see HifiUnitItem), the block none. */
-    public static final DeferredBlock<HifiStackBlock> HIFI_STACK = BLOCKS.register("hifi_stack",
+    public static final BlockEntry<HifiStackBlock> HIFI_STACK = BLOCKS.register("hifi_stack",
             () -> new HifiStackBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(1.5f)
                     .noOcclusion().dynamicShape().noLootTable()));
     public static final Supplier<BlockEntityType<HifiStackBlock.Entity>> HIFI_STACK_ENTITY = BLOCK_ENTITIES.register(
             "hifi_stack", () -> BlockEntityType.Builder.of(HifiStackBlock.Entity::new, HIFI_STACK.get()).build(null));
-    private static final Map<Unit, DeferredItem<HifiUnitItem>> HIFI_UNITS = new EnumMap<>(Unit.class);
+    private static final Map<Unit, ItemEntry<HifiUnitItem>> HIFI_UNITS = new EnumMap<>(Unit.class);
 
     static {
         for (Unit unit : Unit.values()) {
@@ -37,27 +37,27 @@ public final class HifiFeature implements Feature {
         }
     }
 
-    public static final DeferredBlock<HifiSpeakerBlock> HIFI_SPEAKER = BLOCKS.register("hifi_speaker",
+    public static final BlockEntry<HifiSpeakerBlock> HIFI_SPEAKER = BLOCKS.register("hifi_speaker",
             () -> new HifiSpeakerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NOTE_BLOCK).noOcclusion()));
-    public static final DeferredItem<?> HIFI_SPEAKER_ITEM = ITEMS.registerSimpleBlockItem("hifi_speaker", HIFI_SPEAKER);
+    public static final ItemEntry<?> HIFI_SPEAKER_ITEM = ITEMS.registerSimpleBlockItem("hifi_speaker", HIFI_SPEAKER);
     public static final Supplier<BlockEntityType<HifiSpeakerBlock.Entity>> HIFI_SPEAKER_ENTITY = BLOCK_ENTITIES.register(
             "hifi_speaker", () -> BlockEntityType.Builder.of(HifiSpeakerBlock.Entity::new, HIFI_SPEAKER.get()).build(null));
-    public static final DeferredItem<HifiCableItem> HIFI_CABLE = ITEMS.register("audio_cable",
+    public static final ItemEntry<HifiCableItem> HIFI_CABLE = ITEMS.register("audio_cable",
             () -> new HifiCableItem(new Item.Properties()));
-    public static final Supplier<DataComponentType<TapePosition>> TAPE_POSITION = COMPONENTS.registerComponentType(
-            "tape_position", b -> b.persistent(TapePosition.CODEC).networkSynchronized(TapePosition.STREAM_CODEC));
+    public static final MsItemData.Key<TapePosition> TAPE_POSITION = MsItemData.register(
+            "tape_position", TapePosition.CODEC, TapePosition.STREAM_CODEC);
 
     public static HifiUnitItem hifiUnit(Unit unit) {
         return HIFI_UNITS.get(unit).get();
     }
 
     /** Every unit's item, in the order of Unit. */
-    public static Collection<DeferredItem<HifiUnitItem>> hifiUnits() {
+    public static Collection<ItemEntry<HifiUnitItem>> hifiUnits() {
         return HIFI_UNITS.values();
     }
 
     @Override
-    public void registerPayloads(PayloadRegistrar registrar) {
+    public void registerPayloads(MsNetwork.Registrar registrar) {
         HifiStackBlock.registerPayloads(registrar);
     }
 }
