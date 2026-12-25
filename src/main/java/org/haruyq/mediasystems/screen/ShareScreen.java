@@ -14,6 +14,7 @@ import org.haruyq.mediasystems.playback.VideoFrame;
 
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.glfw.GLFWNativeX11;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
@@ -120,7 +121,7 @@ public final class ShareScreen extends Screen {
 
     @Override
     protected void init() {
-        if (!Platform.isWindows() || takenByAnother()) {
+        if (!ScreenShare.supported() || takenByAnother()) {
             addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
                     .bounds(width / 2 - 50, height - 30, 100, 20).build());
             return;
@@ -301,10 +302,24 @@ public final class ShareScreen extends Screen {
         }).bounds(width / 2 + 4, height - 30, 150, 20).build());
     }
 
+    /** Native handle of this game window, to hide it from the picker; 0 when unavailable (Wayland/macOS). */
+    private static long ownWindow(long glfwWindow) {
+        try {
+            if (Platform.isWindows()) {
+                return GLFWNativeWin32.glfwGetWin32Window(glfwWindow);
+            }
+            if (Platform.isLinux()) {
+                return GLFWNativeX11.glfwGetX11Window(glfwWindow);
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
     /** Lists the windows and monitors with a picture of each, and the microphones, off the game thread. */
     private void load() {
         var mc = Minecraft.getInstance();
-        long own = GLFWNativeWin32.glfwGetWin32Window(mc.getWindow().getWindow());
+        long own = ownWindow(mc.getWindow().getWindow());
         Thread.ofPlatform().daemon().name("CMS screen share sources").start(() -> {
             try {
                 Transport.loadNatives(ClientFiles.DIR.resolve("webrtc"));
@@ -314,7 +329,7 @@ public final class ShareScreen extends Screen {
                 List<DesktopSource> listed = lister.getDesktopSources();
                 lister.dispose();
                 for (DesktopSource window : listed) {
-                    if (window.id != own && !window.title.isBlank()) {
+                    if ((own == 0 || window.id != own) && !window.title.isBlank()) {
                         found.add(new ScreenShare.Source(true, window.id, window.title));
                         pictures.add(thumbnail(new WindowCapturer(), window));
                     }
@@ -323,10 +338,13 @@ public final class ShareScreen extends Screen {
                 List<DesktopSource> displays = monitors.getDesktopSources();
                 monitors.dispose();
                 for (int i = 0; i < displays.size(); i++) {
-                    // ponytail: FFmpeg's monitor_idx is taken to count monitors in WebRTC's order; on one monitor they
-                    // agree, on several compare a capture of each against the picture if the wrong one is shared.
-                    found.add(new ScreenShare.Source(false, i, "Screen " + (i + 1)));
-                    pictures.add(thumbnail(new ScreenCapturer(), displays.get(i)));
+                    // Windows uses FFmpeg gfxcapture's monitor_idx; Linux/macOS capture directly via WebRTC's DesktopSource id.
+                    DesktopSource display = displays.get(i);
+                    long id = Platform.isWindows() ? i : display.id;
+                    String label = !Platform.isWindows() && display.title != null && !display.title.isBlank()
+                            ? display.title : "Screen " + (i + 1);
+                    found.add(new ScreenShare.Source(false, id, label));
+                    pictures.add(thumbnail(new ScreenCapturer(), display));
                 }
                 mc.execute(() -> loaded(found, pictures));
             } catch (Exception | LinkageError failed) {
@@ -424,7 +442,7 @@ public final class ShareScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
-        if (!Platform.isWindows()) {
+        if (!ScreenShare.supported()) {
             g.drawCenteredString(font, Component.translatable("media_systems.screen_share.windows_only"), width / 2, height / 2, 0xFFAAAA);
             return;
         }

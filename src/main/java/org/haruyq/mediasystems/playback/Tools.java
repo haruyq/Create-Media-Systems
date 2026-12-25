@@ -291,12 +291,10 @@ final class Tools {
         return "deno-" + (ARM ? "aarch64" : "x86_64") + "-" + target + ".zip";
     }
 
-    /** The provider's build for this computer; none for Windows on ARM. */
+    /** The provider's build for this computer; Windows on ARM runs the x86-64 build under emulation. */
     @Nullable
     private static String potAsset() {
-        if (OS.equals("windows") && ARM) {
-            return null;
-        }
-        return "bgutil-pot-" + OS + "-" + (ARM ? "aarch64" : "x86_64") + EXE;
+        String arch = OS.equals("windows") ? "x86_64" : (ARM ? "aarch64" : "x86_64");
+        return "bgutil-pot-" + OS + "-" + arch + EXE;
     }
 }

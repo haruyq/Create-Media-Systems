@@ -32,6 +32,7 @@ import org.haruyq.mediasystems.stream.DiscUrl;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.logging.LogUtils;
+import com.sun.jna.Platform;
 import com.sun.jna.Pointer;
 import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef;
@@ -58,10 +59,16 @@ import dev.onvoid.webrtc.media.MediaType;
 import dev.onvoid.webrtc.media.audio.AudioTrackSink;
 import dev.onvoid.webrtc.media.audio.HeadlessAudioDeviceModule;
 import dev.onvoid.webrtc.media.video.CustomVideoSource;
+import dev.onvoid.webrtc.media.video.I420Buffer;
 import dev.onvoid.webrtc.media.video.NativeI420Buffer;
 import dev.onvoid.webrtc.media.video.VideoFrame;
+import dev.onvoid.webrtc.media.video.VideoFrameBuffer;
 import dev.onvoid.webrtc.media.video.VideoTrack;
 import dev.onvoid.webrtc.media.video.VideoTrackSink;
+import dev.onvoid.webrtc.media.video.desktop.DesktopCapturer;
+import dev.onvoid.webrtc.media.video.desktop.DesktopSource;
+import dev.onvoid.webrtc.media.video.desktop.ScreenCapturer;
+import dev.onvoid.webrtc.media.video.desktop.WindowCapturer;
 
 /**
  * This player's screen share, while it runs: FFmpeg captures a window or a monitor (Windows.Graphics.Capture, at the
@@ -109,6 +116,8 @@ public final class ScreenShare implements ScreenPlayer.Feed {
     /** Guarded by this. */
     @Nullable
     private Process capture;
+    @Nullable
+    private DesktopCapturer desktopCapture;
     @Nullable
     private ScreenSound sound;
     @Nullable
@@ -180,6 +189,10 @@ public final class ScreenShare implements ScreenPlayer.Feed {
         clock.scheduleAtFixedRate(this::second, 1, 1, TimeUnit.SECONDS);
     }
 
+    static boolean supported() {
+        return ScreenSound.supported();
+    }
+
     @Nullable
     public static ScreenShare current() {
         return current;
@@ -248,6 +261,158 @@ public final class ScreenShare implements ScreenPlayer.Feed {
     }
 
     private void capture(Settings settings) {
+        if (Platform.isWindows()) {
+            captureWindows(settings);
+        } else {
+            captureDesktop(settings);
+        }
+    }
+
+    private void captureDesktop(Settings settings) {
+        int started;
+        synchronized (this) {
+            started = ++captures;
+            if (capture != null) {
+                capture.destroy();
+                capture = null;
+            }
+            desktopCapture = null;
+        }
+        status = "starting";
+        DesktopCapturer capturer;
+        try {
+            Source what = settings.source();
+            capturer = what.window() ? new WindowCapturer() : new ScreenCapturer();
+            capturer.selectSource(new DesktopSource(what.title(), what.id()));
+            capturer.setMaxFrameRate(settings.fps());
+        } catch (RuntimeException | LinkageError failed) {
+            status = "failed:" + (failed.getMessage() == null ? failed.toString() : failed.getMessage());
+            return;
+        }
+        synchronized (this) {
+            if (stopped || started != captures) {
+                capturer.dispose();
+                return;
+            }
+            desktopCapture = capturer;
+        }
+        status = "";
+        int width = settings.width(), height = settings.height(), targetFps = Math.max(1, settings.fps());
+        Thread.ofPlatform().daemon().name("CMS screen capture").start(() -> {
+            java.util.concurrent.atomic.AtomicBoolean lost = new java.util.concurrent.atomic.AtomicBoolean();
+            try {
+                capturer.start((result, frame) -> {
+                    if (result == DesktopCapturer.Result.ERROR_PERMANENT) {
+                        lost.set(true);
+                        if (frame != null) {
+                            frame.release();
+                        }
+                        return;
+                    }
+                    if (result != DesktopCapturer.Result.SUCCESS || frame == null) {
+                        if (frame != null) {
+                            frame.release();
+                        }
+                        return;
+                    }
+                    VideoFrameBuffer scaled = null;
+                    I420Buffer i420 = null;
+                    try {
+                        int sw = frame.buffer.getWidth(), sh = frame.buffer.getHeight();
+                        if (sw <= 0 || sh <= 0) {
+                            return;
+                        }
+                        double scale = Math.min((double) width / sw, (double) height / sh);
+                        int fw = Math.max(2, Math.min(width, ((int) Math.round(sw * scale)) & ~1));
+                        int fh = Math.max(2, Math.min(height, ((int) Math.round(sh * scale)) & ~1));
+                        int ox = ((width - fw) / 2) & ~1, oy = ((height - fh) / 2) & ~1;
+                        scaled = (sw == fw && sh == fh) ? frame.buffer : frame.buffer.cropAndScale(0, 0, sw, sh, fw, fh);
+                        i420 = scaled.toI420();
+                        NativeI420Buffer out = NativeI420Buffer.allocate(width, height);
+                        if (fw != width || fh != height) {
+                            fillPlane(out.getDataY(), width, height, out.getStrideY(), (byte) 0);
+                            fillPlane(out.getDataU(), width / 2, height / 2, out.getStrideU(), (byte) 128);
+                            fillPlane(out.getDataV(), width / 2, height / 2, out.getStrideV(), (byte) 128);
+                        }
+                        blitPlane(i420.getDataY(), i420.getStrideY(), fw, fh, out.getDataY(), out.getStrideY(), ox, oy);
+                        blitPlane(i420.getDataU(), i420.getStrideU(), fw / 2, fh / 2, out.getDataU(), out.getStrideU(), ox / 2, oy / 2);
+                        blitPlane(i420.getDataV(), i420.getStrideV(), fw / 2, fh / 2, out.getDataV(), out.getStrideV(), ox / 2, oy / 2);
+                        push(out);
+                        captured.incrementAndGet();
+                    } catch (RuntimeException e) {
+                        LogUtils.getLogger().warn("Screen capture frame error: {}", e.toString());
+                    } finally {
+                        if (i420 != null && i420 != scaled) {
+                            i420.release();
+                        }
+                        if (scaled != null && scaled != frame.buffer) {
+                            scaled.release();
+                        }
+                        frame.release();
+                    }
+                });
+                long stepNanos = 1_000_000_000L / targetFps;
+                long next = System.nanoTime();
+                while (!stopped && !lost.get()) {
+                    synchronized (this) {
+                        if (desktopCapture != capturer) {
+                            break;
+                        }
+                    }
+                    capturer.captureFrame();
+                    next += stepNanos;
+                    long wait = next - System.nanoTime();
+                    if (wait > 0) {
+                        try {
+                            TimeUnit.NANOSECONDS.sleep(wait);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    } else if (wait < -stepNanos * 4) {
+                        next = System.nanoTime();
+                    }
+                }
+            } catch (RuntimeException | LinkageError e) {
+                LogUtils.getLogger().warn("Screen capture failed", e);
+                lost.set(true);
+            } finally {
+                try {
+                    capturer.dispose();
+                } catch (RuntimeException ignored) {
+                }
+                synchronized (this) {
+                    if (desktopCapture == capturer) {
+                        desktopCapture = null;
+                        if (!stopped && lost.get()) {
+                            status = "lost";
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private static void fillPlane(ByteBuffer dst, int width, int height, int stride, byte value) {
+        byte[] row = new byte[width];
+        if (value != 0) {
+            java.util.Arrays.fill(row, value);
+        }
+        for (int y = 0; y < height; y++) {
+            dst.put(y * stride, row, 0, width);
+        }
+    }
+
+    private static void blitPlane(ByteBuffer src, int srcStride, int width, int height,
+                                  ByteBuffer dst, int dstStride, int dstX, int dstY) {
+        byte[] row = new byte[width];
+        for (int y = 0; y < height; y++) {
+            src.get(y * srcStride, row, 0, width);
+            dst.put((dstY + y) * dstStride + dstX, row, 0, width);
+        }
+    }
+
+    private void captureWindows(Settings settings) {
         Process process;
         ServerSocket pictures;
         int started;
@@ -257,6 +422,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
                 capture.destroy();
                 capture = null;
             }
+            desktopCapture = null;
         }
         try {
             status = "starting";
@@ -406,10 +572,19 @@ public final class ScreenShare implements ScreenPlayer.Feed {
         }
         List<List<String>> sources = new ArrayList<>();
         if (settings.sound() == Sound.APP && settings.source().window()) {
-            IntByReference pid = new IntByReference();
-            User32.INSTANCE.GetWindowThreadProcessId(new WinDef.HWND(new Pointer(settings.source().id())), pid);
-            if (pid.getValue() != 0) {
-                sources.add(List.of("include", Integer.toString(pid.getValue())));
+            int pidValue = 0;
+            if (Platform.isWindows()) {
+                IntByReference pid = new IntByReference();
+                User32.INSTANCE.GetWindowThreadProcessId(new WinDef.HWND(new Pointer(settings.source().id())), pid);
+                pidValue = pid.getValue();
+            } else {
+                try {
+                    pidValue = ScreenSound.windowPid(ScreenSound.exe(), settings.source().id());
+                } catch (IOException ignored) {
+                }
+            }
+            if (pidValue != 0) {
+                sources.add(List.of("include", Integer.toString(pidValue)));
             }
         } else if (settings.sound() == Sound.PC) {
             // All but this game, which would otherwise play back into itself.
@@ -539,6 +714,7 @@ public final class ScreenShare implements ScreenPlayer.Feed {
             if (capture != null) {
                 capture.destroy();
             }
+            desktopCapture = null;
             if (sound != null) {
                 sound.close();
             }

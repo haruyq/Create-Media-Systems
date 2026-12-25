@@ -13,18 +13,24 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.zip.ZipFile;
 
 import org.haruyq.mediasystems.Downloads;
-
-import com.sun.jna.Platform;
+import org.jetbrains.annotations.Nullable;
 
 public final class DiscTools {
     private static final String VERSION = "9.0.2-cms-dvd1";
     private static final String ROOT = "ffmpeg-" + VERSION + "/";
-    private static final URI DOWNLOAD = URI.create("https://github.com/haruyq/Create-Media-Systems/releases/download/disc-ffmpeg-"
-            + VERSION + "/ffmpeg-" + VERSION + "-win64.zip");
-    private static final String SHA256 = "e54ccd2c7761ef23b01fe0567972dabeb96bcda9633405963cdd4ef54900c9c1";
+    private static final String RELEASE_BASE = "https://github.com/haruyq/Media-Systems/releases/download/disc-ffmpeg-"
+            + VERSION + "/ffmpeg-" + VERSION + "-";
+    private static final Map<String, Build> BUILDS = Map.of(
+            "win64", build("win64", "e54ccd2c7761ef23b01fe0567972dabeb96bcda9633405963cdd4ef54900c9c1", true),
+            "linux-x86_64", build("linux-x86_64", "f8b1457f90a878bb4febb013df54b6572edb2ea95acbcf6d18e93a5ce9ead306", false),
+            "linux-aarch64", build("linux-aarch64", "21cf87e4c825035aa36a3a78739f5330e5ffb746506681ff31b07aa904010a1e", false),
+            "macos-x86_64", build("macos-x86_64", "c008e6adb1b7026d02a46573a30d1af45a5f63a2eae6c6b36c17736beeccd5bc", false),
+            "macos-aarch64", build("macos-aarch64", "f9288c8dee2cb39405c0072f3243f2ce0de760a26489045be60da02e723b4a0b", false));
     private static final String PREVIOUS = "9.0.2-win64";
     private static final String PREVIOUS_SHA256 = "8d31e162f1616e37aab3fa2db991b97e1b8dbeb1c8465fd81a81be16ff91b328";
     private static final int MAX_DOWNLOAD = 256 * 1024 * 1024;
@@ -32,7 +38,39 @@ public final class DiscTools {
 
     public record Installed(String ffmpeg, String ffprobe) {}
 
+    record Build(String id, URI download, String sha256, boolean windows) {
+        String exe(String name) {
+            return windows ? name + ".exe" : name;
+        }
+
+        String folder() {
+            return VERSION + "-" + id;
+        }
+    }
+
+    private static Build build(String id, String sha256, boolean windows) {
+        return new Build(id, URI.create(RELEASE_BASE + id + ".zip"), sha256, windows);
+    }
+
     private DiscTools() {
+    }
+
+    @Nullable
+    static Build buildFor(String osName, String osArch) {
+        String os = osName.toLowerCase(Locale.ROOT), arch = osArch.toLowerCase(Locale.ROOT);
+        boolean x64 = arch.equals("amd64") || arch.equals("x86_64");
+        boolean arm64 = arch.equals("aarch64") || arch.equals("arm64");
+        if (os.startsWith("windows")) {
+            // Windows on ARM runs the x64 build too (Windows 11 emulates it).
+            return x64 || arm64 ? BUILDS.get("win64") : null;
+        }
+        if (os.startsWith("linux")) {
+            return x64 ? BUILDS.get("linux-x86_64") : arm64 ? BUILDS.get("linux-aarch64") : null;
+        }
+        if (os.startsWith("mac")) {
+            return x64 ? BUILDS.get("macos-x86_64") : arm64 ? BUILDS.get("macos-aarch64") : null;
+        }
+        return null;
     }
 
     public static Installed ensure(Path directory, String ffmpeg, String ffprobe, Runnable downloading) throws IOException {
@@ -40,13 +78,13 @@ public final class DiscTools {
         if (!autoFfmpeg && !autoFfprobe) {
             return new Installed(ffmpeg, ffprobe);
         }
-        // Windows on ARM runs the x64 build too (Windows 11 emulates it); elsewhere it is the computer's own, from PATH.
-        if (!Platform.isWindows() || !Platform.is64Bit()) {
+        Build build = buildFor(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+        if (build == null) {
             return new Installed(autoFfmpeg ? "ffmpeg" : ffmpeg, autoFfprobe ? "ffprobe" : ffprobe);
         }
-        Path installed = install(directory, DOWNLOAD, SHA256, downloading);
-        return new Installed(autoFfmpeg ? installed.resolve("ffmpeg.exe").toString() : ffmpeg,
-                autoFfprobe ? installed.resolve("ffprobe.exe").toString() : ffprobe);
+        Path installed = install(directory, build, downloading);
+        return new Installed(autoFfmpeg ? installed.resolve(build.exe("ffmpeg")).toString() : ffmpeg,
+                autoFfprobe ? installed.resolve(build.exe("ffprobe")).toString() : ffprobe);
     }
 
     private static boolean automatic(Path directory, String value, String name) {
@@ -62,11 +100,15 @@ public final class DiscTools {
     }
 
     static synchronized Path install(Path directory, URI download, String checksum, Runnable downloading) throws IOException {
+        return install(directory, new Build("win64", download, checksum, true), downloading);
+    }
+
+    static synchronized Path install(Path directory, Build build, Runnable downloading) throws IOException {
         Files.createDirectories(directory);
-        Path target = directory.resolve(VERSION + "-win64");
+        Path target = directory.resolve(build.folder());
         try (var channel = FileChannel.open(directory.resolve(".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
              var lock = channel.lock()) {
-            if (ready(target, checksum)) {
+            if (ready(target, build)) {
                 removePrevious(directory);
                 return target;
             }
@@ -74,8 +116,8 @@ public final class DiscTools {
             Path staging = Files.createTempDirectory(directory, "ffmpeg-");
             try {
                 Path archive = staging.resolve("download.part");
-                download(download, archive, checksum);
-                unpack(archive, staging, checksum);
+                download(build.download(), archive, build.sha256());
+                unpack(archive, staging, build);
                 Files.delete(archive);
                 remove(target);
                 Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
@@ -114,15 +156,17 @@ public final class DiscTools {
         }
     }
 
-    private static boolean ready(Path directory, String checksum) {
+    private static boolean ready(Path directory, Build build) {
         Path marker = directory.resolve(".complete");
         try {
             if (Files.size(marker) > 8192) {
                 return false;
             }
             List<String> files = Files.readAllLines(marker);
-            if (files.isEmpty() || !files.getFirst().equals(checksum)
-                    || !Files.isRegularFile(directory.resolve("ffmpeg.exe")) || !Files.isRegularFile(directory.resolve("ffprobe.exe"))) {
+            Path ffmpeg = directory.resolve(build.exe("ffmpeg"));
+            Path ffprobe = directory.resolve(build.exe("ffprobe"));
+            if (files.isEmpty() || !files.getFirst().equals(build.sha256())
+                    || !Files.isRegularFile(ffmpeg) || !Files.isRegularFile(ffprobe)) {
                 return false;
             }
             for (String line : files.subList(1, files.size())) {
@@ -131,6 +175,10 @@ public final class DiscTools {
                         || Files.size(directory.resolve(parts[0])) != Long.parseLong(parts[1])) {
                     return false;
                 }
+            }
+            if (!build.windows()) {
+                ffmpeg.toFile().setExecutable(true);
+                ffprobe.toFile().setExecutable(true);
             }
             return files.size() > 2;
         } catch (IOException | NumberFormatException incomplete) {
@@ -146,8 +194,12 @@ public final class DiscTools {
         }
     }
 
-    private static void unpack(Path archive, Path directory, String checksum) throws IOException {
-        List<String> files = new ArrayList<>(List.of(checksum));
+    private static void unpack(Path archive, Path directory, Build build) throws IOException {
+        String pattern = build.windows()
+                ? "bin/(ffmpeg\\.exe|ffprobe\\.exe|[a-zA-Z0-9_+-]+\\.dll)|LICENSE|README\\.txt"
+                : "bin/(ffmpeg|ffprobe|[a-zA-Z0-9_.+-]+\\.(so(\\.[0-9]+)*|dylib))|LICENSE|README\\.txt";
+        List<String> files = new ArrayList<>(List.of(build.sha256()));
+        Path root = directory.toAbsolutePath().normalize();
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             var entries = zip.entries();
             long total = 0;
@@ -158,10 +210,13 @@ public final class DiscTools {
                     continue;
                 }
                 name = name.substring(ROOT.length());
-                if (!name.matches("bin/(ffmpeg\\.exe|ffprobe\\.exe|[a-zA-Z0-9_+-]+\\.dll)|LICENSE|README\\.txt")) {
+                if (name.contains("..") || !name.matches(pattern)) {
                     continue;
                 }
-                Path file = directory.resolve(name.substring(name.lastIndexOf('/') + 1));
+                Path file = directory.resolve(name.substring(name.lastIndexOf('/') + 1)).toAbsolutePath().normalize();
+                if (!file.startsWith(root)) {
+                    continue;
+                }
                 try (var input = zip.getInputStream(entry); var output = Files.newOutputStream(file, StandardOpenOption.CREATE_NEW)) {
                     byte[] buffer = new byte[64 * 1024];
                     for (int read; (read = input.read(buffer)) != -1;) {
@@ -172,10 +227,13 @@ public final class DiscTools {
                         output.write(buffer, 0, read);
                     }
                 }
+                if (!build.windows() && name.startsWith("bin/")) {
+                    file.toFile().setExecutable(true);
+                }
                 files.add(file.getFileName() + "\t" + Files.size(file));
             }
         }
-        for (String name : List.of("ffmpeg.exe", "ffprobe.exe", "LICENSE", "README.txt")) {
+        for (String name : List.of(build.exe("ffmpeg"), build.exe("ffprobe"), "LICENSE", "README.txt")) {
             if (!Files.isRegularFile(directory.resolve(name)) || Files.size(directory.resolve(name)) == 0) {
                 throw new IOException("FFmpeg archive is incomplete; retry /cms disc load");
             }

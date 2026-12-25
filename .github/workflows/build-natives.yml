@@ -1,0 +1,103 @@
+name: Build Native Binaries
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-22.04
+            os: linux
+            pack_sources: true
+          - platform: linux-aarch64
+            runner: ubuntu-22.04-arm
+            os: linux
+            pack_sources: false
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            os: macos
+            pack_sources: false
+          - platform: macos-aarch64
+            runner: macos-15
+            os: macos
+            pack_sources: false
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build nasm pkg-config patchelf zip curl tar xz-utils patch libpulse-dev libx11-dev
+
+      - name: Install macOS build dependencies
+        if: matrix.os == 'macos'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pytools"
+          "$RUNNER_TEMP/pytools/bin/pip" install --quiet meson ninja
+          echo "$RUNNER_TEMP/pytools/bin" >> "$GITHUB_PATH"
+          for tool in nasm pkg-config; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              pkg="$tool"
+              if [[ "$tool" == "pkg-config" ]]; then pkg="pkgconf"; fi
+              brew install --quiet "$pkg"
+            fi
+          done
+
+      - name: Build FFmpeg 9.0.2 (cms-dvd1)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          args=("$RUNNER_TEMP/ffmpeg-build")
+          if [[ "${{ matrix.pack_sources }}" == "true" ]]; then
+            args+=(--sources-tar "$RUNNER_TEMP/out/ffmpeg-9.0.2-cms-dvd1-unix-sources.tar.gz")
+          fi
+          bash tools/disc-ffmpeg/build-unix.sh "${args[@]}"
+          cp "$RUNNER_TEMP/ffmpeg-build/ffmpeg-9.0.2-cms-dvd1-${{ matrix.platform }}.zip" "$RUNNER_TEMP/out/"
+
+      - name: Build cms-screen-audio (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          bash tools/screen-audio/build-linux.sh "$RUNNER_TEMP/out"
+          if "$RUNNER_TEMP/out/cms-screen-audio-${{ matrix.platform }}" 2>&1 | grep -q "Usage: cms-screen-audio"; then
+            echo "CLI usage smoke test passed"
+          else
+            echo "CLI usage smoke test failed" >&2
+            exit 1
+          fi
+
+      - name: Build cms-screen-audio (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          bash tools/screen-audio/build-macos.sh "$RUNNER_TEMP/out"
+          "$RUNNER_TEMP/out/cms-screen-audio-${{ matrix.platform }}" list || true
+          if "$RUNNER_TEMP/out/cms-screen-audio-${{ matrix.platform }}" 2>&1 | grep -q "Usage: cms-screen-audio"; then
+            echo "CLI usage smoke test passed"
+          else
+            echo "CLI usage smoke test failed" >&2
+            exit 1
+          fi
+
+      - name: Write SHA-256 checksums
+        run: |
+          cd "$RUNNER_TEMP/out"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum * > "SHA256SUMS-${{ matrix.platform }}.txt"
+          else
+            shasum -a 256 * > "SHA256SUMS-${{ matrix.platform }}.txt"
+          fi
+          cat "SHA256SUMS-${{ matrix.platform }}.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/*
+          retention-days: 7

@@ -17,5 +17,14 @@ class VlcKeptTest {
         assertFalse(Vlc.Parts.kept("plugins/gui/libqt_plugin.dll"));
         assertFalse(Vlc.Parts.kept("plugins/lua/liblua_plugin.dll"));
         assertFalse(Vlc.Parts.kept("plugins/stream_out/libstream_out_http_plugin.dll"));
+
+        assertTrue(Vlc.Parts.keptMacPlugin("libavcodec_plugin.dylib"));
+        assertTrue(Vlc.Parts.keptMacPlugin("libstream_out_smem_plugin.dylib"));
+        assertTrue(Vlc.Parts.keptMacPlugin("libstream_out_transcode_plugin.dylib"));
+        assertFalse(Vlc.Parts.keptMacPlugin("libmacosx_plugin.dylib"));
+        assertFalse(Vlc.Parts.keptMacPlugin("liblua_plugin.dylib"));
+        assertFalse(Vlc.Parts.keptMacPlugin("libaccess_output_http_plugin.dylib"));
+        assertFalse(Vlc.Parts.keptMacPlugin("libmux_mp4_plugin.dylib"));
+        assertFalse(Vlc.Parts.keptMacPlugin("libstream_out_http_plugin.dylib"));
     }
 }
